@@ -99,6 +99,9 @@ static int vitals_bonus = 0;
 static const char* feedback = NULL;
 static double feedback_timer = 0.0;
 
+// aviso das salas esperando a mensagem da vez sair da tela (D8a)
+static const char* feedback_next = NULL;
+
 // teclas seguradas agora, quem escreve nelas e o handle_key_down/handle_key_up
 bool key_up = false;
 bool key_down = false;
@@ -704,6 +707,20 @@ static void set_feedback(const char* text)
     feedback_timer = FEEDBACK_TIME;
 }
 
+// as salas (dungeon.c) avisam pelo mesmo feedback (D8a); com uma mensagem na
+// tela, o aviso espera ela sair, para nao apagar o que a decisao ensinou
+void show_feedback(const char* text)
+{
+    if (feedback == NULL)
+    {
+        set_feedback(text);
+    }
+    else
+    {
+        feedback_next = text;
+    }
+}
+
 // mensagem atual, NULL quando o tempo dela ja passou (#178)
 const char* feedback_text()
 {
@@ -1259,8 +1276,10 @@ static void update_projectiles(double dt)
         projectiles[i].x += (float)(projectiles[i].dx * PROJECTILE_SPEED * dt);
         projectiles[i].y += (float)(projectiles[i].dy * PROJECTILE_SPEED * dt);
 
+        // a parede, o pilar e a porta fechada seguram o tiro (D8a)
         if (projectiles[i].x < 0 || projectiles[i].x > (float)WORLD_W
-            || projectiles[i].y < 0 || projectiles[i].y > (float)WORLD_H)
+            || projectiles[i].y < 0 || projectiles[i].y > (float)WORLD_H
+            || point_in_solid(projectiles[i].x, projectiles[i].y))
         {
             projectiles[i].active = false;
         }
@@ -2519,7 +2538,15 @@ static const char* phase_mold_name(void)
 // germina em colonia depois de GERMINATE_TIME (#229)
 int spawn_ground_spore(float x, float y)
 {
-    int slot = spawn_agent_slot();
+    int slot;
+
+    // esporo que pousaria numa parede ou pilar nao pousa (D8a)
+    if (circle_hits_solid(x, y, (float)SPORE_RADIUS))
+    {
+        return -1;
+    }
+
+    slot = spawn_agent_slot();
 
     if (slot == -1)
     {
@@ -3217,6 +3244,9 @@ static void start_phase(int index)
     hint_target = -1;
     tutorial_index = -1;
 
+    // portas abertas e nenhuma sala contida; os esporos do chao ja veem os pilares (D8a)
+    dungeon_start_phase();
+
     place_agents();
 
     // os virus da fase nascem dentro da celula hospedeira, com os tempos
@@ -3298,6 +3328,7 @@ static void start_phase(int index)
     bonus_awarded = false;
     vitals_bonus = 0;
     feedback = NULL;
+    feedback_next = NULL;
     feedback_timer = 0.0;
     match_time = 0;
     invulnerability_timer = 0.0;
@@ -3499,6 +3530,25 @@ static void bounce_agent_off_bounds(int index)
     {
         agents[index].y = max_y;
         agents[index].dy = -agents[index].dy;
+    }
+
+    // parede, pilar e porta fechada: sai pelo lado em que entrou e o sentido
+    // que apontava para dentro vira (D8a)
+    {
+        float old_x = agents[index].x;
+        float old_y = agents[index].y;
+
+        push_out_of_solids(&agents[index].x, &agents[index].y, r);
+
+        if ((agents[index].x - old_x) * agents[index].dx < 0.0f)
+        {
+            agents[index].dx = -agents[index].dx;
+        }
+
+        if ((agents[index].y - old_y) * agents[index].dy < 0.0f)
+        {
+            agents[index].dy = -agents[index].dy;
+        }
     }
 }
 
@@ -3743,6 +3793,18 @@ void lose_patient_cell(int index)
     set_feedback("uma célula do Léo foi <x:destruída>: <x:-20 vitais>");
 }
 
+// filha ou broto que cairia numa parede ou na outra sala nasce em cima da mae;
+// a colisao entre agentes separa as duas no quadro seguinte (D8a)
+static void keep_beside_mother(int slot, int index)
+{
+    if (circle_hits_solid(agents[slot].x, agents[slot].y, agent_radius(slot))
+        || room_of(agents[slot].x) != room_of(agents[index].x))
+    {
+        agents[slot].x = agents[index].x;
+        agents[slot].y = agents[index].y;
+    }
+}
+
 // divisao binaria: a filha nasce ao lado da mae, numa vaga nova do array, com a
 // resistencia e as camadas lidas dela, mas sem a dose que a mae recebeu (#217);
 // a vaga de filha morta nao volta: sao 15 divisoes por fase, e a calibracao
@@ -3791,6 +3853,7 @@ static void divide_bacteria(int index)
     angle = ((float)rand() / ((float)RAND_MAX + 1.0f)) * 2.0f * (float)M_PI;
     agents[slot].x = clamp_to_world(agents[index].x + cosf(angle) * offset, (float)WORLD_W);
     agents[slot].y = clamp_to_world(agents[index].y + sinf(angle) * offset, (float)WORLD_H);
+    keep_beside_mother(slot, index);
     pick_new_direction(slot);
 
     agents_count = agents_count + 1;
@@ -3844,6 +3907,7 @@ static void bud_yeast(int index)
     angle = ((float)rand() / ((float)RAND_MAX + 1.0f)) * 2.0f * (float)M_PI;
     agents[slot].x = clamp_to_world(agents[index].x + cosf(angle) * offset, (float)WORLD_W);
     agents[slot].y = clamp_to_world(agents[index].y + sinf(angle) * offset, (float)WORLD_H);
+    keep_beside_mother(slot, index);
 
     // a vaga reaproveitada nao pode herdar a ultima leitura do painel
     if (scan_target == slot)
@@ -4339,6 +4403,14 @@ static void update_enemy_shots(double dt)
         enemy_shots[i].y += enemy_shots[i].dy * enemy_shots[i].speed * (float)dt;
         enemy_shots[i].life -= (float)dt;
 
+        // tiro que entra na parede some ali: o virus nao cai livre e o esporo
+        // nao pousa (D8a)
+        if (point_in_solid(enemy_shots[i].x, enemy_shots[i].y))
+        {
+            enemy_shots[i].active = false;
+            continue;
+        }
+
         if (enemy_shots[i].life <= 0.0f || enemy_shots[i].x < 0.0f || enemy_shots[i].y < 0.0f
             || enemy_shots[i].x > (float)WORLD_W || enemy_shots[i].y > (float)WORLD_H)
         {
@@ -4513,8 +4585,18 @@ static void update_hypha(int index, double dt)
 
     if (agents[index].hypha_timer <= 0.0f)
     {
-        agents[index].hypha_len = agents[index].hypha_len + 1;
+        float nx;
+        float ny;
+
         agents[index].hypha_timer = random_hypha_time();
+
+        // a hifa para quando o proximo segmento cairia numa parede (D8a)
+        hypha_segment(index, agents[index].hypha_len + 1, &nx, &ny);
+
+        if (!point_in_solid(nx, ny))
+        {
+            agents[index].hypha_len = agents[index].hypha_len + 1;
+        }
     }
 }
 
@@ -4819,6 +4901,13 @@ void update_match(double dt)
         {
             feedback_timer = 0.0;
             feedback = NULL;
+
+            // o aviso da sala que esperava entra agora (D8a)
+            if (feedback_next != NULL)
+            {
+                set_feedback(feedback_next);
+                feedback_next = NULL;
+            }
         }
     }
 
@@ -4869,9 +4958,10 @@ void update_match(double dt)
 
     apply_currents(dt);
 
-    // o nanobo nao sai do mundo
+    // o nanobo nao sai do mundo nem entra em parede, pilar ou porta fechada (D8a)
     player.x = clamp_to_world(player.x, (float)WORLD_W);
     player.y = clamp_to_world(player.y, (float)WORLD_H);
+    push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
 
     repel_touching_agents();
     update_projectiles(dt);
@@ -4906,6 +4996,11 @@ void update_match(double dt)
     update_scan_pulse(dt);
 
     collide_agents();
+
+    // a celula e a hifa empurram o nanobo: ele continua fora dos solidos; depois
+    // a sala em que ele entrou trava ou a contida abre (D8a)
+    push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
+    dungeon_update();
 
     conclude_phase_if_ready();
 }

@@ -56,6 +56,8 @@
 | FB-42 | Eliminar um broto de levedura: ameaça a menos, sem pontos | `broto eliminado: sem pontos` | 27 | decisão do dono de 27/11 (contenção) |
 | FB-43 | chegar ao destino só com resistentes e sem Reserva: a equipe as isola | `a equipe isolou as resistentes: <x:-15 vitais cada>` | 47 | decisão de 27/11 (contenção), D1 |
 | FB-44 | Reserva elimina uma resistente nascida da divisão (filha): sem pontos | `a <wS:Reserva> eliminou a resistente: sem pontos` | 43 | revisão final de 27/11 (contenção); variante da FB-11 |
+| FB-45 | o Nanobô entra numa sala com ameaça: as portas dela fecham (`src/gameplay/dungeon.c`; com outra mensagem na tela, espera ela sair) | `a sala se fechou: contenha a infecção` | 37 | D8a, 28/11 |
+| FB-46 | a sala travada fica sem ameaça (ou só com resistentes e sem Reserva): as portas abrem (espera a mensagem da vez, como a FB-45) | `sala contida: a passagem abriu` | 30 | D8a, 28/11 |
 
 **Hífen, não menos tipográfico.** "Gram-" usa hífen ASCII (U+002D). O "−" (U+2212) que a spec traz não existe na fonte embutida (Latin-1): na tela ele saía como `^`, visto no QA de 03/11 e corrigido no commit `5e7cc75`. Ao editar estes textos, não reintroduza U+2212.
 

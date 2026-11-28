@@ -423,6 +423,37 @@ void draw_game()
         }
     }
 
+    // salas (D8a), desenho provisorio ate a arte por orgao (D8b): paredes e
+    // pilares no painel do HUD; a porta fechada em vermelho, a aberta so o contorno
+    {
+        int n = solid_count();
+        int d;
+
+        for (d = 0; d < n; d++)
+        {
+            Wall w = solid_at(d);
+
+            al_draw_filled_rectangle(view_x(w.x0), view_y(w.y0), view_x(w.x1), view_y(w.y1), UI_PANEL);
+            al_draw_rectangle(view_x(w.x0), view_y(w.y0), view_x(w.x1), view_y(w.y1), UI_FRAME, 1.0f);
+        }
+
+        for (d = 0; d < door_count(); d++)
+        {
+            Wall w = door_rect(d);
+
+            if (door_closed(d))
+            {
+                al_draw_filled_rectangle(view_x(w.x0) + 8.0f, view_y(w.y0), view_x(w.x1) - 8.0f,
+                    view_y(w.y1), UI_RED);
+            }
+            else
+            {
+                al_draw_rectangle(view_x(w.x0), view_y(w.y0), view_x(w.x1), view_y(w.y1),
+                    UI_LINE, 1.0f);
+            }
+        }
+    }
+
     for (i = 0; i < agents_total(); i++)
     {
         // agente neutralizado sai do desenho; o virus de dentro da celula e

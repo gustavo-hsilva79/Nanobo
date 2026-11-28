@@ -181,6 +181,23 @@ typedef struct
 #define PLAYER_START_X 96.0f
 #define PLAYER_START_Y 256.0f
 
+// retangulo solido do mundo: parede, pilar ou porta fechada (D8a)
+typedef struct
+{
+    float x0;
+    float y0;
+    float x1;
+    float y1;
+} Wall;
+
+// cada faixa e uma sala: parede de 32 px entre as salas, com uma porta de
+// DOOR_Y0 a DOOR_Y1; a sala trava quando o nanobo passa ROOM_ENTER_MARGIN
+// das paredes laterais dela (D8a)
+#define WALL_THICK 32
+#define DOOR_Y0 192.0f
+#define DOOR_Y1 320.0f
+#define ROOM_ENTER_MARGIN 48.0f
+
 // papel de um membro no encontro; a especie e sorteada dentro do papel (D7)
 typedef enum
 {

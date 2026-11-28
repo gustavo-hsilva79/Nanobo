@@ -297,6 +297,36 @@ float room_anchor_y(int room);
 // sorteios de modelos por faixa antes de percorrer as trincas em ordem (D7)
 #define ENCOUNTER_TRIES 64
 
+// salas, paredes e portas (D8a, dungeon.c): a geometria e igual nas tres fases.
+// a fase comeca com as portas abertas e nenhuma sala contida nem travada
+void dungeon_start_phase(void);
+
+// trava a sala em que o nanobo entrou com ameaca dentro e destrava a contida;
+// o update_match chama depois do movimento
+void dungeon_update(void);
+
+// solidos da fase agora, na ordem: paredes, pilares e portas fechadas
+int solid_count(void);
+Wall solid_at(int i);
+
+// portas entre as salas: a porta i fica entre a sala i e a i + 1
+int door_count(void);
+Wall door_rect(int i);
+bool door_closed(int i);
+
+// sala pelo x, de 0 a ROOM_COUNT - 1; travada (portas fechadas) e contida
+int room_of(float x);
+bool room_locked(int room);
+bool room_contained(int room);
+
+// colisao com os solidos: ponto, circulo, e o empurrao do circulo para fora
+bool point_in_solid(float x, float y);
+bool circle_hits_solid(float x, float y, float r);
+void push_out_of_solids(float* x, float* y, float r);
+
+// mensagem educacional vinda de fora do gameplay.c (as salas)
+void show_feedback(const char* text);
+
 // raio de colisao do agente pela especie (#235)
 float agent_radius(int index);
 

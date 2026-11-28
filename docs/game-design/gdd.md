@@ -221,6 +221,17 @@ Os 12 pontos fixos (`valid_points`) saíram em 28/11/2026. O mundo de **1920×51
 5. **Nanobô:** nasce em (96, 256) (`PLAYER_START_X`/`Y`), na faixa 0, e anda para a direita até o destino em (1856, 448).
 6. **Tutorial:** a bactéria da dica é a que o sorteio pôs na primeira vaga de bactéria do modelo da faixa 0 (o coco do A ou do C, o primeiro bacilo do B), movida para o `TUTORIAL_OFFSET` do Nanobô e parada em `AI_HOLD`; deixou de ser sempre a *S. aureus*, e as 6 espécies da Fase 1 aparecem. Se um vizinho do encontro ficasse embaixo dela, ele ocupa a vaga que ela deixou.
 
+### Salas, paredes e portas (D8a, 28/11)
+
+Cada faixa de 640 px é uma **sala** (`src/gameplay/dungeon.c`). A geometria é a mesma nas três fases; o órgão muda só o desenho (D8b, ainda provisório: retângulos na cor do painel do HUD, porta fechada em vermelho).
+
+1. **Paredes:** entre as salas, uma parede vertical de 32 px (`WALL_THICK`), em x 624–656 e 1264–1296, com uma **porta** de 128 px no meio (y 192–320, `DOOR_Y0`/`DOOR_Y1`). As bordas do mundo continuam sendo o limite.
+2. **Pilares:** dois de 64×64 por sala, nos cantos opostos à âncora: o de cima em (x0 + 96, 48) e o de baixo em (x0 + 448, 400), com x0 = 640·k. Ficam em (96, 48), (448, 400), (736, 48), (1088, 400), (1376, 48) e (1728, 400). A spec punha o de baixo da sala 2 em x0 + 352; ali ele cruzava a célula do modelo B e o ponto de esporo de baixo, então ficou em x0 + 448 como nas outras salas, 40 px à esquerda do círculo do destino (1856, 448).
+3. **Colisão (círculo contra retângulo):** o Nanobô é empurrado para fora de parede, pilar e porta fechada; o agente bate, sai pelo lado em que entrou e inverte o sentido que apontava para dentro; o projétil do Nanobô e o tiro inimigo somem ao entrar num sólido (o vírus da rajada não cai livre, o esporo não pousa); a hifa para de crescer quando o próximo segmento cairia num sólido; o esporo que pousaria num sólido não pousa. A filha da divisão e o broto que cairiam num sólido ou na outra sala nascem em cima da mãe.
+4. **Trava:** quando o centro do Nanobô passa 48 px (`ROOM_ENTER_MARGIN`) das faces de dentro das duas paredes laterais da sala (a borda do mundo nas salas das pontas) e a sala ainda não está contida, ela trava se houver ameaça dentro: as portas dela fecham (a da esquerda e a da direita) e aparece `a sala se fechou: contenha a infecção`. Quem estava no vão da porta é empurrado para o lado da sala em que o centro dele está. A sala 0 trava no primeiro quadro da fase, porque o Nanobô nasce nela.
+5. **Contida:** a sala está contida quando nenhuma ameaça tem o centro na faixa dela (agentes que não são célula, mais os vírus da rajada e esporos em voo), ou quando só restam bactérias resistentes e a Reserva acabou (o isolamento do D1, por sala). Contida, as portas abrem, aparece `sala contida: a passagem abriu` e ela nunca mais trava. Entrar numa sala sem ameaça a marca como contida, sem aviso. As duas mensagens esperam a mensagem da vez sair da tela, para não apagar o feedback da decisão.
+6. **Conclusão da fase:** não mudou (zero ameaças, ou o isolamento das resistentes, e o Nanobô no destino). A tecla F (Debug) elimina as ameaças e põe o Nanobô no destino: a sala travada abre no quadro seguinte.
+
 ### Fase 2 — vírus
 
 A Fase 2 do 2.0 entrou no build em 14/11 (#85–#89).
