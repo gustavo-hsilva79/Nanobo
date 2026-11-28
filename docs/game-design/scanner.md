@@ -56,8 +56,9 @@ O scanner entrega **dados**. A interpretação e a escolha da ação continuam s
 
 - A ativação é o **botão direito do mouse** sobre o alvo; o teclado não tem tecla de scanner no M4 (#198).
 - O scanner funciona em pulsos: cada ativação válida revela a próxima camada ainda não descoberta; são duas ativações para identificar o agente.
-- A leitura tem **2 pulsos**, um por ativação; a duração de 0,75 s por pulso é valor inicial (proposta de 02/11, ainda não calibrada) e entra no M5 junto com a imobilização.
-- **[Proposta para o M5]** durante os pulsos o Nanobô ficaria **parado e sem atirar**, e dano de contato cancelaria o pulso; o build de 04/11 é instantâneo e não imobiliza o jogador (`decisoes.md`, pulso de 0,75 s com imobilização no M5).
+- A leitura tem **2 pulsos**, um por ativação. Implementado em 28/11 (#209, `SCAN_PULSE_TIME` 0,5 s, calibrado pelos bots; ver `decisoes.md`, "Pulso do scanner"): o clique válido **começa** o pulso e a camada só abre no fim. Durante o pulso o Nanobô não anda pelas teclas (a velocidade vai a zero; a correnteza ainda empurra) e não atira.
+- O pulso é cancelado, sem revelar, quando a integridade do Nanobô leva dano (inclusive no quadro em que ele fecharia), quando o alvo morre ou sai do alcance `SCAN_RANGE`, ou quando a fase acaba. Cliques durante o pulso são ignorados (não enfileiram camadas). Card de conceito congela o pulso, como congela a partida. `reset_match` e `start_phase` zeram o pulso.
+- O cartão do scanner mostra a barra de progresso do pulso (`scan_pulse_progress()`).
 - A ativação só existe no estado `GAME`.
 - Sem candidato sob o cursor e dentro do alcance, a ativação não inicia leitura, não revela camada e não identifica agente.
 - O intervalo entre leituras continua **[PENDÊNCIA]**: o pulso tem tempo, mas não há recarga própria implementada.
@@ -144,7 +145,7 @@ O estado de identificação — identificações registradas, contador e camadas
 
 ## 9. [PENDÊNCIA]
 
-- Duração do pulso (0,75 s é valor inicial) e intervalo entre leituras.
+- Intervalo entre leituras (a duração do pulso foi decidida em 28/11: 0,5 s).
 - Quantidade e conteúdo das camadas por agente/fase nas fases seguintes (a Fase 1 está decidida: 2 camadas, com os textos acima).
 - Pistas, decisão associada e consequências da Fase 2, que dependem de #83/#87/#88.
 - Apresentação das camadas (amostra de cor no painel e anel no agente): implementada em 04/11 (#199).

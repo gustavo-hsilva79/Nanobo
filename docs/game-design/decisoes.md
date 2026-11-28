@@ -598,3 +598,9 @@ Decisão do dono, depois de uma sessão de perguntas sobre refatorar, otimizar e
 - Quando um projétil acerta um invasor, os agentes ativos da mesma espécie a até `SHARED_ALERT_RANGE` (160 px) do atingido, em `AI_WANDER`, passam a `AI_ALERT` com `lost_timer` 0 (`alert_kin`, chamado em `hit_projectiles`).
 - Não acordam: outra espécie, célula, agente em `AI_HOLD` (bactéria do tutorial) e vírus dentro da célula. O alerta compartilhado respeita `AI_GRACE_TIME` como o alerta por proximidade; o atingido continua acordando como antes.
 - Bots (1000 partidas, valor 160 px, dentro da meta): Fase 1 leitor 66 % / chute 4 %; Fase 2 (77 vitais) 100 % / 7 %, (60) 98 % / 0 %; Fase 3 (70 vitais) 99 % / 7 %.
+
+### Pulso do scanner (D6, #209)
+
+- Um clique válido de scan começa um pulso de `SCAN_PULSE_TIME` (0,5 s); a camada só é revelada no fim. Durante o pulso o Nanobô não anda pelas teclas nem atira (`fire` recusa); a correnteza ainda o empurra. Cliques durante o pulso são ignorados.
+- Cancelam sem revelar: dano na integridade (`damage_player` que tira vida, também no quadro em que o pulso fecharia, porque o dano vem antes da contagem), alvo morto ou fora de `SCAN_RANGE`, fim ou troca de fase. Perda de vitais do paciente não cancela. Card de conceito congela a contagem. API: `scan_pulse_active()`, `scan_pulse_progress()`, `scan_pulse_target()`; o cartão do scanner desenha a barra.
+- Calibração: o valor de 0,75 s da spec derrubava o leitor da Fase 1 para 0 % (o bot parado era alcançado pelos bacilos). Com o bot adaptado como um jogador (lê de mais longe, recua entre os pulsos e liga a defesa se há invasor a menos de 110 px), 0,75 s dá 20 %, 0,6 s dá 57 % e 0,5 s dá 62 % (1000 partidas); ficou 0,5 s, o piso permitido, que deixa folga para as tarefas seguintes endurecerem a fase. Fase 1 leitor 62 % / chute 4 %; Fase 2 (77) 100 % / 7 %, (60) 98 % / 0 %; Fase 3 (70) 96 % / 7 %.

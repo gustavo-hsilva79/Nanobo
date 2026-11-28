@@ -76,6 +76,10 @@ static float sfx_event_y = 0.0f;
 // ultimo alvo lido pelo scanner: o painel do HUD mostra so ele
 static int scan_target = -1;
 
+// pulso do scanner: alvo (-1 sem pulso) e tempo que ja passou (#209)
+static int pulse_target = -1;
+static float pulse_elapsed = 0.0f;
+
 // agente com a dica "botao direito: escanear"; -1 com a dica escondida (#219)
 static int hint_target = -1;
 
@@ -671,6 +675,10 @@ static bool damage_player(float amount)
     }
 
     player.health = player.health - amount;
+
+    // dano na integridade cancela o pulso do scanner (#209)
+    pulse_target = -1;
+    pulse_elapsed = 0.0f;
 
     if (player.health < 0.0f)
     {
@@ -1338,6 +1346,19 @@ static void reveal_layer(int index)
     }
 }
 
+// clique valido de scan: comeca o pulso; durante um pulso o clique e ignorado (#209)
+static void begin_scan_pulse(int target)
+{
+    if (pulse_target != -1 || player.health <= 0 || phase_finished
+        || pending_card() != CARD_NONE)
+    {
+        return;
+    }
+
+    pulse_target = target;
+    pulse_elapsed = 0.0f;
+}
+
 // um pulso do scanner a partir do nanobo, revela a proxima camada do alvo
 void use_scanner()
 {
@@ -1348,7 +1369,7 @@ void use_scanner()
         return;
     }
 
-    reveal_layer(target);
+    begin_scan_pulse(target);
 }
 
 // agente sob o cursor: tolerancia de 24 px do clique e alcance de 130 px do nanobo (#198)
@@ -1409,7 +1430,27 @@ void scan_at(float x, float y)
         return;
     }
 
-    reveal_layer(target);
+    begin_scan_pulse(target);
+}
+
+bool scan_pulse_active(void)
+{
+    return pulse_target != -1;
+}
+
+float scan_pulse_progress(void)
+{
+    if (pulse_target == -1)
+    {
+        return 0.0f;
+    }
+
+    return fminf(pulse_elapsed / SCAN_PULSE_TIME, 1.0f);
+}
+
+int scan_pulse_target(void)
+{
+    return pulse_target;
 }
 
 // ultimo alvo lido pelo scanner, -1 antes da primeira leitura
@@ -1513,6 +1554,12 @@ static void fire(float dx, float dy)
 
     // com card na tela nao ha disparo (#222)
     if (pending_card() != CARD_NONE)
+    {
+        return;
+    }
+
+    // durante o pulso do scanner o nanobo nao atira (#209)
+    if (pulse_target != -1)
     {
         return;
     }
@@ -2733,6 +2780,8 @@ static void conclude_phase_if_ready()
     }
 
     phase_finished = true;
+    pulse_target = -1;
+    pulse_elapsed = 0.0f;
     emit_sfx(SFX_EVENT_PHASE_DONE);
 
     // o paciente mais estavel rende mais: vitais x 0,5 no fim da fase (#218)
@@ -3040,6 +3089,8 @@ static void start_phase(int index)
     progress.new_infections = 0;
 
     phase_finished = false;
+    pulse_target = -1;
+    pulse_elapsed = 0.0f;
     bonus_awarded = false;
     vitals_bonus = 0;
     feedback = NULL;
@@ -4376,6 +4427,36 @@ static float mold_ai(int index, float dt)
     return 0.0f;
 }
 
+// conta o pulso do scanner: cancela sem revelar se o alvo sumiu ou saiu do alcance,
+// revela a camada no fim; o dano ja cancelou antes, no mesmo quadro (#209)
+static void update_scan_pulse(double dt)
+{
+    int target = pulse_target;
+
+    if (target == -1)
+    {
+        return;
+    }
+
+    if (!agents[target].active || virus_inside(target)
+        || squared_distance(agents[target].x, agents[target].y, player.x, player.y)
+            > (float)(SCAN_RANGE * SCAN_RANGE))
+    {
+        pulse_target = -1;
+        pulse_elapsed = 0.0f;
+        return;
+    }
+
+    pulse_elapsed += (float)dt;
+
+    if (pulse_elapsed >= SCAN_PULSE_TIME)
+    {
+        pulse_target = -1;
+        pulse_elapsed = 0.0f;
+        reveal_layer(target);
+    }
+}
+
 void update_match(double dt)
 {
     float dir_x = 0.0f;
@@ -4537,26 +4618,35 @@ void update_match(double dt)
     }
 
 
+    // durante o pulso do scanner o nanobo nao anda: sem teclas e sem velocidade (#209)
+    bool pulsing = (pulse_target != -1);
+
+    if (pulsing)
+    {
+        player.vx = 0.0f;
+        player.vy = 0.0f;
+    }
+
     // direcao pedida pelas teclas: a diagonal soma os dois eixos, como antes (#179)
-    if (key_up)
+    if (key_up && !pulsing)
     {
         dir_y -= 1.0f;
         player.facing = PLAYER_FACING_UP;
     }
 
-    if (key_down)
+    if (key_down && !pulsing)
     {
         dir_y += 1.0f;
         player.facing = PLAYER_FACING_DOWN;
     }
 
-    if (key_left)
+    if (key_left && !pulsing)
     {
         dir_x -= 1.0f;
         player.facing = PLAYER_FACING_LEFT;
     }
 
-    if (key_right)
+    if (key_right && !pulsing)
     {
         dir_x += 1.0f;
         player.facing = PLAYER_FACING_RIGHT;
@@ -4607,6 +4697,8 @@ void update_match(double dt)
             set_feedback("hifa: <x:-10 de integridade>");
         }
     }
+
+    update_scan_pulse(dt);
 
     collide_agents();
 

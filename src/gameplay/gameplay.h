@@ -15,6 +15,9 @@ _Static_assert(__STDC_VERSION__ >= 201112L, "compilar com /std:c11 (ver Nanobo.v
 // alcance do scanner em pixels
 #define SCAN_RANGE 130
 
+// o scan custa um pulso: o nanobo fica parado e a camada so abre no fim (#209)
+#define SCAN_PULSE_TIME 0.5f
+
 // tolerancia do scan por clique: distancia do cursor ao centro do agente (#198)
 #define CURSOR_SCAN_TOLERANCE 24.0f
 
@@ -312,6 +315,11 @@ void use_scanner();
 // scan sob o cursor: alvo com tolerancia do clique e alcance do nanobo (#198)
 int pick_target_at(float x, float y);
 void scan_at(float x, float y);
+
+// pulso do scanner em andamento: progresso de 0 a 1 e o alvo (-1 sem pulso) (#209)
+bool scan_pulse_active(void);
+float scan_pulse_progress(void);
+int scan_pulse_target(void);
 
 // defesa: ativa, estado pro anel do HUD e empurrao de quem encosta (#17)
 void activate_defense();
