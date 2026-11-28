@@ -953,6 +953,36 @@ static void hit_hypha(int p)
     set_feedback("a parede do fungo é de quitina: antibiótico não age");
 }
 
+// alerta compartilhado: o atingido acorda os da mesma especie perto dele;
+// respeita a calma do comeco, a bacteria segurada e o virus dentro da celula
+static void alert_kin(int index)
+{
+    int k;
+    float x = agents[index].x;
+    float y = agents[index].y;
+
+    if (match_time < AI_GRACE_TIME)
+    {
+        return;
+    }
+
+    for (k = 0; k < agents_count; k++)
+    {
+        if (k == index || !agents[k].active || virus_inside(k)
+            || agents[k].species != agents[index].species
+            || agents[k].ai_state != AI_WANDER)
+        {
+            continue;
+        }
+
+        if (squared_distance(x, y, agents[k].x, agents[k].y) <= SHARED_ALERT_RANGE * SHARED_ALERT_RANGE)
+        {
+            agents[k].ai_state = AI_ALERT;
+            agents[k].lost_timer = 0.0f;
+        }
+    }
+}
+
 // um projetil contra os agentes: o primeiro que cruzar leva o acerto e o projetil some (#49)
 static void hit_projectiles()
 {
@@ -993,6 +1023,11 @@ static void hit_projectiles()
             {
                 agents[j].ai_state = AI_ALERT;
                 agents[j].lost_timer = 0.0f;
+            }
+
+            if (agents[j].species != SPECIES_CELL)
+            {
+                alert_kin(j);
             }
 
             // Fase 2: anticorpos e Lise tem regra propria (#88)

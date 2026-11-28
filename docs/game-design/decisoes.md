@@ -590,3 +590,11 @@ Decisão do dono, depois de uma sessão de perguntas sobre refatorar, otimizar e
 - Regras de progressão entre fases.
 - Variação de sprites das bactérias (regra decidida em 03/11; quantidade no M5, #211).
 - Regras detalhadas da multiplicação limitada da Fase 2 — resolvidas em 11/11/2026, ver `fase2-virus.md`; falta balancear os números.
+
+## Evolução do relatório (28/11/2026)
+
+### Alerta compartilhado (D5b)
+
+- Quando um projétil acerta um invasor, os agentes ativos da mesma espécie a até `SHARED_ALERT_RANGE` (160 px) do atingido, em `AI_WANDER`, passam a `AI_ALERT` com `lost_timer` 0 (`alert_kin`, chamado em `hit_projectiles`).
+- Não acordam: outra espécie, célula, agente em `AI_HOLD` (bactéria do tutorial) e vírus dentro da célula. O alerta compartilhado respeita `AI_GRACE_TIME` como o alerta por proximidade; o atingido continua acordando como antes.
+- Bots (1000 partidas, valor 160 px, dentro da meta): Fase 1 leitor 66 % / chute 4 %; Fase 2 (77 vitais) 100 % / 7 %, (60) 98 % / 0 %; Fase 3 (70 vitais) 99 % / 7 %.

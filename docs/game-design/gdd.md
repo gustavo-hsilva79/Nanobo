@@ -92,7 +92,7 @@ Cada fase tem mapa próprio; no build, as Fases 2 e 3 usam a partida e o destino
 
 A dificuldade vem do que cada invasor faz, e o comportamento ensina a biologia dele. Cada agente tem três estados:
 - **vagar**;
-- **alerta:** o Nanobô a 200 px, ou o agente levou tiro;
+- **alerta:** o Nanobô a 200 px, ou o agente levou tiro (e os da mesma espécie a até 160 px do atingido acordam junto, depois da calma do início);
 - **atacar.**
 
 O agente volta a vagar se o Nanobô ficar a mais de 320 px por 3 s. Todo ataque tem 0,4 s de aviso (pisca ou encolhe).

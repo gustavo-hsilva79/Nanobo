@@ -89,6 +89,9 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 // perseguicao e investida do bacilo, deriva e colonizacao do coco
 #define ALERT_RANGE 200.0f
 
+// levar tiro acorda tambem os invasores da mesma especie a ate esta distancia
+#define SHARED_ALERT_RANGE 160.0f
+
 // calma no comeco de cada fase: ninguem entra em alerta antes disso, para o
 // jogador ver o mapa e aprender o scan (#235)
 #define AI_GRACE_TIME 5.0f
