@@ -1916,7 +1916,7 @@ static int member_role(const Phase* phase, int m)
     {
         for (k = 0; k < phase->count; k++)
         {
-            if (phase->members[k].host == member->id)
+            if (phase->members[k].host != 0 && phase->members[k].host == member->id)
             {
                 return ROLE_INFECTED_CELL;
             }
@@ -2024,6 +2024,7 @@ static void place_agents()
     int need[ROLE_COUNT] = { 0 };
     int pick[ROOM_COUNT] = { 0 };
     bool placed[MAX_AGENTS] = { false };
+    int first_bacterium = -1; // a primeira vaga de bacteria do modelo da faixa 0
     int i;
     int k;
     int s;
@@ -2089,6 +2090,12 @@ static void place_agents()
                     choice = choice - 1;
                 }
 
+                if (k == 0 && first_bacterium == -1
+                    && (e->slots[s].role == ROLE_COCCUS || e->slots[s].role == ROLE_BACILLUS))
+                {
+                    first_bacterium = i;
+                }
+
                 // dentro da faixa e do mundo, a ROOM_MARGIN das bordas
                 placed[i] = true;
                 agents[i].x = fminf(fmaxf(room_anchors[k][0] + e->slots[s].dx, min_x), max_x);
@@ -2108,39 +2115,33 @@ static void place_agents()
         }
     }
 
-    // tutorial: a primeira bacteria do encontro da faixa 0 nasce perto do nanobo,
-    // a vista no primeiro quadro, para o jogador aprender o scan no proprio mundo (#219)
-    if (phase_index == 0)
+    // tutorial: a bacteria da primeira vaga de bacteria do modelo da faixa 0 nasce
+    // perto do nanobo, a vista no primeiro quadro, para o jogador aprender o scan
+    // no proprio mundo (#219); a especie e a que o sorteio pos na vaga (D7)
+    if (phase_index == 0 && first_bacterium != -1)
     {
-        for (i = 0; i < agents_count; i++)
+        float old_x = agents[first_bacterium].x;
+        float old_y = agents[first_bacterium].y;
+        int j;
+
+        i = first_bacterium;
+        agents[i].x = player.x + TUTORIAL_OFFSET_X;
+        agents[i].y = player.y + TUTORIAL_OFFSET_Y;
+        hint_target = i;
+        tutorial_index = i;
+        agents[i].ai_state = AI_HOLD;
+
+        // quem do encontro ficou embaixo da dica vai para a vaga que ela deixou
+        for (j = 0; j < agents_count; j++)
         {
-            if (species_is_bacterium(agents[i].species) && agent_room(i) == 0)
+            float reach = agent_radius(i) + agent_radius(j);
+            float gx = agents[j].x - agents[i].x;
+            float gy = agents[j].y - agents[i].y;
+
+            if (j != i && gx * gx + gy * gy < reach * reach)
             {
-                float old_x = agents[i].x;
-                float old_y = agents[i].y;
-                int j;
-
-                agents[i].x = player.x + TUTORIAL_OFFSET_X;
-                agents[i].y = player.y + TUTORIAL_OFFSET_Y;
-                hint_target = i;
-                tutorial_index = i;
-                agents[i].ai_state = AI_HOLD;
-
-                // quem do encontro ficou embaixo da dica vai para a vaga que ela deixou
-                for (j = 0; j < agents_count; j++)
-                {
-                    float reach = agent_radius(i) + agent_radius(j);
-                    float gx = agents[j].x - agents[i].x;
-                    float gy = agents[j].y - agents[i].y;
-
-                    if (j != i && gx * gx + gy * gy < reach * reach)
-                    {
-                        agents[j].x = old_x;
-                        agents[j].y = old_y;
-                        break;
-                    }
-                }
-
+                agents[j].x = old_x;
+                agents[j].y = old_y;
                 break;
             }
         }

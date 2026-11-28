@@ -219,7 +219,7 @@ Os 12 pontos fixos (`valid_points`) saíram em 28/11/2026. O mundo de **1920×51
 3. **Papéis:** coco e bacilo (qualquer Gram, pela forma), célula, célula infectada (hospeda um vírus), levedura e bolor. Cada vaga recebe um membro sorteado do papel dela, então a espécie varia mas a composição não (Fase 1: 3 Gram+ e 3 Gram−, 3 cocos e 3 bacilos, 3 células). O vírus não tem vaga: nasce dentro da hospedeira.
 4. **Margem:** todo agente nasce dentro da sua faixa e do mundo, a pelo menos `CELL_RADIUS` + 8 (36 px) das bordas. O agente mais perto do Nanobô no nascimento é o bolor do F1, a 94 px no pior caso; nenhum nasce sobreposto (harness, 1000 sementes por fase).
 5. **Nanobô:** nasce em (96, 256) (`PLAYER_START_X`/`Y`), na faixa 0, e anda para a direita até o destino em (1856, 448).
-6. **Tutorial:** a bactéria da dica é a primeira bactéria (menor índice) do encontro da faixa 0, movida para o `TUTORIAL_OFFSET` do Nanobô e parada em `AI_HOLD`; deixou de ser sempre a *S. aureus*. Se um vizinho do encontro ficasse embaixo dela, ele ocupa a vaga que ela deixou.
+6. **Tutorial:** a bactéria da dica é a que o sorteio pôs na primeira vaga de bactéria do modelo da faixa 0 (o coco do A ou do C, o primeiro bacilo do B), movida para o `TUTORIAL_OFFSET` do Nanobô e parada em `AI_HOLD`; deixou de ser sempre a *S. aureus*, e as 6 espécies da Fase 1 aparecem. Se um vizinho do encontro ficasse embaixo dela, ele ocupa a vaga que ela deixou.
 
 ### Fase 2 — vírus
 
