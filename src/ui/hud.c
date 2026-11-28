@@ -65,6 +65,12 @@ int scan_card_target(bool* from_cursor)
 
     *from_cursor = false;
 
+    // durante o pulso a ficha segue o alvo do pulso, mesmo com o cursor fora (#209)
+    if (scan_pulse_active())
+    {
+        return scan_pulse_target();
+    }
+
     // cursor sobre o painel do HUD nao tem alvo: o clique ali nao escaneia
     if (lx >= 0.0f && lx < (float)SCREEN_W && ly >= 0.0f && ly < (float)PLAY_H)
     {

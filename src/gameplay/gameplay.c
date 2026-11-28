@@ -660,6 +660,13 @@ bool hit_agent(int index)
     return false;
 }
 
+// zera o pulso do scanner sem revelar nada (#209)
+static void cancel_scan_pulse(void)
+{
+    pulse_target = -1;
+    pulse_elapsed = 0.0f;
+}
+
 // dano na integridade do nanobo, respeitando a invulnerabilidade da #11;
 // devolve se o dano aconteceu (#218, #234)
 static bool damage_player(float amount)
@@ -677,8 +684,7 @@ static bool damage_player(float amount)
     player.health = player.health - amount;
 
     // dano na integridade cancela o pulso do scanner (#209)
-    pulse_target = -1;
-    pulse_elapsed = 0.0f;
+    cancel_scan_pulse();
 
     if (player.health < 0.0f)
     {
@@ -2780,8 +2786,7 @@ static void conclude_phase_if_ready()
     }
 
     phase_finished = true;
-    pulse_target = -1;
-    pulse_elapsed = 0.0f;
+    cancel_scan_pulse();
     emit_sfx(SFX_EVENT_PHASE_DONE);
 
     // o paciente mais estavel rende mais: vitais x 0,5 no fim da fase (#218)
@@ -3089,8 +3094,7 @@ static void start_phase(int index)
     progress.new_infections = 0;
 
     phase_finished = false;
-    pulse_target = -1;
-    pulse_elapsed = 0.0f;
+    cancel_scan_pulse();
     bonus_awarded = false;
     vitals_bonus = 0;
     feedback = NULL;
@@ -3773,6 +3777,7 @@ static void update_hazards(double dt)
     {
         queue_card(CARD_ENDOTOXIN);
         player.health = fmaxf(player.health - ENDOTOXIN_DPS * (float)dt, 0.0f);
+        cancel_scan_pulse();
         endotoxin_feedback_timer -= dt;
 
         if (endotoxin_feedback_timer <= 0.0)
