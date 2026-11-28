@@ -80,7 +80,7 @@
 | 30 | 2 | 4 (teto) |
 | 100 | 1 | 1 |
 
-- Cada extra nasce como **esporo no chão**, primeiro num dos 4 pontos próprios de esporo (`spore_points[]`, na faixa do meio: x 320, 640, 1280 e 1600, y 256) e, se faltar, num ponto válido de `valid_points[]` que sobrou, a pelo menos `SPORE_CLEARANCE` (48 px, por eixo) de agentes ativos e do Nanobô, com o tempo de germinação cheio. `spore_load_current()` devolve quantos foram colocados de fato (alimenta o relatório).
+- Cada extra nasce como **esporo no chão**, num dos 6 pontos de esporo (desde 28/11, D7: a âncora de cada faixa e o ponto 130 px abaixo dela, `spore_offsets[]`, livres nos dois modelos F1 e F2), alternando as faixas a partir de um ponto sorteado, a pelo menos `SPORE_CLEARANCE` (48 px, por eixo) de agentes ativos e do Nanobô, com o tempo de germinação cheio. Até 27/11 eram 4 pontos fixos (x 320, 640, 1280 e 1600, y 256) e os `valid_points[]` que sobravam; dois deles caíam na divisa das faixas. `spore_load_current()` devolve quantos foram colocados de fato (alimenta o relatório).
 - O valor guardado é zerado em `reset_match`.
 
 ## Cards, silhueta e relatório (#232, D7)

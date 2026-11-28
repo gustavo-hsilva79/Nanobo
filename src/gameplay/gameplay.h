@@ -279,6 +279,24 @@ extern bool key_right;
 // dica do tutorial no mundo: o agente onde ela aparece, -1 quando escondida (#219)
 int tutorial_hint_target(void);
 
+// faixa do agente pelo x, de 0 a ROOM_COUNT - 1 (D7)
+int agent_room(int index);
+
+// ancora sorteada da faixa na fase atual: x = 320 + 640k +-40, y = 296 +-40 (D7)
+float room_anchor_x(int room);
+float room_anchor_y(int room);
+
+// a ancora da faixa k fica em x = 320 + 640k e y = ROOM_ANCHOR_Y, cada eixo com
+// sorteio de ROOM_ANCHOR_JITTER px; todo agente nasce a ROOM_MARGIN das bordas
+// da faixa e do mundo (D7). A spec pedia y 256; 296 tira as bacterias de cima
+// da correnteza de y 140 a 190 e devolve o leitor da Fase 1 a meta (bots, 28/11)
+#define ROOM_ANCHOR_Y 296.0f
+#define ROOM_ANCHOR_JITTER 40
+#define ROOM_MARGIN ((float)CELL_RADIUS + 8.0f)
+
+// sorteios de modelos por faixa antes de percorrer as trincas em ordem (D7)
+#define ENCOUNTER_TRIES 64
+
 // raio de colisao do agente pela especie (#235)
 float agent_radius(int index);
 

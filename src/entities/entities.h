@@ -173,7 +173,46 @@ typedef struct
     float vy;
 } Current;
 
-// fase jogavel: titulo, composicao, quantos agentes ela tem e as correntezas
+// faixas do mundo: tres telas de 640 px, cada uma com um encontro (D7)
+#define ROOM_COUNT 3
+#define ROOM_W 640
+
+// o nanobo nasce na faixa 0 e anda para a direita ate o destino (D7)
+#define PLAYER_START_X 96.0f
+#define PLAYER_START_Y 256.0f
+
+// papel de um membro no encontro; a especie e sorteada dentro do papel (D7)
+typedef enum
+{
+    ROLE_COCCUS,
+    ROLE_BACILLUS,
+    ROLE_CELL,
+    ROLE_INFECTED_CELL,
+    ROLE_YEAST,
+    ROLE_MOLD
+} Role;
+
+#define ROLE_COUNT 6
+
+// vaga do modelo: o papel e o deslocamento em px a partir da ancora da faixa
+typedef struct
+{
+    Role role;
+    float dx;
+    float dy;
+} EncounterSlot;
+
+// modelo de encontro: ate ENCOUNTER_SLOTS vagas numa faixa
+#define ENCOUNTER_SLOTS 3
+
+typedef struct
+{
+    int count;
+    EncounterSlot slots[ENCOUNTER_SLOTS];
+} Encounter;
+
+// fase jogavel: titulo, composicao, quantos agentes ela tem, as correntezas
+// e os modelos de encontro sorteados por faixa (D7)
 typedef struct
 {
     const char* title;
@@ -181,6 +220,8 @@ typedef struct
     int count;
     const Current* currents;
     int current_count;
+    const Encounter* encounters;
+    int encounter_count;
 } Phase;
 
 extern const Phase phases[PHASE_COUNT];

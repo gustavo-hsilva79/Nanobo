@@ -1839,60 +1839,308 @@ bool seal_achieved(int k)
         : reserve_charges_left() == RESERVE_CHARGES;
 }
 
-// pontos validos do cenario, a regra de cada um esta em docs/game-design/gdd.md
-// quantos pontos validos a tabela tem; o array usa esta constante
-#define NUM_VALID_POINTS 12
+// ancoras sorteadas das faixas da fase atual; o place_agents preenche (D7)
+static float room_anchors[ROOM_COUNT][2];
 
-static const float valid_points[][2] =
-{
-    {  160,  96 }, {  480, 140 }, {  800,  96 }, { 1120, 140 },
-    { 1440,  96 }, { 1760, 140 }, {  160, 420 }, {  480, 380 },
-    {  800, 420 }, { 1120, 380 }, { 1440, 420 }, { 1760, 380 }
-};
-
-// o array e sem dimensao de proposito: assim a contagem e a real e uma linha
-// faltando (ou sobrando) quebra o build em vez de virar zero
-_Static_assert(sizeof(valid_points) / sizeof(valid_points[0]) == NUM_VALID_POINTS,
-    "valid_points precisa ter NUM_VALID_POINTS linhas");
-
-// cada agente da composicao precisa de um ponto de nascimento proprio;
-// as filhas da divisao nascem ao lado da mae, fora da tabela (#217)
-_Static_assert(NUM_AGENTES <= NUM_VALID_POINTS, "faltam pontos para os agentes da fase");
+// as filhas da divisao nascem ao lado da mae, fora dos encontros (#217)
 _Static_assert(BACTERIA_CAP < MAX_AGENTS, "o teto de bacterias precisa caber no array");
+_Static_assert(ROOM_COUNT * ROOM_W == WORLD_W, "as faixas precisam cobrir o mundo");
+_Static_assert(ROLE_MOLD + 1 == ROLE_COUNT, "ROLE_COUNT precisa contar todos os papeis");
 
-// sorteia um ponto valido e diferente para cada agente da fase
+int agent_room(int index)
+{
+    int room = (int)(agents[index].x / (float)ROOM_W);
+
+    if (room < 0)
+    {
+        return 0;
+    }
+
+    if (room >= ROOM_COUNT)
+    {
+        return ROOM_COUNT - 1;
+    }
+
+    return room;
+}
+
+float room_anchor_x(int room)
+{
+    if (room < 0 || room >= ROOM_COUNT)
+    {
+        return 0.0f;
+    }
+
+    return room_anchors[room][0];
+}
+
+float room_anchor_y(int room)
+{
+    if (room < 0 || room >= ROOM_COUNT)
+    {
+        return 0.0f;
+    }
+
+    return room_anchors[room][1];
+}
+
+// sorteio inteiro de -range a +range px
+static float random_offset(int range)
+{
+    return (float)(rand() % (2 * range + 1) - range);
+}
+
+// papel do membro m na fase: bacteria pela forma, celula infectada se algum
+// virus a hospeda; -1 no virus, que nasce dentro da hospedeira (D7)
+static int member_role(const Phase* phase, int m)
+{
+    const PhaseAgent* member = &phase->members[m];
+    int k;
+
+    if (species_is_bacterium(member->species))
+    {
+        return member->shape == SHAPE_BACILLUS ? ROLE_BACILLUS : ROLE_COCCUS;
+    }
+
+    if (member->species == SPECIES_YEAST)
+    {
+        return ROLE_YEAST;
+    }
+
+    if (member->species == SPECIES_MOLD)
+    {
+        return ROLE_MOLD;
+    }
+
+    if (member->species == SPECIES_CELL)
+    {
+        for (k = 0; k < phase->count; k++)
+        {
+            if (phase->members[k].host == member->id)
+            {
+                return ROLE_INFECTED_CELL;
+            }
+        }
+
+        return ROLE_CELL;
+    }
+
+    return -1;
+}
+
+// os modelos escolhidos fecham a composicao: cada papel com tantas vagas quantos membros
+static bool encounters_fit(const Phase* phase, const int need[], const int pick[])
+{
+    int have[ROLE_COUNT] = { 0 };
+    int k;
+    int s;
+
+    for (k = 0; k < ROOM_COUNT; k++)
+    {
+        const Encounter* e = &phase->encounters[pick[k]];
+
+        for (s = 0; s < e->count; s++)
+        {
+            have[e->slots[s].role] = have[e->slots[s].role] + 1;
+        }
+    }
+
+    for (k = 0; k < ROLE_COUNT; k++)
+    {
+        if (have[k] != need[k])
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// sorteia um modelo por faixa ate fechar a composicao; sem sorte em
+// ENCOUNTER_TRIES, percorre as trincas em ordem e embaralha a primeira que fecha
+static void pick_encounters(const Phase* phase, const int need[], int pick[])
+{
+    int n = phase->encounter_count;
+    int total = 1;
+    int tries;
+    int code;
+    int k;
+
+    for (tries = 0; tries < ENCOUNTER_TRIES; tries++)
+    {
+        for (k = 0; k < ROOM_COUNT; k++)
+        {
+            pick[k] = rand() % n;
+        }
+
+        if (encounters_fit(phase, need, pick))
+        {
+            return;
+        }
+    }
+
+    for (k = 0; k < ROOM_COUNT; k++)
+    {
+        total = total * n;
+    }
+
+    for (code = 0; code < total; code++)
+    {
+        int c = code;
+
+        for (k = 0; k < ROOM_COUNT; k++)
+        {
+            pick[k] = c % n;
+            c = c / n;
+        }
+
+        if (encounters_fit(phase, need, pick))
+        {
+            for (k = ROOM_COUNT - 1; k > 0; k--)
+            {
+                int j = rand() % (k + 1);
+                int keep = pick[k];
+
+                pick[k] = pick[j];
+                pick[j] = keep;
+            }
+
+            return;
+        }
+    }
+
+    // nenhuma trinca fecha: o harness garante que isso nao acontece nas fases
+    for (k = 0; k < ROOM_COUNT; k++)
+    {
+        pick[k] = 0;
+    }
+}
+
+// um encontro por faixa: sorteia as ancoras e os modelos, e cada vaga recebe
+// um membro sorteado do papel dela, entao a especie varia dentro do papel (D7)
 static void place_agents()
 {
-    int taken[NUM_VALID_POINTS] = { 0 };
+    const Phase* phase = &phases[phase_index];
+    int need[ROLE_COUNT] = { 0 };
+    int pick[ROOM_COUNT] = { 0 };
+    bool placed[MAX_AGENTS] = { false };
     int i;
+    int k;
+    int s;
+
+    for (k = 0; k < ROOM_COUNT; k++)
+    {
+        room_anchors[k][0] = (float)ROOM_W * ((float)k + 0.5f) + random_offset(ROOM_ANCHOR_JITTER);
+        room_anchors[k][1] = ROOM_ANCHOR_Y + random_offset(ROOM_ANCHOR_JITTER);
+    }
 
     for (i = 0; i < agents_count; i++)
     {
-        int p = rand() % NUM_VALID_POINTS;
+        int r = member_role(phase, i);
 
-        while (taken[p] == 1)
+        if (r >= 0)
         {
-            p = (p + 1) % NUM_VALID_POINTS;
+            need[r] = need[r] + 1;
         }
-
-        taken[p] = 1;
-        agents[i].x = valid_points[p][0];
-        agents[i].y = valid_points[p][1];
     }
 
-    // tutorial: a primeira bacteria da Fase 1 nasce perto do nanobo, a vista no
-    // primeiro quadro, para o jogador aprender o scan no proprio mundo (#219)
+    if (phase->encounter_count > 0)
+    {
+        pick_encounters(phase, need, pick);
+
+        for (k = 0; k < ROOM_COUNT; k++)
+        {
+            const Encounter* e = &phase->encounters[pick[k]];
+            float min_x = (float)ROOM_W * (float)k + ROOM_MARGIN;
+            float max_x = (float)ROOM_W * (float)(k + 1) - ROOM_MARGIN;
+
+            for (s = 0; s < e->count; s++)
+            {
+                int free_count = 0;
+                int choice;
+
+                for (i = 0; i < agents_count; i++)
+                {
+                    if (!placed[i] && member_role(phase, i) == (int)e->slots[s].role)
+                    {
+                        free_count = free_count + 1;
+                    }
+                }
+
+                if (free_count == 0)
+                {
+                    continue;
+                }
+
+                choice = rand() % free_count;
+
+                for (i = 0; i < agents_count; i++)
+                {
+                    if (placed[i] || member_role(phase, i) != (int)e->slots[s].role)
+                    {
+                        continue;
+                    }
+
+                    if (choice == 0)
+                    {
+                        break;
+                    }
+
+                    choice = choice - 1;
+                }
+
+                // dentro da faixa e do mundo, a ROOM_MARGIN das bordas
+                placed[i] = true;
+                agents[i].x = fminf(fmaxf(room_anchors[k][0] + e->slots[s].dx, min_x), max_x);
+                agents[i].y = fminf(fmaxf(room_anchors[k][1] + e->slots[s].dy, ROOM_MARGIN),
+                    (float)WORLD_H - ROOM_MARGIN);
+            }
+        }
+    }
+
+    // sem vaga (o virus, que o start_phase poe na hospedeira): fica na ancora
+    for (i = 0; i < agents_count; i++)
+    {
+        if (!placed[i])
+        {
+            agents[i].x = room_anchors[i % ROOM_COUNT][0];
+            agents[i].y = room_anchors[i % ROOM_COUNT][1];
+        }
+    }
+
+    // tutorial: a primeira bacteria do encontro da faixa 0 nasce perto do nanobo,
+    // a vista no primeiro quadro, para o jogador aprender o scan no proprio mundo (#219)
     if (phase_index == 0)
     {
         for (i = 0; i < agents_count; i++)
         {
-            if (species_is_bacterium(agents[i].species))
+            if (species_is_bacterium(agents[i].species) && agent_room(i) == 0)
             {
+                float old_x = agents[i].x;
+                float old_y = agents[i].y;
+                int j;
+
                 agents[i].x = player.x + TUTORIAL_OFFSET_X;
                 agents[i].y = player.y + TUTORIAL_OFFSET_Y;
                 hint_target = i;
                 tutorial_index = i;
                 agents[i].ai_state = AI_HOLD;
+
+                // quem do encontro ficou embaixo da dica vai para a vaga que ela deixou
+                for (j = 0; j < agents_count; j++)
+                {
+                    float reach = agent_radius(i) + agent_radius(j);
+                    float gx = agents[j].x - agents[i].x;
+                    float gy = agents[j].y - agents[i].y;
+
+                    if (j != i && gx * gx + gy * gy < reach * reach)
+                    {
+                        agents[j].x = old_x;
+                        agents[j].y = old_y;
+                        break;
+                    }
+                }
+
                 break;
             }
         }
@@ -2826,18 +3074,19 @@ int spore_load_current(void)
     return spore_load_applied;
 }
 
-// pontos de pouso so dos esporos, na faixa do meio, longe do inicio (960, 256)
-// e do destino: os 9 agentes da Fase 3 ocupam 9 dos 12 pontos validos, e sem
-// estes a carga nunca passava de 3 (revisao de 27/11)
-#define NUM_SPORE_POINTS 4
+// pontos de pouso dos esporos, a partir da ancora de cada faixa: o centro e o
+// ponto 130 px abaixo ficam livres nos dois modelos da Fase 3 (D7)
+#define SPORE_OFFSETS 2
 
-static const float spore_points[][2] =
+static const float spore_offsets[][2] =
 {
-    {  320, 256 }, {  640, 256 }, { 1280, 256 }, { 1600, 256 }
+    { 0.0f, 0.0f }, { 0.0f, 130.0f }
 };
 
-_Static_assert(sizeof(spore_points) / sizeof(spore_points[0]) == NUM_SPORE_POINTS,
-    "spore_points precisa ter NUM_SPORE_POINTS linhas");
+#define NUM_SPORE_POINTS (ROOM_COUNT * SPORE_OFFSETS)
+
+_Static_assert(sizeof(spore_offsets) / sizeof(spore_offsets[0]) == SPORE_OFFSETS,
+    "spore_offsets precisa ter SPORE_OFFSETS linhas");
 _Static_assert(NUM_SPORE_POINTS >= SPORE_LOAD_MAX, "faltam pontos para a carga maxima de esporos");
 
 // pousa um esporo no ponto se ele estiver livre: longe de todo agente vivo e do nanobo
@@ -2863,8 +3112,7 @@ static bool seed_spore_at(float px, float py)
     return spawn_ground_spore(px, py) != -1;
 }
 
-// poe n esporos no chao: primeiro nos pontos proprios, depois nos pontos
-// validos que sobraram livres (#231)
+// poe n esporos no chao, alternando as faixas a partir de um ponto sorteado (#231, D7)
 static void spore_seed_ground(int n)
 {
     int placed = 0;
@@ -2874,20 +3122,11 @@ static void spore_seed_ground(int n)
     for (k = 0; k < NUM_SPORE_POINTS && placed < n; k++)
     {
         int p = (start + k) % NUM_SPORE_POINTS;
+        int room = p % ROOM_COUNT;
+        int o = p / ROOM_COUNT;
 
-        if (seed_spore_at(spore_points[p][0], spore_points[p][1]))
-        {
-            placed = placed + 1;
-        }
-    }
-
-    start = rand() % NUM_VALID_POINTS;
-
-    for (k = 0; k < NUM_VALID_POINTS && placed < n; k++)
-    {
-        int p = (start + k) % NUM_VALID_POINTS;
-
-        if (seed_spore_at(valid_points[p][0], valid_points[p][1]))
+        if (seed_spore_at(room_anchors[room][0] + spore_offsets[o][0],
+            room_anchors[room][1] + spore_offsets[o][1]))
         {
             placed = placed + 1;
         }
@@ -2963,8 +3202,9 @@ static void start_phase(int index)
     run_progress.threats = run_progress.threats + threats_total();
     run_progress.agents = run_progress.agents + agents_count;
 
-    player.x = (float)WORLD_W / 2.0f;
-    player.y = (float)WORLD_H / 2.0f;
+    // o nanobo nasce na faixa 0 e anda para a direita ate o destino (D7)
+    player.x = PLAYER_START_X;
+    player.y = PLAYER_START_Y;
     player.facing = PLAYER_FACING_DOWN;
     player.vx = 0.0f;
     player.vy = 0.0f;
@@ -2992,47 +3232,6 @@ static void start_phase(int index)
                 agents[i].lysogenic_timer = LYSOGENIC_TIME + (float)n * LYSOGENIC_STAGGER;
                 n = n + 1;
             }
-        }
-    }
-
-    // cada celula livre nasce vizinha de uma infectada, do lado do meio do mapa:
-    // quando a infectada rompe, a rajada chega nela (#89)
-    if (phase_has_viruses())
-    {
-        int host = 0;
-
-        for (i = 0; i < agents_count; i++)
-        {
-            int k;
-            int seen = 0;
-            int cell = -1;
-
-            if (agents[i].species != SPECIES_CELL || cell_virus(i) != -1)
-            {
-                continue;
-            }
-
-            for (k = 0; k < agents_count && cell == -1; k++)
-            {
-                if (agents[k].species == SPECIES_CELL && cell_virus(k) != -1)
-                {
-                    if (seen == host)
-                    {
-                        cell = k;
-                    }
-
-                    seen = seen + 1;
-                }
-            }
-
-            if (cell == -1)
-            {
-                break;
-            }
-
-            agents[i].x = agents[cell].x + (agents[cell].x < (float)WORLD_W / 2.0f ? NEIGHBOR_GAP : -NEIGHBOR_GAP);
-            agents[i].y = agents[cell].y;
-            host = host + 1;
         }
     }
 

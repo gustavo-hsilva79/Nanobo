@@ -66,12 +66,48 @@ static const Current phase_two_currents[] =
     { 0.0f, 345.0f, 1920.0f, 395.0f, 40.0f, 0.0f }
 };
 
+// modelos de encontro da Fase 1, deslocamentos a partir da ancora da faixa (D7);
+// fecham a composicao em A+A+A ou A+B+C, em qualquer ordem de faixas
+static const Encounter phase_one_encounters[] =
+{
+    // A, colonia na parede
+    { 3, { { ROLE_CELL, 0.0f, 0.0f }, { ROLE_COCCUS, -44.0f, 0.0f }, { ROLE_BACILLUS, 90.0f, -70.0f } } },
+    // B, dupla de bacilos
+    { 3, { { ROLE_BACILLUS, -70.0f, -50.0f }, { ROLE_BACILLUS, 70.0f, 50.0f }, { ROLE_CELL, 0.0f, 130.0f } } },
+    // C, cocos em par
+    { 3, { { ROLE_COCCUS, -55.0f, 0.0f }, { ROLE_COCCUS, 55.0f, 0.0f }, { ROLE_CELL, 0.0f, -130.0f } } }
+};
+
+// Fase 2: V1 poe a celula livre a NEIGHBOR_GAP (140 px) da infectada; V1+V1+V2
+static const Encounter phase_two_encounters[] =
+{
+    // V1, infectada com a vizinha
+    { 2, { { ROLE_INFECTED_CELL, -70.0f, 0.0f }, { ROLE_CELL, 70.0f, 0.0f } } },
+    // V2, infectada sozinha
+    { 1, { { ROLE_INFECTED_CELL, 0.0f, 0.0f } } }
+};
+
+// Fase 3: F1+F1+F2
+static const Encounter phase_three_encounters[] =
+{
+    // F1, bolor com levedura e celula
+    { 3, { { ROLE_MOLD, -90.0f, -60.0f }, { ROLE_CELL, 60.0f, 60.0f }, { ROLE_YEAST, 90.0f, -90.0f } } },
+    // F2, par de leveduras
+    { 3, { { ROLE_YEAST, -70.0f, -40.0f }, { ROLE_YEAST, 70.0f, 40.0f }, { ROLE_CELL, 0.0f, -120.0f } } }
+};
+
+// quantas linhas a tabela tem, sem contar a mao
+#define ENCOUNTERS_OF(table) ((int)(sizeof(table) / sizeof(table[0])))
+
 // a ordem das fases e a ordem do jogo: a run comeca na primeira
 const Phase phases[PHASE_COUNT] =
 {
-    { "Fase 1", phase_one_agents, NUM_AGENTES, phase_one_currents, 2 },
-    { "Fase 2", phase_two_agents, 8, phase_two_currents, 2 },
-    { "Fase 3", phase_three_agents, 9, NULL, 0 }
+    { "Fase 1", phase_one_agents, NUM_AGENTES, phase_one_currents, 2,
+      phase_one_encounters, ENCOUNTERS_OF(phase_one_encounters) },
+    { "Fase 2", phase_two_agents, 8, phase_two_currents, 2,
+      phase_two_encounters, ENCOUNTERS_OF(phase_two_encounters) },
+    { "Fase 3", phase_three_agents, 9, NULL, 0,
+      phase_three_encounters, ENCOUNTERS_OF(phase_three_encounters) }
 };
 
 // o array nasce vazio: start_phase() preenche os slots da fase em cada run
@@ -92,6 +128,6 @@ EnemyShot enemy_shots[MAX_ENEMY_SHOTS];
 Hazard hazards[MAX_HAZARDS];
 
 // inicializar player
-Nanobo player = { .x = 960.0f, .y = 256.0f, .speed = 200.0f, .vx = 0.0f, .vy = 0.0f,
+Nanobo player = { .x = PLAYER_START_X, .y = PLAYER_START_Y, .speed = 200.0f, .vx = 0.0f, .vy = 0.0f,
                   .facing = PLAYER_FACING_DOWN,
                   .health = PLAYER_MAX_HEALTH, .laser = LASER_GRAM_POSITIVE };

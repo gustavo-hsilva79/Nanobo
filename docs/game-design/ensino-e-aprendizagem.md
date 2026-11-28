@@ -104,7 +104,7 @@ Atualizado em 25/11/2026 (decisões 2, 4, 5, 6 e 8; fontes em `conteudo-biologic
 #### Resultado dos bots (14/11, #224)
 
 Os bots rodam no harness, com o comando `harness.exe bots N`, sobre o `gameplay.c` real e as sementes 1000 a 1000+N. Os dois imitam quem joga pela primeira vez:
-- só enxergam os agentes dentro da câmera (640×256) e, sem nada à vista, exploram os pontos de nascimento;
+- só enxergam os agentes dentro da câmera (640×256) e, sem nada à vista, exploram os pontos de nascimento (desde 28/11, D7: as âncoras das três faixas, da esquerda para a direita);
 - erram a mira em até 14 px e reagem a cada 0,4 s;
 - desviam de quem encosta e usam a Reserva na resistente marcada com "R".
 

@@ -207,18 +207,24 @@ Os seis binômios do cenário são **identificação do agente**, não alegaçã
 
 O jogador deve usar as informações do scanner para interpretar o agente encontrado e escolher a ação correspondente.
 
-### Fase 1 — de onde os agentes podem nascer
+### De onde os agentes nascem: encontros por faixa (D7, 28/11)
 
-Os agentes nascem em pontos fixos do mundo, sorteados a cada partida sem repetir ponto (implementados em `src/gameplay/gameplay.c`, na tabela `valid_points`, com **12** coordenadas conferidas por `_Static_assert`). Um ponto válido respeita três regras:
+Os 12 pontos fixos (`valid_points`) saíram em 28/11/2026. O mundo de **1920×512** tem três faixas de 640 px (`ROOM_COUNT` 3, `ROOM_W` 640), e cada fase põe **um encontro por faixa** (`place_agents` em `src/gameplay/gameplay.c`; modelos em `src/entities/entities.c`):
 
-1. fica dentro do mundo de **1920×512** (3 telas de 640 px de largura), com margem das bordas;
-2. fica dentro da altura do mundo e não mais da faixa do painel: a câmera mostra 320 px por vez (256 até 15/11), então o painel do scanner deixou de limitar o nascimento — a tabela usa `y = 96`/`140` na metade de cima e `y = 380`/`420` na de baixo;
-3. fica a pelo menos **100 px** do ponto de nascimento do Nanobô `(960, 256)` — em 12/10/2026 um ponto a 22 px fazia um agente nascer já encostado (e, com a vida da #11, isso seria dano de graça no primeiro frame).
+1. **Âncora da faixa k:** x = 320 + 640·k e y = 296 (`ROOM_ANCHOR_Y`), cada eixo com sorteio de ±40 px. A spec pedia y 256; os bots pediram 40 px abaixo (ver `decisoes.md`).
+2. **Modelos** (deslocamentos a partir da âncora), sorteados por faixa até a soma dos papéis bater com a composição da fase (até 64 sorteios; depois, as trincas em ordem, embaralhadas):
+   - Fase 1: **A** "colônia na parede": célula (0, 0), coco (−44, 0), bacilo (90, −70); **B** "dupla de bacilos": bacilo (−70, −50), bacilo (70, 50), célula (0, 130); **C** "cocos em par": coco (−55, 0), coco (55, 0), célula (0, −130). Fecham em A+A+A ou A+B+C, em qualquer ordem;
+   - Fase 2: **V1**: célula infectada (−70, 0) e célula livre (70, 0), a `NEIGHBOR_GAP` 140 px; **V2**: célula infectada (0, 0). Fecha em V1+V1+V2;
+   - Fase 3: **F1**: bolor (−90, −60), célula (60, 60), levedura (90, −90); **F2**: levedura (−70, −40), levedura (70, 40), célula (0, −120). Fecha em F1+F1+F2.
+3. **Papéis:** coco e bacilo (qualquer Gram, pela forma), célula, célula infectada (hospeda um vírus), levedura e bolor. Cada vaga recebe um membro sorteado do papel dela, então a espécie varia mas a composição não (Fase 1: 3 Gram+ e 3 Gram−, 3 cocos e 3 bacilos, 3 células). O vírus não tem vaga: nasce dentro da hospedeira.
+4. **Margem:** todo agente nasce dentro da sua faixa e do mundo, a pelo menos `CELL_RADIUS` + 8 (36 px) das bordas. O agente mais perto do Nanobô no nascimento é o bolor do F1, a 94 px no pior caso; nenhum nasce sobreposto (harness, 1000 sementes por fase).
+5. **Nanobô:** nasce em (96, 256) (`PLAYER_START_X`/`Y`), na faixa 0, e anda para a direita até o destino em (1856, 448).
+6. **Tutorial:** a bactéria da dica é a primeira bactéria (menor índice) do encontro da faixa 0, movida para o `TUTORIAL_OFFSET` do Nanobô e parada em `AI_HOLD`; deixou de ser sempre a *S. aureus*. Se um vizinho do encontro ficasse embaixo dela, ele ocupa a vaga que ela deixou.
 
 ### Fase 2 — vírus
 
 A Fase 2 do 2.0 entrou no build em 14/11 (#85–#89).
-- **Composição:** 3 vírus lisogênicos dentro de células do epitélio e 2 células livres, cada uma vizinha de uma infectada.
+- **Composição:** 3 vírus lisogênicos dentro de células do epitélio e 2 células livres, cada uma vizinha de uma infectada (modelo V1 dos encontros, a 140 px).
 - **Ciclo:** o vírus fica lisogênico (10, 14 e 18 s), entra no eclipse (2 s) e rompe a célula numa rajada de 6 vírus livres, que derivam no muco e infectam a célula livre que tocam.
 - **Armas:** a Neutralização prende o vírus livre; a Lise tira a célula infectada já lida (−5 vitais) antes de ela romper.
 - **Mapa:** o interior de um brônquio (`mapa_fase2.png`), com paredes de epitélio ciliado, as duas correntes de muco e a saída no destino.
