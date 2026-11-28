@@ -211,6 +211,25 @@ Bots com 1000 partidas por linha, sobre o código de 28/11.
 - **Toxina:** a antecipação não muda os bots (a diferença está no ruído), porque o bot já usa o escudo contra a toxina. O efeito esperado é com pessoas, que fogem em linha reta; ele não foi medido com elas.
 - **Fase 2:** encurtar o lisogênico ou o escalonamento não leva o leitor para 80–90% e só ajuda o chute, então nada mudou (`decisoes.md`, §"Contenção e selos", item 5).
 
+#### Bots da Fase 3 (28/11, linha de base)
+
+O harness ganhou o modo `bots3 N vitais`, que joga só a Fase 3 (sementes 3000 a 3000+N) depois de passar pelas duas fases anteriores com os vitais dados no fim da Fase 2, que definem a carga inicial de esporos. Os dois bots têm a mesma visão, mira, leitura e reação dos anteriores e desviam da hifa e dos esporos:
+
+- **Leitor:** lê as duas camadas do fungo e fura com a Perfuração (tecla 1), indo antes nas colônias de bolor e depois nas leveduras e esporos.
+- **Chute:** não escaneia e, a cada disparo, sorteia a Perfuração ou a Ruptura (que não age em fungo).
+
+Código de 28/11, 1000 partidas por linha, limite de 300 s. É uma linha de base: não há meta de ajuste nem constante alterada.
+
+| Vitais no fim da Fase 2 | Bot | Vitórias | Morre (pela integridade) | Tempo esgotado | Rajadas de esporos por partida | Vitória em |
+|---:|---|---:|---:|---:|---:|---|
+| 70 | Leitor | 99% | 6 (4) | 6 | 0,42 | 56 s com 70 vitais |
+| 70 | Chute | 7% | 657 (624) | 274 | 4,33 | 85 s com 67 vitais |
+| 50 | Leitor | 96% | 29 (17) | 16 | 1,00 | 64 s com 59 vitais |
+| 50 | Chute | 4% | 662 (598) | 294 | 5,50 | 89 s com 59 vitais |
+
+- **Leitura:** o leitor vence de longe o chute nos dois cenários, e vitais menores (mais esporos iniciais) custam alguns pontos ao leitor e mais que dobram as rajadas de esporos por partida.
+- **Limite:** a Fase 3 compartilha o início e o destino globais, e os bots são modelos simples, não pessoas.
+
 ## Correções desta revisão (03/11/2026)
 
 | # | Correção | O que substitui |
