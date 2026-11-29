@@ -68,6 +68,11 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 #define DIVISION_JITTER 3.0f
 #define BACTERIA_CAP 16
 
+// sala que o nanobo ainda nao visitou: o intervalo da divisao fica
+// multiplicado por isto; visitada e a sala em que ele ja entrou, pela mesma
+// regra da porta que trava (calibracao da Task 11, 29/11)
+#define UNVISITED_DIVISION_FACTOR 1.5f
+
 // cursor a menos disso do nanobo cai na direcao do facing (#198)
 #define AIM_DEAD_ZONE 8.0f
 
@@ -289,7 +294,9 @@ float room_anchor_y(int room);
 // a ancora da faixa k fica em x = 320 + 640k e y = ROOM_ANCHOR_Y, cada eixo com
 // sorteio de ROOM_ANCHOR_JITTER px; todo agente nasce a ROOM_MARGIN das bordas
 // da faixa e do mundo (D7). A spec pedia y 256; 296 tira as bacterias de cima
-// da correnteza de y 140 a 190 e devolve o leitor da Fase 1 a meta (bots, 28/11)
+// da correnteza de y 140 a 190: no D7 o leitor da Fase 1 foi de ~50 % a 63 %;
+// com as salas (D8a) ele caiu de novo, e quem o devolve a meta e o
+// UNVISITED_DIVISION_FACTOR (bots, 29/11)
 #define ROOM_ANCHOR_Y 296.0f
 #define ROOM_ANCHOR_JITTER 40
 #define ROOM_MARGIN ((float)CELL_RADIUS + 8.0f)
@@ -318,6 +325,9 @@ bool door_closed(int i);
 int room_of(float x);
 bool room_locked(int room);
 bool room_contained(int room);
+
+// sala em que o nanobo ja entrou nesta fase (travou ou ja estava contida)
+bool room_visited(int room);
 
 // colisao com os solidos: ponto, circulo, e o empurrao do circulo para fora
 bool point_in_solid(float x, float y);

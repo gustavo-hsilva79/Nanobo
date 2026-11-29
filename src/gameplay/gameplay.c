@@ -4176,7 +4176,15 @@ static void update_division(int index, double dt)
         return;
     }
 
-    agents[index].division_timer -= (float)dt;
+    // sala que o nanobo ainda nao visitou: o relogio da divisao anda mais devagar
+    if (room_visited(room_of(agents[index].x)))
+    {
+        agents[index].division_timer -= (float)dt;
+    }
+    else
+    {
+        agents[index].division_timer -= (float)dt / UNVISITED_DIVISION_FACTOR;
+    }
 
     if (agents[index].division_timer <= 0.0f)
     {

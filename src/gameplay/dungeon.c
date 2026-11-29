@@ -180,6 +180,12 @@ bool room_contained(int room)
     return room >= 0 && room < ROOM_COUNT && contained[room];
 }
 
+// visitada: o nanobo entrou nela, entao ela travou ou ja ficou contida
+bool room_visited(int room)
+{
+    return room_locked(room) || room_contained(room);
+}
+
 bool point_in_solid(float x, float y)
 {
     int n = solid_count();
