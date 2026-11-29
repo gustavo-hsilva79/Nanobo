@@ -12,6 +12,8 @@ typedef enum GameScene
     GAME_SCENE_VICTORY,
     GAME_SCENE_GAME_OVER,
     GAME_SCENE_HOWTO,
+    // rota pelo corpo: depois da Fase 1, escolhe a ordem das Fases 2 e 3 (D8c)
+    GAME_SCENE_ROUTE,
     GAME_SCENE_EXIT
 
 } GameScene;

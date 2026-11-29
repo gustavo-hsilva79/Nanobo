@@ -33,6 +33,7 @@ A história é contada pelo **Diário do Nanobô**: o Nanobô é um protótipo *
   1. **Fase 1:** a infecção no sangue melhora;
   2. **Fase 2:** na enfermaria, Léo pega um **vírus respiratório**;
   3. **Fase 3:** com a defesa enfraquecida, **esporos de mofo** chegam ao pulmão. O risco vem da defesa fraca, não de mais esporos.
+  Desde 28/11 (rota pelo corpo, D8c), o jogador escolhe depois da Fase 1 se as vias aéreas ou o pulmão vêm em 2º; com o pulmão primeiro, os interlúdios dos fungos e dos vírus têm textos próprios (IL-05 e IL-04 em `textos-do-jogo.md`).
   Os Interlúdios seguem mostrando os sinais vitais ("estável" ≥ 70, "em observação" 40–69, "grave" < 40) e anunciam o próximo invasor.
 - **Final:** **Vitória = alta** de Léo, com a página do diário **"O que anotei nesta fase"** no lugar do relatório de fim de fase.
 - **Game Over:** a equipe **retira o Nanobô** e Léo **segue o tratamento convencional**. **Ninguém morre.**
@@ -232,6 +233,14 @@ Cada faixa de 640 px é uma **sala** (`src/gameplay/dungeon.c`). A geometria é 
 5. **Contida:** a sala está contida quando nenhuma ameaça tem o centro na faixa dela (agentes que não são célula, mais os vírus da rajada e esporos em voo), ou quando só restam bactérias resistentes e a Reserva acabou (o isolamento do D1, por sala). Contida, as portas abrem, aparece `sala contida: a passagem abriu` e ela nunca mais trava. Entrar numa sala sem ameaça a marca como contida, sem aviso. As duas mensagens esperam a mensagem da vez sair da tela, para não apagar o feedback da decisão.
 6. **Conclusão da fase:** não mudou (zero ameaças, ou o isolamento das resistentes, e o Nanobô no destino). A tecla F (Debug) elimina as ameaças e põe o Nanobô no destino: a sala travada abre no quadro seguinte.
 
+### Rota pelo corpo (D8c, 28/11)
+
+1. **Cena ROTA:** depois dos Resultados da Fase 1, `CONTINUAR` abre a cena `ROUTE`: o corpo do Léo (`corpo.png`) com o sangue marcado como tratado (anel verde no coração), os vitais atuais e dois botões, **VIAS AEREAS** (vírus) e **PULMAO** (fungos). O órgão do botão em foco (ou sob o cursor) ganha um anel âmbar no corpo. A fase escolhida vem agora; a outra fica por último.
+2. **Custo da espera:** a fase de vírus jogada por último começa com o lisogênico de cada vírus `ROUTE_WAIT_LYSOGENIC` (3 s) mais curto, com piso de 1 s (com os valores de hoje, 7, 11 e 15 s em vez de 10, 14 e 18); a de fungos jogada por último ganha `ROUTE_WAIT_SPORES` (1) esporo a mais no chão, dentro do teto `SPORE_LOAD_MAX`. Cada botão mostra o custo da outra fase.
+3. **Carga de esporos:** usa os vitais do fim da fase anterior à de fungos, antes do piso de 60, venha ela em 2º (vitais da Fase 1) ou em 3º (vitais da fase de vírus).
+4. **Nomes:** as fases continuam numeradas pelo órgão (Fase 2 = vias aéreas, Fase 3 = pulmão), como na pausa e no "como jogar"; com o pulmão primeiro, os Resultados dizem "Fase 3 concluída" antes de "Fase 2 concluída". A linha "a seguir" dos Resultados diz `escolha a rota` depois da Fase 1 e o nome da fase que sobrou depois da segunda.
+5. **Sem escolha** (só no harness, que chama `start_next_phase()` direto): vale a ordem de hoje, sem custo de espera.
+
 ### Fase 2 — vírus
 
 A Fase 2 do 2.0 entrou no build em 14/11 (#85–#89).
@@ -308,7 +317,7 @@ A ficha do scanner só aparece quando há alvo e flutua na faixa do mundo, longe
 
 ## Estados e fluxo
 
-O fluxo está implementado em `src/core/game.c` com sete estados — `MENU`, `BRIEFING`, `GAME`, `PAUSE`, `RESULTS`, `VICTORY` e `GAME OVER` — e `BRIEFING` fica entre o menu e a fase, em toda partida (#106). As transições permitidas e a regra de que só `GAME` atualiza a lógica estão em [Fluxo de estados](../planejamento/fluxo-estados.md).
+Depois dos Resultados da Fase 1, a cena `ROUTE` (rota pelo corpo, D8c) escolhe a ordem das Fases 2 e 3. O fluxo está implementado em `src/core/game.c` com sete estados — `MENU`, `BRIEFING`, `GAME`, `PAUSE`, `RESULTS`, `VICTORY` e `GAME OVER` — e `BRIEFING` fica entre o menu e a fase, em toda partida (#106). As transições permitidas e a regra de que só `GAME` atualiza a lógica estão em [Fluxo de estados](../planejamento/fluxo-estados.md).
 
 `GAME OVER` é alcançado por vida zerada; `RESULTS` é alcançado automaticamente quando a fase conclui (Fase 1: 6 bactérias neutralizadas; Fase 2: os vírus; Fase 3: os fungos, esporos inclusive; sempre com o Nanobô no destino); `VICTORY` vem de `RESULTS`; `VICTORY` e `GAME OVER` iniciam nova partida com reset completo. `F`, `G` e `H` são teclas de QA e existem somente no build Debug (#70, #76).
 

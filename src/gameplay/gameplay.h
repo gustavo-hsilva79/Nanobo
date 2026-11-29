@@ -516,6 +516,9 @@ typedef enum
     CARD_CYCLE = 8,
     CARD_WEAKENED = 9,
     CARD_FUNGUS = 10,
+    // interludios da rota trocada (D8c): no fim para os numeros do diario nao mudarem
+    CARD_INTERLUDE_2_LATE = 11,
+    CARD_INTERLUDE_3_EARLY = 12,
     CARD_COUNT
 } ConceptCard;
 
@@ -579,7 +582,8 @@ int spawn_agent_slot(void);
 int spawn_ground_spore(float x, float y);
 
 // esporos extras da Fase 3 pelo estado do paciente (#231, D4): 1 se vitais < 80,
-// +1 se < 60, +1 por carga da Reserva gasta; teto SPORE_LOAD_MAX
+// +1 se < 60, +1 por carga da Reserva gasta; teto SPORE_LOAD_MAX. os vitais sao
+// os do fim da fase anterior a de fungos, antes do piso de 60 (D8c)
 #define SPORE_LOAD_MAX 4
 #define SPORE_CLEARANCE 48.0f
 int spore_load(float vitals, int reserve_spent);
@@ -592,6 +596,26 @@ void hypha_segment(int index, int k, float* x, float* y);
 bool phase_has_bacteria();
 bool has_next_phase(void);
 void start_next_phase(void);
+
+// rota pelo corpo (D8c): depois da Fase 1 o jogador escolhe qual fase vem em 2o
+// (indice 1 = virus nas vias aereas, 2 = fungos no pulmao); a outra fica em 3o
+// e paga a espera: virus com o lisogenico mais curto, fungos com 1 esporo a mais
+#define ROUTE_WAIT_LYSOGENIC 3.0f
+#define ROUTE_WAIT_LYSOGENIC_FLOOR 1.0f
+#define ROUTE_WAIT_SPORES 1
+
+// true na Fase 1 enquanto a rota nao foi escolhida
+bool route_choice_pending(void);
+
+// fase de cada botao da rota: k = 0 vias aereas (1), k = 1 pulmao (2)
+int route_option(int k);
+
+// fixa a ordem: a fase escolhida em 2o e a outra em 3o; so vale com a rota pendente.
+// sem escolha (harness), a ordem de hoje fica, sem custo de espera
+void choose_route(int phase);
+
+// posicao da fase (indice 0 a 2) na ordem jogada: 1, 2 ou 3
+int phase_position(int phase);
 
 // Top 10 (#34, #77-#82): nome de ate 10 caracteres, empate deixa o registro
 // mais antigo em cima e so a vitoria grava. O arquivo e texto: a 1a linha e

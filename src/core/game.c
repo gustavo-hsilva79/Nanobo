@@ -1,5 +1,8 @@
 #include "game.h"
 
+// a rota so existe enquanto a escolha esta pendente (D8c)
+#include "../gameplay/gameplay.h"
+
 static GameScene current_scene = GAME_SCENE_MENU;
 // origem do "como jogar", gravada ao entrar: a volta so vale para ela
 static GameScene howto_origin = GAME_SCENE_MENU;
@@ -17,7 +20,7 @@ GameScene game_howto_origin(void)
 // troca a cena atual, mas so se a transicao existir no fluxo
 void game_set_scene(GameScene scene)
 {
-    if (scene < GAME_SCENE_MENU || scene > GAME_SCENE_HOWTO)
+    if (scene < GAME_SCENE_MENU || scene > GAME_SCENE_ROUTE)
     {
         return;
     }
@@ -76,7 +79,22 @@ void game_set_scene(GameScene scene)
             break;
 
         case GAME_SCENE_RESULTS:
-            if (scene == GAME_SCENE_GAME || scene == GAME_SCENE_VICTORY)
+            // depois da Fase 1 a rota vem antes da proxima fase (D8c)
+            if (route_choice_pending())
+            {
+                if (scene == GAME_SCENE_ROUTE)
+                {
+                    current_scene = scene;
+                }
+            }
+            else if (scene == GAME_SCENE_GAME || scene == GAME_SCENE_VICTORY)
+            {
+                current_scene = scene;
+            }
+            break;
+
+        case GAME_SCENE_ROUTE:
+            if (scene == GAME_SCENE_GAME)
             {
                 current_scene = scene;
             }

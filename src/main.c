@@ -57,6 +57,9 @@ ALLEGRO_BITMAP* hospital_opening = NULL;
 ALLEGRO_BITMAP* hospital_victory = NULL;
 ALLEGRO_BITMAP* hospital_game_over = NULL;
 
+// corpo do Leo na rota (D8c): 160x320, os tres orgaos das fases a mostra
+ALLEGRO_BITMAP* body_chart = NULL;
+
 // tiros: uma linha por ferramenta, na ordem do Laser, x 2 quadros de 12x12;
 // impactos: 3 linhas (dose certa, sem efeito, eliminado) x 4 quadros de 24x24 (#242)
 ALLEGRO_BITMAP* shots_sheet = NULL;
@@ -525,7 +528,9 @@ bool load_resources()
     ecg_bar = al_load_bitmap("assets/sprites/barra_ecg.png");
     bar_segment = al_load_bitmap("assets/sprites/segmento.png");
     aim_sprite = al_load_bitmap("assets/sprites/mira.png");
-    if (!nanobo_icon || !heart_pulse || !battery_bar || !ecg_bar || !bar_segment || !aim_sprite || !screen_backgrounds_exist())
+    body_chart = al_load_bitmap("assets/sprites/corpo.png");
+    if (!nanobo_icon || !heart_pulse || !battery_bar || !ecg_bar || !bar_segment || !aim_sprite || !body_chart
+        || !screen_backgrounds_exist())
     {
         printf("couldn't load interface art\n");
         return false;
@@ -748,6 +753,12 @@ void free_resources()
     {
         al_destroy_bitmap(menu_background);
         menu_background = NULL;
+    }
+
+    if (body_chart)
+    {
+        al_destroy_bitmap(body_chart);
+        body_chart = NULL;
     }
 
     if (aim_sprite)
@@ -1035,6 +1046,10 @@ void render()
     else if (scene == GAME_SCENE_RESULTS)
     {
         draw_results();
+    }
+    else if (scene == GAME_SCENE_ROUTE)
+    {
+        draw_route();
     }
     else if (scene == GAME_SCENE_VICTORY)
     {

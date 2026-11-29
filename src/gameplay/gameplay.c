@@ -43,6 +43,17 @@ static int bonus_excluded = 0;
 // indice da fase corrente: 0 = Fase 1 (#M4)
 static int phase_index = 0;
 
+// rota pelo corpo (D8c): indices das fases na ordem jogada, o passo atual nela
+// e se o jogador escolheu (sem escolha fica a ordem de hoje, sem custo de espera)
+#define PHASE_VIRUSES 1
+#define PHASE_FUNGI 2
+
+_Static_assert(PHASE_COUNT == 3, "a rota pelo corpo supoe tres fases");
+
+static int phase_order[PHASE_COUNT] = { 0, PHASE_VIRUSES, PHASE_FUNGI };
+static int phase_step = 0;
+static bool route_chosen = false;
+
 // contadores do resumo educativo: zerados no reset_match, so memoria (#200)
 MatchProgress progress = { 0 };
 
@@ -735,6 +746,13 @@ static bool card_waiting[CARD_COUNT];
 static int card_note[CARD_COUNT];
 static int card_notes_given;
 
+// interludio no hospital: vem antes das anotacoes e nao leva numero (D8c)
+static bool card_is_interlude(int card)
+{
+    return card == CARD_INTERLUDE_2 || card == CARD_INTERLUDE_3
+        || card == CARD_INTERLUDE_2_LATE || card == CARD_INTERLUDE_3_EARLY;
+}
+
 static void queue_card(ConceptCard card)
 {
     if (card_shown[card])
@@ -750,12 +768,21 @@ ConceptCard pending_card(void)
 {
     int i;
 
+    // o interludio passa na frente: os da rota trocada ficam no fim do enum
+    for (i = 0; i < CARD_COUNT; i++)
+    {
+        if (card_waiting[i] && card_is_interlude(i))
+        {
+            return (ConceptCard)i;
+        }
+    }
+
     for (i = 0; i < CARD_COUNT; i++)
     {
         if (card_waiting[i])
         {
             // a anotacao ganha o numero ao virar a da vez, na ordem em que aparece
-            if (i >= CARD_GRAM && card_note[i] == 0)
+            if (card_note[i] == 0)
             {
                 card_notes_given = card_notes_given + 1;
                 card_note[i] = card_notes_given;
@@ -771,7 +798,7 @@ ConceptCard pending_card(void)
 // numero da anotacao: 0 para interludio ou para a que ainda nao abriu
 int card_note_number(ConceptCard card)
 {
-    if (card < CARD_GRAM || card >= CARD_COUNT)
+    if (card < 0 || card >= CARD_COUNT || card_is_interlude(card))
     {
         return 0;
     }
@@ -3077,13 +3104,14 @@ static void conclude_phase_if_ready()
     }
 }
 
-// vitais do paciente ao fim da Fase 2, lidos antes do piso do interludio (#231)
-static float vitals_end_phase2 = 0.0f;
+// vitais do paciente ao fim da fase anterior a de fungos, lidos antes do piso
+// do interludio (#231); com a rota, essa fase pode ser a 1 ou a 2 (D8c)
+static float vitals_before_fungi = 0.0f;
 
 // esporos no chao com que a Fase 3 comecou (#231)
 static int spore_load_applied = 0;
 
-// esporos extras da Fase 3 (D4): 1 se os vitais fecharam a Fase 2 abaixo de 80,
+// esporos extras da Fase 3 (D4): 1 se os vitais fecharam a fase anterior abaixo de 80,
 // +1 se abaixo de 60, +1 por carga da Reserva gasta na run; teto 4
 int spore_load(float vitals, int reserve_spent)
 {
@@ -3250,9 +3278,11 @@ static void start_phase(int index)
     place_agents();
 
     // os virus da fase nascem dentro da celula hospedeira, com os tempos
-    // escalonados: o jogador tem como chegar a cada um (#89)
+    // escalonados: o jogador tem como chegar a cada um (#89); deixados por
+    // ultimo na rota, comecam ROUTE_WAIT_LYSOGENIC mais curtos (D8c)
     {
         int n = 0;
+        float wait = phase_position(index) == 3 ? ROUTE_WAIT_LYSOGENIC : 0.0f;
 
         for (i = 0; i < agents_count; i++)
         {
@@ -3260,7 +3290,8 @@ static void start_phase(int index)
             {
                 agents[i].x = agents[agents[i].host_cell].x;
                 agents[i].y = agents[agents[i].host_cell].y;
-                agents[i].lysogenic_timer = LYSOGENIC_TIME + (float)n * LYSOGENIC_STAGGER;
+                agents[i].lysogenic_timer = fmaxf(LYSOGENIC_TIME + (float)n * LYSOGENIC_STAGGER - wait,
+                    ROUTE_WAIT_LYSOGENIC_FLOOR);
                 n = n + 1;
             }
         }
@@ -3278,16 +3309,30 @@ static void start_phase(int index)
     // a Fase 3 abre com esporos no chao conforme o estado do paciente (#231, D4)
     spore_load_applied = 0;
 
-    // interludio no hospital: entra na fila antes dos cards da fase (diario)
+    // interludio no hospital: entra na fila antes dos cards da fase (diario);
+    // a rota trocada tem texto proprio: virus em 3o e fungos em 2o (D8c)
     if (phase_has_viruses())
     {
-        queue_card(CARD_INTERLUDE_2);
+        queue_card(phase_position(index) == 3 ? CARD_INTERLUDE_2_LATE : CARD_INTERLUDE_2);
     }
 
     if (phase_has_fungi())
     {
-        queue_card(CARD_INTERLUDE_3);
-        spore_seed_ground(spore_load(vitals_end_phase2, run_progress.reserve_spent));
+        // o pulmao deixado por ultimo numa rota escolhida ganha esporo, no teto (D8c)
+        int load = spore_load(vitals_before_fungi, run_progress.reserve_spent);
+
+        if (route_chosen && phase_position(index) == 3)
+        {
+            load = load + ROUTE_WAIT_SPORES;
+        }
+
+        if (load > SPORE_LOAD_MAX)
+        {
+            load = SPORE_LOAD_MAX;
+        }
+
+        queue_card(phase_position(index) == 2 ? CARD_INTERLUDE_3_EARLY : CARD_INTERLUDE_3);
+        spore_seed_ground(load);
 
         // a Fase 3 abre explicando por que o fungo aproveita o paciente fraco (#232)
         queue_card(CARD_WEAKENED);
@@ -3393,7 +3438,7 @@ void reset_match()
     run_progress.agents = 0;
     run_progress.identified = 0;
     run_progress.reserve_spent = 0;
-    vitals_end_phase2 = 0.0f;
+    vitals_before_fungi = 0.0f;
     spore_load_applied = 0;
 
     // os vitais do paciente so enchem numa run nova; entre as fases continuam (#218, #234)
@@ -3408,6 +3453,13 @@ void reset_match()
     }
 
     card_notes_given = 0;
+
+    // a rota volta para a ordem de hoje e fica pendente ate o fim da Fase 1 (D8c)
+    phase_order[0] = 0;
+    phase_order[1] = PHASE_VIRUSES;
+    phase_order[2] = PHASE_FUNGI;
+    phase_step = 0;
+    route_chosen = false;
 
     start_phase(0);
 }
@@ -3468,21 +3520,24 @@ bool phase_has_bacteria()
     return false;
 }
 
-// true quando os Resultados devem carregar outra fase (#M4)
+// true quando os Resultados devem carregar outra fase (#M4); vale nas duas rotas
 bool has_next_phase()
 {
-    return phase_index + 1 < PHASE_COUNT;
+    return phase_step + 1 < PHASE_COUNT;
 }
 
-// Resultados -> proxima fase: a pontuacao da run continua (#M4)
+// Resultados (ou a rota) -> proxima fase na ordem: a pontuacao da run continua (#M4)
 void start_next_phase()
 {
     if (has_next_phase())
     {
-        // guarda os vitais antes do piso: e deles que a Fase 3 tira a carga (#231)
-        if (phase_index == 1)
+        int next = phase_order[phase_step + 1];
+
+        // guarda os vitais antes do piso: e deles que a fase de fungos tira a
+        // carga, venha ela em 2o ou em 3o (#231, D8c)
+        if (next == PHASE_FUNGI)
         {
-            vitals_end_phase2 = patient_vitals;
+            vitals_before_fungi = patient_vitals;
         }
 
         // o interludio recupera o paciente ate no minimo 60 (#218)
@@ -3491,8 +3546,60 @@ void start_next_phase()
             patient_vitals = VITALS_MIN_BETWEEN;
         }
 
-        start_phase(phase_index + 1);
+        phase_step = phase_step + 1;
+        start_phase(next);
     }
+}
+
+// a rota so se escolhe na Fase 1, uma vez por partida (D8c)
+bool route_choice_pending(void)
+{
+    return phase_step == 0 && !route_chosen;
+}
+
+// botao 0 da rota: vias aereas (virus); botao 1: pulmao (fungos)
+int route_option(int k)
+{
+    if (k == 0)
+    {
+        return PHASE_VIRUSES;
+    }
+
+    if (k == 1)
+    {
+        return PHASE_FUNGI;
+    }
+
+    return -1;
+}
+
+// a fase escolhida vem em 2o e a outra fica por ultimo
+void choose_route(int phase)
+{
+    if (!route_choice_pending() || (phase != PHASE_VIRUSES && phase != PHASE_FUNGI))
+    {
+        return;
+    }
+
+    phase_order[1] = phase;
+    phase_order[2] = phase == PHASE_VIRUSES ? PHASE_FUNGI : PHASE_VIRUSES;
+    route_chosen = true;
+}
+
+// 1, 2 ou 3 na ordem jogada; 0 para indice fora das fases
+int phase_position(int phase)
+{
+    int i;
+
+    for (i = 0; i < PHASE_COUNT; i++)
+    {
+        if (phase_order[i] == phase)
+        {
+            return i + 1;
+        }
+    }
+
+    return 0;
 }
 
 // mantem um valor dentro do mundo, respeitando o raio do nanobo

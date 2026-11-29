@@ -565,8 +565,17 @@ void draw_results()
         int vitals = (int)fmaxf(patient_vitals, VITALS_MIN_BETWEEN);
         const char* state = vitals >= 70 ? "estável" : (vitals >= 40 ? "em observação" : "grave");
 
-        snprintf(line, sizeof(line), "vitais do Léo: %s (%d) · a seguir: %s",
-            state, vitals, current_phase() == 1 ? "vírus nas vias aéreas" : "fungos no pulmão");
+        // depois da Fase 1 a proxima e escolhida na rota; depois da 2a, a que
+        // sobrou, nas duas ordens (D8c)
+        const char* next = "escolha a rota";
+
+        if (!route_choice_pending())
+        {
+            next = phase_position(1) == phase_position(current_phase() - 1) + 1
+                ? "vírus nas vias aéreas" : "fungos no pulmão";
+        }
+
+        snprintf(line, sizeof(line), "vitais do Léo: %s (%d) · a seguir: %s", state, vitals, next);
         ui_text(UI_DIM, SCREEN_W / 2, 76, ALLEGRO_ALIGN_CENTRE, line);
     }
     else
@@ -701,6 +710,96 @@ static void draw_ranking_panel(float x, float y, float w, int highlight, bool in
         snprintf(line, sizeof(line), "%d", e->score);
         ui_text(color, x + w - 24.0f, row, ALLEGRO_ALIGN_RIGHT, line);
     }
+}
+
+// marcador de orgao no corpo da rota: elipse em pixel do corpo.png, em UI_SCALE
+static void route_mark(float px, float py, float rx, float ry, ALLEGRO_COLOR color, float thickness)
+{
+    al_draw_ellipse((float)ROUTE_BODY_X + px * UI_SCALE, (float)ROUTE_BODY_Y + py * UI_SCALE,
+        rx * UI_SCALE, ry * UI_SCALE, color, thickness);
+}
+
+// rota pelo corpo (D8c): o corpo do Leo com o sangue tratado, os vitais e as
+// duas escolhas; a que fica por ultimo paga a espera
+void draw_route()
+{
+    static const char* organs[2] = { "vírus nas vias aéreas", "fungos no pulmão" };
+    static const char* costs[2] = {
+        "deixar o pulmão por último: <r:+1 esporo no chão>",
+        "deixar as vias aéreas por último: <r:vírus 3 s mais cedo>"
+    };
+    char line[96];
+    int count;
+    const UiButton* buttons = screen_buttons(&count);
+    int vitals = (int)fmaxf(patient_vitals, VITALS_MIN_BETWEEN);
+    const char* state = vitals >= 70 ? "estável" : (vitals >= 40 ? "em observação" : "grave");
+    float lx = to_logical_x(mouse_x);
+    float ly = to_logical_y(mouse_y);
+    float map_y = camera.y;
+    int hot = ui_focus;
+    int k;
+
+    // fundo: o mapa da Fase 1 parado e escuro, como nos Resultados
+    if (world_map && map_y > (float)(al_get_bitmap_height(world_map) - SCREEN_H / WORLD_SCALE))
+    {
+        map_y = fmaxf(0.0f, (float)(al_get_bitmap_height(world_map) - SCREEN_H / WORLD_SCALE));
+    }
+
+    draw_phase_map(view_offset(camera.x), view_offset(map_y), (float)SCREEN_H);
+    al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H,
+        UI_VEIL(200.0f / 255.0f));
+
+    // o cursor em cima de um botao vale como foco para os marcadores
+    for (k = 0; buttons != NULL && k < count; k++)
+    {
+        if (button_hit(&buttons[k], lx, ly))
+        {
+            hot = k;
+        }
+    }
+
+    // o corpo, o sangue ja tratado e os dois orgaos que faltam
+    draw_panel((float)ROUTE_BODY_X - 16.0f, (float)ROUTE_BODY_Y - 16.0f,
+        (float)(ROUTE_BODY_W * UI_SCALE) + 32.0f, (float)(SCREEN_H - ROUTE_BODY_Y) + 8.0f, UI_INK, UI_FRAME);
+
+    if (body_chart)
+    {
+        ui_bitmap(body_chart, (float)ROUTE_BODY_X, (float)ROUTE_BODY_Y, 0);
+    }
+
+    route_mark(ROUTE_MARK_HEART_X, ROUTE_MARK_HEART_Y, ROUTE_MARK_HEART_R, ROUTE_MARK_HEART_R, UI_GREEN, 3.0f);
+    route_mark(ROUTE_MARK_AIRWAY_X, ROUTE_MARK_AIRWAY_Y, ROUTE_MARK_AIRWAY_RX, ROUTE_MARK_AIRWAY_RY,
+        hot == 0 ? UI_AMBER : UI_DIM, hot == 0 ? 3.0f : 1.0f);
+    route_mark(ROUTE_MARK_LUNG_LX, ROUTE_MARK_LUNG_Y, ROUTE_MARK_LUNG_W, ROUTE_MARK_LUNG_H,
+        hot == 1 ? UI_AMBER : UI_DIM, hot == 1 ? 3.0f : 1.0f);
+    route_mark(ROUTE_MARK_LUNG_RX, ROUTE_MARK_LUNG_Y, ROUTE_MARK_LUNG_W, ROUTE_MARK_LUNG_H,
+        hot == 1 ? UI_AMBER : UI_DIM, hot == 1 ? 3.0f : 1.0f);
+    ui_text(UI_GREEN, ROUTE_BODY_X + ROUTE_BODY_W * UI_SCALE / 2, ROUTE_BODY_Y + ROUTE_BODY_H * UI_SCALE,
+        ALLEGRO_ALIGN_CENTRE, "sangue: tratado");
+
+    // a coluna das escolhas
+    draw_panel((float)(ROUTE_COL_X - ROUTE_COL_W / 2), (float)ROUTE_BODY_Y - 16.0f, (float)ROUTE_COL_W,
+        (float)(SCREEN_H - ROUTE_BODY_Y) + 8.0f, UI_INK, UI_FRAME);
+    ui_text(UI_TEXT, ROUTE_COL_X, 56, ALLEGRO_ALIGN_CENTRE, "Rota pelo corpo");
+    draw_rule((float)ROUTE_COL_X, 84.0f, 400.0f, UI_FRAME);
+
+    snprintf(line, sizeof(line), "vitais do Léo: %s (%d)", state, vitals);
+    ui_text(UI_DIM, ROUTE_COL_X, 100, ALLEGRO_ALIGN_CENTRE, line);
+    ui_text(UI_TEXT, ROUTE_COL_X, 144, ALLEGRO_ALIGN_CENTRE, "Qual órgão o Nanobô trata agora?");
+    ui_text(UI_DIM, ROUTE_COL_X, 176, ALLEGRO_ALIGN_CENTRE, "O outro espera, e a infecção dele avança.");
+
+    for (k = 0; buttons != NULL && k < count && k < 2; k++)
+    {
+        float below = buttons[k].y + buttons[k].h;
+
+        ui_text(hot == k ? UI_AMBER : UI_TEXT, ROUTE_COL_X, below + 16.0f, ALLEGRO_ALIGN_CENTRE, organs[k]);
+        draw_marked_text_aligned((float)ROUTE_COL_X, below + 48.0f, UI_DIM, ALLEGRO_ALIGN_CENTRE, costs[k]);
+    }
+
+    draw_buttons(buttons, count);
+
+    draw_marked_text_aligned((float)ROUTE_COL_X, 648.0f, UI_DIM, ALLEGRO_ALIGN_CENTRE,
+        "[setas] escolhem · [enter] ou [clique] confirma");
 }
 
 void draw_victory()

@@ -165,6 +165,11 @@ const UiButton* screen_buttons(int* count)
     static const UiButton results_items[] = {
         { 480.0f, 618.0f, 320.0f, 56.0f, "CONTINUAR" }
     };
+    // rota pelo corpo (D8c): o botao k leva a route_option(k)
+    static const UiButton route_items[] = {
+        { (float)ROUTE_COL_X - 160.0f, (float)ROUTE_BUTTON_Y0, (float)BUTTON_W, (float)BUTTON_H, "VIAS AEREAS" },
+        { (float)ROUTE_COL_X - 160.0f, (float)ROUTE_BUTTON_Y1, (float)BUTTON_W, (float)BUTTON_H, "PULMAO" }
+    };
     static const UiButton victory_items[] = {
         { 480.0f, 552.0f, 320.0f, 56.0f, "NOVA PARTIDA" }
     };
@@ -186,6 +191,10 @@ const UiButton* screen_buttons(int* count)
 
         case GAME_SCENE_RESULTS:
             return results_items;
+
+        case GAME_SCENE_ROUTE:
+            *count = 2;
+            return route_items;
 
         case GAME_SCENE_VICTORY:
             return victory_items;
@@ -285,8 +294,13 @@ void activate_button(int index)
             break;
 
         case GAME_SCENE_RESULTS:
+            // depois da Fase 1, continuar abre a rota pelo corpo (D8c)
+            if (route_choice_pending())
+            {
+                game_set_scene(GAME_SCENE_ROUTE);
+            }
             // com duas fases, continuar avança; na última, conclui a run (#M4)
-            if (has_next_phase())
+            else if (has_next_phase())
             {
                 start_next_phase();
                 game_set_scene(GAME_SCENE_GAME);
@@ -302,6 +316,13 @@ void activate_button(int index)
                 ranking_save_failed = false;
                 game_set_scene(GAME_SCENE_VICTORY);
             }
+            break;
+
+        case GAME_SCENE_ROUTE:
+            // a fase escolhida vem agora; a outra fica por ultimo (D8c)
+            choose_route(route_option(index));
+            start_next_phase();
+            game_set_scene(GAME_SCENE_GAME);
             break;
 
         case GAME_SCENE_VICTORY:
@@ -581,6 +602,47 @@ static const DialogEntry diary_entries[CARD_COUNT] =
             }
         },
         true
+    },
+    // rota pelo corpo (D8c): vias aereas depois do pulmao
+    [CARD_INTERLUDE_2_LATE] =
+    {
+        "Enquanto isso, no hospital", 2,
+        {
+            {
+                "O {fungo} foi contido, mas, na enfermaria, Léo pegou um",
+                "{vírus respiratório}.",
+                NULL
+            },
+            {
+                "O Nanobô segue para as {vias aéreas} dele, onde o vírus",
+                "infecta as células que forram os brônquios.",
+                NULL
+            }
+        },
+        false
+    },
+    // rota pelo corpo (D8c): pulmao logo depois do sangue
+    [CARD_INTERLUDE_3_EARLY] =
+    {
+        "Enquanto isso, no hospital", 3,
+        {
+            {
+                "A infecção no sangue cedeu, mas Léo ficou com as {defesas} fracas.",
+                NULL,
+                NULL
+            },
+            {
+                "{Esporos de bolor}, que estão no ar,",
+                "chegam ao pulmão dele.",
+                NULL
+            },
+            {
+                "O Nanobô desce até o {pulmão} para agir antes que",
+                "o fungo se instale.",
+                NULL
+            }
+        },
+        false
     }
 };
 

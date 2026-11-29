@@ -67,6 +67,7 @@ extern ALLEGRO_BITMAP* howto_background;
 extern ALLEGRO_BITMAP* hospital_opening;
 extern ALLEGRO_BITMAP* hospital_victory;
 extern ALLEGRO_BITMAP* hospital_game_over;
+extern ALLEGRO_BITMAP* body_chart;
 extern ALLEGRO_BITMAP* shots_sheet;
 extern ALLEGRO_BITMAP* impacts_sheet;
 extern ALLEGRO_BITMAP* title_bitmap;

@@ -83,10 +83,29 @@ Desenhada **em toda partida**: `MENU → BRIEFING → GAME`, e também depois de
 | AB-08b |  | `Anoto aqui tudo o que aprender, até os meus erros.` | 50 | #244 |
 | NR-15 | — | `sinais vitais: %s (%d) · a seguir: %s` | — | #244; saiu em 28/11: substituída pela RS-01 |
 | NR-16 | — | o `%s` do NR-15 depois da Fase 2 era `fungos no pulmão` | — | #227; saiu em 28/11: substituída pela RS-01 |
-| RS-01 | interlúdio: Resultados entre as fases, subtítulo (y 46) | `vitais do Léo: %s (%d) · a seguir: %s`, com `vírus nas vias aéreas` depois da Fase 1 e `fungos no pulmão` depois da Fase 2 (`estável` ≥ 70, `em observação` 40–69, `grave` < 40, já com o piso de 60) | até 67 | redesenho de 28/11; substitui a NR-15 e a NR-16 |
+| RS-01 | interlúdio: Resultados entre as fases, subtítulo (y 46) | `vitais do Léo: %s (%d) · a seguir: %s`, com `escolha a rota` depois da Fase 1 (D8c) e, depois da segunda fase jogada, a que sobrou: `vírus nas vias aéreas` ou `fungos no pulmão` (`estável` ≥ 70, `em observação` 40–69, `grave` < 40, já com o piso de 60) | até 67 | redesenho de 28/11; substitui a NR-15 e a NR-16; `escolha a rota` desde a rota pelo corpo (28/11) |
 | RS-02 | Resultados da última fase, subtítulo (y 46) | `vitais do Léo: %s (%d)` (mesmos estados da RS-01, com os vitais reais, sem o piso de 60) | até 34 | redesenho de 28/11; substitui a CT-30; a alta aparece na Vitória |
 
 Os textos do briefing de 04/11 (BR-07 a BR-19, sobre a coloração de Gram e as armas) saíram do jogo em 15/11 e ficam no histórico do git.
+
+## 1.2 Rota pelo corpo (cena `ROUTE`, D8c, 28/11)
+
+Depois dos Resultados da Fase 1. O corpo do Léo (`corpo.png`, 160×320 em escala 2) fica à esquerda, de x 48 a 368; a coluna das escolhas fica à direita, centrada em x 832, num painel de 880 px. A maior linha (RO-10, 53 caracteres) ocupa 848 px. Os botões são caixa alta só ASCII. O custo vem em vermelho (`<r:...>`).
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| RO-01 | título da coluna (y 56) | `Rota pelo corpo` | 15 | D8c |
+| RO-02 | vitais (y 100, `UI_DIM`) | `vitais do Léo: %s (%d)` (estados da RS-01, já com o piso de 60) | até 34 | D8c; mesmo formato da RS-02 |
+| RO-03 | pergunta (y 144) | `Qual órgão o Nanobô trata agora?` | 32 | D8c |
+| RO-04 | a espera (y 176, `UI_DIM`) | `O outro espera, e a infecção dele avança.` | 41 | D8c |
+| RO-05 | botão de cima | `VIAS AEREAS` | 11 | D8c |
+| RO-06 | órgão do botão de cima (âmbar com foco ou cursor) | `vírus nas vias aéreas` | 21 | D8c; mesmo texto da RS-01 |
+| RO-07 | custo do botão de cima | `deixar o pulmão por último: <r:+1 esporo no chão>` | 45 | D8c |
+| RO-08 | botão de baixo | `PULMAO` | 6 | D8c |
+| RO-09 | órgão do botão de baixo (âmbar com foco ou cursor) | `fungos no pulmão` | 16 | D8c; mesmo texto da RS-01 |
+| RO-10 | custo do botão de baixo | `deixar as vias aéreas por último: <r:vírus 3 s mais cedo>` | 53 | D8c |
+| RO-11 | rodapé (y 648) | `[setas] escolhem · [enter] ou [clique] confirma` | 41 | D8c; teclas em caixinha |
+| RO-12 | embaixo do corpo (`UI_GREEN`), com o anel verde no coração | `sangue: tratado` | 15 | D8c |
 
 ## 2. Controles, HUD e dicas (`src/main.c`)
 
@@ -368,6 +387,8 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 >
 > **No código desde 14/11 (#222):** CC-01 abre na primeira leitura completa de bactéria e CC-02 na primeira bactéria resistente. Cada card aparece uma vez por partida, sobre a fase parada, com as linhas desenhadas a partir de x = 56 num painel de 576 px; a maior (CC-02a, 66 caracteres) ocupa 528 px. CC-05 e CC-06 estão no código desde 25/11 (#232): CC-05 abre ao entrar na Fase 3 e CC-06 na 1ª leitura completa de fungo ou no 1º antibiótico num fungo, o que vier primeiro.
 >
+> **Rota pelo corpo (28/11, D8c):** a IL-02 e a IL-03 valem para a ordem de hoje (vias aéreas em 2º, pulmão em 3º). Com o pulmão escolhido em 2º, a fase de fungos abre com a IL-05 (`CARD_INTERLUDE_3_EARLY`) e a de vírus, em 3º, com a IL-04 (`CARD_INTERLUDE_2_LATE`). Os dois cards novos ficam no fim do enum (11 e 12), para os números do diário não mudarem; na fila, todo interlúdio passa na frente das anotações e nenhum leva número.
+>
 > **Fase 2 no código desde 14/11 (#87, #88):** CC-03 abre na primeira leitura de um vírus livre, no primeiro vírus preso pelos anticorpos ou no primeiro antibiótico num vírus. CC-04 abre na primeira leitura de uma célula infectada ou na primeira célula que rompe, para quem não leu. Títulos: `Vírus não é célula` (18) e `Lisogênico e lítico` (19).
 >
 > **Numeração (26/11):** o número da anotação segue a **ordem de descoberta na partida** (a 1ª que abre é a 1, a seguinte a 2, e assim por diante; recomeça em 1 a cada partida; o interlúdio não conta e a abertura é a Anotação 0). Os números nas linhas CC abaixo são só a ordem usual de uma partida; no jogo o número vem de `card_note_number()` e o cabeçalho é o DG-13. CC-01 ganhou a página 2 (jogo simplifica: todas as bactérias juntas no sangue; armas inspiradas em antibióticos reais) e CC-04 a página 3 (lisogênico e lítico foram descritos em bacteriófagos; aqui são comparação), em 26/11.
@@ -463,6 +484,15 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | IL-03c |  | chegam ao pulmão dele. | 22 |
 | IL-03d | página 3 de 3 | O Nanobô desce até o {pulmão} para agir antes que | 47 |
 | IL-03e |  | o fungo se instale. | 19 |
+| IL-04a | Enquanto isso, no hospital · início da fase de vírus jogada em 3º (rota PULMAO, D8c), antes de qualquer anotação · sem retrato · página 1 de 2 | O {fungo} foi contido, mas, na enfermaria, Léo pegou um | 53 |
+| IL-04b |  | {vírus respiratório}. | 19 |
+| IL-04c | página 2 de 2 (o mesmo texto da IL-02c) | O Nanobô segue para as {vias aéreas} dele, onde o vírus | 53 |
+| IL-04d |  | infecta as células que forram os brônquios. | 43 |
+| IL-05a | Enquanto isso, no hospital · início da fase de fungos jogada em 2º (rota PULMAO, D8c), antes do CC-05 · sem retrato · página 1 de 3 | A infecção no sangue cedeu, mas Léo ficou com as {defesas} fracas. | 64 |
+| IL-05b | página 2 de 3 (as páginas 2 e 3 são as da IL-03) | {Esporos de bolor}, que estão no ar, | 34 |
+| IL-05c |  | chegam ao pulmão dele. | 22 |
+| IL-05d | página 3 de 3 | O Nanobô desce até o {pulmão} para agir antes que | 47 |
+| IL-05e |  | o fungo se instale. | 19 |
 
 #### Caixa de diálogo: cabeçalho e rodapé (25/11)
 
@@ -477,7 +507,7 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | DG-07 | tema da anotação, depois de `Nanobô · Anotação N · ` (DG-13) | `Lisogênico e lítico` | 19 | |
 | DG-08 | tema da anotação, depois de `Nanobô · Anotação N · ` (DG-13) | `Organismo enfraquecido` | 22 | |
 | DG-09 | tema da anotação, depois de `Nanobô · Anotação N · ` (DG-13) | `Fungo` | 5 | |
-| DG-10 | cabeçalho dos interlúdios IL-02 e IL-03 | `Enquanto isso, no hospital` | 26 | sem retrato |
+| DG-10 | cabeçalho dos interlúdios IL-02 a IL-05 | `Enquanto isso, no hospital` | 26 | sem retrato |
 | DG-11 | rodapé, à direita (x = 616) | `%d/%d` (`1/2`) | 3 | página atual e total |
 | DG-12 | rodapé, última página completa, à esquerda do contador | `fechar` | 6 | em `UI_AMBER`, no lugar do triângulo |
 | DG-13 | cabeçalho da anotação, x = 80, em `UI_DIM`; `%d` é a ordem em que a anotação abre na partida (1, 2, ...) e `%s` o tema DG-01 a DG-09 | `Nanobô · Anotação %d · %s` | 25 | o interlúdio não leva número (DG-10); a abertura é a Anotação 0 |

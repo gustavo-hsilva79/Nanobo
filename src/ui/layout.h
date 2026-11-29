@@ -39,6 +39,38 @@ _Static_assert(SCREEN_W % 32 == 0, "largura da tela precisa ser multipla de 32")
 #define BUTTON_W 320
 #define BUTTON_H 56
 
+// rota pelo corpo (D8c): corpo.png (160x320) em UI_SCALE a esquerda e a coluna
+// das escolhas a direita, centrada em ROUTE_COL_X, com ROUTE_COL_W de painel;
+// a maior linha tem 53 caracteres (848 px) e cabe entre o corpo e a borda
+#define ROUTE_BODY_X 48
+#define ROUTE_BODY_Y 40
+#define ROUTE_BODY_W 160
+#define ROUTE_BODY_H 320
+#define ROUTE_COL_X 832
+#define ROUTE_COL_W 880
+#define ROUTE_BUTTON_Y0 232
+#define ROUTE_BUTTON_Y1 416
+
+_Static_assert(ROUTE_BODY_Y + ROUTE_BODY_H * UI_SCALE <= SCREEN_H, "corpo da rota nao cabe na altura");
+_Static_assert(ROUTE_COL_X - ROUTE_COL_W / 2 > ROUTE_BODY_X + ROUTE_BODY_W * UI_SCALE
+    && ROUTE_COL_X + ROUTE_COL_W / 2 <= SCREEN_W, "coluna da rota fora do lugar");
+_Static_assert(53 * 8 * UI_SCALE + 32 <= ROUTE_COL_W, "linha de custo da rota nao cabe na coluna");
+
+// marcadores dos orgaos, em pixel do corpo.png (gerar_corpo.lua): coracao (o
+// sangue tratado), traqueia e bronquios (vias aereas) e os dois pulmoes
+#define ROUTE_MARK_HEART_X 87
+#define ROUTE_MARK_HEART_Y 142
+#define ROUTE_MARK_HEART_R 14
+#define ROUTE_MARK_AIRWAY_X 80
+#define ROUTE_MARK_AIRWAY_Y 88
+#define ROUTE_MARK_AIRWAY_RX 10
+#define ROUTE_MARK_AIRWAY_RY 40
+#define ROUTE_MARK_LUNG_LX 60
+#define ROUTE_MARK_LUNG_RX 100
+#define ROUTE_MARK_LUNG_Y 122
+#define ROUTE_MARK_LUNG_W 20
+#define ROUTE_MARK_LUNG_H 31
+
 // medidas do HUD: tudo derivado do painel, nunca coordenada magica.
 // duas linhas de 16 px separadas por 16 px, com 16 px em cima e embaixo (#243)
 #define HUD_MARGIN 16

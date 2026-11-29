@@ -69,7 +69,7 @@
 
 ## Carga de esporos pelo estado do paciente (#231, D4)
 
-`spore_load(vitals, reserve_spent)`: `extras = (vitais < 80) + (vitais < 60) + cargas de Reserva gastas na partida`, com teto `SPORE_LOAD_MAX` (**4**). Os vitais usados são os **do fim da Fase 2, antes do piso de 60** de `start_next_phase`.
+`spore_load(vitals, reserve_spent)`: `extras = (vitais < 80) + (vitais < 60) + cargas de Reserva gastas na partida`, com teto `SPORE_LOAD_MAX` (**4**). Os vitais usados são os **do fim da fase anterior à de fungos, antes do piso de 60** de `start_next_phase` (`vitals_before_fungi`): os da Fase 2 na ordem de hoje e os da Fase 1 quando o jogador escolhe o pulmão primeiro na rota pelo corpo (D8c, 28/11). Com o pulmão deixado por último numa rota escolhida, a carga ganha `ROUTE_WAIT_SPORES` (1) esporo, ainda dentro do teto de 4.
 
 | vitais | Reserva gasta | esporos |
 |---:|---:|---:|

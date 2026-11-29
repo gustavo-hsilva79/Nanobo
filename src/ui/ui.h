@@ -85,6 +85,7 @@ void howto_return();
 void howto_advance();
 void draw_howto();
 void draw_results();
+void draw_route();
 void draw_victory();
 void draw_game_over();
 
