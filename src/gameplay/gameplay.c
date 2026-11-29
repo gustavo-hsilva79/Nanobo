@@ -137,6 +137,7 @@ int protocol_final_score(int base)
 static bool daily_on = false;
 static int daily_day_value = 0;
 static int daily_month_value = 0;
+static int daily_year_value = 0;
 
 // mistura da data em inteiro (estilo splitmix32), sem relogio
 unsigned int daily_seed(int year, int month, int day)
@@ -151,9 +152,10 @@ unsigned int daily_seed(int year, int month, int day)
 }
 
 // liga o desafio; a data de hoje vem de fora, o gameplay nao le o relogio
-void set_daily_challenge(bool on, int day, int month)
+void set_daily_challenge(bool on, int day, int month, int year)
 {
     daily_on = on;
+    daily_year_value = on ? year : 0;
     daily_day_value = on ? day : 0;
     daily_month_value = on ? month : 0;
 }
@@ -171,6 +173,11 @@ int daily_day(void)
 int daily_month(void)
 {
     return daily_month_value;
+}
+
+int daily_year(void)
+{
+    return daily_year_value;
 }
 
 // ultimo evento de audio e quantos ja sairam: o main toca um som por id (#31)
@@ -3665,7 +3672,7 @@ void start_next_phase()
         // jogador fez na fase anterior mudaria o sorteio da proxima (D8e)
         if (daily_on)
         {
-            srand(daily_seed(0, daily_month_value, daily_day_value) + (unsigned int)next);
+            srand(daily_seed(daily_year_value, daily_month_value, daily_day_value) + (unsigned int)next);
         }
 
         phase_step = phase_step + 1;

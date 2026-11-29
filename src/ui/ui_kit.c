@@ -259,7 +259,6 @@ static void seed_from_clock(void)
 }
 
 // ano do desafio em curso: a data inteira entra na semente (D8e)
-static int daily_year = 0;
 
 // comeca a partida: no desafio do dia a semente vem da data, senao do relogio;
 // a semente entra logo antes do reset_match para a disposicao ser reproduzivel
@@ -273,15 +272,14 @@ static void begin_match(bool daily, bool keep_date)
             struct tm local;
 
             localtime_s(&local, &now);
-            daily_year = local.tm_year + 1900;
-            set_daily_challenge(true, local.tm_mday, local.tm_mon + 1);
+            set_daily_challenge(true, local.tm_mday, local.tm_mon + 1, local.tm_year + 1900);
         }
 
-        srand(daily_seed(daily_year, daily_month(), daily_day()));
+        srand(daily_seed(daily_year(), daily_month(), daily_day()));
     }
     else
     {
-        set_daily_challenge(false, 0, 0);
+        set_daily_challenge(false, 0, 0, 0);
         seed_from_clock();
     }
 

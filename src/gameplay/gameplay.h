@@ -433,9 +433,10 @@ int protocol_final_score(int base);
 
 // desafio do dia (D8e): a semente vem so da data; mesma data, mesma disposicao
 unsigned int daily_seed(int year, int month, int day);
-void set_daily_challenge(bool on, int day, int month);
+void set_daily_challenge(bool on, int day, int month, int year);
 bool daily_challenge(void);
 int daily_day(void);
+int daily_year(void);
 int daily_month(void);
 
 // contato: index do agente que o nanobo esta encostando, -1 quando nenhum
