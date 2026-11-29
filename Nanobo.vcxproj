@@ -130,6 +130,7 @@
     <ClCompile Include="src\gameplay\gameplay.c" />
     <ClCompile Include="src\gameplay\ranking.c" />
     <ClCompile Include="src\gameplay\dungeon.c" />
+    <ClCompile Include="src\gameplay\diary.c" />
     <ClCompile Include="src\render\world.c" />
     <ClCompile Include="src\render\feel.c" />
     <ClCompile Include="src\ui\ui_kit.c" />

@@ -579,6 +579,22 @@ void dialog_press(DialogState* d);
 ConceptCard pending_card(void);
 void dismiss_card(void);
 
+// diario (D8f): toda anotacao ou interludio lido fica desbloqueado e vale entre
+// partidas; o arquivo e nanobo_diario.txt, na pasta do jogo (diary.c)
+void diary_set_path(const char* path);
+
+// le o arquivo; ausente, vazio ou de outro formato vale diario vazio, e a linha
+// invalida e ignorada. Sem o arquivo principal, vale a copia .bak
+void diary_load(void);
+
+// grava num arquivo temporario e troca pelo antigo, como o ranking
+bool diary_save(void);
+
+// card fora da faixa (inclusive CARD_NONE) e ignorado
+void diary_unlock(ConceptCard card);
+bool diary_unlocked(ConceptCard card);
+int diary_unlocked_count(void);
+
 // numero da anotacao na ordem em que abriu nesta partida (1, 2, ...); 0 no interludio
 // e na anotacao que ainda nao abriu; so e dado quando o card vira o da vez (pending_card)
 int card_note_number(ConceptCard card);

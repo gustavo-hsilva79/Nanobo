@@ -155,13 +155,13 @@ int button_hit(const UiButton* button, float x, float y)
 const UiButton* screen_buttons(int* count)
 {
     static const UiButton menu_items[] = {
-        // duas linhas de tres vagas; a ordem aqui e a do foco. Vagas livres:
-        // DIARIO (linha B, direita)
+        // duas linhas de tres vagas; a ordem aqui e a do foco
         { (float)(BUTTON_X - MENU_COL_STEP), (float)MENU_ROW_A_Y, (float)BUTTON_W, (float)BUTTON_H, "INICIAR" },
         { (float)BUTTON_X, (float)MENU_ROW_A_Y, (float)BUTTON_W, (float)BUTTON_H, "DESAFIO DO DIA" },
         { (float)(BUTTON_X + MENU_COL_STEP), (float)MENU_ROW_A_Y, (float)BUTTON_W, (float)BUTTON_H, "PROTOCOLOS" },
         { (float)(BUTTON_X - MENU_COL_STEP), (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "COMO JOGAR" },
-        { (float)BUTTON_X, (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "RECORDES" }
+        { (float)BUTTON_X, (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "RECORDES" },
+        { (float)(BUTTON_X + MENU_COL_STEP), (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "DIARIO" }
     };
     static const UiButton pause_items[] = {
         { 304.0f, 444.0f, 320.0f, 56.0f, "CONTINUAR" },
@@ -187,7 +187,7 @@ const UiButton* screen_buttons(int* count)
     switch (game_get_scene())
     {
         case GAME_SCENE_MENU:
-            *count = 4;
+            *count = 6;
             return menu_items;
 
         case GAME_SCENE_PAUSE:
@@ -317,6 +317,13 @@ void activate_button(int index)
             if (strcmp(buttons[index].label, "RECORDES") == 0)
             {
                 ranking_panel_open = true;
+                break;
+            }
+
+            // DIARIO abre a lista das anotacoes lidas (D8f)
+            if (strcmp(buttons[index].label, "DIARIO") == 0)
+            {
+                diary_panel_show();
                 break;
             }
 
@@ -864,6 +871,220 @@ void skip_card_dialog()
 
     dismiss_card();
     sync_card_dialog();
+}
+
+// diario do menu (D8f): a lista das anotacoes lidas e, aberta uma delas, a
+// mesma caixa de dialogo da fase; o jogo e a pausa nao sao tocados
+bool diary_panel_open = false;
+static int diary_sel = 0;
+static bool diary_reading = false;
+static DialogState diary_dialog;
+static DialogEntry diary_shown;
+static char diary_shown_header[96];
+
+// cards desbloqueados na ordem do enum; devolve quantos
+static int diary_rows(ConceptCard rows[CARD_COUNT])
+{
+    int count = 0;
+    int c;
+
+    for (c = 0; c < CARD_COUNT; c++)
+    {
+        if (diary_unlocked((ConceptCard)c))
+        {
+            rows[count] = (ConceptCard)c;
+            count = count + 1;
+        }
+    }
+
+    return count;
+}
+
+// interludio: os quatro tem o mesmo cabecalho
+static bool diary_is_interlude(ConceptCard card)
+{
+    return card == CARD_INTERLUDE_2 || card == CARD_INTERLUDE_3
+        || card == CARD_INTERLUDE_2_LATE || card == CARD_INTERLUDE_3_EARLY;
+}
+
+// titulo na lista: o tema da anotacao; os interludios levam o que contam e a
+// ordem em que a fase foi jogada, para nao ficarem iguais
+static const char* diary_row_title(ConceptCard card)
+{
+    switch (card)
+    {
+        case CARD_INTERLUDE_2:
+            return "Enquanto isso, no hospital · vírus, fase 2";
+        case CARD_INTERLUDE_3:
+            return "Enquanto isso, no hospital · fungo, fase 3";
+        case CARD_INTERLUDE_2_LATE:
+            return "Enquanto isso, no hospital · vírus, fase 3";
+        case CARD_INTERLUDE_3_EARLY:
+            return "Enquanto isso, no hospital · fungo, fase 2";
+        default:
+            return diary_entries[card].header;
+    }
+}
+
+void diary_panel_show(void)
+{
+    diary_panel_open = true;
+    diary_reading = false;
+    diary_sel = 0;
+}
+
+void diary_panel_move(int step)
+{
+    ConceptCard rows[CARD_COUNT];
+    int count = diary_rows(rows);
+
+    if (diary_reading || count == 0)
+    {
+        return;
+    }
+
+    diary_sel = (diary_sel + step + count) % count;
+}
+
+// abre a anotacao escolhida na caixa; as paginas e o fim seguem o dialog_press
+static void diary_open_row(ConceptCard card)
+{
+    diary_shown = diary_entries[card];
+
+    // a anotacao leva o tema depois do nome do diario; o interludio fica como e
+    if (!diary_is_interlude(card))
+    {
+        snprintf(diary_shown_header, sizeof(diary_shown_header), "Nanobô · Diário · %s",
+            diary_entries[card].header);
+        diary_shown.header = diary_shown_header;
+    }
+
+    dialog_open_entry(&diary_dialog, &diary_shown);
+    diary_reading = true;
+}
+
+// enter ou espaco: abre a anotacao escolhida ou, lendo, completa e vira a pagina
+void diary_panel_enter(void)
+{
+    ConceptCard rows[CARD_COUNT];
+    int count = diary_rows(rows);
+
+    if (diary_reading)
+    {
+        dialog_press(&diary_dialog);
+
+        if (!diary_dialog.open)
+        {
+            diary_reading = false;
+        }
+
+        return;
+    }
+
+    if (count == 0)
+    {
+        diary_panel_open = false;
+        return;
+    }
+
+    if (diary_sel >= count)
+    {
+        diary_sel = count - 1;
+    }
+
+    diary_open_row(rows[diary_sel]);
+}
+
+// esc fecha a leitura e, na lista, o painel
+void diary_panel_back(void)
+{
+    if (diary_reading)
+    {
+        diary_reading = false;
+    }
+    else
+    {
+        diary_panel_open = false;
+    }
+}
+
+// clique: lendo, avanca a caixa; na lista, abre a linha ou fecha fora do painel
+void diary_panel_click(float lx, float ly)
+{
+    ConceptCard rows[CARD_COUNT];
+    int count = diary_rows(rows);
+    int line = (int)((ly - (float)DIARY_LINE_Y0) / (float)DIARY_LINE_STEP);
+
+    if (diary_reading)
+    {
+        diary_panel_enter();
+        return;
+    }
+
+    if (ly >= (float)DIARY_LINE_Y0 && line >= 0 && line < count
+        && ly <= (float)(DIARY_LINE_Y0 + line * DIARY_LINE_STEP + DIARY_LINE_H)
+        && lx >= (float)DIARY_PANEL_X && lx <= (float)(DIARY_PANEL_X + DIARY_PANEL_W))
+    {
+        diary_sel = line;
+        diary_open_row(rows[line]);
+    }
+    else if (lx < (float)DIARY_PANEL_X || lx > (float)(DIARY_PANEL_X + DIARY_PANEL_W)
+        || ly < (float)DIARY_PANEL_Y || ly > (float)(DIARY_PANEL_Y + DIARY_PANEL_H))
+    {
+        diary_panel_open = false;
+    }
+}
+
+// as letras da caixa aparecem aos poucos, como na fase
+void diary_panel_tick(float dt)
+{
+    if (diary_reading)
+    {
+        dialog_tick(&diary_dialog, dt);
+    }
+}
+
+// painel do diario por cima do menu e, lendo, a caixa por cima do painel
+void draw_diary_panel(void)
+{
+    ConceptCard rows[CARD_COUNT];
+    int count = diary_rows(rows);
+    float x = (float)DIARY_PANEL_X;
+    float w = (float)DIARY_PANEL_W;
+    int i;
+
+    al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H, UI_VEIL(0.85f));
+    draw_panel(x, (float)DIARY_PANEL_Y, w, (float)DIARY_PANEL_H, UI_INK, UI_FRAME);
+    ui_text(UI_AMBER, x + w / 2.0f, (float)DIARY_PANEL_Y + 16.0f, ALLEGRO_ALIGN_CENTRE, "Diário");
+
+    if (count == 0)
+    {
+        ui_text(UI_DIM, x + w / 2.0f, (float)(DIARY_PANEL_Y + DIARY_PANEL_H / 2), ALLEGRO_ALIGN_CENTRE,
+            "nenhuma anotação ainda");
+        draw_marked_text_aligned(x + w / 2.0f, (float)(DIARY_PANEL_Y + DIARY_PANEL_H - 40), UI_DIM,
+            ALLEGRO_ALIGN_CENTRE, "[enter] ou [esc] fecha");
+        return;
+    }
+
+    for (i = 0; i < count; i++)
+    {
+        float top = (float)(DIARY_LINE_Y0 + i * DIARY_LINE_STEP);
+        bool on = i == diary_sel;
+
+        al_draw_filled_rectangle(x + 16.0f, top, x + w - 16.0f, top + (float)DIARY_LINE_H,
+            on ? UI_HOVER : UI_PANEL);
+        al_draw_rectangle(x + 17.0f, top + 1.0f, x + w - 17.0f, top + (float)DIARY_LINE_H - 1.0f,
+            on ? UI_AMBER : UI_FRAME, 2.0f);
+        ui_text(on ? UI_AMBER : UI_TEXT, x + 32.0f, top + 4.0f, 0, diary_row_title(rows[i]));
+    }
+
+    draw_marked_text_aligned(x + w / 2.0f, (float)(DIARY_PANEL_Y + DIARY_PANEL_H - 40), UI_DIM,
+        ALLEGRO_ALIGN_CENTRE, "[setas] escolhem · [enter] abre · [esc] fecha");
+
+    if (diary_reading)
+    {
+        draw_dialog(&diary_shown, &diary_dialog);
+    }
 }
 
 // cor com o alfa multiplicado (o blender do allegro usa alfa pre-multiplicado)

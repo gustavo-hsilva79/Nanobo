@@ -910,6 +910,9 @@ void dismiss_card(void)
     if (card != CARD_NONE)
     {
         card_waiting[card] = false;
+
+        // lido: fica no diario do menu (D8f)
+        diary_unlock(card);
     }
 }
 

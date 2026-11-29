@@ -59,6 +59,15 @@ void dialog_open_entry(DialogState* d, const DialogEntry* e);
 void sync_card_dialog();
 void press_card_dialog();
 void skip_card_dialog();
+// diario do menu (D8f): painel com a lista das anotacoes lidas e a caixa de leitura
+extern bool diary_panel_open;
+void diary_panel_show(void);
+void diary_panel_move(int step);
+void diary_panel_enter(void);
+void diary_panel_back(void);
+void diary_panel_click(float lx, float ly);
+void diary_panel_tick(float dt);
+void draw_diary_panel(void);
 ALLEGRO_COLOR faded_color(ALLEGRO_COLOR color, float alpha);
 void draw_marked_text(float x, float y, ALLEGRO_COLOR base, const char* text);
 int marked_text_width(const char* text);

@@ -145,7 +145,7 @@ foreach ($a in $citados)
 
 # 6. confere que nada proibido entrou
 $proibidos = Get-ChildItem $destino -Recurse -File |
-    Where-Object { $_.Extension -in '.pdb', '.aseprite', '.bak', '.tmp', '.log', '.gitkeep' -or $_.Name -like 'Nanobo-DESKTOP-*' -or $_.Name -like 'nanobo_ranking*' -or $_.Name -like 'nanobo_hiscore*' }
+    Where-Object { $_.Extension -in '.pdb', '.aseprite', '.bak', '.tmp', '.log', '.gitkeep' -or $_.Name -like 'Nanobo-DESKTOP-*' -or $_.Name -like 'nanobo_ranking*' -or $_.Name -like 'nanobo_diario*' -or $_.Name -like 'nanobo_hiscore*' }
 if ($proibidos) { Falha ('arquivo proibido na distribuicao: ' + ($proibidos.FullName -join ', ')) }
 
 # 7. manifesto (fora de dist\Nanobo, para nao entrar no instalador) e resumo

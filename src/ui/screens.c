@@ -104,6 +104,12 @@ void draw_menu()
     draw_marked_text_aligned(SCREEN_W - HUD_MARGIN, 672, UI_DIM, ALLEGRO_ALIGN_RIGHT,
         "[F11] tela cheia");
 
+    // painel do diario por cima do menu (D8f)
+    if (diary_panel_open)
+    {
+        draw_diary_panel();
+    }
+
     // painel dos protocolos por cima do menu (D8d)
     if (protocols_panel_open)
     {

@@ -38,7 +38,7 @@ A história é contada pelo **Diário do Nanobô**: o Nanobô é um protótipo *
 - **Final:** **Vitória = alta** de Léo, com a página do diário **"O que anotei nesta fase"** no lugar do relatório de fim de fase.
 - **Game Over:** a equipe **retira o Nanobô** e Léo **segue o tratamento convencional**. **Ninguém morre.**
 - **As Anotações** são as antigas "cards de conceito" (IDs CC-01 a CC-09 mantidos): caixa de diálogo **paginada** (máquina de escrever de cerca de 40 caracteres por segundo; a mesma tecla completa e depois avança; ▼ piscando; "fechar" na última página; contador "2/4"; 0,2 s de debounce), **jogo pausado**, frases curtas e um termo-chave colorido por página. O conteúdo vem só do que os documentos sustentam ([`conteudo-biologico.md`](conteudo-biologico.md)). Entre elas, uma diz que as armas são regra do jogo, inspirada em antibióticos reais, e que no jogo todas as espécies aparecem juntas no sangue, por simplicidade.
-- **Fora do escopo de 02/12:** o menu para reler o diário.
+- **Reler o diário (D8f, 28/11):** toda anotação e interlúdio lido fica guardado e o botão **DIARIO** do menu abre a lista, para reler as páginas na mesma caixa de diálogo (detalhes em "Diário no menu" abaixo).
 - **Pendente:** os textos novos ainda serão redigidos para aprovação do dono; `textos-do-jogo.md` não mudou.
 
 ### O Nanobô é o único defensor
@@ -243,6 +243,10 @@ Quatro regras mais duras, ligadas no painel PROTOCOLOS do menu e valendo até o 
 | Reserva única | 1 carga da Reserva por fase | 2 cargas |
 | Ciclo curto | vírus saem da célula em 7 s (o custo da rota de 3 s continua, piso de 1 s) | 10 s |
 | Hifa veloz | a hifa cresce a cada 3,5 ± 1 s | 5 ± 1 s |
+
+### Diário no menu (D8f, 28/11)
+
+Toda anotação e todo interlúdio lido (fechado até o fim ou com ESC) fica desbloqueado e é guardado em `nanobo_diario.txt`, na pasta do jogo, junto do ranking. O botão **DIARIO** do menu (linha de baixo, à direita) abre um painel com a lista do que já foi lido: as setas escolhem, **ENTER** (ou o clique) abre as páginas na caixa de diálogo de sempre, **ESC** fecha a caixa e, depois, o painel. Sem nada lido a lista diz `nenhuma anotação ainda`. O diário vale entre partidas e entre execuções; uma partida nova não o apaga.
 
 ### Desafio do dia (D8e, 28/11)
 

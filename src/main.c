@@ -889,6 +889,16 @@ void free_resources()
     }
 }
 
+// grava as anotacoes lidas ao sair da fase e ao fechar; sem nenhuma lida nao
+// cria o arquivo (D8f)
+static void save_diary(void)
+{
+    if (diary_unlocked_count() > 0)
+    {
+        diary_save();
+    }
+}
+
 // confirma o nome digitado: insere no Top 10 e grava (#79, #80, #81)
 void confirm_name_entry()
 {
@@ -1121,6 +1131,29 @@ void handle_key_down(int key)
             if (key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_ESCAPE)
             {
                 ranking_panel_open = false;
+            }
+
+            return;
+        }
+
+        // painel do diario: setas escolhem, enter abre e avanca, esc volta (D8f)
+        if (scene == GAME_SCENE_MENU && diary_panel_open)
+        {
+            if (key == ALLEGRO_KEY_UP)
+            {
+                diary_panel_move(-1);
+            }
+            else if (key == ALLEGRO_KEY_DOWN)
+            {
+                diary_panel_move(1);
+            }
+            else if (key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_PAD_ENTER || key == ALLEGRO_KEY_SPACE)
+            {
+                diary_panel_enter();
+            }
+            else if (key == ALLEGRO_KEY_ESCAPE)
+            {
+                diary_panel_back();
             }
 
             return;
@@ -1405,6 +1438,13 @@ void handle_mouse_click(int button, float x, float y)
         return;
     }
 
+    // diario: o clique abre a linha, avanca a caixa ou fecha fora do painel (D8f)
+    if (game_get_scene() == GAME_SCENE_MENU && diary_panel_open)
+    {
+        diary_panel_click(lx, ly);
+        return;
+    }
+
     // protocolos: o clique numa linha liga ou desliga, fora das linhas fecha (D8d)
     if (game_get_scene() == GAME_SCENE_MENU && protocols_panel_open)
     {
@@ -1613,6 +1653,10 @@ int main()
     // nanobo_ranking.txt na pasta do jogo, junto dos assets (#77, #78; dono, 15/11)
     load_hi_score();
 
+    // o diario (D8f) tambem fica na pasta do jogo
+    diary_set_path("nanobo_diario.txt");
+    diary_load();
+
     al_register_event_source(queue, al_get_mouse_event_source());
     al_register_event_source(queue, al_get_keyboard_event_source());
     al_register_event_source(queue, al_get_display_event_source(display));
@@ -1669,11 +1713,13 @@ int main()
 
                         // game over nao grava recorde: so a vitoria entra (#34/#82)
                         game_set_scene(GAME_SCENE_GAME_OVER);
+                        save_diary();
                     }
                     // fase cumprida entra em Resultados sozinha (#70)
                     else if (phase_completed())
                     {
                         game_set_scene(GAME_SCENE_RESULTS);
+                        save_diary();
                     }
                 }
                 // a caixa do diario revela as letras mesmo com update_match parado;
@@ -1688,6 +1734,11 @@ int main()
                 if (game_get_scene() == GAME_SCENE_BRIEFING)
                 {
                     dialog_tick(&opening_dialog, (float)deltaTime);
+                }
+
+                if (game_get_scene() == GAME_SCENE_MENU && diary_panel_open)
+                {
+                    diary_panel_tick((float)deltaTime);
                 }
 
                 feel_trigger();
@@ -1764,6 +1815,7 @@ int main()
         }
     }
 
+    save_diary();
     free_resources();
 
     if (canvas)

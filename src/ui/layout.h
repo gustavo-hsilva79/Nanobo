@@ -52,6 +52,18 @@ _Static_assert(SCREEN_W % 32 == 0, "largura da tela precisa ser multipla de 32")
 #define PROTO_LINE_STEP 52
 #define PROTO_LINE_H 44
 
+// painel do diario (D8f): ate 13 linhas clicaveis; termina em y 512, acima da caixa de dialogo (y 528)
+#define DIARY_PANEL_X 160
+#define DIARY_PANEL_Y 24
+#define DIARY_PANEL_W 960
+#define DIARY_PANEL_H 488
+#define DIARY_LINE_Y0 (DIARY_PANEL_Y + 56)
+#define DIARY_LINE_STEP 28
+#define DIARY_LINE_H 24
+
+_Static_assert(DIARY_LINE_Y0 + CARD_COUNT * DIARY_LINE_STEP <= DIARY_PANEL_Y + DIARY_PANEL_H - 48,
+    "linhas do diario nao cabem no painel");
+
 // rota pelo corpo (D8c): corpo.png (160x320) em UI_SCALE a esquerda e a coluna
 // das escolhas a direita, centrada em ROUTE_COL_X, com ROUTE_COL_W de painel;
 // a maior linha tem 53 caracteres (848 px) e cabe entre o corpo e a borda

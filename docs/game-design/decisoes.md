@@ -647,6 +647,17 @@ Decisão do dono, depois de uma sessão de perguntas sobre refatorar, otimizar e
 - Texto: `desafio do dia DD/MM` (DD-02), em âmbar, no alto do briefing (y 16) e abaixo da linha do Nanobô na Vitória (y 126); só aparece no desafio. O Top 10 não mudou.
 - Testes: 6 checagens novas (mesma data, 365 datas sem repetição, estado do desafio, mesma disposição de x, y, espécie e variante na Fase 1 e nas duas rotas mesmo com o sorteio gasto no meio, outra data muda a disposição, desligar zera). Os bots não mudam: nenhuma regra mexeu.
 
+### Diário no menu (D8f)
+
+- `src/gameplay/diary.c` (sem Allegro, o 12º arquivo compilado): `diary_unlock/unlocked/unlocked_count`, `diary_set_path`, `diary_load`, `diary_save`. O estado é um `bool` por `ConceptCard`, e o número gravado é o valor do enum, que por isso nunca muda de lugar (os dois interlúdios da rota trocada ficaram no fim, 11 e 12).
+- Desbloqueio em `dismiss_card()`: o card conta como lido quando sai da fila, seja pela última página, seja pelo ESC; o que ainda está na tela ou na fila não conta. `reset_match()` não toca no diário.
+- Arquivo `nanobo_diario.txt` na pasta do jogo (caminho relativo, como o ranking): `NANOBO-DIARIO 1` na primeira linha e um número de card por linha. A carga tolera arquivo ausente, vazio ou de outro formato (diário vazio, com a cópia `.bak` de uma gravação interrompida como segunda chance) e ignora linha com número fora de 0 a `CARD_COUNT - 1`, com lixo depois do número ou em branco; aceita CRLF. A gravação segue o ranking: `.tmp`, o antigo vira `.bak` durante a troca e volta se a troca falhar.
+- Quando grava (`main.c`): ao sair de `GAME` para `RESULTS` ou `GAME_OVER` e ao fechar o jogo, só se há alguma anotação lida (não cria arquivo à toa). Falha de gravação é silenciosa: o diário continua na memória e o próximo ponto tenta de novo. Carrega uma vez no início, depois do ranking.
+- Painel (`draw_diary_panel`, `ui_kit.c`): estado próprio (`diary_panel_open`, linha escolhida, `DialogState` e `DialogEntry` próprios), então nada da fila de cards, da partida ou da pausa muda; a caixa é a mesma `draw_dialog`, com cabeçalho `Nanobô · Diário · tema` nas anotações e o cabeçalho de sempre nos interlúdios. Como os quatro interlúdios têm o mesmo cabeçalho, a lista os distingue por `vírus` ou `fungo` e pela fase em que foram jogados (`fase 2` ou `fase 3`). Linhas na ordem do enum.
+- Menu: com o DIARIO, as seis vagas estão ocupadas (linha A: INICIAR, DESAFIO DO DIA, PROTOCOLOS; linha B: COMO JOGAR, RECORDES, DIARIO). Corrigido de passagem: `screen_buttons` ainda devolvia 4 botões para o menu (desde o D8d), então RECORDES nem era desenhado nem clicável; agora devolve 6.
+- Instalador: `nanobo_diario*` entra na lista de proibidos de `montar_distribuicao.ps1` e o `release.md` registra que o arquivo fica depois da desinstalação, como o ranking.
+- Testes novos (12, harness 733): ausente, fila não desbloqueia, card lido, desbloqueio repetido ou fora da faixa, `reset_match`, gravar, reler, sem `.tmp`/`.bak`, arquivo vazio, cabeçalho errado, número fora da faixa (com CRLF e lixo) e carga que zera a memória. Os bots não mudam: nenhuma regra mexeu.
+
 ### Rota pelo corpo (D8c)
 
 - Cena nova `GAME_SCENE_ROUTE` (entre `HOWTO` e `EXIT`). `RESULTS → ROUTE` só enquanto `route_choice_pending()` (Fase 1, rota não escolhida), e aí `RESULTS → GAME`/`VICTORY` são recusados; `ROUTE → GAME` é a única saída. Para isso `game.c` passa a incluir `gameplay.h` (a regra da pendência mora no gameplay).
