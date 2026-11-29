@@ -77,6 +77,8 @@ extern ALLEGRO_BITMAP* virus_sprite_b;
 extern ALLEGRO_BITMAP* coccus_grey[SPRITE_VARIANTS];
 extern ALLEGRO_BITMAP* bacillus_grey[SPRITE_VARIANTS];
 extern ALLEGRO_BITMAP* silhouette_sprite;
+extern ALLEGRO_BITMAP* wall_tile[3];
+extern ALLEGRO_BITMAP* door_sprite;
 extern ALLEGRO_BITMAP* toxin_sprite;
 extern ALLEGRO_BITMAP* yeast_sprite[SPRITE_VARIANTS];
 extern ALLEGRO_BITMAP* mold_sprite;

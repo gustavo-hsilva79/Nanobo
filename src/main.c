@@ -82,6 +82,10 @@ ALLEGRO_BITMAP* bacillus_grey[SPRITE_VARIANTS] = { NULL };
 ALLEGRO_BITMAP* silhouette_sprite = NULL;
 ALLEGRO_BITMAP* toxin_sprite = NULL;
 
+// ladrilho de parede de cada orgao e a porta, dois quadros (D8b)
+ALLEGRO_BITMAP* wall_tile[3] = { NULL, NULL, NULL };
+ALLEGRO_BITMAP* door_sprite = NULL;
+
 // fungos da Fase 3: levedura em 2 variantes (40x40, a b com broto), base do
 // bolor (48x48), segmento da hifa (16x16, aponta para a direita) e esporo (8x8)
 ALLEGRO_BITMAP* yeast_sprite[SPRITE_VARIANTS] = { NULL };
@@ -447,6 +451,16 @@ bool load_resources()
         return false;
     }
 
+    wall_tile[0] = al_load_bitmap("assets/sprites/parede_fase1.png");
+    wall_tile[1] = al_load_bitmap("assets/sprites/parede_fase2.png");
+    wall_tile[2] = al_load_bitmap("assets/sprites/parede_fase3.png");
+    door_sprite = al_load_bitmap("assets/sprites/porta.png");
+    if (!wall_tile[0] || !wall_tile[1] || !wall_tile[2] || !door_sprite)
+    {
+        printf("couldn't load walls or door\n");
+        return false;
+    }
+
     silhouette_sprite = al_load_bitmap("assets/sprites/silhueta.png");
     toxin_sprite = al_load_bitmap("assets/sprites/toxina.png");
     if (!silhouette_sprite || !toxin_sprite)
@@ -568,11 +582,28 @@ bool load_resources()
 // libera o que foi carregado, na ordem inversa
 void free_resources()
 {
+    int i;
+
     if (world_map)
     {
         al_destroy_bitmap(world_map);
         world_map = NULL;
         world_map_phase = 0;
+    }
+
+    for (i = 0; i < 3; i++)
+    {
+        if (wall_tile[i])
+        {
+            al_destroy_bitmap(wall_tile[i]);
+            wall_tile[i] = NULL;
+        }
+    }
+
+    if (door_sprite)
+    {
+        al_destroy_bitmap(door_sprite);
+        door_sprite = NULL;
     }
 
     if (silhouette_sprite)

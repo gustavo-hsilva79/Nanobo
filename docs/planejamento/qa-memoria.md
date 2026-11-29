@@ -256,3 +256,14 @@ A #118 continua **aberta** até esses dois cenários serem medidos. Se ficarem p
 - **Leitura:** o pico de 90,07 MB fica 9,9 MB abaixo de 100 MB. Está 3,3 MB acima dos 86,78 MB do redesenho da interface (hipótese, não medida: os novos textos e selos são só desenho, sem bitmap novo, e a diferença seria variação da carga) e 0,12 MB acima da referência de 89,95 MB. A Fase 1 ficou em 75,2 MB, igual à medição anterior.
 - **Desvio declarado:** o roteiro cobre menu, Fase 1 e pausa; as Fases 2 e 3, os RESULTS e a Vitória (onde aparecem os selos) não entraram na medição do Release. Os selos não carregam recurso novo.
 - **CSV:** `release.csv`, em `.superpowers/sdd/2026-11-27-contencao-e-selos/mem/` (fora do git).
+
+## 28/11/2026 — arte das paredes e portas (D8b)
+
+- **Build:** branch `feat/evolucao-relatorio`, `Release|x64` com 0 avisos de compilador. Quatro PNG novos (três ladrilhos de 32×32 e a porta de 32×64), carregados de uma vez e mantidos na memória (alguns KB).
+- **Método:** `medir_memoria.ps1 -Seconds 40`, iniciado **antes** do jogo, gravando em `%TEMP%`; `qa_jogo.ps1` abre o menu, INICIAR, pula a abertura e anda na Fase 1. 63 amostras.
+
+| Build e situação | Amostras | Pico (MB) | Última (MB) | Observação |
+|---|---:|---:|---:|---|
+| **Release, paredes e portas com arte** | 63 | **90,13** | 75,63 | pico na carga; Fase 1 em ~75 MB, igual à medição anterior |
+
+- **Leitura:** o pico de 90,13 MB fica 9,87 MB abaixo de 100 MB e 0,06 MB acima da medição de 27/11 (90,07 MB): os ladrilhos não pesam. Fases 2 e 3 não entraram no roteiro do Release.

@@ -423,33 +423,50 @@ void draw_game()
         }
     }
 
-    // salas (D8a), desenho provisorio ate a arte por orgao (D8b): paredes e
-    // pilares no painel do HUD; a porta fechada em vermelho, a aberta so o contorno
+    // salas (D8a/D8b): ladrilho do orgao repetido em paredes e pilares, depois as
+    // portas (fechada em quadro 0, aberta em quadro 1 translucido)
     {
         int n = solid_count();
         int d;
+        float tx;
+        float ty;
+        int tile_index = current_phase() - 1;
+
+        if (tile_index < 0 || tile_index > 2)
+        {
+            tile_index = 0;
+        }
 
         for (d = 0; d < n; d++)
         {
             Wall w = solid_at(d);
 
-            al_draw_filled_rectangle(view_x(w.x0), view_y(w.y0), view_x(w.x1), view_y(w.y1), UI_PANEL);
-            al_draw_rectangle(view_x(w.x0), view_y(w.y0), view_x(w.x1), view_y(w.y1), UI_FRAME, 1.0f);
+            for (ty = w.y0; ty < w.y1; ty += 32.0f)
+            {
+                for (tx = w.x0; tx < w.x1; tx += 32.0f)
+                {
+                    float tw = fminf(32.0f, w.x1 - tx);
+                    float th = fminf(32.0f, w.y1 - ty);
+
+                    al_draw_scaled_bitmap(wall_tile[tile_index], 0.0f, 0.0f, tw, th,
+                        view_x(tx), view_y(ty), tw * (float)WORLD_SCALE, th * (float)WORLD_SCALE, 0);
+                }
+            }
         }
 
         for (d = 0; d < door_count(); d++)
         {
             Wall w = door_rect(d);
+            bool closed = door_closed(d);
+            ALLEGRO_COLOR door_tint = closed ? al_map_rgb(255, 255, 255) : al_map_rgba_f(0.35f, 0.35f, 0.35f, 0.35f);
 
-            if (door_closed(d))
+            for (ty = w.y0; ty < w.y1; ty += 32.0f)
             {
-                al_draw_filled_rectangle(view_x(w.x0) + 8.0f, view_y(w.y0), view_x(w.x1) - 8.0f,
-                    view_y(w.y1), UI_RED);
-            }
-            else
-            {
-                al_draw_rectangle(view_x(w.x0), view_y(w.y0), view_x(w.x1), view_y(w.y1),
-                    UI_LINE, 1.0f);
+                float th = fminf(32.0f, w.y1 - ty);
+
+                al_draw_tinted_scaled_bitmap(door_sprite, door_tint, 0.0f, closed ? 0.0f : 32.0f,
+                    32.0f, th, view_x(w.x0), view_y(ty), 32.0f * (float)WORLD_SCALE,
+                    th * (float)WORLD_SCALE, 0);
             }
         }
     }
