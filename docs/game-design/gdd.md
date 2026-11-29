@@ -244,6 +244,10 @@ Quatro regras mais duras, ligadas no painel PROTOCOLOS do menu e valendo até o 
 | Ciclo curto | vírus saem da célula em 7 s (o custo da rota de 3 s continua, piso de 1 s) | 10 s |
 | Hifa veloz | a hifa cresce a cada 3,5 ± 1 s | 5 ± 1 s |
 
+### Desafio do dia (D8e, 28/11)
+
+O botão **DESAFIO DO DIA** do menu semeia o sorteio com `daily_seed(ano, mês, dia)` da data local, então todo mundo recebe a mesma disposição inicial (encontros, âncoras e sprites) naquele dia; **INICIAR** volta a semear pelo relógio. O briefing e a Vitória mostram `desafio do dia DD/MM`. Cada troca de fase do desafio semeia de novo pela data e pela fase, para a Fase 2 e a Fase 3 também saírem iguais. O Top 10 é o mesmo.
+
 ### Rota pelo corpo (D8c, 28/11)
 
 1. **Cena ROTA:** depois dos Resultados da Fase 1, `CONTINUAR` abre a cena `ROUTE`: o corpo do Léo (`corpo.png`) com o sangue marcado como tratado (anel verde no coração), os vitais atuais e dois botões, **VIAS AEREAS** (vírus) e **PULMAO** (fungos). O órgão do botão em foco (ou sob o cursor) ganha um anel âmbar no corpo. A fase escolhida vem agora; a outra fica por último.

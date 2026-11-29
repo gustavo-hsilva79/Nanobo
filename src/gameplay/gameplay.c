@@ -133,6 +133,46 @@ int protocol_final_score(int base)
     return (int)floorf((float)base * (1.0f + PROTOCOL_SCORE_BONUS * (float)protocol_count()) + 0.001f);
 }
 
+// desafio do dia (D8e): o estado vale ate o proximo INICIAR
+static bool daily_on = false;
+static int daily_day_value = 0;
+static int daily_month_value = 0;
+
+// mistura da data em inteiro (estilo splitmix32), sem relogio
+unsigned int daily_seed(int year, int month, int day)
+{
+    unsigned int x = (unsigned int)(year * 10000 + month * 100 + day);
+
+    x = x + 0x9E3779B9u;
+    x = (x ^ (x >> 16)) * 0x85EBCA6Bu;
+    x = (x ^ (x >> 13)) * 0xC2B2AE35u;
+    x = x ^ (x >> 16);
+    return x;
+}
+
+// liga o desafio; a data de hoje vem de fora, o gameplay nao le o relogio
+void set_daily_challenge(bool on, int day, int month)
+{
+    daily_on = on;
+    daily_day_value = on ? day : 0;
+    daily_month_value = on ? month : 0;
+}
+
+bool daily_challenge(void)
+{
+    return daily_on;
+}
+
+int daily_day(void)
+{
+    return daily_day_value;
+}
+
+int daily_month(void)
+{
+    return daily_month_value;
+}
+
 // ultimo evento de audio e quantos ja sairam: o main toca um som por id (#31)
 static unsigned int sfx_event_count = 0;
 static SfxEvent sfx_event_last = SFX_EVENT_NONE;
@@ -3616,6 +3656,13 @@ void start_next_phase()
         if (patient_vitals < VITALS_MIN_BETWEEN)
         {
             patient_vitals = VITALS_MIN_BETWEEN;
+        }
+
+        // no desafio do dia cada fase semeia de novo pela data, senao o que o
+        // jogador fez na fase anterior mudaria o sorteio da proxima (D8e)
+        if (daily_on)
+        {
+            srand(daily_seed(0, daily_month_value, daily_day_value) + (unsigned int)next);
         }
 
         phase_step = phase_step + 1;

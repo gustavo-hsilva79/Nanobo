@@ -231,6 +231,8 @@ Depois dos Resultados da Fase 1. O corpo do Léo (`corpo.png`, 160×320 em escal
 | PT-09 | painel dos protocolos, bônus total (âmbar com protocolo ligado) | `bônus: +%d%% na pontuação final` (`bônus: +50% na pontuação final`) | até 31 | D8d; +0% a +100% |
 | PT-10 | painel dos protocolos, rodapé | `[1] a [4] ligam · [enter] ou [esc] fecha` | 32 | D8d; o clique numa linha também liga e desliga |
 | PT-11 | vitória, linha de estatística (só com protocolo ligado) | `protocolos` / `%d (+%d%%)` (`2 (+50%)`) | 10 / até 9 | D8d; a pontuação final mostrada já traz o bônus |
+| DD-01 | menu, botão da linha de cima, no meio | `DESAFIO DO DIA` | 14 | D8e, 28/11; semeia o sorteio pela data de hoje |
+| DD-02 | briefing, linha âmbar no alto (y 16, centrada) e vitória, abaixo da linha do Nanobô (y 126, centrada); só no desafio do dia | `desafio do dia %02d/%02d` (`desafio do dia 02/12`) | 20 | D8e; dia e mês da data do desafio |
 | CT-68 | vitória, entrada de nome | `novo recorde no Top 10!` | 23 | #81 |
 | CT-69 | vitória, entrada de nome | `digite seu nome e tecle [enter]` | 29 | #81 |
 | CT-70 | vitória, depois do nome | `posição %d no Top 10` | 20 | #81 |

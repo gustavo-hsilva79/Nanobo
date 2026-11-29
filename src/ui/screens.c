@@ -199,6 +199,20 @@ void press_opening()
 }
 
 // fundo escuro, a caixa da entrada atual e o rodape (BR-04)
+// linha do desafio do dia: aparece no briefing e na vitoria (D8e)
+static void draw_daily_line(int y)
+{
+    char line[32];
+
+    if (!daily_challenge())
+    {
+        return;
+    }
+
+    snprintf(line, sizeof(line), "desafio do dia %02d/%02d", daily_day(), daily_month());
+    ui_text(UI_AMBER, SCREEN_W / 2, y, ALLEGRO_ALIGN_CENTRE, line);
+}
+
 void draw_briefing()
 {
     // o quarto do Léo atrás da ficha; o véu de 60% vem do draw_dialog
@@ -210,6 +224,7 @@ void draw_briefing()
 
     draw_marked_text_aligned(SCREEN_W / 2, 48, UI_DIM, ALLEGRO_ALIGN_CENTRE,
         "[enter] ou [clique] avança · [esc] pula");
+    draw_daily_line(16);
 }
 
 // pausa: o jogo fica visivel e congelado atras do painel
@@ -889,6 +904,7 @@ void draw_victory()
         "O Léo recebeu alta e vai para casa. Missão cumprida!");
     ui_text(UI_CYAN, SCREEN_W / 2, 108, ALLEGRO_ALIGN_CENTRE,
         "Anotei tudo o que aprendi. Obrigado por me guiar!");
+    draw_daily_line(126);
 
     // o resultado da run, a esquerda; com protocolos ganha uma linha (D8d)
     draw_panel(48.0f, 148.0f, 580.0f, protocol_count() > 0 ? 192.0f : 184.0f, UI_INK, UI_FRAME);

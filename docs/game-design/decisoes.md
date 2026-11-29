@@ -639,6 +639,14 @@ Decisão do dono, depois de uma sessão de perguntas sobre refatorar, otimizar e
 - Painel: título, subtítulo, quatro linhas com `[1]` a `[4]`, estado ligado (verde) ou desligado (cinza), bônus total e `[enter] ou [esc] fecha`; as teclas 1 a 4 (e o teclado numérico) e o clique numa linha alternam, o clique fora das linhas fecha.
 - Bots (1000 partidas) sem protocolo, iguais aos da Tarefa 7; com os quatro ligados, uma linha de cada fase registrada no relatório da tarefa.
 
+### Desafio do dia (D8e)
+
+- `daily_seed(ano, mês, dia)` em `gameplay.c`: mistura inteira da data (estilo splitmix32), sem relógio; os 365 dias de 2026 dão sementes diferentes (teste). `set_daily_challenge(on, dia, mês)`, `daily_challenge()`, `daily_day()` e `daily_month()` guardam o estado; o gameplay não lê o relógio, quem lê é `ui_kit.c` (`time` + `localtime_s`).
+- O botão DESAFIO DO DIA (linha A, coluna do meio; ordem do foco: INICIAR, DESAFIO DO DIA, PROTOCOLOS, COMO JOGAR, RECORDES) liga o desafio, faz `srand(daily_seed(...))` imediatamente antes do `reset_match()` e segue como INICIAR (abertura, briefing). INICIAR desliga o desafio e semeia pelo relógio como na abertura do jogo, então um desafio não vaza para a partida normal seguinte. NOVA PARTIDA (Vitória e Game Over) repete o modo da partida que acabou, com a mesma data.
+- Para as fases 2 e 3 também serem reproduzíveis, `start_next_phase()` semeia de novo no desafio (`daily_seed(0, mês, dia) + fase`): senão o que o jogador fez na fase anterior mudaria o sorteio da seguinte. A carga de esporos continua dependendo dos vitais, como sempre.
+- Texto: `desafio do dia DD/MM` (DD-02), em âmbar, no alto do briefing (y 16) e abaixo da linha do Nanobô na Vitória (y 126); só aparece no desafio. O Top 10 não mudou.
+- Testes: 6 checagens novas (mesma data, 365 datas sem repetição, estado do desafio, mesma disposição de x, y, espécie e variante na Fase 1 e nas duas rotas mesmo com o sorteio gasto no meio, outra data muda a disposição, desligar zera). Os bots não mudam: nenhuma regra mexeu.
+
 ### Rota pelo corpo (D8c)
 
 - Cena nova `GAME_SCENE_ROUTE` (entre `HOWTO` e `EXIT`). `RESULTS → ROUTE` só enquanto `route_choice_pending()` (Fase 1, rota não escolhida), e aí `RESULTS → GAME`/`VICTORY` são recusados; `ROUTE → GAME` é a única saída. Para isso `game.c` passa a incluir `gameplay.h` (a regra da pendência mora no gameplay).

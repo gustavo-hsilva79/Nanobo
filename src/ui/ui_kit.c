@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 // ---------------------------------------------------------------
 // kit de interface: conversao, painel, botao, indicadores e linhas
@@ -155,8 +156,9 @@ const UiButton* screen_buttons(int* count)
 {
     static const UiButton menu_items[] = {
         // duas linhas de tres vagas; a ordem aqui e a do foco. Vagas livres:
-        // DESAFIO DO DIA (linha A, meio) e DIARIO (linha B, direita)
+        // DIARIO (linha B, direita)
         { (float)(BUTTON_X - MENU_COL_STEP), (float)MENU_ROW_A_Y, (float)BUTTON_W, (float)BUTTON_H, "INICIAR" },
+        { (float)BUTTON_X, (float)MENU_ROW_A_Y, (float)BUTTON_W, (float)BUTTON_H, "DESAFIO DO DIA" },
         { (float)(BUTTON_X + MENU_COL_STEP), (float)MENU_ROW_A_Y, (float)BUTTON_W, (float)BUTTON_H, "PROTOCOLOS" },
         { (float)(BUTTON_X - MENU_COL_STEP), (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "COMO JOGAR" },
         { (float)BUTTON_X, (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "RECORDES" }
@@ -250,6 +252,44 @@ void ui_move_focus(int step)
     ui_focus = (ui_focus + step + count) % count;
 }
 
+// semente do sorteio pelo relogio, igual a da abertura do jogo (main.c)
+static void seed_from_clock(void)
+{
+    srand((unsigned int)time(NULL) * 1000u + (unsigned int)(al_get_time() * 1000.0));
+}
+
+// ano do desafio em curso: a data inteira entra na semente (D8e)
+static int daily_year = 0;
+
+// comeca a partida: no desafio do dia a semente vem da data, senao do relogio;
+// a semente entra logo antes do reset_match para a disposicao ser reproduzivel
+static void begin_match(bool daily, bool keep_date)
+{
+    if (daily)
+    {
+        if (!keep_date)
+        {
+            time_t now = time(NULL);
+            struct tm local;
+
+            localtime_s(&local, &now);
+            daily_year = local.tm_year + 1900;
+            set_daily_challenge(true, local.tm_mday, local.tm_mon + 1);
+        }
+
+        srand(daily_seed(daily_year, daily_month(), daily_day()));
+    }
+    else
+    {
+        set_daily_challenge(false, 0, 0);
+        seed_from_clock();
+    }
+
+    reset_match();
+    start_opening();
+    game_set_scene(GAME_SCENE_BRIEFING);
+}
+
 // aciona o botao da tela atual: o efeito e da cena, nao do botao
 void activate_button(int index)
 {
@@ -287,9 +327,7 @@ void activate_button(int index)
                 break;
             }
 
-            reset_match();
-            start_opening();
-            game_set_scene(GAME_SCENE_BRIEFING);
+            begin_match(strcmp(buttons[index].label, "DESAFIO DO DIA") == 0, false);
             break;
 
         case GAME_SCENE_PAUSE:
@@ -340,10 +378,9 @@ void activate_button(int index)
 
         case GAME_SCENE_VICTORY:
         case GAME_SCENE_GAME_OVER:
-            // briefing antes de toda partida, pulavel com ESC
-            reset_match();
-            start_opening();
-            game_set_scene(GAME_SCENE_BRIEFING);
+            // briefing antes de toda partida, pulavel com ESC; no desafio do
+            // dia a nova partida repete a mesma data
+            begin_match(daily_challenge(), true);
             break;
 
         default:

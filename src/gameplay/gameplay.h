@@ -421,6 +421,13 @@ float lysogenic_time_base(void);
 float hypha_time_base(void);
 int protocol_final_score(int base);
 
+// desafio do dia (D8e): a semente vem so da data; mesma data, mesma disposicao
+unsigned int daily_seed(int year, int month, int day);
+void set_daily_challenge(bool on, int day, int month);
+bool daily_challenge(void);
+int daily_day(void);
+int daily_month(void);
+
 // contato: index do agente que o nanobo esta encostando, -1 quando nenhum
 int touching_agent();
 
