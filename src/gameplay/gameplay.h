@@ -396,6 +396,31 @@ bool seal_achieved(int k);
 bool reserve_available(void);
 int reserve_charges_left(void);
 
+// protocolos opcionais (D8d): ligados no menu, valem ate o jogo fechar e cada
+// um soma 25% a pontuacao final da run; os valores efetivos vem dos getters
+typedef enum
+{
+    PROTOCOL_FAST_DIVISION,
+    PROTOCOL_SINGLE_RESERVE,
+    PROTOCOL_SHORT_CYCLE,
+    PROTOCOL_FAST_HYPHA,
+    PROTOCOL_COUNT
+} Protocol;
+
+#define PROTOCOL_SCORE_BONUS 0.25f
+#define PROTOCOL_DIVISION_TIME 9.0f
+#define PROTOCOL_LYSOGENIC_TIME 7.0f
+#define PROTOCOL_HYPHA_TIME 3.5f
+
+void protocol_set(Protocol p, bool on);
+bool protocol_active(Protocol p);
+int protocol_count(void);
+float division_time_base(void);
+int reserve_charges_max(void);
+float lysogenic_time_base(void);
+float hypha_time_base(void);
+int protocol_final_score(int base);
+
 // contato: index do agente que o nanobo esta encostando, -1 quando nenhum
 int touching_agent();
 

@@ -442,7 +442,7 @@ void draw_hud()
     if (player.laser == LASER_RESERVE)
     {
         snprintf(reserve_text, sizeof(reserve_text), "<wS:Reserva> %d/%d · resistente",
-            reserve_charges_left(), RESERVE_CHARGES);
+            reserve_charges_left(), reserve_charges_max());
         module_name = reserve_text;
 
         if (reserve_charges_left() <= 0 && defense_state() != 1)

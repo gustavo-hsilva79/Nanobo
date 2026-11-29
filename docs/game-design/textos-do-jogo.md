@@ -220,6 +220,17 @@ Depois dos Resultados da Fase 1. O corpo do Léo (`corpo.png`, 160×320 em escal
 | CT-66 | painel do Top 10, vazio | `nenhum recorde ainda` / `vença uma partida` | 20 / 17 | #197; a segunda linha saiu em 28/11: substituída pela MN-07 |
 | MN-07 | painel do Top 10 aberto pelo RECORDES no menu, vazio (segunda linha; na Vitória o painel vazio mostra só a primeira linha) | `dê alta ao Léo para entrar aqui` | 31 | redesenho de 28/11 (MN-06); substitui a CT-66b; liga o recorde à alta do Léo |
 | CT-67 | painel do Top 10 no menu, rodapé | `[enter] ou [esc] fecha` | 18 | #197 |
+| PT-01 | menu, botão da linha de cima à direita | `PROTOCOLOS` | 10 | D8d, 28/11; abre o painel dos protocolos |
+| PT-02 | painel dos protocolos, título (âmbar) | `Protocolos` | 10 | D8d |
+| PT-03 | painel dos protocolos, subtítulo (cinza) | `cada protocolo ligado soma 25% à pontuação final` | 48 | D8d |
+| PT-04 | painel dos protocolos, linha 1 (a tecla `[1]` vai em caixinha) | `[1] Divisão acelerada · divide a cada 9 s` | 39 | D8d |
+| PT-05 | painel dos protocolos, linha 2 | `[2] Reserva única · uma carga por fase` | 36 | D8d |
+| PT-06 | painel dos protocolos, linha 3 | `[3] Ciclo curto · vírus em 7 s` | 28 | D8d |
+| PT-07 | painel dos protocolos, linha 4 | `[4] Hifa veloz · cresce a cada 3,5 s` | 34 | D8d |
+| PT-08 | painel dos protocolos, estado da linha (verde / cinza), à direita | `ligado` / `desligado` | 6 / 9 | D8d |
+| PT-09 | painel dos protocolos, bônus total (âmbar com protocolo ligado) | `bônus: +%d%% na pontuação final` (`bônus: +50% na pontuação final`) | até 31 | D8d; +0% a +100% |
+| PT-10 | painel dos protocolos, rodapé | `[1] a [4] ligam · [enter] ou [esc] fecha` | 32 | D8d; o clique numa linha também liga e desliga |
+| PT-11 | vitória, linha de estatística (só com protocolo ligado) | `protocolos` / `%d (+%d%%)` (`2 (+50%)`) | 10 / até 9 | D8d; a pontuação final mostrada já traz o bônus |
 | CT-68 | vitória, entrada de nome | `novo recorde no Top 10!` | 23 | #81 |
 | CT-69 | vitória, entrada de nome | `digite seu nome e tecle [enter]` | 29 | #81 |
 | CT-70 | vitória, depois do nome | `posição %d no Top 10` | 20 | #81 |

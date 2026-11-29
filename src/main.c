@@ -238,6 +238,7 @@ int name_entry_chars = 0;
 int ranking_highlight = -1;
 bool ranking_save_failed = false;
 bool ranking_panel_open = false;
+bool protocols_panel_open = false;
 
 // leitura de QA: F1 liga e desliga; FPS e tempo de quadro em todo build,
 // o estado interno dos agentes so no Debug
@@ -1005,7 +1006,8 @@ void render()
     if (scene != ui_last_scene)
     {
         // de volta do como jogar, a pausa e o menu focam o COMO JOGAR de onde saiu
-        ui_focus = (scene == GAME_SCENE_PAUSE || scene == GAME_SCENE_MENU) && ui_last_scene == GAME_SCENE_HOWTO ? 1 : 0;
+        ui_focus = (scene == GAME_SCENE_PAUSE || scene == GAME_SCENE_MENU) && ui_last_scene == GAME_SCENE_HOWTO
+            ? (scene == GAME_SCENE_MENU ? 2 : 1) : 0;
         ui_last_scene = scene;
 
         // na fase o cursor do sistema vira mira; nas outras telas ele volta (#198)
@@ -1119,6 +1121,25 @@ void handle_key_down(int key)
             if (key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_ESCAPE)
             {
                 ranking_panel_open = false;
+            }
+
+            return;
+        }
+
+        // painel dos protocolos: 1 a 4 ligam e desligam, enter ou esc fecham (D8d)
+        if (scene == GAME_SCENE_MENU && protocols_panel_open)
+        {
+            if (key >= ALLEGRO_KEY_1 && key <= ALLEGRO_KEY_4)
+            {
+                protocol_set((Protocol)(key - ALLEGRO_KEY_1), !protocol_active((Protocol)(key - ALLEGRO_KEY_1)));
+            }
+            else if (key >= ALLEGRO_KEY_PAD_1 && key <= ALLEGRO_KEY_PAD_4)
+            {
+                protocol_set((Protocol)(key - ALLEGRO_KEY_PAD_1), !protocol_active((Protocol)(key - ALLEGRO_KEY_PAD_1)));
+            }
+            else if (key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_PAD_ENTER || key == ALLEGRO_KEY_ESCAPE)
+            {
+                protocols_panel_open = false;
             }
 
             return;
@@ -1381,6 +1402,25 @@ void handle_mouse_click(int button, float x, float y)
     if (game_get_scene() == GAME_SCENE_MENU && ranking_panel_open)
     {
         ranking_panel_open = false;
+        return;
+    }
+
+    // protocolos: o clique numa linha liga ou desliga, fora das linhas fecha (D8d)
+    if (game_get_scene() == GAME_SCENE_MENU && protocols_panel_open)
+    {
+        int line = (int)((ly - (float)PROTO_LINE_Y0) / (float)PROTO_LINE_STEP);
+        float top = (float)(PROTO_LINE_Y0 + line * PROTO_LINE_STEP);
+
+        if (ly >= (float)PROTO_LINE_Y0 && line < PROTOCOL_COUNT && ly <= top + (float)PROTO_LINE_H
+            && lx >= (float)PROTO_PANEL_X && lx <= (float)(PROTO_PANEL_X + PROTO_PANEL_W))
+        {
+            protocol_set((Protocol)line, !protocol_active((Protocol)line));
+        }
+        else
+        {
+            protocols_panel_open = false;
+        }
+
         return;
     }
 

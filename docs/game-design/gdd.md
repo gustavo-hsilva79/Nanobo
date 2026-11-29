@@ -233,6 +233,17 @@ Cada faixa de 640 px é uma **sala** (`src/gameplay/dungeon.c`). A geometria é 
 5. **Contida:** a sala está contida quando nenhuma ameaça tem o centro na faixa dela (agentes que não são célula, mais os vírus da rajada e esporos em voo), ou quando só restam bactérias resistentes e a Reserva acabou (o isolamento do D1, por sala). Contida, as portas abrem, aparece `sala contida: a passagem abriu` e ela nunca mais trava. Entrar numa sala sem ameaça a marca como contida, sem aviso. As duas mensagens esperam a mensagem da vez sair da tela, para não apagar o feedback da decisão.
 6. **Conclusão da fase:** não mudou (zero ameaças, ou o isolamento das resistentes, e o Nanobô no destino). A tecla F (Debug) elimina as ameaças e põe o Nanobô no destino: a sala travada abre no quadro seguinte.
 
+### Protocolos opcionais (D8d, 28/11)
+
+Quatro regras mais duras, ligadas no painel PROTOCOLOS do menu e valendo até o jogo fechar. Cada uma ligada soma **25%** à pontuação final da run (até +100%), aplicada na Vitória antes do Top 10; a Vitória mostra `protocolos: N (+X%)`.
+
+| Protocolo | Efeito | Valor de hoje |
+|---|---|---|
+| Divisão acelerada | bactérias dividem a cada 9 ± 3 s | 12 ± 3 s |
+| Reserva única | 1 carga da Reserva por fase | 2 cargas |
+| Ciclo curto | vírus saem da célula em 7 s (o custo da rota de 3 s continua, piso de 1 s) | 10 s |
+| Hifa veloz | a hifa cresce a cada 3,5 ± 1 s | 5 ± 1 s |
+
 ### Rota pelo corpo (D8c, 28/11)
 
 1. **Cena ROTA:** depois dos Resultados da Fase 1, `CONTINUAR` abre a cena `ROUTE`: o corpo do Léo (`corpo.png`) com o sangue marcado como tratado (anel verde no coração), os vitais atuais e dois botões, **VIAS AEREAS** (vírus) e **PULMAO** (fungos). O órgão do botão em foco (ou sob o cursor) ganha um anel âmbar no corpo. A fase escolhida vem agora; a outra fica por último.

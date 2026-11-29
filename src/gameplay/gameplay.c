@@ -76,6 +76,63 @@ static double fire_lock_timer = 0.0;
 // cargas de Reserva que restam na fase atual (#216)
 static int reserve_left = RESERVE_CHARGES;
 
+// protocolos ligados no menu; reset_match nao mexe (D8d)
+static bool protocols_on[PROTOCOL_COUNT];
+
+void protocol_set(Protocol p, bool on)
+{
+    if (p < 0 || p >= PROTOCOL_COUNT)
+    {
+        return;
+    }
+
+    protocols_on[p] = on;
+}
+
+bool protocol_active(Protocol p)
+{
+    return p >= 0 && p < PROTOCOL_COUNT && protocols_on[p];
+}
+
+int protocol_count(void)
+{
+    int n = 0;
+    int p;
+
+    for (p = 0; p < PROTOCOL_COUNT; p++)
+    {
+        n = n + (protocols_on[p] ? 1 : 0);
+    }
+
+    return n;
+}
+
+float division_time_base(void)
+{
+    return protocols_on[PROTOCOL_FAST_DIVISION] ? PROTOCOL_DIVISION_TIME : DIVISION_TIME;
+}
+
+int reserve_charges_max(void)
+{
+    return protocols_on[PROTOCOL_SINGLE_RESERVE] ? 1 : RESERVE_CHARGES;
+}
+
+float lysogenic_time_base(void)
+{
+    return protocols_on[PROTOCOL_SHORT_CYCLE] ? PROTOCOL_LYSOGENIC_TIME : LYSOGENIC_TIME;
+}
+
+float hypha_time_base(void)
+{
+    return protocols_on[PROTOCOL_FAST_HYPHA] ? PROTOCOL_HYPHA_TIME : HYPHA_TIME;
+}
+
+// pontuacao da run com 25% por protocolo ligado, arredondada para baixo
+int protocol_final_score(int base)
+{
+    return (int)floorf((float)base * (1.0f + PROTOCOL_SCORE_BONUS * (float)protocol_count()) + 0.001f);
+}
+
 // ultimo evento de audio e quantos ja sairam: o main toca um som por id (#31)
 static unsigned int sfx_event_count = 0;
 static SfxEvent sfx_event_last = SFX_EVENT_NONE;
@@ -1882,7 +1939,7 @@ bool seal_achieved(int k)
 
     return k == 0 ? progress.resistances == 0
         : k == 1 ? progress.cells_lost == 0
-        : reserve_charges_left() == RESERVE_CHARGES;
+        : reserve_charges_left() == reserve_charges_max();
 }
 
 // ancoras sorteadas das faixas da fase atual; o place_agents preenche (D7)
@@ -2352,7 +2409,7 @@ static float random_division_time(void)
 {
     float unit = (float)rand() / ((float)RAND_MAX + 1.0f);
 
-    return DIVISION_TIME - DIVISION_JITTER + 2.0f * DIVISION_JITTER * unit;
+    return division_time_base() - DIVISION_JITTER + 2.0f * DIVISION_JITTER * unit;
 }
 
 // tempo ate o proximo brotamento: YEAST_BUD_TIME com o sorteio de YEAST_BUD_JITTER (#228)
@@ -2368,7 +2425,7 @@ static float random_hypha_time(void)
 {
     float unit = (float)rand() / ((float)RAND_MAX + 1.0f);
 
-    return HYPHA_TIME - HYPHA_JITTER + 2.0f * HYPHA_JITTER * unit;
+    return hypha_time_base() - HYPHA_JITTER + 2.0f * HYPHA_JITTER * unit;
 }
 
 // devolve o agente ao estado de partida nova: resistencia da especie, ativo de
@@ -2409,7 +2466,7 @@ static void reset_agent(int index)
     agents[index].hypha_len = 0;
     agents[index].hypha_dx = 1.0f;
     agents[index].hypha_dy = 0.0f;
-    agents[index].hypha_timer = HYPHA_TIME;
+    agents[index].hypha_timer = hypha_time_base();
     agents[index].spore_timer = SPORE_INTERVAL;
     agents[index].germinate_timer = GERMINATE_TIME;
 
@@ -2420,7 +2477,7 @@ static void reset_agent(int index)
 
     // virus nasce lisogenico com o tempo cheio; quem nao e virus ignora (#84)
     agents[index].virus_state = VIRUS_LYSOGENIC;
-    agents[index].lysogenic_timer = LYSOGENIC_TIME;
+    agents[index].lysogenic_timer = lysogenic_time_base();
     agents[index].generation = 0;
 
     // cada agente sorteia o sprite quando nasce; o desenho so mostra depois
@@ -2625,7 +2682,7 @@ static void infect_on_touch(int index)
         }
 
         agents[index].virus_state = VIRUS_LYSOGENIC;
-        agents[index].lysogenic_timer = LYSOGENIC_TIME;
+        agents[index].lysogenic_timer = lysogenic_time_base();
         agents[index].host_cell = c;
         agents[index].x = agents[c].x;
         agents[index].y = agents[c].y;
@@ -3298,7 +3355,7 @@ static void start_phase(int index)
             {
                 agents[i].x = agents[agents[i].host_cell].x;
                 agents[i].y = agents[agents[i].host_cell].y;
-                agents[i].lysogenic_timer = fmaxf(LYSOGENIC_TIME + (float)n * LYSOGENIC_STAGGER - wait,
+                agents[i].lysogenic_timer = fmaxf(lysogenic_time_base() + (float)n * LYSOGENIC_STAGGER - wait,
                     ROUTE_WAIT_LYSOGENIC_FLOOR);
                 n = n + 1;
             }
@@ -3397,7 +3454,7 @@ static void start_phase(int index)
     fire_lock_timer = 0.0;
 
     // as cargas da Reserva voltam a cada fase; fora da Fase 1 ela nao existe (#216)
-    reserve_left = RESERVE_CHARGES;
+    reserve_left = reserve_charges_max();
 
     // cada fase mostra so as suas ferramentas: a Fase 2 comeca nos anticorpos (#88)
     if (phase_has_fungi())

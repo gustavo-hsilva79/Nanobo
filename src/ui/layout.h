@@ -39,6 +39,19 @@ _Static_assert(SCREEN_W % 32 == 0, "largura da tela precisa ser multipla de 32")
 #define BUTTON_W 320
 #define BUTTON_H 56
 
+// menu em duas linhas de tres vagas; a linha de cima fica 72 px acima
+#define MENU_ROW_A_Y (BUTTON_Y - 72)
+#define MENU_COL_STEP 360
+
+// painel dos protocolos (D8d): quatro linhas clicaveis dentro do painel
+#define PROTO_PANEL_X 160
+#define PROTO_PANEL_Y 120
+#define PROTO_PANEL_W 960
+#define PROTO_PANEL_H 416
+#define PROTO_LINE_Y0 (PROTO_PANEL_Y + 96)
+#define PROTO_LINE_STEP 52
+#define PROTO_LINE_H 44
+
 // rota pelo corpo (D8c): corpo.png (160x320) em UI_SCALE a esquerda e a coluna
 // das escolhas a direita, centrada em ROUTE_COL_X, com ROUTE_COL_W de painel;
 // a maior linha tem 53 caracteres (848 px) e cabe entre o corpo e a borda

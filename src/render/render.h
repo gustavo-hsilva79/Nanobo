@@ -101,6 +101,7 @@ extern int name_entry_chars;
 extern int ranking_highlight;
 extern bool ranking_save_failed;
 extern bool ranking_panel_open;
+extern bool protocols_panel_open;
 extern bool show_debug;
 
 // feel.c: tremor, flash, anel, impacto, pop, particulas e hit-stop (#221)

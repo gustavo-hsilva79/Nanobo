@@ -154,9 +154,12 @@ int button_hit(const UiButton* button, float x, float y)
 const UiButton* screen_buttons(int* count)
 {
     static const UiButton menu_items[] = {
-        { (float)BUTTON_X - 360.0f, (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "INICIAR" },
-        { (float)BUTTON_X, (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "COMO JOGAR" },
-        { (float)BUTTON_X + 360.0f, (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "RECORDES" }
+        // duas linhas de tres vagas; a ordem aqui e a do foco. Vagas livres:
+        // DESAFIO DO DIA (linha A, meio) e DIARIO (linha B, direita)
+        { (float)(BUTTON_X - MENU_COL_STEP), (float)MENU_ROW_A_Y, (float)BUTTON_W, (float)BUTTON_H, "INICIAR" },
+        { (float)(BUTTON_X + MENU_COL_STEP), (float)MENU_ROW_A_Y, (float)BUTTON_W, (float)BUTTON_H, "PROTOCOLOS" },
+        { (float)(BUTTON_X - MENU_COL_STEP), (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "COMO JOGAR" },
+        { (float)BUTTON_X, (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "RECORDES" }
     };
     static const UiButton pause_items[] = {
         { 304.0f, 444.0f, 320.0f, 56.0f, "CONTINUAR" },
@@ -182,7 +185,7 @@ const UiButton* screen_buttons(int* count)
     switch (game_get_scene())
     {
         case GAME_SCENE_MENU:
-            *count = 3;
+            *count = 4;
             return menu_items;
 
         case GAME_SCENE_PAUSE:
@@ -261,8 +264,9 @@ void activate_button(int index)
     switch (game_get_scene())
     {
         case GAME_SCENE_MENU:
+            // a acao vem do rotulo, nao do lugar do botao na grade
             // COMO JOGAR abre a cena propria, sempre na primeira pagina
-            if (index == 1)
+            if (strcmp(buttons[index].label, "COMO JOGAR") == 0)
             {
                 howto_page = 0;
                 game_set_scene(GAME_SCENE_HOWTO);
@@ -270,9 +274,16 @@ void activate_button(int index)
             }
 
             // RECORDES abre o painel do Top 10 por cima do menu (#197)
-            if (index == 2)
+            if (strcmp(buttons[index].label, "RECORDES") == 0)
             {
                 ranking_panel_open = true;
+                break;
+            }
+
+            // PROTOCOLOS abre o painel das regras opcionais (D8d)
+            if (strcmp(buttons[index].label, "PROTOCOLOS") == 0)
+            {
+                protocols_panel_open = true;
                 break;
             }
 
@@ -307,6 +318,8 @@ void activate_button(int index)
             }
             else
             {
+                // protocolos ligados somam 25% cada a pontuacao final (D8d)
+                score = protocol_final_score(score);
                 // so a vitoria grava (#34): o nome e pedido quando a pontuacao
                 // entra no Top 10 (#81)
                 name_entry_active = ranking_qualifies(score);

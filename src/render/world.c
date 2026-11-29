@@ -612,7 +612,7 @@ void draw_game()
 
             if (agents[i].layers > 0 && !eclipse)
             {
-                float left = fminf(agents[v].lysogenic_timer / LYSOGENIC_TIME, 1.0f);
+                float left = fminf(agents[v].lysogenic_timer / lysogenic_time_base(), 1.0f);
 
                 al_draw_arc(cx, cy, agent_radius(i) + 6.0f, -ALLEGRO_PI / 2.0f,
                     left * 2.0f * ALLEGRO_PI, UI_AMBER, 2.0f);
