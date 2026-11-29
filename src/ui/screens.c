@@ -208,11 +208,13 @@ void draw_briefing()
 // pausa: o jogo fica visivel e congelado atras do painel
 void draw_pause()
 {
+    // o orgao de cada fase; o numero e o da ordem jogada (rota, D8c)
     static const char* phase_names[] = {
-        "Fase 1 · bactérias no sangue",
-        "Fase 2 · vírus nas vias aéreas",
-        "Fase 3 · fungos no pulmão"
+        "bactérias no sangue",
+        "vírus nas vias aéreas",
+        "fungos no pulmão"
     };
+    char title[64];
     // objetivo completo da fase atual: tres linhas por fase (PA-03)
     static const char* goals[][3] = {
         {
@@ -247,7 +249,8 @@ void draw_pause()
     draw_panel(160.0f, 140.0f, 960.0f, 432.0f, UI_INK, UI_FRAME);
     ui_text(UI_TEXT, SCREEN_W / 2, 164, ALLEGRO_ALIGN_CENTRE, "PAUSA");
     draw_rule((float)SCREEN_W / 2, 192.0f, 400.0f, UI_FRAME);
-    ui_text(UI_AMBER, SCREEN_W / 2, 208, ALLEGRO_ALIGN_CENTRE, phase_names[phase]);
+    snprintf(title, sizeof(title), "Fase %d · %s", phase_position(phase), phase_names[phase]);
+    ui_text(UI_AMBER, SCREEN_W / 2, 208, ALLEGRO_ALIGN_CENTRE, title);
 
     // texto de x 96 a 544: a maior linha tem 56 caracteres (448 px)
     for (i = 0; i < 3; i++)
@@ -441,7 +444,18 @@ static void results_report_line(int row, char* line, size_t size)
         }
         else if (row == 3)
         {
-            snprintf(line, size, "esporos pela defesa fraca do Léo: %d", spore_load_current());
+            // a espera da rota (D8c) nao e defesa fraca: sai na mesma linha, separada
+            int wait = spore_wait_current();
+            int defense = spore_load_current() - wait;
+
+            if (wait > 0)
+            {
+                snprintf(line, size, "esporos: %d pela defesa fraca, +%d da espera", defense, wait);
+            }
+            else
+            {
+                snprintf(line, size, "esporos pela defesa fraca do Léo: %d", defense);
+            }
         }
         else
         {
@@ -554,7 +568,8 @@ void draw_results()
     al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H,
         UI_VEIL(160.0f / 255.0f));
 
-    snprintf(line, sizeof(line), "Fase %d concluída", current_phase());
+    // o numero e o da ordem jogada, nao o do orgao (rota, D8c)
+    snprintf(line, sizeof(line), "Fase %d concluída", phase_position(current_phase() - 1));
     ui_text(UI_TEXT, SCREEN_W / 2, 36, ALLEGRO_ALIGN_CENTRE, line);
     draw_rule((float)SCREEN_W / 2, 64.0f, 400.0f, UI_FRAME);
 

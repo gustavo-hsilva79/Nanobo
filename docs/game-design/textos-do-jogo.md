@@ -165,7 +165,7 @@ Depois dos Resultados da Fase 1. O corpo do Léo (`corpo.png`, 160×320 em escal
 | SC-13 | scanner, marcador da camada 2, vírus, célula e fungo | `estrutura` | 9 | redesenho de 28/11; aceso `UI_AMBER`, verde com a identificação |
 | CT-44 | scanner, categoria (só sem leitura; a variante `célula infectada` saiu da linha 0 do cartão em 27/11) | `vírus` / `célula` | 5 / 6 | Fase 2 mínima (04/11); #87 |
 | CT-44b | scanner, categoria, fungo (levedura, bolor e esporo pousado) | `fungo` | 5 | #228 |
-| CT-45 | resultados, título | `Fase %d concluída` | 17 | Fase 2 mínima (04/11) |
+| CT-45 | resultados, título | `Fase %d concluída` | 17 | Fase 2 mínima (04/11); desde a rota pelo corpo (D8c, 28/11) o número é o da ordem jogada (`phase_position`), não o do órgão |
 | CT-46 | vitória / game over | `tempo total` / `recorde` | 11 / 7 | Recorde mínimo (04/11) |
 | CT-47 | menu, rodapé | `recorde %d · %s` (`recorde 1234 · Jogador`) / `nenhum recorde ainda` | até 29 / 20 | Top 10 (#34), 15/11 |
 | CT-48 | menu, subtítulo | `DEFENDA O ORGANISMO` | 19 | varredura de 05/11 |
@@ -181,9 +181,10 @@ Depois dos Resultados da Fase 1. O corpo do Léo (`corpo.png`, 160×320 em escal
 | CT-53 | — | `PAUSE` | — | varredura de 05/11; saiu em 28/11: substituída pela PA-01 |
 | CT-54 | — | `esc para voltar` | — | varredura de 05/11; saiu em 28/11: substituída pela PA-06 |
 | PA-01 | pausa, título (y 82) | `PAUSA` | 5 | redesenho de 28/11; substitui a CT-53. Painel de 480 px (x 80 a 560, y 70 a 286), texto de x 96 a 544 (limite 56 caracteres) |
-| PA-02a | pausa, linha da fase (Fase 1, `UI_AMBER`, y 104) | `Fase 1 · bactérias no sangue` | 28 | redesenho de 28/11 |
-| PA-02b | pausa, linha da fase (Fase 2) | `Fase 2 · vírus nas vias aéreas` | 30 | redesenho de 28/11 |
-| PA-02c | pausa, linha da fase (Fase 3) | `Fase 3 · fungos no pulmão` | 25 | redesenho de 28/11 |
+| PA-02 | pausa, linha da fase (`UI_AMBER`, y 104): o número da ordem jogada e o órgão | `Fase %d · %s` | até 30 | redesenho de 28/11; montada por `snprintf` desde a rota pelo corpo (D8c): `Fase 2 · fungos no pulmão` com o pulmão em 2º |
+| PA-02a | o `%s` da PA-02 na fase do sangue | `bactérias no sangue` | 19 | redesenho de 28/11 |
+| PA-02b | o `%s` da PA-02 na fase das vias aéreas | `vírus nas vias aéreas` | 21 | redesenho de 28/11 |
+| PA-02c | o `%s` da PA-02 na fase do pulmão | `fungos no pulmão` | 16 | redesenho de 28/11 |
 | PA-03a | pausa, objetivo da Fase 1, linha 1 (y 124) | `Elimine as bactérias do sangue do Léo e vá ao destino.` | 54 | redesenho de 28/11 |
 | PA-03b | pausa, objetivo da Fase 1, linha 2 (y 140) | `<p:Gram+>: <wR:Ruptura>. <r:Gram->: <wD:Dissolução>. Resistente: <wS:Reserva>.` | 55 | redesenho de 28/11; mapeamento de arma do glossário (regra do jogo) |
 | PA-03c | pausa, objetivo da Fase 1, linha 3 (y 156) | `Leia antes de disparar. Ler todos vale <g:+15 pontos>.` | 50 | redesenho de 28/11; o 15 é o `IDENTIFICATION_BONUS` |
@@ -368,7 +369,7 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | RR-11 | 1, fase de fungos | `eliminei %d leveduras` | 21 | `yeasts_eliminated` (#232) |
 | RR-12 | 2, fase de fungos | `eliminei %d colônias (com as germinadas)` | 40 | `molds_eliminated`; a colônia que germinou de esporo conta (#232) |
 | RR-13 | 3, fase de fungos | `gastei %d tiros de antibiótico em fungo` | 39 | `antibiotic_on_fungus`: tiro em levedura, colônia, hifa ou esporo (#232) |
-| RR-14 | 4, fase de fungos | `esporos pela defesa fraca do Léo: %d` | 36 | `spore_load_current()`, a carga da abertura (#231, #232) |
+| RR-14 | 4, fase de fungos | `esporos pela defesa fraca do Léo: %d` / com o esporo da espera da rota `esporos: %d pela defesa fraca, +%d da espera` | 36 / 42 | a carga da abertura sem a espera, `spore_load_current() - spore_wait_current()` (#231, #232); a variante sai quando o pulmão ficou por último numa rota escolhida (D8c) e cabe nos cerca de 43 caracteres do painel |
 | RR-15 | 5, fase de fungos | `anotei: fungo tem quitina e ergosterol` | 38 | — (frase fixa) |
 
 **Leitura dos contadores:** um tratamento completo é uma bactéria eliminada com as duas doses do antibiótico certo. A Reserva não conta como tratamento, e o relatório a separa entre a gasta numa resistente e a gasta numa bactéria comum. `shape_guesses` conta o antibiótico errado dado depois de ler só a forma (FB-05).

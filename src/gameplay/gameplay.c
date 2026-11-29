@@ -3111,6 +3111,9 @@ static float vitals_before_fungi = 0.0f;
 // esporos no chao com que a Fase 3 comecou (#231)
 static int spore_load_applied = 0;
 
+// parte deles que veio da espera da rota, nao da defesa fraca (D8c)
+static int spore_wait_applied = 0;
+
 // esporos extras da Fase 3 (D4): 1 se os vitais fecharam a fase anterior abaixo de 80,
 // +1 se abaixo de 60, +1 por carga da Reserva gasta na run; teto 4
 int spore_load(float vitals, int reserve_spent)
@@ -3128,6 +3131,11 @@ int spore_load(float vitals, int reserve_spent)
 int spore_load_current(void)
 {
     return spore_load_applied;
+}
+
+int spore_wait_current(void)
+{
+    return spore_wait_applied;
 }
 
 // pontos de pouso dos esporos, a partir da ancora de cada faixa: o centro e o
@@ -3308,6 +3316,7 @@ static void start_phase(int index)
 
     // a Fase 3 abre com esporos no chao conforme o estado do paciente (#231, D4)
     spore_load_applied = 0;
+    spore_wait_applied = 0;
 
     // interludio no hospital: entra na fila antes dos cards da fase (diario);
     // a rota trocada tem texto proprio: virus em 3o e fungos em 2o (D8c)
@@ -3319,7 +3328,8 @@ static void start_phase(int index)
     if (phase_has_fungi())
     {
         // o pulmao deixado por ultimo numa rota escolhida ganha esporo, no teto (D8c)
-        int load = spore_load(vitals_before_fungi, run_progress.reserve_spent);
+        int defense = spore_load(vitals_before_fungi, run_progress.reserve_spent);
+        int load = defense;
 
         if (route_chosen && phase_position(index) == 3)
         {
@@ -3333,6 +3343,10 @@ static void start_phase(int index)
 
         queue_card(phase_position(index) == 2 ? CARD_INTERLUDE_3_EARLY : CARD_INTERLUDE_3);
         spore_seed_ground(load);
+
+        // o que passou da carga da defesa fraca e a espera; sem ponto livre, a
+        // espera e a primeira a ficar de fora
+        spore_wait_applied = spore_load_applied > defense ? spore_load_applied - defense : 0;
 
         // a Fase 3 abre explicando por que o fungo aproveita o paciente fraco (#232)
         queue_card(CARD_WEAKENED);
@@ -3440,6 +3454,7 @@ void reset_match()
     run_progress.reserve_spent = 0;
     vitals_before_fungi = 0.0f;
     spore_load_applied = 0;
+    spore_wait_applied = 0;
 
     // os vitais do paciente so enchem numa run nova; entre as fases continuam (#218, #234)
     patient_vitals = PATIENT_VITALS_MAX;

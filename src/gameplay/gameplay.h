@@ -591,6 +591,10 @@ int spore_load(float vitals, int reserve_spent);
 // quantos esporos no chao a Fase 3 atual abriu (0 fora dela)
 int spore_load_current(void);
 
+// dos esporos da abertura, quantos vieram da espera da rota (D8c) e nao da
+// defesa fraca do paciente; o relatorio mostra as duas partes separadas
+int spore_wait_current(void);
+
 // centro do segmento k (1 a hypha_len) da hifa do bolor (#229)
 void hypha_segment(int index, int k, float* x, float* y);
 bool phase_has_bacteria();

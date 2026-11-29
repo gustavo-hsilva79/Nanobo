@@ -87,7 +87,7 @@
 
 - **CC-05** (`CARD_WEAKENED`, organismo enfraquecido) abre ao **entrar na Fase 3**. **CC-06** (`CARD_FUNGUS`) abre na **primeira leitura completa** de um fungo **ou** no primeiro antibiótico num fungo, o que vier antes; cada card uma vez por partida. Os textos estão em `textos-do-jogo.md`, §3.1.
 - **Silhueta (D7):** os fungos (levedura, colônia e esporo no chão) aparecem como silhueta **até a 1ª camada**, no tamanho de cada um. A **hifa é desenhada mesmo antes da leitura**, porque é parede que machuca.
-- **Relatório dos Resultados (5 linhas, contadores próprios):** leveduras eliminadas; colônias eliminadas (inclui as germinadas); tiros de antibiótico em fungo; esporos pelo estado do paciente (a carga colocada); e a frase fixa `fungo: parede de quitina, alvo: ergosterol`. Os contadores zeram em `start_phase`. A tecla F de QA (Debug) não soma neles.
+- **Relatório dos Resultados (5 linhas, contadores próprios):** leveduras eliminadas; colônias eliminadas (inclui as germinadas); tiros de antibiótico em fungo; esporos pelo estado do paciente (a carga colocada sem o esporo da espera da rota, que sai separado na mesma linha: `esporos: %d pela defesa fraca, +%d da espera`, D8c); e a frase fixa `fungo: parede de quitina, alvo: ergosterol`. Os contadores zeram em `start_phase`. A tecla F de QA (Debug) não soma neles.
 - **Interlúdio:** depois da Fase 2, o subtítulo diz `a seguir: fungos no pulmão` (NR-16).
 - **HUD:** objetivo `elimine os fungos e vá ao destino` (CT-42b); arma `Perfuração · antifúngico` (CT-36c).
 
