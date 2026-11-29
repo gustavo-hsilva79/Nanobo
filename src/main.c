@@ -1007,6 +1007,24 @@ void draw_perf_readout()
     ui_text(UI_DIM, (float)(SCREEN_W - 14), 8.0f, ALLEGRO_ALIGN_RIGHT, line);
 }
 
+// indice do botao COMO JOGAR no menu, achado pelo rotulo
+static int menu_howto_index(void)
+{
+    int count = 0;
+    int i;
+    const UiButton* buttons = screen_buttons(&count);
+
+    for (i = 0; buttons != NULL && i < count; i++)
+    {
+        if (strcmp(buttons[i].label, "COMO JOGAR") == 0)
+        {
+            return i;
+        }
+    }
+
+    return 0;
+}
+
 void render()
 {
     GameScene scene = game_get_scene();
@@ -1017,7 +1035,7 @@ void render()
     {
         // de volta do como jogar, a pausa e o menu focam o COMO JOGAR de onde saiu
         ui_focus = (scene == GAME_SCENE_PAUSE || scene == GAME_SCENE_MENU) && ui_last_scene == GAME_SCENE_HOWTO
-            ? (scene == GAME_SCENE_MENU ? 2 : 1) : 0;
+            ? (scene == GAME_SCENE_MENU ? menu_howto_index() : 1) : 0;
         ui_last_scene = scene;
 
         // na fase o cursor do sistema vira mira; nas outras telas ele volta (#198)
@@ -1216,13 +1234,13 @@ void handle_key_down(int key)
 
         if (key == ALLEGRO_KEY_UP || key == ALLEGRO_KEY_W)
         {
-            ui_move_focus(-1);
+            ui_move_focus(scene == GAME_SCENE_MENU ? -3 : -1);
             return;
         }
 
         if (key == ALLEGRO_KEY_DOWN || key == ALLEGRO_KEY_S)
         {
-            ui_move_focus(1);
+            ui_move_focus(scene == GAME_SCENE_MENU ? 3 : 1);
             return;
         }
 
@@ -1456,7 +1474,8 @@ void handle_mouse_click(int button, float x, float y)
         {
             protocol_set((Protocol)line, !protocol_active((Protocol)line));
         }
-        else
+        else if (lx < (float)PROTO_PANEL_X || lx > (float)(PROTO_PANEL_X + PROTO_PANEL_W)
+            || ly < (float)PROTO_PANEL_Y || ly > (float)(PROTO_PANEL_Y + PROTO_PANEL_H))
         {
             protocols_panel_open = false;
         }
