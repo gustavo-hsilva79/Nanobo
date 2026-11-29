@@ -32,6 +32,7 @@ Decisões do dono em 28/11: (1) todo este trabalho fica na branch `feat/evolucao
 
 ### D6 — pulso do scanner (#209)
 - `SCAN_PULSE_TIME` = 0,75 s. Um clique válido de scan começa o pulso; a camada só é revelada no fim.
+- Nota de 29/11: o valor final é 0,5 s (ver `docs/game-design/decisoes.md`, "Pulso do scanner").
 - Durante o pulso o Nanobô não anda pelas teclas (a velocidade vai a zero na hora) e não atira; a correnteza ainda o empurra.
 - O pulso é cancelado sem revelar quando: a integridade do Nanobô leva dano; o alvo morre ou sai do alcance `SCAN_RANGE`; a fase acaba.
 - Cliques durante o pulso são ignorados (não enfileiram camadas). A pausa congela o pulso (o `update_match` só roda em `GAME`); card de conceito também congela.

@@ -388,10 +388,10 @@ void draw_howto()
         },
         {
             "[1], [2], [3] ou [roda do mouse]: trocar de arma.",
-            "Fase 1: [1] <wR:Ruptura> · [2] <wD:Dissolução> · [3] <wS:Reserva> (2 cargas)",
+            "Sangue: [1] <wR:Ruptura> · [2] <wD:Dissolução> · [3] <wS:Reserva> (2 cargas)",
             "Cada bactéria pede 2 doses, a segunda em até 6 segundos.",
-            "Fase 2: [1] <wN:Neutralização> (vírus livre) · [2] <wT:Ataque T>",
-            "Fase 3: [1] <wF:Perfuração> · [2] <wR:Ruptura> (não age em fungo)",
+            "Vias aéreas: [1] <wN:Neutralização> (vírus livre) · [2] <wT:Ataque T>",
+            "Pulmão: [1] <wF:Perfuração> · [2] <wR:Ruptura> (não age em fungo)",
             "Regra do jogo: as armas se inspiram em remédios reais."
         },
         {

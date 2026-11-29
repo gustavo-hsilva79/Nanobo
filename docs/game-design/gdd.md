@@ -67,7 +67,7 @@ Cada fase tem mapa próprio; no build, as Fases 2 e 3 usam a partida e o destino
   - o antibiótico errado não faz efeito, e não cria resistência; ele trava o disparo por 2 s, o custo do chute (#215);
   - saída sem Reserva: se só sobram resistentes e as cargas acabaram, chegar ao destino faz a equipe isolá-las (-15 vitais cada, sem pontos) e a fase conclui, a menos que os vitais zerem.
 - **Divisão e crescimento:**
-  - as bactérias se dividem a cada cerca de 12 s (12 ± 3 s, calibrado na #238), com teto de 16 vivas e no máximo 15 divisões por fase;
+  - as bactérias se dividem a cada cerca de 12 s (12 ± 3 s, calibrado na #238), com teto de 16 vivas e no máximo 15 divisões por fase; numa sala em que o Nanobô ainda não entrou, o relógio da divisão anda 1,5 vez mais devagar (`UNVISITED_DIVISION_FACTOR`, 29/11);
   - as leveduras brotam a cada cerca de 20 s, com teto de 12;
   - a hifa do bolor cresce 1 segmento a cada cerca de 5 s, até 5 segmentos. Acertar a **base** mata a colônia, e acertar a ponta só corta um segmento. Com a hifa no tamanho máximo, a colônia solta esporos e nasce outra, até 4 colônias.
 - **Vírus (Fase 2):**
@@ -232,6 +232,7 @@ Cada faixa de 640 px é uma **sala** (`src/gameplay/dungeon.c`). A geometria é 
 4. **Trava:** quando o centro do Nanobô passa 48 px (`ROOM_ENTER_MARGIN`) das faces de dentro das duas paredes laterais da sala (a borda do mundo nas salas das pontas) e a sala ainda não está contida, ela trava se houver ameaça dentro: as portas dela fecham (a da esquerda e a da direita) e aparece `a sala se fechou: contenha a infecção`. Quem estava no vão da porta é empurrado para o lado da sala em que o centro dele está. A sala 0 trava no primeiro quadro da fase, porque o Nanobô nasce nela.
 5. **Contida:** a sala está contida quando nenhuma ameaça tem o centro na faixa dela (agentes que não são célula, mais os vírus da rajada e esporos em voo), ou quando só restam bactérias resistentes e a Reserva acabou (o isolamento do D1, por sala). Contida, as portas abrem, aparece `sala contida: a passagem abriu` e ela nunca mais trava. Entrar numa sala sem ameaça a marca como contida, sem aviso. As duas mensagens esperam a mensagem da vez sair da tela, para não apagar o feedback da decisão.
 6. **Conclusão da fase:** não mudou (zero ameaças, ou o isolamento das resistentes, e o Nanobô no destino). A tecla F (Debug) elimina as ameaças e põe o Nanobô no destino: a sala travada abre no quadro seguinte.
+7. **Divisão nas salas ainda não visitadas (29/11):** a sala conta como visitada quando o Nanobô entra nela pela mesma regra da trava (ela trava ou fica contida). Até lá, a bactéria com o centro nela divide com o relógio a 1/1,5 da velocidade (`UNVISITED_DIVISION_FACTOR` 1,5, 12 ± 3 s viram 18 ± 4,5 s); depois da entrada, volta ao normal no ponto em que estava. O teto de 16 vivas e o orçamento de 15 divisões não mudam. Calibração em `decisoes.md`, §"Calibração final da Fase 1".
 
 ### Protocolos opcionais (D8d, 28/11)
 

@@ -30,6 +30,8 @@ O jogador deve interpretar as informações obtidas pelo scanner para decidir co
 
 > **M5 parcial (11/11/2026):** oito issues fecharam numa branch só. O Nanobô acelera e freia (#179), o jogo tem **seis efeitos sonoros** e **música em loop de 16 s** (#31/#32), o sprite do jogador é o **spritesheet animado nas quatro direções** (#30) e as regras dos estados do vírus da Fase 2 estão em [fase2-virus.md](docs/game-design/fase2-virus.md) (#83). A memória foi medida em build Release: pico de **79,41 MB** de working set, 78,0–78,3 MB em partida e nenhum crescimento em cinco reinícios (#114–#116), em [qa-memoria.md](docs/planejamento/qa-memoria.md).
 
+> **Evolução do relatório (28–29/11/2026, branch `feat/evolucao-relatorio`):** o jogo tem **três fases** (sangue, vias aéreas e pulmão; bactérias, vírus e fungos), e cada fase é um caminho de **três salas** com paredes, pilares e portas que se fecham quando o Nanobô entra numa sala com ameaça e só abrem quando ela é contida. Depois da Fase 1 o jogador **escolhe a rota** pelo corpo (vias aéreas ou pulmão primeiro), e a fase que espera fica mais difícil. O scan virou um **pulso de 0,5 s** parado, o tiro num invasor acorda os vizinhos da mesma espécie, e os agentes nascem em encontros sorteados por sala. O menu tem **seis botões**: INICIAR, DESAFIO DO DIA (mesma disposição para todos na mesma data), PROTOCOLOS (quatro regras mais duras, +25% de pontos cada), COMO JOGAR, RECORDES (Top 10) e DIARIO (as anotações já lidas, guardadas entre sessões). Pico de memória do Release: **90,62 MB** (meta ≤ 100 MB), em [qa-memoria.md](docs/planejamento/qa-memoria.md); a regressão da branch está em [qa-regressao-final.md](docs/planejamento/qa-regressao-final.md).
+
 ## Núcleo do jogo
 
 - Exploração de um ambiente microscópico.
@@ -37,8 +39,9 @@ O jogador deve interpretar as informações obtidas pelo scanner para decidir co
 - Identificação única dos agentes encontrados.
 - Interpretação das informações do scanner para orientar a decisão do jogador.
 - Combate implementado: arma por grupo (Ruptura/Dissolução), projétil, resistência, defesa e vida.
-- Pontuação (+10 por ameaça) e bônus de identificação (+15 com 9/9) implementados; recorde persistente na forma mínima (melhor pontuação em `nanobo_hiscore.txt`); Top 10 com nome é M5.
-- Progressão por fases: Fase 1 e Fase 2 mínima implementadas.
+- Pontuação (+10 por ameaça) e bônus de identificação (+15 com 9/9); Top 10 com nome em `nanobo_ranking.txt`, gravado só na Vitória.
+- Progressão por três fases, com a rota escolhida depois da Fase 1; cada fase tem três salas que travam até a infecção ser contida.
+- Protocolos opcionais (+25% na pontuação final por protocolo), desafio do dia com semente pela data e diário das anotações lidas (`nanobo_diario.txt`).
 
 ### Conteúdo planejado
 
@@ -46,9 +49,17 @@ O jogador deve interpretar as informações obtidas pelo scanner para decidir co
 
 A primeira fase trabalha a diferenciação entre bactérias e células saudáveis, incluindo a abordagem de Gram-positivas e Gram-negativas. A informação obtida no scanner deve ter função prática na escolha da ação do jogador.
 
-**Fase 2 — vírus**
+**Vias aéreas — vírus**
 
-A Fase 2 mínima (3 vírus e 3 células) entrou no build em 04/11 para fechar o fluxo entre fases. A Fase 2 completa — ciclos lítico e lisogênico e multiplicação limitada — é objetivo do M5 (#55/#83–#91). As regras biológicas e de balanceamento ainda não validadas permanecem como pendências.
+Três vírus começam dentro de células do paciente (ciclo lisogênico); a célula infectada rompe e libera vírus livres que infectam outras. As armas são a Neutralização (anticorpos, só no vírus livre) e o Ataque T (lise da célula infectada, com custo nos vitais). Regras em [fase2-virus.md](docs/game-design/fase2-virus.md).
+
+**Pulmão — fungos**
+
+Leveduras que brotam e colônias de bolor com hifas que crescem como parede e soltam esporos. As armas são a Perfuração e a Ruptura (que não age em fungo). Regras em [fase3-fungos.md](docs/game-design/fase3-fungos.md).
+
+**Salas e rota**
+
+Cada fase tem três salas de 640 px. Entrar numa sala com ameaça fecha as portas dela; a sala abre quando não sobra ameaça (ou só resistentes, com a Reserva esgotada). Nas salas que o Nanobô ainda não visitou, as bactérias se dividem mais devagar. Depois da Fase 1, a tela da rota escolhe a próxima fase: a que fica por último espera e piora (o lisogênico dos vírus começa 3 s mais curto, ou o pulmão ganha um esporo a mais).
 
 ## Controles atuais
 
@@ -58,16 +69,19 @@ A Fase 2 mínima (3 vírus e 3 células) entrou no build em 04/11 para fechar o 
 | cursor | mirar; dentro da fase o cursor do sistema vira a mira desenhada |
 | botão esquerdo | atirar na direção do cursor |
 | botão direito sobre o agente | escanear: revela a próxima camada do alvo sob o cursor |
-| `1` / `2` ou roda do mouse | trocar a arma (Ruptura/Dissolução) |
+| `1` / `2` / `3` ou roda do mouse | trocar a arma da fase (o `3` é a Reserva, só onde há bactéria) |
 | `X` | defesa: 2 s de imunidade e 3 s de recarga |
 | `ESC` | pausar / retomar; no briefing, pular |
-| `ENTER` | iniciar partida, confirmar, nova partida |
-| clique em `INICIAR` | iniciar partida no menu |
+| `ENTER` | confirmar o botão em foco, avançar diálogo, nova partida |
+| setas no menu | andar o foco pelos seis botões (INICIAR, DESAFIO DO DIA, PROTOCOLOS, COMO JOGAR, RECORDES, DIARIO) |
+| `1` a `4` no painel PROTOCOLOS | ligar e desligar cada protocolo |
+| clique | qualquer botão do menu, da rota (VIAS AEREAS / PULMAO) e das telas finais |
 | `F11` | tela cheia |
+| `F1` | medição de fps e tempo de quadro |
 
 > `ESPAÇO` e `J` **não são mais** ataque e scanner desde #198: o mouse controla mira, ataque e scanner, e o teclado fica com movimento, defesa, troca de arma, pausa e navegação.
 
-> `F`, `G` e `H` são teclas de QA e existem apenas no build Debug (concluir a fase com/sem bônus e forçar Game Over). O Release não permite saltar estados.
+> `F`, `G`, `H`, `J`, `K` e `L` são teclas de QA e existem apenas no build Debug (concluir a fase, forçar Game Over, identificar tudo, uma camada a mais em todos, criar biofilme e nuvem, encurtar o lisogênico). O Release não permite saltar estados.
 
 ## Requisitos da disciplina
 
@@ -83,7 +97,7 @@ Os requisitos finais registrados no planejamento do projeto são:
 - Uso máximo de 100 MB de RAM.
 - Instalador para Windows.
 
-Animação por spritesheet, música e efeitos sonoros entraram em 11/11/2026 (#30–#32), e o uso de RAM medido no Release é de 79,41 MB de pico por working set (#115). A entrega final deve cumprir o restante. O MVP foi centrado na Fase 1 para validar o núcleo jogável; a Fase 2 mínima entrou em 04/11 para fechar o fluxo entre fases, e a completa é M5.
+Animação por spritesheet, música e efeitos sonoros entraram em 11/11/2026 (#30–#32), e o uso de RAM medido no Release é de 90,62 MB de pico por working set (29/11, tela de 1280×720; #115). A entrega final deve cumprir o restante. O MVP foi centrado na Fase 1 para validar o núcleo jogável; a Fase 2 mínima entrou em 04/11 para fechar o fluxo entre fases, e a completa é M5.
 
 ## Tecnologias
 
@@ -112,8 +126,10 @@ Nanobo/
 ├── src/                    # Código-fonte
 │   ├── core/               # Máquina de estados das cenas
 │   ├── entities/           # Entidades do jogo
-│   ├── gameplay/           # Regras e mecânicas de gameplay
-│   └── scenes/             # Cenas e estados de jogo
+│   ├── gameplay/           # Regras (gameplay.c), Top 10 (ranking.c), salas (dungeon.c) e diário (diary.c)
+│   ├── render/             # Desenho do mundo (world.c) e efeitos de impacto (feel.c)
+│   ├── scenes/             # Enum das cenas
+│   └── ui/                 # Kit de interface, HUD e telas (ui_kit.c, hud.c, screens.c)
 │
 ├── assets/                 # Recursos utilizados pelo jogo
 │   ├── sprites/
@@ -133,7 +149,7 @@ Nanobo/
 └── Nanobo.vcxproj          # Projeto do Visual Studio
 ```
 
-> **Atenção:** entram na compilação os `<ClCompile>` de `Nanobo.vcxproj`: `src/main.c`, `src/core/game.c`, `src/entities/entities.c` e `src/gameplay/gameplay.c`. O `src/scenes/scenes.h` também é compilado, porque `src/core/game.h` o inclui.
+> **Atenção:** entram na compilação os doze `<ClCompile>` de `Nanobo.vcxproj`: `src/main.c`, `src/core/game.c`, `src/entities/entities.c`, `src/gameplay/gameplay.c`, `src/gameplay/ranking.c`, `src/gameplay/dungeon.c`, `src/gameplay/diary.c`, `src/render/world.c`, `src/render/feel.c`, `src/ui/ui_kit.c`, `src/ui/hud.c` e `src/ui/screens.c`. O `src/scenes/scenes.h` também é compilado, porque `src/core/game.h` o inclui.
 
 ## Planejamento acadêmico
 
@@ -158,6 +174,7 @@ A lista completa dos marcos, com o objetivo e o critério de foco de cada um, es
 - [Escopo](docs/game-design/escopo.md)
 - [Decisões de Game Design](docs/game-design/decisoes.md)
 - [Estados do vírus da Fase 2](docs/game-design/fase2-virus.md)
+- [Fungos da Fase 3](docs/game-design/fase3-fungos.md)
 - [Conteúdo biológico e objetivos de aprendizagem](docs/game-design/conteudo-biologico.md)
 - [Glossário](docs/game-design/glossario.md)
 - [Regras do scanner](docs/game-design/scanner.md)
@@ -174,6 +191,7 @@ A lista completa dos marcos, com o objetivo e o critério de foco de cada um, es
 - [Registro da PoC](docs/planejamento/qa-poc.md)
 - [QA do MVP](docs/planejamento/qa-mvp.md)
 - [Medição de memória](docs/planejamento/qa-memoria.md)
+- [Regressão final](docs/planejamento/qa-regressao-final.md)
 - [Execução das correções da auditoria](docs/auditoria/execucao-correcoes-2026-10.md)
 - [Validação da máquina de estados](docs/planejamento/qa-maquina-estados.md)
 - [Validação do carregamento de recursos](docs/planejamento/qa-recursos.md)

@@ -37,7 +37,7 @@ O scanner continua **sem recomendar a arma**: ele mostra a estrutura, e o aluno 
 
 ### Anotações do Diário (antes: cards de conceito)
 
-**Decisão de 25/11/2026:** os cards de conceito passam a ser as **Anotações do Diário do Nanobô**, escritas **em primeira pessoa pelo Nanobô**, um protótipo recém-ligado e de memória vazia, sobre o que ele descobre. Cada Anotação aparece uma única vez, abre por um evento do jogo e **pausa o jogo**. A caixa de diálogo é paginada: máquina de escrever de cerca de 40 caracteres por segundo; a mesma tecla completa a página e, depois, avança; ▼ piscando; "fechar" na última página; contador "2/4"; 0,2 s de debounce. Tom: frases curtas, **um termo-chave colorido por página**, nada que os documentos não sustentem. Os **IDs (CC-01 a CC-09) ficam**; o limite antigo de "3 linhas de até 70 caracteres" é substituído pelas páginas, e o novo texto de cada uma será redigido depois, para aprovação do dono. O menu para reler o diário está **fora do escopo de 02/12**. A história que acompanha as Anotações (o Paciente Léo) está em [`gdd.md`](gdd.md) §"Narrativa" e em `decisoes.md`.
+**Decisão de 25/11/2026:** os cards de conceito passam a ser as **Anotações do Diário do Nanobô**, escritas **em primeira pessoa pelo Nanobô**, um protótipo recém-ligado e de memória vazia, sobre o que ele descobre. Cada Anotação aparece uma única vez, abre por um evento do jogo e **pausa o jogo**. A caixa de diálogo é paginada: máquina de escrever de cerca de 40 caracteres por segundo; a mesma tecla completa a página e, depois, avança; ▼ piscando; "fechar" na última página; contador "2/4"; 0,2 s de debounce. Tom: frases curtas, **um termo-chave colorido por página**, nada que os documentos não sustentem. Os **IDs (CC-01 a CC-09) ficam**; o limite antigo de "3 linhas de até 70 caracteres" é substituído pelas páginas, e o novo texto de cada uma será redigido depois, para aprovação do dono. O menu para reler o diário está **fora do escopo de 02/12**. (Atualização de 28/11: o botão DIARIO do menu relê as anotações já lidas, guardadas em `nanobo_diario.txt`; ver `decisoes.md`, "Diário no menu (D8f)".) A história que acompanha as Anotações (o Paciente Léo) está em [`gdd.md`](gdd.md) §"Narrativa" e em `decisoes.md`.
 
 Os textos vigentes continuam em [`textos-do-jogo.md`](textos-do-jogo.md) §3 até a nova redação ser aprovada.
 
@@ -229,6 +229,23 @@ Código de 28/11, 1000 partidas por linha, limite de 300 s. É uma linha de base
 
 - **Leitura:** o leitor vence de longe o chute nos dois cenários, e vitais menores (mais esporos iniciais) custam alguns pontos ao leitor e mais que dobram as rajadas de esporos por partida.
 - **Limite:** a Fase 3 compartilha o início e o destino globais, e os bots são modelos simples, não pessoas.
+
+#### Fim da branch da evolução do relatório (29/11)
+
+A branch `feat/evolucao-relatorio` mudou o que os bots enfrentam: alerta compartilhado, pulso do scanner de 0,5 s (o leitor da Fase 1 recua e liga a defesa antes de ler), encontros por sala, salas com portas que travam, rota escolhida depois da Fase 1 e protocolos opcionais. Com as salas, o leitor da Fase 1 caiu para 50 %; a regra nova (bactéria de sala ainda não visitada divide 1,5 vez mais devagar, `decisoes.md` §"Calibração final da Fase 1") o devolveu à meta. 1000 partidas por linha, código final da branch.
+
+| Bot | Sem protocolos | Com os quatro protocolos | Meta |
+|---|---:|---:|---|
+| Fase 1, leitor | **59 %** (58 % em 2000) | 50 % | 55–75 % (sem protocolos) |
+| Fase 1, chute | **4 %** | 1 % | até 10 % |
+| Fase 2, leitor, 77 / 60 vitais | 100 % / 100 % | 100 % / 100 % | - |
+| Fase 2, chute, 77 / 60 vitais | 10 % / 0 % | 10 % / 0 % | até 10 % |
+| Fase 3, leitor, 70 / 50 vitais | 95 % / 87 % | 91 % / 82 % | - |
+| Fase 3, chute, 70 / 50 vitais | 6 % / 2 % | 6 % / 2 % | - |
+
+- **Ler continua decidindo:** em todas as linhas o leitor vence muito mais que o chute; a distância é menor na Fase 1 (59 contra 4), onde a decisão é a arma certa para cada Gram.
+- **Salas:** sem paredes nem trava, o mesmo bot venceria a Fase 1 em 68 % (chute 9 %); as salas são a maior fonte de dificuldade nova da branch.
+- **Limite:** são bots, não pessoas; o pulso, a trava e a rota não foram jogados por alguém de fora.
 
 ## Correções desta revisão (03/11/2026)
 
