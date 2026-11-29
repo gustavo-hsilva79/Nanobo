@@ -52,7 +52,7 @@ DLLs do Allegro enviadas (todas as que o `Nanobo.exe` importa, direta ou indiret
 
 ### Assets que não vão
 
-O jogo só abre os arquivos citados em `src/` (37 PNG/WAV). Ficam de fora, por não serem carregados por `load_resources()`: todos os `.aseprite`; `backgrounds/fundo_microscopico.png`; `sprites/nanobo.png`; `bacteria_gram_*` (4 PNG), `celula_propria*` (2), `virus_fase2*` (2) e `icone_laser_*` (2), que o `catalogo-recursos.md` lista como histórico; os `.gitkeep`, `assets/README.md` e `assets/catalogo-recursos.md`. Não há fonte em arquivo (o jogo usa a fonte embutida do Allegro), e `assets/fonts` e `assets/data` estão vazias.
+O jogo só abre os arquivos citados em `src/` (52 PNG/WAV). Ficam de fora, por não serem carregados por `load_resources()`: todos os `.aseprite`; `backgrounds/fundo_microscopico.png`; `sprites/nanobo.png`; `bacteria_gram_*` (4 PNG), `celula_propria*` (2), `virus_fase2*` (2) e `icone_laser_*` (2), que o `catalogo-recursos.md` lista como histórico; os `.gitkeep`, `assets/README.md` e `assets/catalogo-recursos.md`. Não há fonte em arquivo (o jogo usa a fonte embutida do Allegro), e `assets/fonts` e `assets/data` estão vazias.
 
 ### Arquivos gravados em tempo de execução
 

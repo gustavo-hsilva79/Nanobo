@@ -151,7 +151,7 @@ O que está decidido e o código ainda não faz — ou já faz desde o build de 
 | Armas com cor neutra; ícone e projétil por forma | RF-04 | **feito** — ícones neutros próprios (parede/anéis) e projétil por forma | M4 |
 | Disco cinza até a camada 1; sprite + anel depois | RF-03; `decisoes.md` | **feito** — disco cinza, sprite e anel roxo/vermelho depois da leitura | M4 |
 | Variação de sprites por espécie | `decisoes.md` (03/11, noite) | um sprite por espécie — #211 | M5 |
-| Pulso de 0,75 s com imobilização e cancelamento | RF-02; Spec "Dificuldade" | scan instantâneo — #209 | M5 |
+| Pulso de 0,75 s com imobilização e cancelamento | RF-02; Spec "Dificuldade" | implementado no build da evolução do relatório (28/11), com pulso de 0,5 s — #209 | feito |
 | Trava de 2 s + perseguição após arma errada | RF-06 | **feito** — trava de 2 s e perseguição a 60 px/s, em qualquer distância | M5 (antecipado no build de 04/11) |
 | Identificação condiciona a conclusão | D2.1 + D2.2 | ausente — #206 (trava) e #207 (9/9; 6/6 na Fase 2) no M5 | M5 |
 | Resumo por objetivo na tela de Resultados | RF-07 (#174) | **parcial** — contadores no painel; o texto por OA fica no M5 (#210) | M5 |
@@ -641,9 +641,9 @@ Decisão do dono, depois de uma sessão de perguntas sobre refatorar, otimizar e
 
 ### Desafio do dia (D8e)
 
-- `daily_seed(ano, mês, dia)` em `gameplay.c`: mistura inteira da data (estilo splitmix32), sem relógio; os 365 dias de 2026 dão sementes diferentes (teste). `set_daily_challenge(on, dia, mês)`, `daily_challenge()`, `daily_day()` e `daily_month()` guardam o estado; o gameplay não lê o relógio, quem lê é `ui_kit.c` (`time` + `localtime_s`).
+- `daily_seed(ano, mês, dia)` em `gameplay.c`: mistura inteira da data (estilo splitmix32), sem relógio; os 365 dias de 2026 dão sementes diferentes (teste). `set_daily_challenge(on, dia, mês, ano)`, `daily_challenge()`, `daily_day()`, `daily_month()` e `daily_year()` guardam o estado; o gameplay não lê o relógio, quem lê é `ui_kit.c` (`time` + `localtime_s`).
 - O botão DESAFIO DO DIA (linha A, coluna do meio; ordem do foco: INICIAR, DESAFIO DO DIA, PROTOCOLOS, COMO JOGAR, RECORDES) liga o desafio, faz `srand(daily_seed(...))` imediatamente antes do `reset_match()` e segue como INICIAR (abertura, briefing). INICIAR desliga o desafio e semeia pelo relógio como na abertura do jogo, então um desafio não vaza para a partida normal seguinte. NOVA PARTIDA (Vitória e Game Over) repete o modo da partida que acabou, com a mesma data.
-- Para as fases 2 e 3 também serem reproduzíveis, `start_next_phase()` semeia de novo no desafio (`daily_seed(0, mês, dia) + fase`): senão o que o jogador fez na fase anterior mudaria o sorteio da seguinte. A carga de esporos continua dependendo dos vitais, como sempre.
+- Para as fases 2 e 3 também serem reproduzíveis, `start_next_phase()` semeia de novo no desafio (`daily_seed(ano, mês, dia) + fase`, com o ano para a data não se repetir no ano seguinte): senão o que o jogador fez na fase anterior mudaria o sorteio da seguinte. A carga de esporos continua dependendo dos vitais, como sempre.
 - Texto: `desafio do dia DD/MM` (DD-02), em âmbar, no alto do briefing (y 16) e abaixo da linha do Nanobô na Vitória (y 126); só aparece no desafio. O Top 10 não mudou.
 - Testes: 6 checagens novas (mesma data, 365 datas sem repetição, estado do desafio, mesma disposição de x, y, espécie e variante na Fase 1 e nas duas rotas mesmo com o sorteio gasto no meio, outra data muda a disposição, desligar zera). Os bots não mudam: nenhuma regra mexeu.
 

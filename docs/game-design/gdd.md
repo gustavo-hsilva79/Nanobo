@@ -224,7 +224,7 @@ Os 12 pontos fixos (`valid_points`) saíram em 28/11/2026. O mundo de **1920×51
 
 ### Salas, paredes e portas (D8a, 28/11)
 
-Cada faixa de 640 px é uma **sala** (`src/gameplay/dungeon.c`). A geometria é a mesma nas três fases; o órgão muda só o desenho (D8b, ainda provisório: retângulos na cor do painel do HUD, porta fechada em vermelho).
+Cada faixa de 640 px é uma **sala** (`src/gameplay/dungeon.c`). A geometria é a mesma nas três fases; o órgão muda só o desenho (D8b: `parede_fase1/2/3.png` por órgão, `porta.png` e `corpo.png`).
 
 1. **Paredes:** entre as salas, uma parede vertical de 32 px (`WALL_THICK`), em x 624–656 e 1264–1296, com uma **porta** de 128 px no meio (y 192–320, `DOOR_Y0`/`DOOR_Y1`). As bordas do mundo continuam sendo o limite.
 2. **Pilares:** dois de 64×64 por sala, nos cantos opostos à âncora: o de cima em (x0 + 96, 48) e o de baixo em (x0 + 448, 400), com x0 = 640·k. Ficam em (96, 48), (448, 400), (736, 48), (1088, 400), (1376, 48) e (1728, 400). A spec punha o de baixo da sala 2 em x0 + 352; ali ele cruzava a célula do modelo B e o ponto de esporo de baixo, então ficou em x0 + 448 como nas outras salas, 40 px à esquerda do círculo do destino (1856, 448).
@@ -258,7 +258,7 @@ O botão **DESAFIO DO DIA** do menu semeia o sorteio com `daily_seed(ano, mês, 
 1. **Cena ROTA:** depois dos Resultados da Fase 1, `CONTINUAR` abre a cena `ROUTE`: o corpo do Léo (`corpo.png`) com o sangue marcado como tratado (anel verde no coração), os vitais atuais e dois botões, **VIAS AEREAS** (vírus) e **PULMAO** (fungos). O órgão do botão em foco (ou sob o cursor) ganha um anel âmbar no corpo. A fase escolhida vem agora; a outra fica por último.
 2. **Custo da espera:** a fase de vírus jogada por último começa com o lisogênico de cada vírus `ROUTE_WAIT_LYSOGENIC` (3 s) mais curto, com piso de 1 s (com os valores de hoje, 7, 11 e 15 s em vez de 10, 14 e 18); a de fungos jogada por último ganha `ROUTE_WAIT_SPORES` (1) esporo a mais no chão, dentro do teto `SPORE_LOAD_MAX`. Cada botão mostra o custo da outra fase.
 3. **Carga de esporos:** usa os vitais do fim da fase anterior à de fungos, antes do piso de 60, venha ela em 2º (vitais da Fase 1) ou em 3º (vitais da fase de vírus).
-4. **Nomes:** o número que o jogador vê segue a **ordem jogada** (`phase_position`): o título dos Resultados é "Fase 2 concluída" depois da segunda fase jogada, qualquer que seja o órgão, e a pausa mostra o número com o órgão ("Fase 2 · fungos no pulmão" com o pulmão primeiro). Os documentos e o código continuam chamando de Fase 2 a das vias aéreas e de Fase 3 a do pulmão (`current_phase()` é o índice do órgão + 1); a página de armas do "como jogar" ainda lista por esse número. A linha "a seguir" dos Resultados diz `escolha a rota` depois da Fase 1 e o nome da fase que sobrou depois da segunda.
+4. **Nomes:** o número que o jogador vê segue a **ordem jogada** (`phase_position`): o título dos Resultados é "Fase 2 concluída" depois da segunda fase jogada, qualquer que seja o órgão, e a pausa mostra o número com o órgão ("Fase 2 · fungos no pulmão" com o pulmão primeiro). Os documentos e o código continuam chamando de Fase 2 a das vias aéreas e de Fase 3 a do pulmão (`current_phase()` é o índice do órgão + 1); a página de armas do "como jogar" lista pelo nome do órgão (Sangue, Vias aéreas, Pulmão). A linha "a seguir" dos Resultados diz `escolha a rota` depois da Fase 1 e o nome da fase que sobrou depois da segunda.
 5. **Relatório:** o esporo da espera não é defesa fraca. A linha 4 do relatório da fase de fungos mostra a carga da defesa fraca e, quando há, o esporo da espera separado (`esporos: 0 pela defesa fraca, +1 da espera`).
 6. **Sem escolha** (só no harness, que chama `start_next_phase()` direto): vale a ordem de hoje, sem custo de espera.
 
@@ -328,7 +328,7 @@ O ataque e o scanner **não têm tecla** no M4 (#198).
 
 > **Estado em 04/11/2026:** os controles por cursor (#198), as armas **Ruptura**/**Dissolução** (#105), o conteúdo novo do scanner (#104), o briefing (#103/#106) e o resumo por contadores (#174/#202) **estão no build** e são o que o jogo faz. As duas bactérias usam **sprite neutro** até a camada 1 e ganham **anel colorido permanente** depois; "rosa" saiu da tela e fica como sinônimo nos documentos.
 >
-> **Ainda ausentes do build, no M5:** o pulso de 0,75 s com imobilização (#209) e a identificação como condição de conclusão (D2.1/D2.2, #206/#207). A trava de 2 s com perseguição (RF-06) entrou no build de 04/11. Ver `decisoes.md` e a Spec.
+> **Ainda ausente do build, no M5:** a identificação como condição de conclusão (D2.1/D2.2, #206/#207). A trava de 2 s com perseguição (RF-06) entrou no build de 04/11. Ver `decisoes.md` e a Spec.
 
 O HUD ocupa o rodapé de 40 px em duas linhas (#243, 15/11):
 - **Linha 0:** a integridade do Nanobô e os vitais do paciente, pontos, tempo e a arma ativa com o alvo (`Ruptura · parede`), o ícone, a recarga e o estado (`pronto`/`recarga`/`travado`/`defesa`/`esgotada`).
@@ -338,7 +338,7 @@ A ficha do scanner só aparece quando há alvo e flutua na faixa do mundo, longe
 
 ## Estados e fluxo
 
-Depois dos Resultados da Fase 1, a cena `ROUTE` (rota pelo corpo, D8c) escolhe a ordem das Fases 2 e 3. O fluxo está implementado em `src/core/game.c` com sete estados — `MENU`, `BRIEFING`, `GAME`, `PAUSE`, `RESULTS`, `VICTORY` e `GAME OVER` — e `BRIEFING` fica entre o menu e a fase, em toda partida (#106). As transições permitidas e a regra de que só `GAME` atualiza a lógica estão em [Fluxo de estados](../planejamento/fluxo-estados.md).
+Depois dos Resultados da Fase 1, a cena `ROUTE` (rota pelo corpo, D8c) escolhe a ordem das Fases 2 e 3. O fluxo está implementado em `src/core/game.c` com nove estados — `MENU`, `BRIEFING`, `GAME`, `PAUSE`, `RESULTS`, `VICTORY`, `GAME OVER`, `HOWTO` e `ROUTE` — e `BRIEFING` fica entre o menu e a fase, em toda partida (#106). As transições permitidas e a regra de que só `GAME` atualiza a lógica estão em [Fluxo de estados](../planejamento/fluxo-estados.md).
 
 `GAME OVER` é alcançado por vida zerada; `RESULTS` é alcançado automaticamente quando a fase conclui (Fase 1: 6 bactérias neutralizadas; Fase 2: os vírus; Fase 3: os fungos, esporos inclusive; sempre com o Nanobô no destino); `VICTORY` vem de `RESULTS`; `VICTORY` e `GAME OVER` iniciam nova partida com reset completo. `F`, `G` e `H` são teclas de QA e existem somente no build Debug (#70, #76).
 

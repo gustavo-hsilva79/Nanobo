@@ -279,7 +279,7 @@ Cena própria, aberta pelo botão COMO JOGAR (MN-01) do menu e da pausa; volta p
 | HW-02f | página 2, linha 6 | `Identificar todos os agentes da fase vale <g:+15 pontos>.` | 53 | redesenho de 28/11; o 15 é o `IDENTIFICATION_BONUS` |
 | HW-03 | página 3, título | `Armas` | 5 | redesenho de 28/11 |
 | HW-03a | página 3, linha 1 | `[1], [2], [3] ou [roda do mouse]: trocar de arma.` | 41 | redesenho de 28/11 |
-| HW-03b | página 3, linha 2 | `Sangue: [1] <wR:Ruptura> · [2] <wD:Dissolução> · [3] <wS:Reserva> (2 cargas)` | 55 | redesenho de 28/11; órgão no lugar do número em 29/11 |
+| HW-03b | página 3, linha 2 | `Sangue: [1] <wR:Ruptura> · [2] <wD:Dissolução> · [3] <wS:Reserva>` | 44 | redesenho de 28/11; órgão no lugar do número em 29/11 |
 | HW-03c | página 3, linha 3 | `Cada bactéria pede 2 doses, a segunda em até 6 segundos.` | 56 | redesenho de 28/11 |
 | HW-03d | página 3, linha 4 | `Vias aéreas: [1] <wN:Neutralização> (vírus livre) · [2] <wT:Ataque T>` | 55 | redesenho de 28/11; órgão no lugar do número em 29/11 |
 | HW-03e | página 3, linha 5 | `Pulmão: [1] <wF:Perfuração> · [2] <wR:Ruptura> (não age em fungo)` | 51 | redesenho de 28/11; órgão no lugar do número em 29/11 |

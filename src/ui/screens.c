@@ -388,7 +388,7 @@ void draw_howto()
         },
         {
             "[1], [2], [3] ou [roda do mouse]: trocar de arma.",
-            "Sangue: [1] <wR:Ruptura> · [2] <wD:Dissolução> · [3] <wS:Reserva> (2 cargas)",
+            "Sangue: [1] <wR:Ruptura> · [2] <wD:Dissolução> · [3] <wS:Reserva>",
             "Cada bactéria pede 2 doses, a segunda em até 6 segundos.",
             "Vias aéreas: [1] <wN:Neutralização> (vírus livre) · [2] <wT:Ataque T>",
             "Pulmão: [1] <wF:Perfuração> · [2] <wR:Ruptura> (não age em fungo)",

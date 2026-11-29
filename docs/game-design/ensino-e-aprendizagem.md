@@ -512,7 +512,7 @@ As teclas F, G e H continuam sendo de QA e só existem no build Debug.
 
 > **Escopo:** esta seção é uma proposta de calibração da revisão de 02/11. A trava e a perseguição entraram no build de 04/11 por decisão da dupla (`decisoes.md` §"Trava e perseguição"); o pulso do scan continua fora.
 >
-> **Leia com a tabela de dívida:** os números abaixo vêm de uma cópia patchada do `gameplay.c`. Só o pulso de 0,75 s **não está no build**; o estado de cada regra está em `decisoes.md` §"Dívida de implementação".
+> **Leia com a tabela de dívida:** os números abaixo vêm de uma cópia patchada do `gameplay.c`. O pulso de varredura (0,5 s, #209) já está no build; o estado de cada regra está em `decisoes.md` §"Dívida de implementação".
 
 A dificuldade passa a vir do raciocínio e não do reflexo: o scan custa tempo parado, a arma errada trava o fogo e põe a bactéria em perseguição. Recalibrei essas regras com a mira livre (rodada de 01/11). Com perseguição de 150 px a 60 px/s, trava de 2 s e pulso de 0,75 s, o “humano” simulado vence de 61% a 72% das partidas, quem chuta a arma vence de 1% a 3% e o jogador ausente nunca vence. A meta que não fechou é a duração: o leitor termina a fase em 31 s.
 
