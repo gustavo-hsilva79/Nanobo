@@ -2,7 +2,7 @@
 // do jogo, relativos como os assets e o ranking.
 // nanobo_diario.txt v2: "NANOBO-DIARIO 2", linhas "S <camada> <nome>" (agente
 // e a camada do fichario, 1 a 4) e "C <id>" (conversa ouvida). Le o v1
-// ("NANOBO-DIARIO 1" e um numero de card por linha): o card n vira "C anotacao_<n>".
+// ("NANOBO-DIARIO 1" e um numero de card por linha): o card vira "C anotacao_<conceito>".
 // nanobo_progresso.txt: "NANOBO-PROGRESSO 1" e uma linha "V <caso>" por caso vencido
 #include "gameplay.h"
 
@@ -225,7 +225,9 @@ bool codex_empty(void)
 // o card antigo e a conversa "anotacao_<n>" (contrato §1.7)
 static void card_id(ConceptCard card, char* out, size_t size)
 {
-    snprintf(out, size, "anotacao_%d", (int)card);
+    // id fixo do conceito (mesma tabela do queue_card); interludio fica com o enum
+    int concept = card_concept_number(card);
+    snprintf(out, size, "anotacao_%d", concept > 0 ? concept : (int)card);
 }
 
 void diary_unlock(ConceptCard card)

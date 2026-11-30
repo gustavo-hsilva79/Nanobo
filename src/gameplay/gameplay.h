@@ -581,6 +581,8 @@ void diary_load(void);
 bool diary_save(void);
 
 // card fora da faixa (inclusive CARD_NONE) e ignorado
+// id fixo do conceito da anotacao (1..9; 0 nos interludios), o mesmo do import v1
+int card_concept_number(ConceptCard card);
 void diary_unlock(ConceptCard card);
 bool diary_unlocked(ConceptCard card);
 int diary_unlocked_count(void);

@@ -805,7 +805,7 @@ static bool card_is_interlude(int card)
 
 // id fixo do conceito no fichario: o numero da anotacao nao depende da ordem
 // de descoberta (o import v1 do diario usa a mesma tabela: enum 2..10 -> 1..9)
-static int card_concept_number(ConceptCard card)
+int card_concept_number(ConceptCard card)
 {
     if (card == CARD_GRAM)
     {
