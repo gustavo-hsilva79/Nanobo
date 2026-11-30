@@ -1323,9 +1323,10 @@ static void enter_room(int room)
         }
         else
         {
+            // a fala BARK_ROOM_LOCKED e quem avisa; o toast duplicava a mesma
+            // mensagem do gameplay na entrada da sala (Task 7)
             room_state[room].locked = true;
             gameplay_sfx(SFX_EVENT_DOOR);
-            show_feedback("a sala se fechou: contenha a infecção");
         }
 
         return;
@@ -1349,9 +1350,9 @@ static void enter_room(int room)
 
     if (rooms[room].type == ROOM_BOSS)
     {
+        // idem: a fala da sala travada cobre o chefe, sem repetir o toast
         room_state[room].locked = true;
         gameplay_sfx(SFX_EVENT_DOOR);
-        show_feedback("a sala se fechou: contenha a infecção");
         return;
     }
 

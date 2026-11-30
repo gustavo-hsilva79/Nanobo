@@ -30,4 +30,12 @@ const char* boss_name(BossKind kind);             // "Vegetação da endocardite
 float boss_hp_fraction(void);
 void boss_reset(void);
 
+// leitura para o HUD e o desenho (Task 7): ameacas que o chefe soltou e as
+// amarras do Aspergillus; -1 numa amarra cortada
+int boss_threats_spawned(void);
+int boss_mooring_count(void);
+int boss_mooring_segments(int index);
+void boss_mooring_point(int index, int step, float* x, float* y);
+int boss_mooring_warning(void);                    // amarra no aviso do vaso
+
 #endif

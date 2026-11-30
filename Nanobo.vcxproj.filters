@@ -60,6 +60,9 @@
     <ClCompile Include="src\render\feel.c">
       <Filter>Render</Filter>
     </ClCompile>
+    <ClCompile Include="src\render\boss_draw.c">
+      <Filter>Render</Filter>
+    </ClCompile>
     <ClCompile Include="src\ui\ui_kit.c">
       <Filter>UI</Filter>
     </ClCompile>

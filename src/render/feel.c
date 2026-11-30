@@ -186,6 +186,54 @@ void feel_trigger()
     }
 }
 
+// Task 7: o nivel grande do chefe (spec 11.1). o tremor entra pelo offset, que
+// ja respeita options.reduced_shake
+void feel_boss_intro(void)
+{
+    feel_shake_power = feel_shake_power_by_level[FEEL_STRONG];
+    feel_shake_time = FEEL_SHAKE_TIME;
+}
+
+// golpe forte no chefe: clarão e impacto no corpo dele
+void feel_boss_hit(float x, float y)
+{
+    feel_flash_time = FEEL_FLASH_TIME;
+    feel_impact_time = FEEL_IMPACT_TIME;
+    feel_impact_x = x;
+    feel_impact_y = y;
+    feel_impact_dull = false;
+    feel_impact_kind = 0;
+
+    if (feel_shake_power_by_level[FEEL_STRONG] >= feel_shake_power || feel_shake_time <= 0.0f)
+    {
+        feel_shake_power = feel_shake_power_by_level[FEEL_STRONG];
+        feel_shake_time = FEEL_SHAKE_TIME;
+    }
+}
+
+// morte do chefe: parada de 0,15 s, clarão e uma explosao de particulas
+void feel_boss_down(float x, float y)
+{
+    int i;
+
+    feel_shake_power = feel_shake_power_by_level[FEEL_STRONG];
+    feel_shake_time = FEEL_SHAKE_TIME;
+    feel_flash_time = FEEL_FLASH_TIME;
+    feel_hit_stop = FEEL_BOSS_HIT_STOP;
+
+    for (i = 0; i < FEEL_PARTICLES; i++)
+    {
+        float angle = (float)i * 2.0f * ALLEGRO_PI / (float)FEEL_PARTICLES;
+        float speed = 150.0f + (float)(i % 3) * 50.0f;
+
+        feel_particles[i].x = x;
+        feel_particles[i].y = y;
+        feel_particles[i].vx = cosf(angle) * speed;
+        feel_particles[i].vy = sinf(angle) * speed;
+        feel_particles[i].life = FEEL_PARTICLE_TIME;
+    }
+}
+
 // os efeitos decaem sozinhos; nada aqui toca no gameplay
 void feel_update(float dt)
 {

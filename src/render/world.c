@@ -3,6 +3,7 @@
 #include "../ui/ui.h"
 
 #include "tiles.h"
+#include "../gameplay/boss.h"
 #include "../gameplay/level.h"
 #include "../gameplay/puzzle.h"
 
@@ -194,7 +195,22 @@ static void draw_objective_notice(int card_target, float card_y)
         return;
     }
 
-    if (objective_notice_goal() == GOAL_DESTINATION && resistant_isolation_pending())
+    // a barra do chefe ocupa o alto da faixa (12 a 60): o aviso desce para
+    // baixo dela; enquanto o cartao de entrada esta na tela, desce mais ainda
+    if (boss_active())
+    {
+        box_y = boss_card_visible() ? 164.0f : 72.0f;
+    }
+
+    if (boss_active() && !boss_defeated())
+    {
+        text = "Objetivo: derrote o chefe";
+    }
+    else if (boss_defeated() && level_exit_open())
+    {
+        text = "saída aberta: siga para a saída";
+    }
+    else if (objective_notice_goal() == GOAL_DESTINATION && resistant_isolation_pending())
     {
         text = "Sem {Reserva}: vá ao {destino}; a equipe isola as resistentes (-15 vitais cada)";
     }
@@ -547,6 +563,9 @@ void draw_game()
                 by + 3.0f, UI_RED);
         }
     }
+
+    // o chefe da sala fica por cima dos agentes e abaixo do nanobo (Task 7)
+    draw_boss();
 
     // dica do tutorial presa ao agente: some no primeiro scan, volta no tiro sem leitura (#219)
     if (tutorial_hint_target() != -1)

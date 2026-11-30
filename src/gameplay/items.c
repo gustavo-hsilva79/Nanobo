@@ -140,6 +140,37 @@ void items_reset_case(void)
     clear_pickups();
 }
 
+// itens dos orgaos ja vencidos no caso: a Task 7 garante o Bisturi no pulmao
+// mesmo quando o pedestal do sangue foi pulado (rota ou Debug B); a posicao na
+// ordem da run diz quem veio antes
+static void grant_completed_items(int organ)
+{
+    int position = phase_position(organ);
+    int o;
+
+    if (position <= 1)
+    {
+        return;
+    }
+
+    for (o = 0; o < PHASE_COUNT; o++)
+    {
+        int other = phase_position(o);
+
+        if (o == organ || other <= 0 || other >= position)
+        {
+            continue;
+        }
+
+        if (phases[o].case_id != phases[organ].case_id || phases[o].item == ITEM_NONE)
+        {
+            continue;
+        }
+
+        case_items = case_items | (1u << (unsigned int)phases[o].item);
+    }
+}
+
 void items_start_organ(int organ)
 {
     if (organ < 0 || organ >= PHASE_COUNT)
@@ -149,7 +180,9 @@ void items_start_organ(int organ)
 
     items_organ = organ;
 
-    // o item fica com o jogador ate o fim do caso: o continue nao o tira
+    // orgaos ja vencidos entregam o item deles de novo; o item fica com o
+    // jogador ate o fim do caso, e o continue nao o tira
+    grant_completed_items(organ);
     organ_item_taken = case_has_item(phases[organ].item);
     pulse_left = PULSE_CHARGES;
     reserve_set(RESERVE_CHARGES);

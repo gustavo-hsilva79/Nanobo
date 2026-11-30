@@ -305,6 +305,9 @@ void debug_add_layer(void);
 
 // tecla de QA L: lisogenico de todo virus encurtado para 1 s (#84)
 void debug_short_lysogenic(void);
+
+// tecla de QA B: pula para a sala do chefe do orgao atual (Task 7)
+void debug_jump_to_boss(void);
 #endif
 
 // textos das camadas do scanner pelo indice do agente (#214)
