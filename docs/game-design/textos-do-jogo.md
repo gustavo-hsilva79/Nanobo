@@ -25,7 +25,7 @@
 | FB-13 | disparo da Reserva sem carga | `<wS:Reserva> esgotada` | 16 | #216 (FB2-07) |
 | FB-14 | uma bactéria se dividiu | `uma bactéria se dividiu em duas` | 31 | #217 (FB2-13) |
 | FB-10 | contato com invasor (bactéria ou vírus) | `contato com invasor: <x:-10 de integridade>` | 39 | #11; #218; #234 (duas barras) |
-| FB-15 | célula do Léo perdida (colonizada ou rompida) | `uma célula do Léo foi <x:destruída>: <x:-20 vitais>` | 43 | #234; "do Léo" no redesenho de 28/11 |
+| FB-15 | célula do paciente perdida (colonizada ou rompida) | `uma célula do paciente foi <x:destruída>: <x:-20 vitais>` | 48 | #234; "do Léo" no redesenho de 28/11; texto geral em 30/11 (casos 2 a 4) |
 | FB-16 | toxina do coco acerta o Nanobô | `toxina do coco: <x:-8 de integridade>` | 33 | #236 |
 | FB-17 | a defesa destrói um projétil inimigo | `a defesa destruiu a toxina` | 26 | #236 |
 | FB-18 | primeira dose numa bactéria dentro do biofilme | `o biofilme protege a bactéria: ela pede mais uma dose` | 53 | #237 |
@@ -784,7 +784,7 @@ Cena própria, aberta pelo botão COMO JOGAR (MN-01) do menu e da pausa; volta p
 |---|---|---|---|---|
 | RT-01 | scanner, camada 1, coco | `forma: coco (esférica)` (sem amostra de cor) | 22 | #214, design 2.0 |
 | RT-02 | scanner, camada 1, bacilo | `forma: bacilo (bastão)` (sem amostra de cor) | 22 | #214, design 2.0 |
-| SC-08 | scanner, camada 1, célula | `célula do Léo · eucarionte` (sem amostra de cor) | 26 | #214; redesenho de 28/11; substitui a RT-03 |
+| SC-08 | scanner, camada 1, célula | `célula do paciente · eucarionte` (sem amostra de cor) | 31 | #214; redesenho de 28/11; texto geral em 30/11 (casos 2 a 4); substitui a RT-03 |
 | RT-04 | scanner, camada 2, Gram+ (amostra roxa) | `<p:Gram+> · parede grossa, sem membrana externa · %s` (`... · Streptococcus pyogenes`) | 46 + nome (até 68) | #214, design 2.0 |
 | RT-05 | scanner, camada 2, Gram- (amostra rosa) | `<r:Gram-> · parede fina sob membrana externa · %s` (`... · Pseudomonas aeruginosa`) | 43 + nome (até 65) | #214, design 2.0 |
 | RT-05c | scanner, camada 2, o `%s` da RT-04 e da RT-05 (`phases[]` em `src/entities/entities.c`) | Gram+: `Staphylococcus aureus` / `Streptococcus pyogenes` / `Clostridium tetani`; Gram-: `Moraxella catarrhalis` / `Escherichia coli` / `Pseudomonas aeruginosa` | 21 / 22 / 18; 21 / 16 / 22 | #214; registrado na #212 |
@@ -795,7 +795,7 @@ Cena própria, aberta pelo botão COMO JOGAR (MN-01) do menu e da pausa; volta p
 | RT-08c | scanner, camada 2, revisão fungo (levedura, bolor e esporo) | `eucarionte: fungo, núcleo e parede de quitina` | 45 | revisão de 27/11: o fungo caía na RT-08b, que o chama de célula do corpo |
 | RT-09 | scanner, camada 1, vírus livre | `vírus livre · deriva no muco` | 28 | #87 |
 | SC-09 | scanner, camada 2, vírus livre | `acelular: sem parede, ribossomos nem metabolismo próprios` | 57 | #87 (OA6); redesenho de 28/11 (decisão 6 de 25/11); substitui a RT-10 |
-| SC-10 | scanner, camada 2, revisão, vírus livre | `só se multiplica dentro de uma célula do Léo` | 44 | #87; redesenho de 28/11; substitui a RT-11 |
+| SC-10 | scanner, camada 2, revisão, vírus livre | `só se multiplica dentro de uma célula` | 37 | #87; redesenho de 28/11; texto geral em 30/11 (casos 2 a 4); substitui a RT-11 |
 | RT-12 | scanner, camada 1, célula infectada | `célula infectada · vírus lisogênico · %d s` (`... · 10 s`) / `célula infectada · eclipse: vai romper` | 42 / 38 | #87 |
 | RT-13 | scanner, camada 2, célula infectada | `lisogênico · %d s · o vírus espera dentro da célula` / `eclipse · o vírus fez cópias dentro da célula` | 51 / 45 | #87 (OA7) |
 | RT-14 | scanner, camada 2, revisão, célula infectada | `no lítico a célula se rompe e solta novos vírus` | 47 | #87 |
@@ -1145,3 +1145,46 @@ Registro das falas dos puzzles, do HUD novo e da sobreposição da estação de 
 | PZ-40 | nome do agente no scanner | `Merozoíto` | 9 | Task 9, fix round 1; ameaça solta pelo estouro do ciclo |
 
 O termômetro do ciclo (`CICLO`) e a contagem do pilus (`pilus: %d s`) dividem o canto superior com o contador de cargas; a sobreposição da estação ocupa a faixa do mundo e fecha com [E].
+
+## Textos dos casos 2 a 4 (Task 11, 30/11)
+
+| ID | Uso | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| AR-01 | nome do agente no scanner | `Tripomastigota` | 14 | Task 11; casos 2 a 4; ameaça livre de Chagas |
+| AR-02 | nome do agente no scanner | `Bacilo de Koch` | 14 | Task 11; casos 2 a 4; bacilo da TB, livre ou escondido |
+| AR-03 | scanner, camada 1, hemácia infectada | `hemácia infectada · esquizonte · %d s` | 37 | Task 11; casos 2 a 4; tempo até o estouro do ciclo |
+| AR-04 | scanner, camada 1, célula com ninho | `célula do músculo com ninho · %d s` | 34 | Task 11; casos 2 a 4; tempo até o estouro do ninho |
+| AR-05 | scanner, camada 1, hipnozoíto | `hipnozoíto dormente · sem relógio` | 33 | Task 11; casos 2 a 4; dormente sem relógio, não trava a sala |
+| AR-06 | scanner, camada 1, esquizonte escondido | `esquizonte dentro da hemácia` | 28 | Task 11; casos 2 a 4; parasita escondido na hemácia |
+| AR-07 | scanner, camada 1, merozoíto livre | `forma: protozoário · merozoíto` | 30 | Task 11; casos 2 a 4; parasita livre da malária |
+| AR-08 | scanner, camada 1, ninho escondido | `ninho de amastigotas na célula do músculo` | 41 | Task 11; casos 2 a 4; parasita escondido no músculo |
+| AR-09 | scanner, camada 1, tripomastigota livre | `forma: protozoário · tripomastigota` | 35 | Task 11; casos 2 a 4; parasita livre de Chagas |
+| AR-10 | scanner, camada 2, macrófago com bacilo | `macrófago com BAAR no interior: não é saudável` | 46 | Task 11; casos 2 a 4; revelado pelo Ziehl-Neelsen |
+| AR-11 | scanner, camada 2, hipnozoíto | `hipnozoíto · dormente no fígado · só a <wR:Cura radical>` | 51 | Task 11; casos 2 a 4; a arma que age no dormente |
+| AR-12 | scanner, camada 2, esquizonte | `esquizonte · ciclo no sangue · o esquizonticida age nele` | 56 | Task 11; casos 2 a 4; arma do caso 2 |
+| AR-13 | scanner, camada 2, merozoíto | `merozoíto · parasita do sangue · o ciclo estoura a hemácia` | 58 | Task 11; casos 2 a 4; parasita livre da malária |
+| AR-14 | scanner, camada 2, ninho | `ninho de amastigotas · a célula do músculo se rompe` | 51 | Task 11; casos 2 a 4; parasita escondido de Chagas |
+| AR-15 | scanner, camada 2, tripomastigota | `tripomastigota · não se divide no sangue` | 40 | Task 11; casos 2 a 4; precisão de Chagas |
+| AR-16 | scanner, camada 2, micobacteria antes do Ziehl | `Gram inconclusivo · cora mal pelo Gram` | 38 | Task 11; casos 2 a 4; TB é BAAR, não Gram- |
+| AR-17 | scanner, camada 2, micobacteria depois do Ziehl | `BAAR · álcool-ácido-resistente · %s` | 35 | Task 11; casos 2 a 4; nome do bacilo |
+| AR-18 | scanner, camada 2, hemácia infectada | `esquizonte no sangue · o ciclo rompe a hemácia` | 46 | Task 11; casos 2 a 4; aviso do ciclo |
+| AR-19 | scanner, camada 2, célula com ninho | `ninho de amastigotas · o Ataque T destrói a célula` | 50 | Task 11; casos 2 a 4; arma do caso 3 |
+| AR-20 | scanner, motivo da camada 2, micobacteria | `procarionte · BAAR: parede com ácidos micólicos` | 47 | Task 11; casos 2 a 4; precisão de TB |
+| AR-21 | scanner, motivo da camada 2, hipnozoíto | `eucarionte · dormente no fígado: a recaída da malária` | 53 | Task 11; casos 2 a 4; consequência de não tratar |
+| AR-22 | scanner, motivo da camada 2, merozoíto | `eucarionte · parasita do sangue, não é bactéria` | 47 | Task 11; casos 2 a 4; protozoário |
+| AR-23 | scanner, motivo da camada 2, ninho | `eucarionte · ninho no músculo: o coração sofre` | 46 | Task 11; casos 2 a 4; consequência de Chagas |
+| AR-24 | scanner, motivo da camada 2, tripomastigota | `eucarionte · flagelado no sangue, não é bactéria` | 48 | Task 11; casos 2 a 4; protozoário |
+| AR-25 | scanner, motivo da camada 2, hemácia infectada | `no ciclo a hemácia se rompe e solta merozoítos` | 46 | Task 11; casos 2 a 4; ciclo da malária |
+| AR-26 | scanner, motivo da camada 2, célula com ninho | `o ninho se rompe e solta tripomastigotas` | 40 | Task 11; casos 2 a 4; ciclo de Chagas |
+| AR-27 | feedback, TB resistente | `bacilo resistente: o combinado não age mais; use a <wS:Reserva>` | 58 | Task 11; casos 2 a 4; tratamento interrompido |
+| AR-28 | feedback, dose cedo demais | `espere 1,5 s entre as doses do tratamento combinado` | 51 | Task 11; casos 2 a 4; série de 4 doses |
+| AR-29 | feedback, TB eliminada | `tratamento combinado completo: o bacilo de Koch caiu` | 52 | Task 11; casos 2 a 4; fim da série |
+| AR-30 | feedback, série da TB | `dose %d de %d do tratamento combinado` | 37 | Task 11; casos 2 a 4; progresso das doses |
+| AR-31 | feedback, macrófago-carrier destruído | `macrófago com BAAR destruído: os bacilos saíram livres` | 54 | Task 11; casos 2 a 4; Ataque T no macrofago certo |
+| AR-32 | feedback, macrofago saudável atingido | `você destruiu um macrófago saudável: <x:-15 vitais>` | 47 | Task 11; casos 2 a 4; custo de errar o alvo |
+| AR-33 | feedback, arma errada no hipnozoíto | `hipnozoíto dormente: só a <wR:Cura radical>` | 38 | Task 11; casos 2 a 4; o esquizonticida não age no dormente |
+| AR-34 | feedback, Cura radical fora do dormente | `a <wR:Cura radical> só age no hipnozoíto dormente` | 44 | Task 11; casos 2 a 4; a arma não é um antibiótico geral |
+| AR-35 | feedback, Ruptura/Dissolução na micobacteria | `Gram inconclusivo: o bacilo de Koch cora mal pelo Gram` | 54 | Task 11; casos 2 a 4; precisão de TB |
+| AR-36 | feedback, estouro do esquizonte | `o esquizonte estourou a hemácia: saíram 2 merozoítos` | 52 | Task 11; casos 2 a 4; ciclo da malária |
+| AR-37 | feedback, estouro do ninho | `o ninho estourou: 3 tripomastigotas no músculo` | 46 | Task 11; casos 2 a 4; ciclo de Chagas |
+| AR-38 | feedback, TB resistente | `tratamento interrompido: o bacilo ficou <x:resistente>; só a <wS:Reserva>` | 64 | Task 11; casos 2 a 4; lição do tratamento longo |

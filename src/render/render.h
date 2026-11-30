@@ -99,6 +99,13 @@ extern ALLEGRO_BITMAP* yeast_sprite[SPRITE_VARIANTS];
 extern ALLEGRO_BITMAP* mold_sprite;
 extern ALLEGRO_BITMAP* hypha_sprite;
 extern ALLEGRO_BITMAP* spore_sprite;
+// casos 2 a 4 (Task 11)
+extern ALLEGRO_BITMAP* plasmodium_sprite[SPRITE_VARIANTS];
+extern ALLEGRO_BITMAP* infected_cell_sprite;
+extern ALLEGRO_BITMAP* trypanosoma_sprite[SPRITE_VARIANTS];
+extern ALLEGRO_BITMAP* amastigote_nest_sprite;
+extern ALLEGRO_BITMAP* mycobacterium_sprite[SPRITE_VARIANTS];
+extern ALLEGRO_BITMAP* macrophage_sprite[SPRITE_VARIANTS];
 // 3.0: o mapa pintado saiu; o ponteiro fica nulo para as telas antigas que
 // ainda perguntam por ele (a Task 4 troca o fundo dos Resultados)
 extern ALLEGRO_BITMAP* world_map;

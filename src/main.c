@@ -118,6 +118,15 @@ ALLEGRO_BITMAP* spore_sprite = NULL;
 
 // chefes do 3.0 (Task 12): 2 quadros lado a lado, 96x96 cada (128 no granuloma)
 ALLEGRO_BITMAP* boss_sprites[BOSS_COUNT] = { NULL };
+// casos 2 a 4 (Task 11): merozoito 16x16, hemacia infectada, tripanossomo,
+// ninho de amastigotas, bacilo de Koch e macrofago, todos 32x32 menos o
+// merozoito; o desenho escolhe pela especie e pela variante
+ALLEGRO_BITMAP* plasmodium_sprite[SPRITE_VARIANTS] = { NULL };
+ALLEGRO_BITMAP* infected_cell_sprite = NULL;
+ALLEGRO_BITMAP* trypanosoma_sprite[SPRITE_VARIANTS] = { NULL };
+ALLEGRO_BITMAP* amastigote_nest_sprite = NULL;
+ALLEGRO_BITMAP* mycobacterium_sprite[SPRITE_VARIANTS] = { NULL };
+ALLEGRO_BITMAP* macrophage_sprite[SPRITE_VARIANTS] = { NULL };
 
 // 3.0: os mapas pintados sairam do carregamento; o ponteiro nulo mantem as
 // telas antigas (Resultados e Rota) compilando ate a Task 4 trocar o fundo
@@ -526,6 +535,25 @@ bool load_resources()
         return false;
     }
 
+    plasmodium_sprite[0] = al_load_bitmap("assets/sprites/plasmodio_a.png");
+    plasmodium_sprite[1] = al_load_bitmap("assets/sprites/plasmodio_b.png");
+    infected_cell_sprite = al_load_bitmap("assets/sprites/hemacia_infectada.png");
+    trypanosoma_sprite[0] = al_load_bitmap("assets/sprites/tripanossomo_a.png");
+    trypanosoma_sprite[1] = al_load_bitmap("assets/sprites/tripanossomo_b.png");
+    amastigote_nest_sprite = al_load_bitmap("assets/sprites/ninho_amastigota.png");
+    mycobacterium_sprite[0] = al_load_bitmap("assets/sprites/micobacteria_a.png");
+    mycobacterium_sprite[1] = al_load_bitmap("assets/sprites/micobacteria_b.png");
+    macrophage_sprite[0] = al_load_bitmap("assets/sprites/macrofago_a.png");
+    macrophage_sprite[1] = al_load_bitmap("assets/sprites/macrofago_b.png");
+    if (!plasmodium_sprite[0] || !plasmodium_sprite[1] || !infected_cell_sprite
+        || !trypanosoma_sprite[0] || !trypanosoma_sprite[1] || !amastigote_nest_sprite
+        || !mycobacterium_sprite[0] || !mycobacterium_sprite[1]
+        || !macrophage_sprite[0] || !macrophage_sprite[1])
+    {
+        printf("couldn't load the case 2-4 sprites\n");
+        return false;
+    }
+
     scanner_icon = al_load_bitmap("assets/sprites/icone_scanner.png");
     if (!scanner_icon)
     {
@@ -744,6 +772,46 @@ void free_resources()
     {
         al_destroy_bitmap(spore_sprite);
         spore_sprite = NULL;
+    }
+
+    // casos 2 a 4 (Task 11)
+    for (int v = 0; v < SPRITE_VARIANTS; v++)
+    {
+        if (plasmodium_sprite[v])
+        {
+            al_destroy_bitmap(plasmodium_sprite[v]);
+            plasmodium_sprite[v] = NULL;
+        }
+
+        if (trypanosoma_sprite[v])
+        {
+            al_destroy_bitmap(trypanosoma_sprite[v]);
+            trypanosoma_sprite[v] = NULL;
+        }
+
+        if (mycobacterium_sprite[v])
+        {
+            al_destroy_bitmap(mycobacterium_sprite[v]);
+            mycobacterium_sprite[v] = NULL;
+        }
+
+        if (macrophage_sprite[v])
+        {
+            al_destroy_bitmap(macrophage_sprite[v]);
+            macrophage_sprite[v] = NULL;
+        }
+    }
+
+    if (infected_cell_sprite)
+    {
+        al_destroy_bitmap(infected_cell_sprite);
+        infected_cell_sprite = NULL;
+    }
+
+    if (amastigote_nest_sprite)
+    {
+        al_destroy_bitmap(amastigote_nest_sprite);
+        amastigote_nest_sprite = NULL;
     }
 
     if (cell_sprite)

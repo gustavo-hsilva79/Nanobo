@@ -113,6 +113,103 @@ static const Encounter phase_four_encounters[] =
     { 1, { { ROLE_BACILLUS, 0.0f, 0.0f } } }
 };
 
+// Fase 5, malaria: esquizontes dentro das hemacias, hipnozoitos dormentes no
+// figado (host negativo = dormente, sem relogio) e merozoitos livres; as
+// celulas hospedeiras sao hemacias e hepatocitos (spec §8.3)
+static const PhaseAgent phase_five_agents[] =
+{
+    { SPECIES_PLASMODIUM, "Esquizonte", 1, 11, SHAPE_NONE },
+    { SPECIES_PLASMODIUM, "Esquizonte", 2, 12, SHAPE_NONE },
+    { SPECIES_PLASMODIUM, "Hipnozoíto", 3, -1, SHAPE_NONE },
+    { SPECIES_PLASMODIUM, "Hipnozoíto", 4, -1, SHAPE_NONE },
+    { SPECIES_PLASMODIUM, "Merozoíto", 5, 0, SHAPE_NONE },
+    { SPECIES_PLASMODIUM, "Merozoíto", 6, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Hemácia", 11, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Hemácia", 12, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Hemácia", 13, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Hepatócito", 14, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Hepatócito", 15, 0, SHAPE_NONE }
+};
+
+// Fase 6, Chagas: tripomastigotas livres no sangue e ninhos de amastigotas
+// dentro das celulas do musculo do coracao (spec §8.4)
+static const PhaseAgent phase_six_agents[] =
+{
+    { SPECIES_TRYPANOSOMA, "Ninho de amastigotas", 1, 11, SHAPE_NONE },
+    { SPECIES_TRYPANOSOMA, "Ninho de amastigotas", 2, 12, SHAPE_NONE },
+    { SPECIES_TRYPANOSOMA, "Tripomastigota", 3, 0, SHAPE_NONE },
+    { SPECIES_TRYPANOSOMA, "Tripomastigota", 4, 0, SHAPE_NONE },
+    { SPECIES_TRYPANOSOMA, "Tripomastigota", 5, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Célula do músculo", 11, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Célula do músculo", 12, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Célula do músculo", 13, 0, SHAPE_NONE }
+};
+
+// Fase 7, tuberculose: macrofagos aliados, dois deles carregando o bacilo de
+// Koch escondido, e bacilos livres (spec §8.5)
+static const PhaseAgent phase_seven_agents[] =
+{
+    { SPECIES_MACROPHAGE, "Macrófago", 1, 0, SHAPE_NONE },
+    { SPECIES_MACROPHAGE, "Macrófago", 2, 0, SHAPE_NONE },
+    { SPECIES_MACROPHAGE, "Macrófago", 3, 0, SHAPE_NONE },
+    { SPECIES_MYCOBACTERIUM, "Bacilo de Koch", 4, 1, SHAPE_BACILLUS },
+    { SPECIES_MYCOBACTERIUM, "Bacilo de Koch", 5, 2, SHAPE_BACILLUS },
+    { SPECIES_MYCOBACTERIUM, "Bacilo de Koch", 6, 0, SHAPE_BACILLUS },
+    { SPECIES_MYCOBACTERIUM, "Bacilo de Koch", 7, 0, SHAPE_BACILLUS },
+    { SPECIES_MYCOBACTERIUM, "Bacilo de Koch", 8, 0, SHAPE_BACILLUS },
+    { SPECIES_CELL, "Célula alveolar", 9, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Célula alveolar", 10, 0, SHAPE_NONE }
+};
+
+// Fase 5, malaria: A = hemacia com esquizonte e vizinha; B = esquizonte e
+// merozoito; C = figado com hipnozoito e merozoito; D = dois hipnozoitos;
+// E = merozoito sozinho; F = hipnozoito sozinho (teste e sala segura);
+// G = duas hemacias infectadas, uma saudavel e um merozoito (puzzle do ciclo)
+static const Encounter phase_five_encounters[] =
+{
+    { 2, { { ROLE_INFECTED_CELL, 0.0f, 0.0f }, { ROLE_CELL, 60.0f, 0.0f } } },
+    { 3, { { ROLE_INFECTED_CELL, -50.0f, 0.0f }, { ROLE_PARASITE_FREE, 50.0f, 0.0f }, { ROLE_CELL, 0.0f, 20.0f } } },
+    { 3, { { ROLE_CELL, 0.0f, 0.0f }, { ROLE_SPORE_DORMANT, 0.0f, 0.0f }, { ROLE_PARASITE_FREE, 50.0f, 0.0f } } },
+    { 3, { { ROLE_CELL, 0.0f, 0.0f }, { ROLE_SPORE_DORMANT, -30.0f, 0.0f }, { ROLE_SPORE_DORMANT, 30.0f, 0.0f } } },
+    { 1, { { ROLE_PARASITE_FREE, 0.0f, 0.0f } } },
+    { 1, { { ROLE_SPORE_DORMANT, 0.0f, 0.0f } } },
+    { 4, { { ROLE_INFECTED_CELL, -60.0f, 0.0f }, { ROLE_INFECTED_CELL, 0.0f, 0.0f },
+           { ROLE_CELL, 60.0f, 0.0f }, { ROLE_PARASITE_FREE, 0.0f, 30.0f } } }
+};
+
+// Fase 6, Chagas: A = celula com ninho e vizinha; B = tripomastigota e celula;
+// C = dois tripomastigotas; D = ninho e tripomastigota; E = tripomastigota
+// sozinho; F = ninho sozinho; G = interceptar (livres e celulas)
+static const Encounter phase_six_encounters[] =
+{
+    { 2, { { ROLE_INFECTED_CELL, 0.0f, 0.0f }, { ROLE_CELL, 60.0f, 0.0f } } },
+    { 2, { { ROLE_PARASITE_FREE, -40.0f, 0.0f }, { ROLE_CELL, 40.0f, 0.0f } } },
+    { 2, { { ROLE_PARASITE_FREE, -40.0f, -20.0f }, { ROLE_PARASITE_FREE, 40.0f, 20.0f } } },
+    { 2, { { ROLE_INFECTED_CELL, 0.0f, 0.0f }, { ROLE_PARASITE_FREE, 50.0f, 0.0f } } },
+    { 1, { { ROLE_PARASITE_FREE, 0.0f, 0.0f } } },
+    { 1, { { ROLE_INFECTED_CELL, 0.0f, 0.0f } } },
+    { 4, { { ROLE_PARASITE_FREE, -60.0f, 0.0f }, { ROLE_PARASITE_FREE, 0.0f, 0.0f },
+           { ROLE_CELL, 40.0f, 40.0f }, { ROLE_CELL, -40.0f, 40.0f } } }
+};
+
+// Fase 7, tuberculose: A = bacilo livre com macrofago; B = macrofago com
+// bacilo escondido e um livre; C = dois macrofagos; D = dois macrofagos com
+// bacilos (estacao de Ziehl-Neelsen); E = dois bacilos livres; F = macrofago;
+// G = bacilo livre sozinho
+static const Encounter phase_seven_encounters[] =
+{
+    { 2, { { ROLE_PARASITE_FREE, 0.0f, 0.0f }, { ROLE_MACROPHAGE, 50.0f, 0.0f } } },
+    { 3, { { ROLE_MACROPHAGE, -40.0f, 0.0f }, { ROLE_HOST_PARASITE, 0.0f, 0.0f },
+           { ROLE_PARASITE_FREE, 40.0f, 20.0f } } },
+    { 3, { { ROLE_MACROPHAGE, -50.0f, 0.0f }, { ROLE_MACROPHAGE, 50.0f, 0.0f },
+           { ROLE_HOST_PARASITE, 0.0f, 0.0f } } },
+    { 4, { { ROLE_MACROPHAGE, -60.0f, 0.0f }, { ROLE_MACROPHAGE, 60.0f, 0.0f },
+           { ROLE_HOST_PARASITE, -60.0f, 0.0f }, { ROLE_HOST_PARASITE, 60.0f, 0.0f } } },
+    { 2, { { ROLE_PARASITE_FREE, -40.0f, 0.0f }, { ROLE_PARASITE_FREE, 40.0f, 0.0f } } },
+    { 1, { { ROLE_MACROPHAGE, 0.0f, 0.0f } } },
+    { 1, { { ROLE_PARASITE_FREE, 0.0f, 0.0f } } }
+};
+
 // salas do Leo (Task 10): cinco salas, o chefe e o desvio opcional _d, uma
 // tela por sala, lidas por level_load_organ na ordem do arquivo
 static const char* const sangue_rooms[] =
@@ -157,6 +254,40 @@ static const char* const intestino_rooms[] =
     "assets/salas/leo/intestino_5.txt",
     "assets/salas/leo/intestino_6.txt",
     "assets/salas/leo/intestino_d.txt"
+};
+
+// salas dos casos 2 a 4 (Task 11): seis salas e o chefe, uma tela por sala
+static const char* const malaria_rooms[] =
+{
+    "assets/salas/malaria/malaria_1.txt",
+    "assets/salas/malaria/malaria_2.txt",
+    "assets/salas/malaria/malaria_3.txt",
+    "assets/salas/malaria/malaria_4.txt",
+    "assets/salas/malaria/malaria_5.txt",
+    "assets/salas/malaria/malaria_6.txt",
+    "assets/salas/malaria/malaria_7.txt"
+};
+
+static const char* const chagas_rooms[] =
+{
+    "assets/salas/chagas/chagas_1.txt",
+    "assets/salas/chagas/chagas_2.txt",
+    "assets/salas/chagas/chagas_3.txt",
+    "assets/salas/chagas/chagas_4.txt",
+    "assets/salas/chagas/chagas_5.txt",
+    "assets/salas/chagas/chagas_6.txt",
+    "assets/salas/chagas/chagas_7.txt"
+};
+
+static const char* const tb_rooms[] =
+{
+    "assets/salas/tb/tb_1.txt",
+    "assets/salas/tb/tb_2.txt",
+    "assets/salas/tb/tb_3.txt",
+    "assets/salas/tb/tb_4.txt",
+    "assets/salas/tb/tb_5.txt",
+    "assets/salas/tb/tb_6.txt",
+    "assets/salas/tb/tb_7.txt"
 };
 
 // quantas linhas a tabela tem, sem contar a mao
@@ -206,21 +337,24 @@ const Phase phases[PHASE_COUNT] =
       { LASER_GRAM_POSITIVE, LASER_RESERVE }, 2,
       ITEM_NARROW, LASER_NARROW, BOSS_PSEUDOMEMBRANE,
       "assets/sprites/tiles/leo_intestino.png", 1 },
-    { "Fase 5", placeholder_agents, 1,
-      placeholder_encounters, ENCOUNTERS_OF(placeholder_encounters),
-      "malaria", CASE_MALARIA, NULL, 0,
+    { "Fase 5", phase_five_agents, (int)(sizeof(phase_five_agents) / sizeof(phase_five_agents[0])),
+      phase_five_encounters, ENCOUNTERS_OF(phase_five_encounters),
+      "malaria", CASE_MALARIA, malaria_rooms,
+      (int)(sizeof(malaria_rooms) / sizeof(malaria_rooms[0])),
       { LASER_SCHIZONTICIDE }, 1,
       ITEM_RADICAL, LASER_RADICAL, BOSS_SCHIZONT,
       "assets/sprites/tiles/malaria.png", 2 },
-    { "Fase 6", placeholder_agents, 1,
-      placeholder_encounters, ENCOUNTERS_OF(placeholder_encounters),
-      "chagas", CASE_CHAGAS, NULL, 0,
+    { "Fase 6", phase_six_agents, (int)(sizeof(phase_six_agents) / sizeof(phase_six_agents[0])),
+      phase_six_encounters, ENCOUNTERS_OF(phase_six_encounters),
+      "chagas", CASE_CHAGAS, chagas_rooms,
+      (int)(sizeof(chagas_rooms) / sizeof(chagas_rooms[0])),
       { LASER_TRYPANOCIDE }, 1,
       ITEM_T_ATTACK, LASER_LYSE, BOSS_AMASTIGOTE_NEST,
       "assets/sprites/tiles/chagas.png", 3 },
-    { "Fase 7", placeholder_agents, 1,
-      placeholder_encounters, ENCOUNTERS_OF(placeholder_encounters),
-      "tb", CASE_TB, NULL, 0,
+    { "Fase 7", phase_seven_agents, (int)(sizeof(phase_seven_agents) / sizeof(phase_seven_agents[0])),
+      phase_seven_encounters, ENCOUNTERS_OF(phase_seven_encounters),
+      "tb", CASE_TB, tb_rooms,
+      (int)(sizeof(tb_rooms) / sizeof(tb_rooms[0])),
       { LASER_GRAM_POSITIVE, LASER_GRAM_NEGATIVE }, 2,
       ITEM_ZIEHL, LASER_COMBINED, BOSS_GRANULOMA,
       "assets/sprites/tiles/tb.png", 4 }

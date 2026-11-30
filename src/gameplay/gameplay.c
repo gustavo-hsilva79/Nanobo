@@ -76,6 +76,12 @@ static int phase_kills = 0;
 // membro, para a mesma especie lida em salas diferentes nao contar duas vezes
 static unsigned int bonus_excluded_mask = 0;
 
+// hipnozoitos dormentes vivos no orgao: a contagem sobrevive a troca de sala
+// (so a sala atual roda) e alimenta a recaida do chefe da malaria (Task 8)
+static int hypnozoites_alive = 0;
+static int hypnozoite_room = -2;
+static bool hypnozoite_warned = false;
+
 // indice da fase corrente: 0 = Fase 1 (#M4)
 static int phase_index = 0;
 
@@ -247,16 +253,35 @@ float agent_radius(int index)
         return (float)SPORE_RADIUS;
     }
 
+    // o merozoito e menor que a bacteria: o sprite tem 16 px (#Task 11)
+    if (agents[index].species == SPECIES_PLASMODIUM)
+    {
+        return 8.0f;
+    }
+
+    // macrofago e uma celula de defesa, maior que a bacteria
+    if (agents[index].species == SPECIES_MACROPHAGE)
+    {
+        return 18.0f;
+    }
+
     return (float)BACTERIA_RADIUS;
 }
 
-// virus dentro de uma celula: lisogenico ou no eclipse (#85)
+// parasita escondido no hospedeiro: o virus lisogenico, o esquizonte na
+// hemacia, o ninho na celula do musculo e o bacilo no macrofago. Dormente nao
+// entra: o hipnozoito e lido e tratado no figado (Task 11)
 bool virus_inside(int index)
 {
-    return agents[index].species == SPECIES_VIRUS && agents[index].virus_state != VIRUS_FREE;
+    if (agents[index].species == SPECIES_VIRUS)
+    {
+        return agents[index].virus_state != VIRUS_FREE;
+    }
+
+    return agents[index].stage == STAGE_HIDDEN && agents[index].host_cell >= 0;
 }
 
-// virus que esta dentro da celula; -1 quando ela esta saudavel (#85)
+// parasita que esta dentro da celula; -1 quando ela esta saudavel (#85)
 int cell_virus(int cell)
 {
     int i;
@@ -270,6 +295,149 @@ int cell_virus(int cell)
     }
 
     return -1;
+}
+
+// declaradas antes dos arquetipos da Task 11, que as usam
+static void reset_agent(int index);
+static bool phase_room_counts_threats(int room);
+static int macrophage_bacillus(int macrophage);
+
+// hospedeiro vivo mais perto do ponto; macrofago para o bacilo e celula para
+// os parasitas do sangue e do musculo. Hospedeiro sem parasita vem antes, para
+// dois ninhos nao caírem na mesma celula (Task 11)
+static int nearest_host(int parasite, float x, float y)
+{
+    int wanted = parasite == SPECIES_MYCOBACTERIUM ? SPECIES_MACROPHAGE : SPECIES_CELL;
+    int best = -1;
+    float best_d = 0.0f;
+    bool best_free = false;
+    int i;
+
+    for (i = 0; i < agents_count; i++)
+    {
+        float d;
+        bool free_host;
+
+        if (!agents[i].active || agents[i].species != wanted)
+        {
+            continue;
+        }
+
+        free_host = wanted == SPECIES_MACROPHAGE ? macrophage_bacillus(i) == -1
+            : cell_virus(i) == -1;
+        d = squared_distance(x, y, agents[i].x, agents[i].y);
+
+        if (best == -1 || (free_host && !best_free)
+            || (free_host == best_free && d < best_d))
+        {
+            best = i;
+            best_d = d;
+            best_free = free_host;
+        }
+    }
+
+    return best;
+}
+
+// bacilo escondido neste macrofago; -1 quando ele esta saudavel (Task 11)
+static int macrophage_bacillus(int macrophage)
+{
+    int i;
+
+    for (i = 0; i < agents_count; i++)
+    {
+        if (agents[i].active && agents[i].species == SPECIES_MYCOBACTERIUM
+            && agents[i].stage == STAGE_HIDDEN && agents[i].host_cell == macrophage)
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+// cria um parasita livre numa vaga de fora da composicao; devolve a vaga ou -1
+static int spawn_parasite(Species species, float x, float y)
+{
+    int slot = spawn_agent_slot();
+    const char* name = species == SPECIES_PLASMODIUM ? "Merozoíto"
+        : species == SPECIES_TRYPANOSOMA ? "Tripomastigota" : "Bacilo de Koch";
+
+    if (slot == -1)
+    {
+        return -1;
+    }
+
+    memset(&agents[slot], 0, sizeof(Agent));
+    agents[slot].name = name;
+    agents[slot].id = 100 + slot;
+    agents[slot].species = species;
+    agents[slot].shape = species == SPECIES_MYCOBACTERIUM ? SHAPE_BACILLUS : SHAPE_NONE;
+    reset_agent(slot);
+    agents[slot].stage = STAGE_FREE;
+    agents[slot].stage_timer = 0.0f;
+    agents[slot].host_cell = -1;
+    agents[slot].x = x;
+    agents[slot].y = y;
+    push_out_of_solids(&agents[slot].x, &agents[slot].y, agent_radius(slot));
+
+    if (phase_room_counts_threats(level_current_room()))
+    {
+        phase_threats = phase_threats + 1;
+        run_progress.threats = run_progress.threats + 1;
+    }
+
+    return slot;
+}
+
+// o Ataque T destruiu o macrofago: os bacilos guardados saem livres e viram
+// ameacas que o tratamento combinado precisa alcancar (Task 11)
+static void release_macrophage_bacilli(int macrophage)
+{
+    int i;
+
+    for (i = 0; i < agents_count; i++)
+    {
+        if (!agents[i].active || agents[i].species != SPECIES_MYCOBACTERIUM
+            || agents[i].host_cell != macrophage)
+        {
+            continue;
+        }
+
+        agents[i].stage = STAGE_FREE;
+        agents[i].stage_timer = 0.0f;
+        agents[i].host_cell = -1;
+        agents[i].ai_state = AI_WANDER;
+        agents[i].direction_timer = 0.0f;
+        agents[i].x = agents[macrophage].x;
+        agents[i].y = agents[macrophage].y;
+        push_out_of_solids(&agents[i].x, &agents[i].y, agent_radius(i));
+    }
+}
+
+// hospedeiro morto: o que estava escondido nele sai para o chao (o virus tem a
+// regra propria do ciclo litico; aqui ficam os parasitas da Task 11)
+static void detach_parasites_of_host(int host)
+{
+    int i;
+
+    for (i = 0; i < agents_count; i++)
+    {
+        if (!agents[i].active || agents[i].species == SPECIES_VIRUS
+            || agents[i].stage == STAGE_DORMANT || agents[i].host_cell != host)
+        {
+            continue;
+        }
+
+        agents[i].stage = STAGE_FREE;
+        agents[i].stage_timer = 0.0f;
+        agents[i].host_cell = -1;
+        agents[i].ai_state = AI_WANDER;
+        agents[i].direction_timer = 0.0f;
+        agents[i].x = agents[host].x;
+        agents[i].y = agents[host].y;
+        push_out_of_solids(&agents[i].x, &agents[i].y, agent_radius(i));
+    }
 }
 
 // declaradas aqui porque o hit_agent, que vem antes, ja as usa (#237)
@@ -302,6 +470,14 @@ static void reset_agent(int index);
 // a sala atual entra na conta de ameacas (combate ou chefe)
 static bool phase_room_counts_threats(int room);
 static void burst_cell(int index);
+
+// arquetipos do 3.0 (Task 11): estagios, hospedeiro e o estouro do parasita
+static void update_parasites(int index, double dt);
+static int spawn_parasite(Species species, float x, float y);
+static int nearest_host(int parasite, float x, float y);
+static int macrophage_bacillus(int macrophage);
+static void release_macrophage_bacilli(int macrophage);
+static void detach_parasites_of_host(int host);
 
 // centro do segmento k da hifa: a base mais a direcao vezes a distancia dele (#229)
 void hypha_segment(int index, int k, float* x, float* y)
@@ -453,7 +629,21 @@ const char* layer_one_text(int index)
     {
         int v = cell_virus(index);
 
-        // celula infectada: a leitura mostra o estado e o tempo do virus (#87)
+        // celula infectada: a leitura mostra o estado e o tempo do parasita (#87)
+        if (v != -1 && agents[v].species == SPECIES_PLASMODIUM)
+        {
+            snprintf(text, sizeof(text), "hemácia infectada · esquizonte · %d s",
+                (int)ceilf(agents[v].stage_timer));
+            return text;
+        }
+
+        if (v != -1 && agents[v].species == SPECIES_TRYPANOSOMA)
+        {
+            snprintf(text, sizeof(text), "célula do músculo com ninho · %d s",
+                (int)ceilf(agents[v].stage_timer));
+            return text;
+        }
+
         if (v != -1 && agents[v].virus_state == VIRUS_ECLIPSE)
         {
             return "célula infectada · eclipse: vai romper";
@@ -466,7 +656,7 @@ const char* layer_one_text(int index)
             return text;
         }
 
-        return "célula do Léo · eucarionte";
+        return "célula do paciente · eucarionte";
     }
 
     // o virus nao tem coloracao de Gram nem motor: a camada 1 diz o que ele e (#87)
@@ -505,6 +695,29 @@ const char* layer_one_text(int index)
     if (species == SPECIES_CDIFF_SPORE)
     {
         return "esporo dormente · resiste ao antibiótico";
+    }
+
+    // casos 2 a 4 (Task 11)
+    if (species == SPECIES_PLASMODIUM)
+    {
+        if (agents[index].stage == STAGE_DORMANT)
+        {
+            return "hipnozoíto dormente · sem relógio";
+        }
+
+        return agents[index].stage == STAGE_HIDDEN
+            ? "esquizonte dentro da hemácia" : "forma: protozoário · merozoíto";
+    }
+
+    if (species == SPECIES_TRYPANOSOMA)
+    {
+        return agents[index].stage == STAGE_HIDDEN
+            ? "ninho de amastigotas na célula do músculo" : "forma: protozoário · tripomastigota";
+    }
+
+    if (species == SPECIES_MYCOBACTERIUM)
+    {
+        return "forma: bacilo (bastão)";
     }
 
     if (agents[index].shape == SHAPE_BACILLUS)
@@ -546,8 +759,24 @@ const char* layer_two_text(int index)
     }
 
     // 3.0: aliados e C. difficile (o esporo dormente e o bacilo que germina)
-    if (species == SPECIES_MICROBIOTA || species == SPECIES_MACROPHAGE)
+    if (species == SPECIES_MICROBIOTA)
     {
+        return "aliado: não é alvo · o tiro nele custa vitais";
+    }
+
+    // macrofago da TB: o Ziehl-Neelsen revela o bacilo escondido (Task 11)
+    if (species == SPECIES_MACROPHAGE)
+    {
+        int bacillus = macrophage_bacillus(index);
+
+        // o Ziehl-Neelsen e um modulo do scanner: com o item, a leitura do
+        // macrofago revela o BAAR escondido, mesmo sem a estacao (Task 11)
+        if (bacillus != -1
+            && (agents[bacillus].layers > 0 || case_has_item(ITEM_ZIEHL)))
+        {
+            return "macrófago com BAAR no interior: não é saudável";
+        }
+
         return "aliado: não é alvo · o tiro nele custa vitais";
     }
 
@@ -570,6 +799,45 @@ const char* layer_two_text(int index)
         return "esporo dormente · resiste ao antibiótico";
     }
 
+    // casos 2 a 4 (Task 11)
+    if (species == SPECIES_PLASMODIUM)
+    {
+        if (agents[index].stage == STAGE_DORMANT)
+        {
+            return "hipnozoíto · dormente no fígado · só a <wR:Cura radical>";
+        }
+
+        if (agents[index].stage == STAGE_HIDDEN)
+        {
+            return "esquizonte · ciclo no sangue · o esquizonticida age nele";
+        }
+
+        return "merozoíto · parasita do sangue · o ciclo estoura a hemácia";
+    }
+
+    if (species == SPECIES_TRYPANOSOMA)
+    {
+        if (agents[index].stage == STAGE_HIDDEN)
+        {
+            return "ninho de amastigotas · a célula do músculo se rompe";
+        }
+
+        return "tripomastigota · não se divide no sangue";
+    }
+
+    if (species == SPECIES_MYCOBACTERIUM)
+    {
+        // antes do item, o Gram nao conclui: a TB e BAAR (spec §8.6)
+        if (!case_has_item(ITEM_ZIEHL))
+        {
+            return "Gram inconclusivo · cora mal pelo Gram";
+        }
+
+        snprintf(text, sizeof(text), "BAAR · álcool-ácido-resistente · %s",
+            agents[index].name);
+        return text;
+    }
+
     if (species == SPECIES_VIRUS)
     {
         return "acelular: sem parede, ribossomos nem metabolismo próprios";
@@ -586,10 +854,20 @@ const char* layer_two_text(int index)
         return "eucarionte · parede de quitina · corte a base da colônia";
     }
 
-    // celula infectada: o ciclo do virus, sem recomendar a ferramenta (#87)
+    // celula infectada: o ciclo do parasita, sem recomendar a ferramenta (#87)
     if (cell_virus(index) != -1)
     {
         int v = cell_virus(index);
+
+        if (agents[v].species == SPECIES_PLASMODIUM)
+        {
+            return "esquizonte no sangue · o ciclo rompe a hemácia";
+        }
+
+        if (agents[v].species == SPECIES_TRYPANOSOMA)
+        {
+            return "ninho de amastigotas · o Ataque T destrói a célula";
+        }
 
         if (agents[v].virus_state == VIRUS_ECLIPSE)
         {
@@ -620,18 +898,49 @@ const char* layer_two_reason(int index)
         return "eucarionte · célula de defesa do corpo: não atacar";
     }
 
+    if (species == SPECIES_MYCOBACTERIUM)
+    {
+        return "procarionte · BAAR: parede com ácidos micólicos";
+    }
+
     if (species_is_bacterium(species))
     {
         return "procarionte · sem núcleo: DNA solto no nucleoide";
     }
 
+    if (species == SPECIES_PLASMODIUM)
+    {
+        return agents[index].stage == STAGE_DORMANT
+            ? "eucarionte · dormente no fígado: a recaída da malária"
+            : "eucarionte · parasita do sangue, não é bactéria";
+    }
+
+    if (species == SPECIES_TRYPANOSOMA)
+    {
+        return agents[index].stage == STAGE_HIDDEN
+            ? "eucarionte · ninho no músculo: o coração sofre"
+            : "eucarionte · flagelado no sangue, não é bactéria";
+    }
+
     if (species == SPECIES_VIRUS)
     {
-        return "só se multiplica dentro de uma célula do Léo";
+        return "só se multiplica dentro de uma célula";
     }
 
     if (cell_virus(index) != -1)
     {
+        int v = cell_virus(index);
+
+        if (agents[v].species == SPECIES_PLASMODIUM)
+        {
+            return "no ciclo a hemácia se rompe e solta merozoítos";
+        }
+
+        if (agents[v].species == SPECIES_TRYPANOSOMA)
+        {
+            return "o ninho se rompe e solta tripomastigotas";
+        }
+
         return "no lítico a célula se rompe e solta novos vírus";
     }
 
@@ -751,6 +1060,13 @@ bool hit_agent(int index)
         agents[index].active = false;
         agents[index].dose_timer = 0.0f;
         phase_kills = phase_kills + 1;
+
+        // hipnozoito tratado (ou eliminado): nao volta como recaida (Task 11)
+        if (agents[index].species == SPECIES_PLASMODIUM
+            && agents[index].stage == STAGE_DORMANT && hypnozoites_alive > 0)
+        {
+            hypnozoites_alive = hypnozoites_alive - 1;
+        }
 
         // a Gram- que se rompe solta o LPS da membrana externa: nuvem de endotoxina (#237)
         if (agents[index].species == SPECIES_GRAM_NEGATIVE)
@@ -1127,11 +1443,89 @@ static void lyse_cell(int cell, int v, Laser laser)
     }
 }
 
+// tratamento combinado (TB): quatro doses com intervalo minimo de 1,5 s; a
+// pausa de 6 s (update_dose) torna o bacilo resistente e so a Reserva o elimina
+static void tb_combined_hit(int index)
+{
+    Agent* a = &agents[index];
+
+    if (a->resistant)
+    {
+        set_feedback("bacilo resistente: o combinado não age mais; use a <wS:Reserva>");
+        emit_sfx_at(SFX_EVENT_WRONG, a->x, a->y);
+        return;
+    }
+
+    // ainda dentro dos 1,5 s da dose anterior: a dose nao conta
+    if (a->doses_taken > 0 && TB_DOSE_DEADLINE - a->dose_timer < TB_DOSE_INTERVAL)
+    {
+        set_feedback("espere 1,5 s entre as doses do tratamento combinado");
+        emit_sfx_at(SFX_EVENT_WRONG, a->x, a->y);
+        return;
+    }
+
+    a->doses_needed = MYCOBACTERIUM_DOSES;
+    a->doses_taken = a->doses_taken + 1;
+    progress.correct_decisions = progress.correct_decisions + 1;
+
+    if (agent_untouched(index))
+    {
+        combo_register(true);
+    }
+
+    emit_sfx_at(SFX_EVENT_HIT, a->x, a->y);
+
+    if (hit_agent(index))
+    {
+        progress.treatments_completed = progress.treatments_completed + 1;
+        set_feedback("tratamento combinado completo: o bacilo de Koch caiu");
+        return;
+    }
+
+    {
+        char text[96];
+
+        snprintf(text, sizeof(text), "dose %d de %d do tratamento combinado",
+            a->doses_taken, a->doses_needed);
+        set_feedback(text);
+    }
+}
+
 // anticorpos e Lise (#88): a Neutralizacao prende o virus livre e nao fere a
 // celula; a Lise tira a celula infectada ja lida, antes de ela romper
 static void virus_tool_hit(Laser laser, int j)
 {
     int v = agents[j].species == SPECIES_CELL ? cell_virus(j) : -1;
+
+    // Ataque T no macrofago: o que carrega BAAR solta os bacilos; o saudavel
+    // custa vitais e morre como qualquer aliado (spec §8.5, Task 11)
+    if (laser == LASER_LYSE && agents[j].species == SPECIES_MACROPHAGE)
+    {
+        int bacillus = macrophage_bacillus(j);
+
+        // o certo e o macrofago que carrega o BAAR; o saudavel custa vitais
+        if (bacillus != -1)
+        {
+            progress.correct_decisions = progress.correct_decisions + 1;
+            combo_register(true);
+            release_macrophage_bacilli(j);
+            agents[j].active = false;
+            emit_sfx_at(SFX_EVENT_NEUTRALIZED, agents[j].x, agents[j].y);
+            set_feedback("macrófago com BAAR destruído: os bacilos saíram livres");
+        }
+        else
+        {
+            progress.wrong_decisions = progress.wrong_decisions + 1;
+            combo_register(false);
+            patient_vitals = fmaxf(patient_vitals - CELL_SHOT_VITALS, 0.0f);
+            agents[j].active = false;
+            emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
+            set_feedback("você destruiu um macrófago saudável: <x:-15 vitais>");
+            bark_emit(BARK_ALLY_HIT);
+        }
+
+        return;
+    }
 
     if (laser == LASER_NEUTRALIZE)
     {
@@ -1374,6 +1768,19 @@ static void hit_projectiles()
                 }
             }
 
+            // o combinado da TB alcanca o bacilo escondido no macrofago: o
+            // tratamento age no BAAR, nao no aliado que o guarda (Task 11)
+            if (agents[j].species == SPECIES_MACROPHAGE
+                && projectiles[i].laser == LASER_COMBINED)
+            {
+                int bacillus = macrophage_bacillus(j);
+
+                if (bacillus != -1)
+                {
+                    j = bacillus;
+                }
+            }
+
             // a tabela de items.c decide o efeito da arma nesta especie e estagio
             // (dose, eliminacao, corte ou nada); a resistencia do tratamento
             // incompleto ja entra nela (spec 6.1)
@@ -1402,10 +1809,12 @@ static void hit_projectiles()
                 alert_kin(j);
             }
 
-            // Fase 2: anticorpos e Lise tem regra propria (#88); na sala do
-            // ciclo sincronizado o esquizonticida trata a hemacia infectada (Task 9)
+            // Fase 2: anticorpos e Lise tem regra propria (#88); o
+            // esquizonticida trata a hemacia infectada, dentro ou fora do
+            // ciclo sincronizado (Task 9, Task 11)
             if (projectiles[i].laser == LASER_NEUTRALIZE || projectiles[i].laser == LASER_LYSE
-                || (projectiles[i].laser == LASER_SCHIZONTICIDE && puzzle_is(PUZZLE_CYCLE)))
+                || (projectiles[i].laser == LASER_SCHIZONTICIDE
+                    && agents[j].species == SPECIES_CELL && cell_virus(j) != -1))
             {
                 virus_tool_hit(projectiles[i].laser, j);
             }
@@ -1448,6 +1857,8 @@ static void hit_projectiles()
 
                 if (effect == EFFECT_KILL)
                 {
+                    // macrofago morto solta os bacilos que guardava
+                    release_macrophage_bacilli(j);
                     agents[j].active = false;
                 }
             }
@@ -1498,6 +1909,12 @@ static void hit_projectiles()
                     set_feedback("<wS:Reserva> numa bactéria comum: guarde para a resistente");
                     bark_emit(BARK_NO_EFFECT);
                 }
+            }
+            // tratamento combinado da TB: serie de quatro doses espacadas
+            else if (projectiles[i].laser == LASER_COMBINED
+                && agents[j].species == SPECIES_MYCOBACTERIUM)
+            {
+                tb_combined_hit(j);
             }
             else if (agents[j].resistant && species_is_bacterium(agents[j].species)
                 && laser_effect(projectiles[i].laser, agents[j].species, agents[j].stage,
@@ -1652,12 +2069,31 @@ static void hit_projectiles()
                 {
                     set_feedback("o esporo dormente resiste: elimine a microbiota primeiro");
                 }
+                // hipnozoito: sem relogio, so a Cura radical o alcanca (Task 11)
+                else if (agents[j].species == SPECIES_PLASMODIUM
+                    && agents[j].stage == STAGE_DORMANT)
+                {
+                    set_feedback("hipnozoíto dormente: só a <wR:Cura radical>");
+                    bark_emit(BARK_NO_EFFECT);
+                }
+                else if (projectiles[i].laser == LASER_RADICAL)
+                {
+                    set_feedback("a <wR:Cura radical> só age no hipnozoíto dormente");
+                    bark_emit(BARK_NO_EFFECT);
+                }
                 // antibiotico em fungo: a parede e de quitina, nao de peptideoglicano
                 else if (species_is_fungus(agents[j].species))
                 {
                     progress.antibiotic_on_fungus = progress.antibiotic_on_fungus + 1;
                     queue_card(CARD_FUNGUS);
                     set_feedback("a parede do fungo é de quitina: antibiótico não age");
+                    bark_emit(BARK_NO_EFFECT);
+                }
+                // o bacilo de Koch e BAAR: o Gram nao conclui e o antibiotico
+                // comum nao age; a pista e a coloracao de Ziehl-Neelsen (§8.6)
+                else if (agents[j].species == SPECIES_MYCOBACTERIUM)
+                {
+                    set_feedback("Gram inconclusivo: o bacilo de Koch cora mal pelo Gram");
                     bark_emit(BARK_NO_EFFECT);
                 }
                 // quem leu so a forma chutou o grupo: o feedback aponta a coloracao (#215)
@@ -2537,6 +2973,29 @@ static int member_role(const Phase* phase, int m)
         return ROLE_SPORE_DORMANT;
     }
 
+    // casos 2 a 4 (Task 11): o host negativo marca o hipnozoito dormente;
+    // positivo, o parasita escondido no hospedeiro; zero, o parasita livre
+    if (member->species == SPECIES_PLASMODIUM)
+    {
+        if (member->host < 0)
+        {
+            return ROLE_SPORE_DORMANT;
+        }
+
+        return member->host != 0 ? ROLE_HOST_PARASITE : ROLE_PARASITE_FREE;
+    }
+
+    if (member->species == SPECIES_TRYPANOSOMA)
+    {
+        return member->host != 0 ? ROLE_HOST_PARASITE : ROLE_PARASITE_FREE;
+    }
+
+    // a micobacteria e bacteria, mas o papel proprio vem antes do de bacilo
+    if (member->species == SPECIES_MYCOBACTERIUM)
+    {
+        return member->host != 0 ? ROLE_HOST_PARASITE : ROLE_PARASITE_FREE;
+    }
+
     if (species_is_bacterium(member->species))
     {
         return member->shape == SHAPE_BACILLUS ? ROLE_BACILLUS : ROLE_COCCUS;
@@ -2693,6 +3152,97 @@ static void start_room_boss(int room, const RoomDef* def)
     objective_since = 0.0f;
 }
 
+// parasita escondido no hospedeiro: nao anda, nao encosta e nao leva tiro
+// separado; o estagio e o relogio mudam por especie (Task 11)
+static void hide_in_host(int index, int host)
+{
+    agents[index].stage = STAGE_HIDDEN;
+    agents[index].host_cell = host;
+    agents[index].x = agents[host].x;
+    agents[index].y = agents[host].y;
+    agents[index].virus_state = VIRUS_FREE;
+    agents[index].ai_state = AI_HOLD;
+    agents[index].dx = 0.0f;
+    agents[index].dy = 0.0f;
+
+    if (agents[index].species == SPECIES_PLASMODIUM)
+    {
+        agents[index].stage_timer = PLASMODIUM_CYCLE_TIME;
+    }
+    else if (agents[index].species == SPECIES_TRYPANOSOMA)
+    {
+        agents[index].stage_timer = TRYPANOSOMA_NEST_TIME;
+    }
+    else
+    {
+        agents[index].stage_timer = 0.0f;
+    }
+}
+
+// hipnozoito: dormente sem relogio, preso ao hepatocito; nao conta para a trava
+static void hide_dormant(int index, int host)
+{
+    agents[index].stage = STAGE_DORMANT;
+    agents[index].host_cell = host;
+    agents[index].stage_timer = 0.0f;
+    agents[index].virus_state = VIRUS_FREE;
+    agents[index].ai_state = AI_HOLD;
+    agents[index].dx = 0.0f;
+    agents[index].dy = 0.0f;
+
+    if (host >= 0)
+    {
+        agents[index].x = agents[host].x;
+        agents[index].y = agents[host].y;
+    }
+
+    if (agents[index].species == SPECIES_PLASMODIUM)
+    {
+        hypnozoites_alive = hypnozoites_alive + 1;
+    }
+}
+
+// membros da composicao que moram no hospedeiro recem-colocado (virus,
+// esquizonte, ninho e bacilo): entram escondidos na mesma vaga da hospedeira
+static void attach_hosted_parasites(int host_index, const Phase* phase, int host_member,
+    bool member_used[], int* count, int* virus_stagger)
+{
+    int v;
+
+    for (v = 0; v < phase->count && *count < MAX_AGENTS; v++)
+    {
+        Species species = phase->members[v].species;
+
+        if (member_used[v] || phase->members[v].host != phase->members[host_member].id
+            || (species != SPECIES_VIRUS && species != SPECIES_PLASMODIUM
+                && species != SPECIES_TRYPANOSOMA && species != SPECIES_MYCOBACTERIUM))
+        {
+            continue;
+        }
+
+        member_used[v] = true;
+        init_room_agent(*count, phase, v);
+
+        if (species == SPECIES_VIRUS)
+        {
+            agents[*count].virus_state = VIRUS_LYSOGENIC;
+            agents[*count].lysogenic_timer = LYSOGENIC_TIME
+                + (float)*virus_stagger * LYSOGENIC_STAGGER;
+            agents[*count].stage = STAGE_HIDDEN;
+            agents[*count].host_cell = host_index;
+            agents[*count].x = agents[host_index].x;
+            agents[*count].y = agents[host_index].y;
+            *virus_stagger = *virus_stagger + 1;
+        }
+        else
+        {
+            hide_in_host(*count, host_index);
+        }
+
+        *count = *count + 1;
+    }
+}
+
 // coloca os encontros das ancoras da sala: cada digito da grade aponta para um
 // modelo de phases[organ].encounters (A = 0). A celula infectada traz o virus
 // da hospedeira junto, parado dentro dela. So a sala atual ganha agentes.
@@ -2758,9 +3308,17 @@ void place_room_agents(int room)
             {
                 int role = (int)encounter->slots[s].role;
                 int member = find_member(phase, role, member_used);
-                int cell_index;
+                int placed;
 
                 if (member == -1)
+                {
+                    continue;
+                }
+
+                // parasita escondido nao se repete na mesma sala: cada vaga e
+                // um hospedeiro (diferente da bacteria, que pode repetir)
+                if ((role == ROLE_HOST_PARASITE || role == ROLE_SPORE_DORMANT)
+                    && member_used[member])
                 {
                     continue;
                 }
@@ -2775,54 +3333,58 @@ void place_room_agents(int room)
                     first_bacterium = count;
                 }
 
-                cell_index = count;
+                placed = count;
                 count = count + 1;
+                agents_count = count;
 
-                // a celula infectada carrega o virus que a composicao liga a ela
-                if (role == ROLE_INFECTED_CELL)
+                // a vaga de parasita escondido prende o bicho no hospedeiro
+                // vivo mais perto (hemacia, celula do musculo ou macrofago)
+                if (role == ROLE_HOST_PARASITE)
                 {
-                    int v;
-                    int virus_member = -1;
+                    int host = nearest_host(agents[placed].species,
+                        agents[placed].x, agents[placed].y);
 
-                    for (v = 0; v < phase->count; v++)
+                    if (host != -1)
                     {
-                        if (phase->members[v].species == SPECIES_VIRUS
-                            && phase->members[v].host == phase->members[member].id
-                            && !member_used[v])
+                        if (agents[placed].species == SPECIES_VIRUS)
                         {
-                            virus_member = v;
-                            break;
+                            agents[placed].virus_state = VIRUS_LYSOGENIC;
+                            agents[placed].lysogenic_timer = LYSOGENIC_TIME
+                                + (float)virus_stagger * LYSOGENIC_STAGGER;
+                            agents[placed].stage = STAGE_HIDDEN;
+                            agents[placed].host_cell = host;
+                            agents[placed].x = agents[host].x;
+                            agents[placed].y = agents[host].y;
+                            virus_stagger = virus_stagger + 1;
+                        }
+                        else
+                        {
+                            hide_in_host(placed, host);
                         }
                     }
+                }
+                else if (role == ROLE_SPORE_DORMANT
+                    && agents[placed].species == SPECIES_PLASMODIUM)
+                {
+                    int host = nearest_host(SPECIES_PLASMODIUM,
+                        agents[placed].x, agents[placed].y);
 
-                    if (virus_member == -1)
-                    {
-                        for (v = 0; v < phase->count; v++)
-                        {
-                            if (phase->members[v].species == SPECIES_VIRUS
-                                && phase->members[v].host == phase->members[member].id)
-                            {
-                                virus_member = v;
-                                break;
-                            }
-                        }
-                    }
+                    hide_dormant(placed, host);
+                }
+                else if (role == ROLE_PARASITE_FREE)
+                {
+                    agents[placed].stage = STAGE_FREE;
+                    agents[placed].host_cell = -1;
+                }
 
-                    if (virus_member == -1 || count >= MAX_AGENTS)
-                    {
-                        continue;
-                    }
-
-                    member_used[virus_member] = true;
-                    init_room_agent(count, phase, virus_member);
-                    agents[count].host_cell = cell_index;
-                    agents[count].virus_state = VIRUS_LYSOGENIC;
-                    agents[count].lysogenic_timer = LYSOGENIC_TIME
-                        + (float)virus_stagger * LYSOGENIC_STAGGER;
-                    agents[count].x = agents[cell_index].x;
-                    agents[count].y = agents[cell_index].y;
-                    virus_stagger = virus_stagger + 1;
-                    count = count + 1;
+                // a celula infectada carrega o parasita que a composicao liga a
+                // ela; o macrofago da TB carrega o bacilo do mesmo jeito
+                if (agents[placed].species == SPECIES_CELL
+                    || agents[placed].species == SPECIES_MACROPHAGE)
+                {
+                    attach_hosted_parasites(placed, phase, member, member_used,
+                        &count, &virus_stagger);
+                    agents_count = count;
                 }
             }
         }
@@ -3095,6 +3657,19 @@ static int species_resistance(Species species)
         return MOLD_RESISTANCE;
     }
 
+    // os protozoarios caem com uma dose da arma do caso (Task 11); o bacilo
+    // de Koch pede a serie de quatro doses do tratamento combinado
+    if (species == SPECIES_PLASMODIUM || species == SPECIES_TRYPANOSOMA
+        || species == SPECIES_MACROPHAGE)
+    {
+        return 1;
+    }
+
+    if (species == SPECIES_MYCOBACTERIUM)
+    {
+        return MYCOBACTERIUM_DOSES;
+    }
+
     return BACTERIA_RESISTANCE;
 }
 
@@ -3123,6 +3698,23 @@ static int species_speed(Species species)
         || species == SPECIES_CDIFF_SPORE)
     {
         return MOLD_SPEED;
+    }
+
+    // arquetipos da Task 11: o merozoito deriva, o bacilo de Koch anda devagar
+    // e o macrofago aliado passeia sem pressa
+    if (species == SPECIES_PLASMODIUM)
+    {
+        return PLASMODIUM_DRIFT_SPEED;
+    }
+
+    if (species == SPECIES_MYCOBACTERIUM)
+    {
+        return MYCOBACTERIUM_SPEED;
+    }
+
+    if (species == SPECIES_MACROPHAGE)
+    {
+        return 10;
     }
 
     return AGENT_SPEED;
@@ -3191,7 +3783,8 @@ static void reset_agent(int index)
     agents[index].stage = agents[index].species == SPECIES_CDIFF_SPORE
         ? STAGE_DORMANT : STAGE_FREE;
     agents[index].stage_timer = 0.0f;
-    agents[index].doses_needed = 0;
+    agents[index].doses_needed = agents[index].species == SPECIES_MYCOBACTERIUM
+        ? MYCOBACTERIUM_DOSES : 0;
     agents[index].doses_taken = 0;
     agents[index].misread = false;
 
@@ -3607,6 +4200,139 @@ static void update_virus(int index, double dt)
     burst_cell(index);
 }
 
+// a hemacia com esquizonte estoura no ciclo: a celula se perde e dois
+// merozoitos saem livres (spec §8.3, Task 11)
+static void plasmodium_burst(int index)
+{
+    int host = agents[index].host_cell;
+    float x = agents[index].x;
+    float y = agents[index].y;
+    int k;
+
+    exclude_from_goal(index);
+    agents[index].active = false;
+    agents[index].host_cell = -1;
+
+    if (host >= 0 && host < agents_count && agents[host].active
+        && agents[host].species == SPECIES_CELL)
+    {
+        lose_patient_cell(host);
+    }
+
+    progress.cells_burst = progress.cells_burst + 1;
+    emit_sfx_at(SFX_EVENT_WARNING, x, y);
+
+    for (k = 0; k < 2; k++)
+    {
+        spawn_parasite(SPECIES_PLASMODIUM, x + (k == 0 ? 18.0f : -18.0f),
+            y + (k == 0 ? 14.0f : -14.0f));
+    }
+
+    set_feedback("o esquizonte estourou a hemácia: saíram 2 merozoítos");
+}
+
+// o ninho de amastigotas estoura em 10 s: a celula do musculo se perde e tres
+// tripomastigotas saem livres (spec §8.4, Task 11)
+static void trypanosoma_burst(int index)
+{
+    int host = agents[index].host_cell;
+    float x = agents[index].x;
+    float y = agents[index].y;
+    int k;
+
+    exclude_from_goal(index);
+    agents[index].active = false;
+    agents[index].host_cell = -1;
+    agents[index].stage_timer = 0.0f;
+
+    if (host >= 0 && host < agents_count && agents[host].active
+        && agents[host].species == SPECIES_CELL)
+    {
+        lose_patient_cell(host);
+    }
+
+    progress.cells_burst = progress.cells_burst + 1;
+    emit_sfx_at(SFX_EVENT_WARNING, x, y);
+
+    for (k = 0; k < TRYPANOSOMA_BURST_COUNT; k++)
+    {
+        float angle = (float)k * 2.0f * (float)M_PI / (float)TRYPANOSOMA_BURST_COUNT;
+
+        spawn_parasite(SPECIES_TRYPANOSOMA, x + cosf(angle) * 20.0f,
+            y + sinf(angle) * 20.0f);
+    }
+
+    set_feedback("o ninho estourou: 3 tripomastigotas no músculo");
+}
+
+// estagios dos parasitas da Task 11: o escondido acompanha o hospedeiro e conta
+// o relogio; o dormente espera sem relogio; quem perde o hospedeiro sai livre.
+// Na sala do puzzle quem manda e o puzzle (Task 9), nao o relogio daqui
+static void update_parasites(int index, double dt)
+{
+    Agent* a = &agents[index];
+    int host;
+
+    if (a->species != SPECIES_PLASMODIUM && a->species != SPECIES_TRYPANOSOMA
+        && a->species != SPECIES_MYCOBACTERIUM)
+    {
+        return;
+    }
+
+    if (a->stage != STAGE_HIDDEN)
+    {
+        return;
+    }
+
+    host = a->host_cell;
+
+    if (host < 0 || host >= agents_count || !agents[host].active)
+    {
+        a->stage = STAGE_FREE;
+        a->stage_timer = 0.0f;
+        a->host_cell = -1;
+        a->ai_state = AI_WANDER;
+        a->direction_timer = 0.0f;
+        return;
+    }
+
+    a->x = agents[host].x;
+    a->y = agents[host].y;
+
+    if (a->species == SPECIES_MYCOBACTERIUM)
+    {
+        return;
+    }
+
+    if (a->species == SPECIES_PLASMODIUM && puzzle_is(PUZZLE_CYCLE))
+    {
+        return;
+    }
+
+    if (a->species == SPECIES_TRYPANOSOMA && puzzle_is(PUZZLE_INTERCEPT))
+    {
+        return;
+    }
+
+    a->stage_timer -= (float)dt;
+
+    if (a->stage_timer > 0.0f)
+    {
+        return;
+    }
+
+    a->stage_timer = 0.0f;
+
+    if (a->species == SPECIES_PLASMODIUM)
+    {
+        plasmodium_burst(index);
+    }
+    else
+    {
+        trypanosoma_burst(index);
+    }
+}
+
 // prazo da segunda dose: ao zerar, a bacteria fica resistente ao antibiotico
 // que recebeu, e a dose dada se perde (#215); so a Reserva age nela (#216)
 static void update_dose(int index, double dt)
@@ -3642,7 +4368,13 @@ static void update_dose(int index, double dt)
 
     emit_sfx_at(SFX_EVENT_WRONG, agents[index].x, agents[index].y);
 
-    if (agents[index].species == SPECIES_GRAM_POSITIVE)
+    if (agents[index].species == SPECIES_MYCOBACTERIUM)
+    {
+        // a licao do tratamento longo: parar no meio cria TB resistente (§8.5)
+        bark_emit(BARK_TB_STOPPED);
+        set_feedback("tratamento interrompido: o bacilo ficou <x:resistente>; só a <wS:Reserva>");
+    }
+    else if (agents[index].species == SPECIES_GRAM_POSITIVE)
     {
         set_feedback("tratamento incompleto: <x:resistente> à <wR:Ruptura>");
     }
@@ -3721,6 +4453,26 @@ int threats_total()
 int threats_neutralized(void)
 {
     return phase_kills;
+}
+
+// hipnozoitos dormentes ainda vivos no orgao (a recaida do chefe, Task 8):
+// a contagem sobrevive a troca de sala; so cai quando o dormente e eliminado.
+// A sala atual entra no maior valor, para o teste que monta o dormente na mao
+int hypnozoites_left(void)
+{
+    int here = 0;
+    int i;
+
+    for (i = 0; i < agents_count; i++)
+    {
+        if (agents[i].active && agents[i].species == SPECIES_PLASMODIUM
+            && agents[i].stage == STAGE_DORMANT)
+        {
+            here = here + 1;
+        }
+    }
+
+    return here > hypnozoites_alive ? here : hypnozoites_alive;
 }
 
 // meta do bonus: os iniciais do orgao menos quem saiu de cena sem leitura (#86,
@@ -4196,6 +4948,9 @@ static void start_phase(int index)
     phase_threats = 0;
     phase_kills = 0;
     bonus_excluded_mask = 0;
+    hypnozoites_alive = 0;
+    hypnozoite_room = -2;
+    hypnozoite_warned = false;
 
     player.x = PLAYER_START_X;
     player.y = PLAYER_START_Y;
@@ -4925,13 +5680,16 @@ void lose_patient_cell(int index)
 
     // a celula que sai de cena sem leitura tambem deixa de contar no bonus
     exclude_from_goal(index);
+
+    // quem estava escondido nela sai livre (o virus tem a regra propria)
+    detach_parasites_of_host(index);
     agents[index].active = false;
 
     // conta tambem o rompimento, que passa por aqui (burst_cell)
     progress.cells_lost = progress.cells_lost + 1;
     patient_vitals = fmaxf(patient_vitals - CELL_LOSS_VITALS, 0.0f);
     emit_sfx_at(SFX_EVENT_DAMAGE, agents[index].x, agents[index].y);
-    set_feedback("uma célula do Léo foi <x:destruída>: <x:-20 vitais>");
+    set_feedback("uma célula do paciente foi <x:destruída>: <x:-20 vitais>");
 }
 
 // filha ou broto que cairia numa parede ou na outra sala nasce em cima da mae;
@@ -5988,6 +6746,39 @@ static void update_rest_station(void)
     set_feedback("posto: integridade, Reserva e Pulso recarregados");
 }
 
+// merozoito livre: deriva devagar, como o virus livre, sem perseguir (#85)
+static float plasmodium_ai(int index, float dt)
+{
+    wander(index, dt);
+    return (float)agents[index].speed;
+}
+
+// tripomastigota: persegue em arrancadas, com aviso e investida, e nao se
+// divide (spec §8.4); o bacilo_ai e o mesmo arquétipo, com outra especie
+static float trypanosoma_ai(int index, float dt)
+{
+    float dx = player.x - agents[index].x;
+    float dy = player.y - agents[index].y;
+    float dist = sqrtf(dx * dx + dy * dy);
+
+    update_alert(index, dist, dt);
+    return bacillus_ai(index, dx, dy, dist, dt);
+}
+
+// bacilo de Koch livre: anda devagar e nao persegue (25 px/s, spec §8.5)
+static float mycobacterium_ai(int index, float dt)
+{
+    wander(index, dt);
+    return (float)agents[index].speed;
+}
+
+// macrofago aliado: passeia devagar, sem atacar nem perseguir
+static float macrophage_ai(int index, float dt)
+{
+    wander(index, dt);
+    return (float)agents[index].speed;
+}
+
 void update_match(double dt)
 {
     float dir_x = 0.0f;
@@ -6035,6 +6826,7 @@ void update_match(double dt)
             continue;
 
         update_virus(i, dt);
+        update_parasites(i, dt);
         update_dose(i, dt);
         update_division(i, dt);
         update_hypha(i, dt);
@@ -6087,9 +6879,30 @@ void update_match(double dt)
                 pick_new_direction(i);
             }
         }
+        // o tripomastigota do interceptar anda no puzzle_update (Task 9)
+        else if (puzzle_controls_agent(i))
+        {
+            move_speed = 0.0f;
+        }
+        else if (agents[i].species == SPECIES_MYCOBACTERIUM)
+        {
+            move_speed = mycobacterium_ai(i, (float)dt);
+        }
         else if (species_is_bacterium(agents[i].species))
         {
             move_speed = update_bacteria_ai(i, (float)dt);
+        }
+        else if (agents[i].species == SPECIES_PLASMODIUM)
+        {
+            move_speed = plasmodium_ai(i, (float)dt);
+        }
+        else if (agents[i].species == SPECIES_TRYPANOSOMA)
+        {
+            move_speed = trypanosoma_ai(i, (float)dt);
+        }
+        else if (agents[i].species == SPECIES_MACROPHAGE)
+        {
+            move_speed = macrophage_ai(i, (float)dt);
         }
         else if (agents[i].species == SPECIES_YEAST)
         {
@@ -6098,11 +6911,6 @@ void update_match(double dt)
         else if (agents[i].species == SPECIES_MOLD)
         {
             move_speed = mold_ai(i, (float)dt);
-        }
-        else if (puzzle_controls_agent(i))
-        {
-            // o tripomastigota do interceptar anda no puzzle_update (Task 9)
-            move_speed = 0.0f;
         }
         else
         {
@@ -6294,6 +7102,38 @@ void update_match(double dt)
     // a sala em que ele entrou trava ou a contida abre (D8a)
     push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
     level_update((float)dt);
+
+    // sala do figado contida com hipnozoito dormindo: a recaida fica avisada
+    {
+        int room = level_current_room();
+
+        if (room != hypnozoite_room)
+        {
+            hypnozoite_room = room;
+            hypnozoite_warned = false;
+        }
+
+        if (!hypnozoite_warned && level_room_contained(room))
+        {
+            int h = 0;
+            int i;
+
+            for (i = 0; i < agents_count; i++)
+            {
+                if (agents[i].active && agents[i].species == SPECIES_PLASMODIUM
+                    && agents[i].stage == STAGE_DORMANT)
+                {
+                    h = h + 1;
+                }
+            }
+
+            if (h > 0)
+            {
+                hypnozoite_warned = true;
+                bark_emit(BARK_HYPNOZOITE_LEFT);
+            }
+        }
+    }
 
     // falas de estado: vitais baixos e a sala que fecha ou abre (F2c)
     if (patient_vitals < BARK_LOW_VITALS_AT)
