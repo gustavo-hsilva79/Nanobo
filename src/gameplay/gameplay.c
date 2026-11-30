@@ -288,6 +288,7 @@ static void reset_agent(int index);
 
 // a sala atual entra na conta de ameacas (combate ou chefe)
 static bool phase_room_counts_threats(int room);
+static void burst_cell(int index);
 
 // centro do segmento k da hifa: a base mais a direcao vezes a distancia dele (#229)
 void hypha_segment(int index, int k, float* x, float* y)
@@ -510,6 +511,15 @@ const char* layer_two_text(int index)
 
     if (species == SPECIES_GRAM_POSITIVE)
     {
+        // a estacao de Gram com alcool demais descolore a Gram+ e o resultado
+        // sai errado ate uma nova leitura do scanner (Task 9)
+        if (agents[index].misread)
+        {
+            snprintf(text, sizeof(text), "<r:Gram-> · leitura da estação: álcool demais · %s",
+                agents[index].name);
+            return text;
+        }
+
         snprintf(text, sizeof(text), "<p:Gram+> · parede grossa, sem membrana externa · %s",
             agents[index].name);
         return text;
@@ -530,6 +540,13 @@ const char* layer_two_text(int index)
 
     if (species == SPECIES_CDIFF)
     {
+        if (agents[index].misread)
+        {
+            snprintf(text, sizeof(text), "<r:Gram-> · leitura da estação: álcool demais · %s",
+                agents[index].name);
+            return text;
+        }
+
         snprintf(text, sizeof(text), "<p:Gram+> · bacilo formador de esporo · %s",
             agents[index].name);
         return text;
@@ -1076,7 +1093,7 @@ static void exclude_from_goal(int index)
 
 // Lise: a celula infectada sai de cena sem romper; o virus de dentro vai junto
 // e conta como ameaca eliminada; o paciente perde LYSE_VITALS (#88)
-static void lyse_cell(int cell, int v)
+static void lyse_cell(int cell, int v, Laser laser)
 {
     exclude_from_goal(cell);
     exclude_from_goal(v);
@@ -1086,7 +1103,15 @@ static void lyse_cell(int cell, int v)
     progress.correct_decisions = progress.correct_decisions + 1;
     progress.cells_lysed = progress.cells_lysed + 1;
     emit_sfx_at(SFX_EVENT_NEUTRALIZED, agents[cell].x, agents[cell].y);
-    set_feedback("<wT:Ataque T>: a célula infectada saiu sem romper: <x:-5 vitais>");
+
+    if (laser == LASER_SCHIZONTICIDE)
+    {
+        set_feedback("esquizonticida: a célula infectada saiu sem romper: <x:-5 vitais>");
+    }
+    else
+    {
+        set_feedback("<wT:Ataque T>: a célula infectada saiu sem romper: <x:-5 vitais>");
+    }
 }
 
 // anticorpos e Lise (#88): a Neutralizacao prende o virus livre e nao fere a
@@ -1131,13 +1156,30 @@ static void virus_tool_hit(Laser laser, int j)
     if (v != -1 && agents[j].layers > 0)
     {
         combo_register(true);
-        lyse_cell(j, v);
+        lyse_cell(j, v, laser);
         return;
     }
 
-    combo_register(false);
-    emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
-    bark_emit(BARK_WRONG_WEAPON);
+    // a sala das celulas escondidas cobra a carga em celula saudavel (Task 9)
+    {
+        bool hidden_cost = false;
+
+        if (laser == LASER_LYSE && agents[j].species == SPECIES_CELL)
+        {
+            hidden_cost = puzzle_lyse_hit(j);
+        }
+
+        combo_register(false);
+        emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
+        bark_emit(BARK_WRONG_WEAPON);
+
+        // o custo da sala escondida e a mensagem da vez; o aviso generico nao
+        // pode apagar o -15 vitais (Task 9, fix round 1)
+        if (hidden_cost)
+        {
+            return;
+        }
+    }
 
     if (v != -1)
     {
@@ -1147,6 +1189,10 @@ static void virus_tool_hit(Laser laser, int j)
     {
         progress.wrong_decisions = progress.wrong_decisions + 1;
         set_feedback("o <wT:Ataque T> age na célula infectada, não no vírus livre");
+    }
+    else if (laser == LASER_SCHIZONTICIDE)
+    {
+        set_feedback("o esquizonticida só age na célula infectada");
     }
     else
     {
@@ -1296,6 +1342,18 @@ static void hit_projectiles()
                 continue;
             }
 
+            // o ninho do interceptar fica no centro da celula: o tiro nele tem
+            // prioridade sobre a celula que o cobre (Task 9, fix round 1)
+            if (agents[j].species == SPECIES_CELL)
+            {
+                int nest = puzzle_intercept_nest_on_cell(j);
+
+                if (nest != -1)
+                {
+                    j = nest;
+                }
+            }
+
             // a tabela de items.c decide o efeito da arma nesta especie e estagio
             // (dose, eliminacao, corte ou nada); a resistencia do tratamento
             // incompleto ja entra nela (spec 6.1)
@@ -1324,8 +1382,10 @@ static void hit_projectiles()
                 alert_kin(j);
             }
 
-            // Fase 2: anticorpos e Lise tem regra propria (#88)
-            if (projectiles[i].laser == LASER_NEUTRALIZE || projectiles[i].laser == LASER_LYSE)
+            // Fase 2: anticorpos e Lise tem regra propria (#88); na sala do
+            // ciclo sincronizado o esquizonticida trata a hemacia infectada (Task 9)
+            if (projectiles[i].laser == LASER_NEUTRALIZE || projectiles[i].laser == LASER_LYSE
+                || (projectiles[i].laser == LASER_SCHIZONTICIDE && puzzle_is(PUZZLE_CYCLE)))
             {
                 virus_tool_hit(projectiles[i].laser, j);
             }
@@ -1603,7 +1663,14 @@ static void hit_projectiles()
             break;
         }
 
-        // sem agente no caminho, o Bisturi ainda corta um tile cortavel (task 6)
+        // sem agente no caminho, o Bisturi ainda corta o pilus do plasmidio
+        // (Task 9) ou um tile cortavel (task 6)
+        if (projectiles[i].active && projectiles[i].laser == LASER_SCALPEL
+            && puzzle_scalpel_cut(projectiles[i].x, projectiles[i].y))
+        {
+            projectiles[i].active = false;
+        }
+
         if (projectiles[i].active && projectiles[i].laser == LASER_SCALPEL)
         {
             cut_tile(i);
@@ -1653,6 +1720,14 @@ static void reveal_layer(int index)
 
     // o painel do HUD relembra o ultimo alvo, mesmo depois de andar
     scan_target = index;
+
+    // a leitura de novo corrige a coloracao errada da estacao (Task 9): a
+    // Gram+ volta a aparecer como Gram+ e o resultado falso sai da ficha
+    if (agents[index].misread)
+    {
+        agents[index].misread = false;
+        set_feedback("a coloração certa: <p:Gram+> de novo");
+    }
 
     // quem escaneou ja sabe o gesto: a dica some (#219)
     hint_target = -1;
@@ -1731,6 +1806,169 @@ static void reveal_layer(int index)
             progress.scans_gram_negative = progress.scans_gram_negative + 1;
         }
     }
+}
+
+// a estacao de coloracao revela a camada 2 de toda bacteria da sala (Task 9):
+// o Gram vem do resultado; com alcool demais, a Gram+ sai marcada como Gram- e
+// so uma nova leitura do scanner corrige
+void puzzle_apply_gram(bool overdone)
+{
+    int i;
+
+    for (i = 0; i < agents_count; i++)
+    {
+        Species species = agents[i].species;
+
+        if (!agents[i].active)
+        {
+            continue;
+        }
+
+        if (species != SPECIES_GRAM_POSITIVE && species != SPECIES_GRAM_NEGATIVE
+            && species != SPECIES_CDIFF)
+        {
+            continue;
+        }
+
+        if (agents[i].layers < MAX_LAYERS)
+        {
+            agents[i].layers = MAX_LAYERS;
+        }
+
+        if (!agents[i].identified)
+        {
+            agents[i].identified = true;
+
+            if (i < agents_initial() && identified_count < identification_goal())
+            {
+                identified_count = identified_count + 1;
+                run_progress.identified = run_progress.identified + 1;
+            }
+        }
+
+        if (overdone && (species == SPECIES_GRAM_POSITIVE || species == SPECIES_CDIFF))
+        {
+            agents[i].misread = true;
+        }
+    }
+}
+
+// Ziehl-Neelsen revela os BAAR da sala, mesmo os que estao dentro do macrofago
+void puzzle_apply_zn(void)
+{
+    int i;
+
+    for (i = 0; i < agents_count; i++)
+    {
+        bool hosted;
+
+        if (agents[i].species != SPECIES_MYCOBACTERIUM)
+        {
+            continue;
+        }
+
+        // o bacilo pode estar inativo dentro do macrofago aliado; a relacao do
+        // contrato e stage + host_cell (Task 11), entao a estacao revela os dois
+        hosted = agents[i].host_cell >= 0 && agents[i].host_cell < agents_count
+            && agents[agents[i].host_cell].species == SPECIES_MACROPHAGE;
+
+        if (!agents[i].active && !(hosted && agents[i].stage == STAGE_HIDDEN))
+        {
+            continue;
+        }
+
+        agents[i].layers = MAX_LAYERS;
+
+        if (!agents[i].identified)
+        {
+            agents[i].identified = true;
+
+            if (i < agents_initial() && identified_count < identification_goal())
+            {
+                identified_count = identified_count + 1;
+                run_progress.identified = run_progress.identified + 1;
+            }
+        }
+    }
+}
+
+// a hemacia infectada estoura no ciclo sincronizado (Task 9): sai de cena,
+// custa os vitais da celula e solta merozoitos, que continuam sendo ameaca
+void puzzle_cycle_burst(int cell)
+{
+    int v = cell_virus(cell);
+    int k;
+    float cx;
+    float cy;
+
+    if (v == -1)
+    {
+        return;
+    }
+
+    cx = agents[cell].x;
+    cy = agents[cell].y;
+
+    exclude_from_goal(v);
+    agents[v].active = false;
+    agents[v].host_cell = -1;
+    lose_patient_cell(cell);
+    progress.cells_burst = progress.cells_burst + 1;
+
+    for (k = 0; k < 2; k++)
+    {
+        int slot = spawn_agent_slot();
+
+        if (slot == -1)
+        {
+            break;
+        }
+
+        memset(&agents[slot], 0, sizeof(Agent));
+        agents[slot].species = SPECIES_PLASMODIUM;
+        agents[slot].name = "Merozoíto";
+        agents[slot].x = cx + (k == 0 ? 18.0f : -18.0f);
+        agents[slot].y = cy + (k == 0 ? 14.0f : -14.0f);
+        reset_agent(slot);
+        agents[slot].host_cell = -1;
+        agents[slot].stage = STAGE_FREE;
+        agents[slot].virus_state = VIRUS_FREE;
+        push_out_of_solids(&agents[slot].x, &agents[slot].y, agent_radius(slot));
+    }
+
+    emit_sfx_at(SFX_EVENT_WARNING, cx, cy);
+}
+
+// foto dos contadores no comeco do puzzle: o recomeco da sala nao pode deixar
+// leitura, abate ou pontuacao da tentativa que falhou (fix round 1)
+static int puzzle_saved_identified = 0;
+static RunProgress puzzle_saved_run;
+static MatchProgress puzzle_saved_progress;
+static ScoreSnapshot puzzle_saved_score;
+static int puzzle_saved_total = 0;
+static int puzzle_saved_kills = 0;
+static int puzzle_saved_last_kill = 0;
+
+void puzzle_counters_checkpoint(void)
+{
+    puzzle_saved_identified = identified_count;
+    puzzle_saved_run = run_progress;
+    puzzle_saved_progress = progress;
+    score_snapshot(&puzzle_saved_score);
+    puzzle_saved_total = score;
+    puzzle_saved_kills = phase_kills;
+    puzzle_saved_last_kill = last_kill_pts;
+}
+
+void puzzle_counters_restore(void)
+{
+    identified_count = puzzle_saved_identified;
+    run_progress = puzzle_saved_run;
+    progress = puzzle_saved_progress;
+    score_restore(&puzzle_saved_score);
+    score = puzzle_saved_total;
+    phase_kills = puzzle_saved_kills;
+    last_kill_pts = puzzle_saved_last_kill;
 }
 
 // um pulso do scanner a partir do nanobo, revela a proxima camada do alvo
@@ -1950,8 +2188,9 @@ static void fire(float dx, float dy)
     }
 
     // a Lise so dispara contra a celula infectada ja lida, a primeira coisa no
-    // caminho do tiro; numa celula saudavel ela nao dispara (#88)
-    if (player.laser == LASER_LYSE)
+    // caminho do tiro; numa celula saudavel ela nao dispara (#88). na sala das
+    // celulas escondidas o tiro sai em qualquer celula: errar custa vitais (Task 9)
+    if (player.laser == LASER_LYSE && !puzzle_is(PUZZLE_HIDDEN))
     {
         int first = first_agent_on_ray(dx, dy);
         int v = (first != -1 && agents[first].species == SPECIES_CELL) ? cell_virus(first) : -1;
@@ -1983,6 +2222,15 @@ static void fire(float dx, float dy)
     // sem espaco livre o disparo nao acontece, e o cooldown nao e gasto
     if (free_slot == -1)
     {
+        return;
+    }
+
+    // a sala escondida recusa o Ataque T sem carga: nao nasce projetil nenhum
+    // e a recarga nao e gasta (Task 9, fix round 1)
+    if (player.laser == LASER_LYSE && !puzzle_lyse_fired())
+    {
+        set_feedback("o Ataque T está sem cargas nesta sala");
+        emit_sfx(SFX_EVENT_WRONG);
         return;
     }
 
@@ -2800,6 +3048,7 @@ static void reset_agent(int index)
     agents[index].stage_timer = 0.0f;
     agents[index].doses_needed = 0;
     agents[index].doses_taken = 0;
+    agents[index].misread = false;
 
     // bolor nasce sem hifa, apontando para a direita ate o aim_hypha; o esporo
     // pousado nasce com a germinacao cheia; so o bolor sorteia, para nao mudar
@@ -3737,6 +3986,7 @@ static void start_phase(int index)
     phase_index = index;
     agents_count = 0;
     room_agents_restore(NULL, 0, 0);
+    puzzle_reset();
 
     // cada orgao zera o teto das falas e guarda a conversa de entrada (F2c);
     // ela entra na fila no primeiro quadro do GAME, ja com a partida valendo
@@ -3960,7 +4210,6 @@ static void start_phase(int index)
     boss_reset();
     boss.active = false;
     boss.defeated = false;
-    puzzle_reset();
 
     // a camera ja nasce no lugar certo do mundo novo
     update_camera();
@@ -5328,6 +5577,12 @@ static int molds_alive(void)
 // a hifa cresce um segmento por vez ate HYPHA_MAX; cheia, o tempo para (#229)
 static void update_hypha(int index, double dt)
 {
+    // na sala da corrida da hifa quem cresce e o puzzle, rumo ao vaso (Task 9)
+    if (puzzle_controls_agent(index))
+    {
+        return;
+    }
+
     if (agents[index].species != SPECIES_MOLD || agents[index].hypha_len >= HYPHA_MAX)
     {
         return;
@@ -5453,6 +5708,13 @@ static float mold_ai(int index, float dt)
     float aim;
     int k;
 
+    // na corrida da hifa quem manda no crescimento e o puzzle (Task 9): a
+    // colonia nao solta esporos durante o desafio
+    if (puzzle_controls_agent(index))
+    {
+        return 0.0f;
+    }
+
     update_alert(index, sqrtf(dx * dx + dy * dy), dt);
 
     if (agents[index].ai_state != AI_ALERT || agents[index].hypha_len < HYPHA_MAX)
@@ -5529,6 +5791,14 @@ void update_match(double dt)
         return;
     }
 
+    // a estacao de coloracao aberta segura o mundo: so o tempo do alcool anda
+    // enquanto o jogador pipeta (Task 9)
+    if (station_active())
+    {
+        puzzle_update((float)dt);
+        return;
+    }
+
     for (int i = 0; i < agents_count; i++)
     {
         float speed_factor = 1.0f;
@@ -5601,6 +5871,11 @@ void update_match(double dt)
         else if (agents[i].species == SPECIES_MOLD)
         {
             move_speed = mold_ai(i, (float)dt);
+        }
+        else if (puzzle_controls_agent(i))
+        {
+            // o tripomastigota do interceptar anda no puzzle_update (Task 9)
+            move_speed = 0.0f;
         }
         else
         {
@@ -5750,6 +6025,12 @@ void update_match(double dt)
     update_projectiles(dt);
     update_enemy_shots(dt);
     update_hazards(dt);
+
+    // puzzles da sala (Task 9): coloracao, celulas escondidas, hifa, plasmidio,
+    // ciclo e interceptacao; roda depois dos tiros para a carga do Ataque T
+    // resolver no mesmo quadro
+    puzzle_update((float)dt);
+
     update_camera();
 
     int touched = touching_agent();

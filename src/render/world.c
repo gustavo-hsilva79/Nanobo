@@ -4,6 +4,7 @@
 
 #include "tiles.h"
 #include "../gameplay/level.h"
+#include "../gameplay/puzzle.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -360,6 +361,30 @@ void draw_game()
         }
     }
 
+    // pilus do plasmidio (Task 9): a linha visivel entre a doadora e as
+    // vizinhas, pulsando ate a resistencia passar; por baixo dos agentes
+    {
+        int pairs = puzzle_pilus_count();
+
+        for (i = 0; i < pairs; i++)
+        {
+            float x1;
+            float y1;
+            float x2;
+            float y2;
+
+            if (!puzzle_pilus_pair(i, &x1, &y1, &x2, &y2))
+            {
+                continue;
+            }
+
+            al_draw_line(view_x(x1), view_y(y1), view_x(x2), view_y(y2),
+                al_map_rgba_f(0.55f, 0.95f, 0.85f, 0.55f), 1.0f);
+            al_draw_filled_circle(view_x(x2), view_y(y2), 2.0f,
+                al_map_rgba_f(0.55f, 0.95f, 0.85f, 0.75f));
+        }
+    }
+
     for (i = 0; i < agents_total(); i++)
     {
         // agente neutralizado sai do desenho; o virus de dentro da celula e
@@ -395,7 +420,9 @@ void draw_game()
 
             if (stained)
             {
-                tint = agents[i].species == SPECIES_GRAM_POSITIVE ? GRAM_POS_TINT : GRAM_NEG_TINT;
+                // a leitura errada da estacao de Gram tinge a Gram+ de rosa (Task 9)
+                tint = agents[i].species == SPECIES_GRAM_POSITIVE && !agents[i].misread
+                    ? GRAM_POS_TINT : GRAM_NEG_TINT;
             }
 
             al_draw_tinted_bitmap(bacteria_sprite(agents[i].shape, agents[i].variant), tint,
@@ -406,7 +433,8 @@ void draw_game()
             {
                 al_draw_circle(view_x(agents[i].x), view_y(agents[i].y),
                     (float)AGENT_RADIUS + 2.0f,
-                    agents[i].species == SPECIES_GRAM_POSITIVE ? UI_PURPLE : UI_PINK, 1.0f);
+                    agents[i].species == SPECIES_GRAM_POSITIVE && !agents[i].misread
+                        ? UI_PURPLE : UI_PINK, 1.0f);
             }
 
             draw_treatment_marks(i);
@@ -630,6 +658,51 @@ void draw_game()
     // o resto da tela nao treme
     al_identity_transform(&shake);
     al_use_transform(&shake);
+
+    // avisos dos puzzles (Task 9), na tela: o termometro do ciclo, as cargas
+    // do Ataque T e a contagem do pilus
+    {
+        float cycle = puzzle_cycle_progress();
+        int charges = puzzle_hidden_charges();
+        char line[48];
+
+        if (cycle >= 0.0f)
+        {
+            float tx = (float)SCREEN_W - 96.0f;
+            float ty = 18.0f;
+            float th = 88.0f;
+            float warn = puzzle_cycle_warning();
+            float fill = fmaxf(fminf(cycle, 1.0f), 0.0f);
+            ALLEGRO_COLOR color = warn > 0.0f ? UI_RED : UI_AMBER;
+            float fh;
+
+            ui_text(UI_DIM, tx - 8.0f, ty - 2.0f, 0, "CICLO");
+            al_draw_filled_rectangle(tx, ty + 16.0f, tx + 12.0f, ty + th, UI_INK);
+            al_draw_rectangle(tx, ty + 16.0f, tx + 12.0f, ty + th, UI_FRAME, 1.0f);
+
+            fh = (th - 20.0f) * fill;
+            al_draw_filled_rectangle(tx + 2.0f, ty + th - 2.0f - fh, tx + 10.0f,
+                ty + th - 2.0f, color);
+
+            al_draw_filled_circle(tx + 6.0f, ty + th + 8.0f, 9.0f, color);
+            al_draw_circle(tx + 6.0f, ty + th + 8.0f, 9.0f, UI_FRAME, 1.0f);
+        }
+
+        if (charges >= 0)
+        {
+            snprintf(line, sizeof(line), "Ataque T: %d cargas", charges);
+            draw_panel(16.0f, 16.0f, (float)ui_text_width(line) + 24.0f, 30.0f,
+                UI_INK, UI_FRAME);
+            ui_text(charges > 0 ? UI_WARM : UI_RED, 28.0f, 23.0f, 0, line);
+        }
+        else if (puzzle_pilus_count() > 0)
+        {
+            snprintf(line, sizeof(line), "pilus: %d s", (int)ceilf(puzzle_pilus_left()));
+            draw_panel(16.0f, 16.0f, (float)ui_text_width(line) + 24.0f, 30.0f,
+                UI_INK, UI_FRAME);
+            ui_text(UI_WARM, 28.0f, 23.0f, 0, line);
+        }
+    }
 
     // flash vermelho curto na faixa do mundo ao levar dano (#221)
     if (feel_flash_time > 0.0f)

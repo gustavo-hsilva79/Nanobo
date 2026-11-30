@@ -1063,3 +1063,52 @@ Registro das telas de casos, opções, fichário, continuar e dos textos que pas
 | UI2-12 | vitória e game over dos casos | `O %s recebeu alta e vai para casa.` · `[enter] volta ao menu` · `Os vitais do paciente caíram demais: a equipe retirou o Nanobô.` · `O paciente segue no tratamento convencional do hospital.` · `[enter] também escolhe o caso` | 34 / 20 / 62 / 55 / 29 | 3.0, 30/11; `draw_victory` e `draw_game_over` |
 | UI2-13 | botões das telas novas | `JOGAR` · `FICHÁRIO` · `OPÇÕES` · `SAIR` · `VOLTAR AO MENU` · `ESCOLHER CASO` · `VOLTAR` · `RECUSAR` | 5 / 8 / 6 / 4 / 14 / 13 / 6 / 7 | 3.0, 30/11; `screen_buttons` |
 | UI2-14 | arquivos de opções, progresso e fichário | `NANOBO-OPCOES 1` · `musica` · `efeitos` · `tela_cheia` · `tremor_reduzido` · `texto` · `NANOBO-PROGRESSO 1` · `anotacao_%d` | 15 / 6 / 7 / 10 / 15 / 5 / 18 / 12 | 3.0, 30/11; formato dos arquivos, não desenhado |
+
+## 6. Puzzles da Task 9 (F7a, 30/11/2026)
+
+Registro das falas dos puzzles, do HUD novo e da sobreposição da estação de coloração (`src/gameplay/puzzle.c`, `src/gameplay/gameplay.c`, `src/render/world.c` e `src/ui/hud.c`). A regra é a spec §7; o texto da estação ensina a ordem dos reagentes e o tempo do álcool.
+
+| ID | Onde | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| PZ-01 | feedback | `Gram- · leitura da estação: álcool demais · %s` | 46 | Task 9; camada 2 da Gram+ depois do álcool demais; o scanner corrige |
+| PZ-02 | feedback | `esquizonticida: a célula infectada saiu sem romper: -5 vitais` | 61 | Task 9; ciclo sincronizado, tratamento entre ciclos |
+| PZ-03 | feedback | `o esquizonticida só age na célula infectada` | 43 | Task 9; ciclo sincronizado, célula saudável |
+| PZ-04 | feedback | `a coloração certa: Gram+ de novo` | 32 | Task 9; releitura do scanner corrige a estação |
+| PZ-05 | feedback | `coloração errada: a sequência recomeça` | 38 | Task 9; estação, reagente fora de ordem |
+| PZ-06 | feedback | `Ziehl-Neelsen pronto: os BAAR da sala estão revelados` | 53 | Task 9; estação ZN resolvida |
+| PZ-07 | feedback | `álcool demais: as Gram+ da sala vão parecer Gram-` | 49 | Task 9; estação Gram resolvida com álcool demais |
+| PZ-08 | feedback | `coloração de Gram pronta: as bactérias da sala estão lidas` | 58 | Task 9; estação Gram resolvida certa |
+| PZ-09 | feedback | `célula saudável: o Ataque T custa 15 vitais` | 43 | Task 9; sala das células escondidas, carga em célula saudável |
+| PZ-10 | feedback | `pilus cortado: a resistência não passa` | 38 | Task 9; sala do plasmídeo, Bisturi no pilus |
+| PZ-11 | feedback | `um ninho se formou na célula do músculo` | 39 | Task 9; sala do interceptar, tripomastigota toca a célula |
+| PZ-12 | feedback | `as células infectadas saíram: a passagem abriu` | 46 | Task 9; sala das células escondidas resolvida |
+| PZ-13 | feedback | `acabaram as cargas: a sala recomeçou` | 36 | Task 9; sala das células escondidas sem cargas |
+| PZ-14 | feedback | `o pilus passou a resistência para as vizinhas` | 45 | Task 9; sala do plasmídeo depois de 6 s |
+| PZ-15 | feedback | `a sala está contida: sem resistentes` | 36 | Task 9; sala do plasmídeo resolvida |
+| PZ-16 | feedback | `nenhuma célula infectada: o ciclo parou` | 39 | Task 9; ciclo sincronizado resolvido |
+| PZ-17 | feedback | `o ciclo rompeu as células juntas` | 32 | Task 9; ciclo sincronizado a cada 8 s |
+| PZ-18 | feedback | `a hifa alcançou o vaso: -10 vitais` | 34 | Task 9; sala da corrida da hifa, chegada ao vaso |
+| PZ-19 | feedback | `a colônia caiu: a hifa parou` | 28 | Task 9; sala da corrida da hifa resolvida |
+| PZ-20 | feedback | `as células do músculo estão livres` | 34 | Task 9; sala do interceptar resolvida |
+| PZ-21 | HUD da fase | `CICLO` | 5 | Task 9; rótulo do termômetro do ciclo sincronizado |
+| PZ-22 | HUD da fase | `Ataque T: %d cargas` | 19 | Task 9; cargas restantes na sala das células escondidas |
+| PZ-23 | HUD da fase | `pilus: %d s` | 11 | Task 9; contagem até a resistência passar no plasmídeo |
+| PZ-24 | estação, botão | `1 Cristal violeta` | 17 | Task 9; reagente 1 da coloração de Gram |
+| PZ-25 | estação, botão | `2 Iodo` | 6 | Task 9; reagente 2 da coloração de Gram |
+| PZ-26 | estação, botão | `3 Álcool (segure)` | 17 | Task 9; reagente 3 da coloração de Gram, segurado |
+| PZ-27 | estação, botão | `4 Safranina` | 11 | Task 9; reagente 4 da coloração de Gram |
+| PZ-28 | estação, botão | `1 Carbolfucsina` | 15 | Task 9; reagente 1 da coloração de Ziehl-Neelsen |
+| PZ-29 | estação, botão | `2 Calor` | 7 | Task 9; reagente 2 da coloração de Ziehl-Neelsen |
+| PZ-30 | estação, botão | `3 Álcool-ácido (segure)` | 23 | Task 9; reagente 3 da coloração de Ziehl-Neelsen, segurado |
+| PZ-31 | estação, botão | `4 Azul de metileno` | 18 | Task 9; reagente 4 da coloração de Ziehl-Neelsen |
+| PZ-32 | estação, título | `Estação de coloração` | 20 | Task 9; título da sobreposição |
+| PZ-33 | estação, dica | `siga a ordem dos reagentes` | 26 | Task 9; lembrete da ordem |
+| PZ-34 | estação, aviso | `álcool demais: a Gram+ parece Gram-` | 35 | Task 9; aviso de resultado errado |
+| PZ-35 | estação, dica | `no álcool-ácido, segure 0,5 a 1,5 s` | 35 | Task 9; tempo do reagente 3 no ZN |
+| PZ-36 | estação, dica | `no álcool, segure 0,5 a 1,5 s` | 29 | Task 9; tempo do reagente 3 no Gram |
+| PZ-37 | estação, rodapé | `1 a 4 escolhem · E fecha` | 24 | Task 9; teclas da sobreposição |
+| PZ-38 | feedback | `o Ataque T está sem cargas nesta sala` | 38 | Task 9, fix round 1; tiro recusado sem gastar a recarga |
+| PZ-39 | feedback | `um ninho ficou sem tratamento: a sala recomeçou` | 45 | Task 9, fix round 1; ninho sem tripomastigota livre |
+| PZ-40 | nome do agente no scanner | `Merozoíto` | 9 | Task 9, fix round 1; ameaça solta pelo estouro do ciclo |
+
+O termômetro do ciclo (`CICLO`) e a contagem do pilus (`pilus: %d s`) dividem o canto superior com o contador de cargas; a sobreposição da estação ocupa a faixa do mundo e fecha com [E].

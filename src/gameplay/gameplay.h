@@ -689,6 +689,15 @@ bool case_won(CaseId c);
 void start_case(CaseId c);
 CaseId current_case(void);
 
+// texturas da sala e leitura da coloracao pela estacao (Task 9, puzzle.c)
+void puzzle_apply_gram(bool overdone);   // camada 2 em toda bacteria da sala
+void puzzle_apply_zn(void);              // revela os BAAR, inclusive dentro de macrofago
+void puzzle_cycle_burst(int cell);       // a hemacia estoura e solta merozoitos (ciclo)
+
+// foto dos contadores no comeco do puzzle e volta no recomeco da sala (Task 9)
+void puzzle_counters_checkpoint(void);
+void puzzle_counters_restore(void);
+
 // falas de uma linha (barks): o gameplay emite sem Allegro, a ui consome (3.0)
 typedef enum { BARK_NONE, BARK_WRONG_WEAPON, BARK_LOW_VITALS, BARK_ENDOTOXIN, BARK_ROOM_LOCKED,
                BARK_ROOM_CLEARED, BARK_RESISTANT, BARK_BIOFILM, BARK_NO_EFFECT, BARK_ITEM,
