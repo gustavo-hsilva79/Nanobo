@@ -33,6 +33,15 @@ void boss_reset(void);
 // leitura para o HUD e o desenho (Task 7): ameacas que o chefe soltou e as
 // amarras do Aspergillus; -1 numa amarra cortada
 int boss_threats_spawned(void);
+
+// muralha do granuloma (Task 8): o tiro num macrofago da muralha; true consome
+// o tiro (macrofago com bacilo e o Ataque T ou o Tratamento combinado) e o
+// gameplay nao cobra os vitais do aliado. boss_macrophage_carrier diz quais dos
+// 6 carregam bacilo depois da leitura; boss_fever_progress e o ciclo de 8 s do
+// esquizonte para o termometro
+bool boss_agent_hit(int index, Laser laser);
+bool boss_macrophage_carrier(int index);
+float boss_fever_progress(void);
 int boss_mooring_count(void);
 int boss_mooring_segments(int index);
 void boss_mooring_point(int index, int step, float* x, float* y);

@@ -759,6 +759,11 @@ const char* layer_two_text(int index)
     }
 
     // 3.0: aliados e C. difficile (o esporo dormente e o bacilo que germina)
+    if (species == SPECIES_MACROPHAGE && boss_macrophage_carrier(index))
+    {
+        return "aliado · carrega bacilo da TB";
+    }
+
     if (species == SPECIES_MICROBIOTA)
     {
         return "aliado: não é alvo · o tiro nele custa vitais";
@@ -1754,6 +1759,15 @@ static void hit_projectiles()
             if (squared_distance(projectiles[i].x, projectiles[i].y, agents[j].x, agents[j].y) > reach * reach)
             {
                 continue;
+            }
+
+            // a muralha do granuloma (Task 8): o Ataque T no macrofago com
+            // bacilo e consumido pelo chefe; o macrofago saudavel segue a
+            // regra de aliado e cobra os vitais
+            if (boss_agent_hit(j, projectiles[i].laser))
+            {
+                projectiles[i].active = false;
+                break;
             }
 
             // o ninho do interceptar fica no centro da celula: o tiro nele tem

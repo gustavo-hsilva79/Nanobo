@@ -282,6 +282,9 @@ A barra fica no alto da faixa do mundo (`src/ui/hud.c`); o cartão de entrada, o
 | CH-15d | nome na barra do chefe: `BOSS_SYNCYTIUM` | `Sincício do VSR` | 15 | Task 7; spec §8.2 |
 | CH-15e | nome na barra do chefe: `BOSS_ASPERGILLUS` | `Colônia de Aspergillus` | 22 | Task 7; spec §8.2 |
 | CH-15f | nome na barra do chefe: `BOSS_PSEUDOMEMBRANE` | `Pseudomembrana do C. difficile` | 30 | Task 7; spec §8.2 |
+| CH-15g | nome na barra do chefe: `BOSS_SCHIZONT` | `Esquizonte da malária` | 21 | Task 8; spec §8.3 |
+| CH-15h | nome na barra do chefe: `BOSS_AMASTIGOTE_NEST` | `Ninho de amastigotas` | 20 | Task 8; spec §8.4 |
+| CH-15i | nome na barra do chefe: `BOSS_GRANULOMA` | `Granuloma da tuberculose` | 24 | Task 8; spec §8.5 |
 | CH-16a | vegetação, tiro fora do Bisturi na casca | `a armadura de fibrina resiste: corte com o <wR:Bisturi>` | 50 | Task 7 |
 | CH-16b | vegetação, a casca cai e abre o núcleo | `a casca caiu: agora o núcleo em biofilme` | 40 | Task 7 |
 | CH-16c | vegetação, o êmbolo chega à saída | `um êmbolo chegou à saída: <x:-8 vitais>` | 35 | Task 7 |
@@ -301,6 +304,22 @@ A barra fica no alto da faixa do mundo (`src/ui/hud.c`); o cartão de entrada, o
 | CH-19a | pseudomembrana, arma errada no núcleo | `o núcleo pede <wN:Espectro estreito> ou <wR:Ruptura>` | 42 | Task 7 |
 | CH-20a | aviso de objetivo na sala do chefe, enquanto ele vive | `Objetivo: derrote o chefe` | 25 | Task 7; revisão round 1 |
 | CH-20b | aviso de objetivo depois do abate, com a saída aberta | `saída aberta: siga para a saída` | 30 | Task 7; revisão round 1 |
+| CH-21a | esquizonte, recaída dos hipnozoítos | `recaída: os hipnozoítos esquecidos voltaram` | 43 | Task 8 |
+| CH-21b | esquizonte, onda de merozoítos | `uma onda de merozoítos: proteja as hemácias` | 43 | Task 8 |
+| CH-21c | esquizonte, arma errada | `o esquizonte pede o <wS:Esquizonticida>` | 34 | Task 8 |
+| CH-21d | ninho, arma errada | `o ninho pede o <wT:Ataque T>; o <wS:Tripanocida> age no sangue` | 52 | Task 8 |
+| CH-21e | granuloma, a muralha cai e o centro abre | `a muralha abriu: o centro caseoso vai soltar bacilos` | 52 | Task 8 |
+| CH-21f | granuloma, os 4 bacilos escapam | `4 bacilos escaparam: o núcleo está exposto` | 42 | Task 8 |
+| CH-21g | granuloma, tiro no corpo durante a muralha | `a muralha de macrófagos protege o núcleo` | 40 | Task 8 |
+| CH-21h | granuloma, tiro no corpo durante o aviso do centro | `espere o centro caseoso abrir` | 29 | Task 8 |
+| CH-21i | granuloma, leitura antes de atirar nos macrófagos | `leia a muralha antes de atirar nos macrófagos` | 45 | Task 8 |
+| CH-21j | granuloma, um macrófago com bacilo caiu | `um macrófago com bacilo caiu` | 28 | Task 8 |
+| CH-21k | granuloma, núcleo resistente | `o núcleo ficou <x:resistente>: só a <wS:Reserva>` | 39 | Task 8 |
+| CH-21l | granuloma, a Reserva elimina o núcleo resistente | `a <wS:Reserva> eliminou o núcleo resistente` | 38 | Task 8 |
+| CH-21m | granuloma, Reserva no núcleo ainda sem resistência | `guarde a <wS:Reserva> para a resistência` | 35 | Task 8 |
+| CH-21n | granuloma, arma errada no núcleo | `o núcleo do granuloma pede o <wS:Tratamento combinado>` | 49 | Task 8 |
+| CH-21o | granuloma, dose antes do espaço mínimo | `espace as doses: pelo menos 1,5 s` | 33 | Task 8 |
+| CH-21p | sutura do scanner, macrófago com bacilo | `aliado · carrega bacilo da TB` | 30 | Task 8; a linha 2 do macrófago na muralha |
 
 ### Cenas no hospital (`hospital_<orgao>`)
 
