@@ -1,6 +1,7 @@
 // resposta visual aos eventos (#221): tremor, flash, anel, impacto, pop, particulas e hit-stop
 #define _USE_MATH_DEFINES
 #include "../ui/ui.h"
+#include "../core/options.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -10,8 +11,9 @@
 #include "../gameplay/items.h"
 #include "../gameplay/score.h"
 
-// tremor de cada nivel, em pixels do canvas
-static const float feel_shake_power_by_level[3] = { 0.0f, 1.0f, 3.0f };
+// tremor de cada nivel, em pixels do canvas; o pequeno e o da porta que abre ou
+// fecha (spec §11.1) e some com a opcao de tremor reduzido
+static const float feel_shake_power_by_level[3] = { 0.5f, 1.5f, 3.0f };
 
 unsigned int feel_seen = 0;
 float feel_shake_time = 0.0f;
@@ -71,6 +73,8 @@ void feel_trigger()
         level = feel_level(kind);
         sfx_event_position(&x, &y);
 
+        // a escala de tremor (options.reduced_shake) entra no offset, nao aqui:
+        // o evento ainda acende o efeito, so menor
         if (feel_shake_power_by_level[level] >= feel_shake_power || feel_shake_time <= 0.0f)
         {
             feel_shake_power = feel_shake_power_by_level[level];

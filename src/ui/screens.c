@@ -9,6 +9,7 @@
 
 #include "../core/options.h"
 #include "../gameplay/boss.h"
+#include "../gameplay/level.h"
 #include "../gameplay/score.h"
 #include "dialogue.h"
 
@@ -1347,28 +1348,36 @@ static int phase_at_position(int pos)
     return -1;
 }
 
-// minimapa ampliado da pausa: uma caixa por faixa do mundo, visitadas e
-// contidas, a porta entre elas e os pontos do Nanobo, das ameaças e do chefe
+// minimapa ampliado da pausa: uma caixa por sala da grade 4x3, com visitadas,
+// contidas, travadas, o Nanobo, as ameacas e o chefe
 static void draw_minimap(float x, float y, float w, float h)
 {
-    float gap = 18.0f;
-    float rw = (w - 2.0f * gap) / (float)ROOM_COUNT;
-    int current = room_of(player.x);
+    float gap = 8.0f;
+    float cw = (w - (float)(LEVEL_GRID_W + 1) * gap) / (float)LEVEL_GRID_W;
+    float ch = (h - (float)(LEVEL_GRID_H + 1) * gap) / (float)LEVEL_GRID_H;
+    int current = level_current_room();
     int r;
     int i;
 
-    for (r = 0; r < ROOM_COUNT; r++)
+    if (level_room_count() <= 0)
     {
-        float bx = x + (float)r * (rw + gap);
-        ALLEGRO_COLOR border = UI_LINE;
-        ALLEGRO_COLOR fill = room_visited(r) ? UI_SLOT : UI_PANEL;
+        return;
+    }
 
-        if (room_contained(r))
+    for (r = 0; r < level_room_count(); r++)
+    {
+        const RoomDef* def = level_room(r);
+        float bx = x + gap + (float)def->gx * (cw + gap);
+        float by = y + gap + (float)def->gy * (ch + gap);
+        ALLEGRO_COLOR border = UI_LINE;
+        ALLEGRO_COLOR fill = level_room_visited(r) ? UI_SLOT : UI_PANEL;
+
+        if (level_room_contained(r))
         {
             border = UI_GREEN;
         }
 
-        if (room_locked(r))
+        if (level_room_locked(r))
         {
             border = UI_RED;
         }
@@ -1378,51 +1387,49 @@ static void draw_minimap(float x, float y, float w, float h)
             border = UI_AMBER;
         }
 
-        al_draw_filled_rectangle(bx, y, bx + rw, y + h, fill);
-        al_draw_rectangle(bx + 1.0f, y + 1.0f, bx + rw - 1.0f, y + h - 1.0f, border, 2.0f);
+        al_draw_filled_rectangle(bx, by, bx + cw, by + ch, fill);
+        al_draw_rectangle(bx + 1.0f, by + 1.0f, bx + cw - 1.0f, by + ch - 1.0f, border, 2.0f);
 
-        // pontos das ameacas e da celula do paciente, na escala da faixa
+        // pontos das ameacas e da celula do paciente, na escala da sala
         for (i = 0; i < agents_total(); i++)
         {
             float ax;
             float ay;
 
-            if (!agents[i].active || agents[i].species == SPECIES_CELL || agent_room(i) != r)
+            if (!agents[i].active || agents[i].species == SPECIES_CELL
+                || level_room_at(agents[i].x, agents[i].y) != r)
             {
                 continue;
             }
 
-            ax = bx + (agents[i].x - (float)(r * ROOM_W)) / (float)ROOM_W * rw;
-            ay = y + agents[i].y / (float)LEGACY_WORLD_H * h;
+            ax = bx + (agents[i].x - level_room_origin_x(r)) / (float)ROOM_PX_W * cw;
+            ay = by + (agents[i].y - level_room_origin_y(r)) / (float)ROOM_PX_H * ch;
             al_draw_filled_circle(ax, ay, 3.0f, agents[i].ally ? UI_GREEN : UI_RED);
         }
 
-        // o Nanobo na sala atual
         if (r == current)
         {
-            float px = bx + (player.x - (float)(r * ROOM_W)) / (float)ROOM_W * rw;
-            float py = y + player.y / (float)LEGACY_WORLD_H * h;
+            float px = bx + (player.x - level_room_origin_x(r)) / (float)ROOM_PX_W * cw;
+            float py = by + (player.y - level_room_origin_y(r)) / (float)ROOM_PX_H * ch;
 
             al_draw_filled_circle(px, py, 4.0f, UI_CYAN);
-        }
-
-        // a porta entre esta faixa e a proxima
-        if (r + 1 < ROOM_COUNT)
-        {
-            float dx = bx + rw + gap / 2.0f;
-            al_draw_line(dx, y + h * 0.25f, dx, y + h * 0.75f,
-                door_closed(r) ? UI_RED : UI_DIM, 2.0f);
         }
     }
 
     if (boss_active())
     {
-        int br = room_of(boss.x);
-        float bx = x + (float)br * (rw + gap);
-        float px = bx + (boss.x - (float)(br * ROOM_W)) / (float)ROOM_W * rw;
-        float py = y + boss.y / (float)LEGACY_WORLD_H * h;
+        int br = level_room_at(boss.x, boss.y);
 
-        al_draw_filled_circle(px, py, 6.0f, UI_PURPLE);
+        if (br >= 0)
+        {
+            const RoomDef* def = level_room(br);
+            float bx = x + gap + (float)def->gx * (cw + gap);
+            float by = y + gap + (float)def->gy * (ch + gap);
+            float px = bx + (boss.x - level_room_origin_x(br)) / (float)ROOM_PX_W * cw;
+            float py = by + (boss.y - level_room_origin_y(br)) / (float)ROOM_PX_H * ch;
+
+            al_draw_filled_circle(px, py, 6.0f, UI_PURPLE);
+        }
     }
 }
 
@@ -1550,9 +1557,11 @@ static void draw_howto_icon(float x, float y)
     }
     else if (howto_page == 3)
     {
-        // uma parede, a porta, o Nanobo e a barra do minimapa
-        ui_bitmap(wall_tile[0], x, y - 8.0f, 0);
-        ui_bitmap(door_sprite, x + 48.0f, y - 24.0f, 0);
+        // uma parede, a porta, o Nanobo e a barra do minimapa (primitivas:
+        // os tiles agora vivem no atlas do orgao, dentro de render/tiles.c)
+        al_draw_filled_rectangle(x, y - 8.0f, x + 32.0f, y + 24.0f, UI_SLOT);
+        al_draw_rectangle(x, y - 8.0f, x + 32.0f, y + 24.0f, UI_LINE, 2.0f);
+        al_draw_filled_rectangle(x + 48.0f, y - 24.0f, x + 64.0f, y + 40.0f, UI_AMBER);
         ui_bitmap(nanobo_icon, x + 16.0f, y + 48.0f, 0);
         al_draw_rectangle(x + 16.0f, y + 88.0f, x + 112.0f, y + 104.0f, UI_AMBER, 2.0f);
         al_draw_filled_rectangle(x + 20.0f, y + 92.0f, x + 52.0f, y + 100.0f, UI_SLOT);

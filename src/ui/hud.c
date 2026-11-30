@@ -1,6 +1,7 @@
 // HUD do rodape e ficha do scanner que flutua na faixa do mundo
 #define _USE_MATH_DEFINES
 #include "ui.h"
+#include "../gameplay/level.h"
 #include "dialogue.h"
 
 #include <math.h>
@@ -352,6 +353,66 @@ static const char* weapon_label(Laser laser)
     }
 }
 
+// minimapa do orgao (spec §5.2): a sala atual, as visitadas, as contidas, as
+// travadas, o item e o chefe; a grade e 4x3 e a pausa amplia (Task 4)
+static void draw_minimap(void)
+{
+    int n = level_room_count();
+    float cell_w = 12.0f;
+    float cell_h = 7.0f;
+    float gap = 2.0f;
+    // depois do combo da linha 0 (x 200 + ate 128 px) e antes da arma a direita
+    float x0 = 360.0f;
+    float y0 = (float)(hud_y(0) - 6);
+    int i;
+
+    if (n <= 0)
+    {
+        return;
+    }
+
+    for (i = 0; i < n; i++)
+    {
+        const RoomDef* def = level_room(i);
+        float x = x0 + (float)def->gx * (cell_w + gap);
+        float y = y0 + (float)def->gy * (cell_h + gap);
+        ALLEGRO_COLOR color = UI_SLOT;
+
+        if (i == level_current_room())
+        {
+            color = UI_AMBER;
+        }
+        else if (level_room_locked(i))
+        {
+            color = UI_RED;
+        }
+        else if (level_room_contained(i))
+        {
+            color = UI_GREEN;
+        }
+        else if (level_room_visited(i))
+        {
+            color = UI_DIM;
+        }
+        else if (def->type == ROOM_ITEM)
+        {
+            color = UI_CYAN;
+        }
+        else if (def->type == ROOM_BOSS)
+        {
+            color = UI_PURPLE;
+        }
+
+        al_draw_filled_rectangle(x, y, x + cell_w, y + cell_h, color);
+
+        if (i == level_current_room())
+        {
+            al_draw_rectangle(x - 1.0f, y - 1.0f, x + cell_w + 1.0f, y + cell_h + 1.0f,
+                UI_WARM, 1.0f);
+        }
+    }
+}
+
 void draw_hud()
 {
     int x;
@@ -444,7 +505,7 @@ void draw_hud()
     // a linha da direita entra na medida antes do Pulso: com 3 digitos nos dois
     // contadores ela comeca cedo, e o pulso nao pode invadir (task 6, fix 1)
     snprintf(line, sizeof(line), "ameaças %d/%d · identificados %d/%d",
-        threats_total() - threats_left(), threats_total(),
+        threats_neutralized(), threats_total(),
         identified_count, identification_goal());
     right_x = SCREEN_W - HUD_MARGIN - ui_text_width(line);
 
@@ -524,8 +585,13 @@ void draw_hud()
 
     // linha 1, a direita: o objetivo saiu do HUD (vira o aviso de objetivo)
     // ameacas com contador e identificados, que e o progresso do bonus
+    snprintf(line, sizeof(line), "ameaças %d/%d · identificados %d/%d",
+        threats_neutralized(), threats_total(),
+        identified_count, identification_goal());
     ui_text(UI_DIM, (float)(SCREEN_W - HUD_MARGIN), (float)hud_y(1),
         ALLEGRO_ALIGN_RIGHT, line);
+
+    draw_minimap();
 
     // o quadro seguinte desenha o mundo no mesmo canvas: sem isso ele sai cortado
     al_reset_clipping_rectangle();

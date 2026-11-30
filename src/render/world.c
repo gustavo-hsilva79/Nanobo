@@ -2,6 +2,9 @@
 #define _USE_MATH_DEFINES
 #include "../ui/ui.h"
 
+#include "tiles.h"
+#include "../gameplay/level.h"
+
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -71,61 +74,6 @@ float view_y(float y)
 float view_offset(float camera_coord)
 {
     return -floorf(camera_coord * (float)WORLD_SCALE) / (float)WORLD_SCALE;
-}
-
-// quando o destino esta fora da faixa visivel, uma marca na borda mostra o caminho (#19);
-// top e bottom limitam a marca a parte livre da faixa, fora da ficha do scanner (#243)
-static void draw_destination_hint(float top, float bottom)
-{
-    float sx = view_x(DESTINATION_X) * WORLD_SCALE;
-    float sy = view_y(DESTINATION_Y) * WORLD_SCALE;
-    int label_w = ui_text_width("destino");
-    int label_h = ui_line_height();
-    float margin_x = (float)label_w / 2.0f + 4.0f;
-    float margin_y = 20.0f + (float)label_h + 12.0f;
-    float cx;
-    float cy;
-
-    if (sx >= 0.0f && sx <= (float)SCREEN_W && sy >= 0.0f && sy <= (float)PLAY_H)
-    {
-        return;
-    }
-
-    cx = sx;
-    cy = sy;
-
-    if (cx < margin_x)
-    {
-        cx = margin_x;
-    }
-
-    if (cx > (float)SCREEN_W - margin_x)
-    {
-        cx = (float)SCREEN_W - margin_x;
-    }
-
-    if (cy < top + margin_y)
-    {
-        cy = top + margin_y;
-    }
-
-    if (cy > bottom - margin_y)
-    {
-        cy = bottom - margin_y;
-    }
-
-    al_draw_filled_circle(cx, cy, 12.0f, UI_AMBER);
-
-    // na metade de baixo o rotulo sobe, para nao encostar na linha do painel
-    if (cy > (top + bottom) / 2.0f)
-    {
-        ui_text(UI_AMBER, cx, cy - 20.0f - (float)label_h,
-            ALLEGRO_ALIGN_CENTRE, "destino");
-    }
-    else
-    {
-        ui_text(UI_AMBER, cx, cy + 20.0f, ALLEGRO_ALIGN_CENTRE, "destino");
-    }
 }
 
 // quadro do spritesheet: 1-4 parado (220 ms), 5-8 andando (110 ms) (#30)
@@ -251,7 +199,14 @@ static void draw_objective_notice(int card_target, float card_y)
     }
     else if (objective_notice_goal() == GOAL_DESTINATION)
     {
-        text = "Ameaças eliminadas! Agora vá ao {destino}";
+        if (level_room_count() > 0 && !level_exit_open())
+        {
+            text = "sala contida: siga para a próxima";
+        }
+        else
+        {
+            text = "Ameaças eliminadas! Agora vá ao {destino}";
+        }
     }
     else if (phase >= 0 && phase < (int)(sizeof(phase_goals) / sizeof(phase_goals[0])))
     {
@@ -306,26 +261,31 @@ static void draw_objective_notice(int card_target, float card_y)
         faded_color(UI_WARM, alpha), text);
 }
 
-// mapa da fase atual com o tinte da fase e o veu azulado ate a altura h;
-// o jogo e os resultados desenham o mesmo fundo; x e y em pixels do mundo
+// fundo das telas antigas (Resultados e Rota, ate a Task 4): a sala atual em
+// tiles do atlas do orgao, com o veu azulado por cima. x e y sao o deslocamento
+// da camera em unidades do mundo.
 void draw_phase_map(float x, float y, float h)
 {
-    load_phase_map(current_phase());
+    ALLEGRO_TRANSFORM saved;
+    ALLEGRO_TRANSFORM scaled;
 
-    if (world_map)
+    al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H,
+        al_map_rgb(10, 12, 18));
+
+    tiles_load(current_phase() - 1);
+
+    al_copy_transform(&saved, al_get_current_transform());
+    al_identity_transform(&scaled);
+    al_scale_transform(&scaled, (float)WORLD_SCALE, (float)WORLD_SCALE);
+    al_compose_transform(&scaled, &saved);
+    al_use_transform(&scaled);
+
+    if (level_current_room() >= 0)
     {
-        ALLEGRO_TRANSFORM saved;
-        ALLEGRO_TRANSFORM scaled;
-
-        al_copy_transform(&saved, al_get_current_transform());
-        al_identity_transform(&scaled);
-        al_scale_transform(&scaled, (float)WORLD_SCALE, (float)WORLD_SCALE);
-        al_compose_transform(&scaled, &saved);
-        al_use_transform(&scaled);
-        al_draw_tinted_bitmap(world_map, phase_has_viruses() ? MAP_TINT_AIRWAY : MAP_TINT,
-            x, y, 0);
-        al_use_transform(&saved);
+        tiles_draw_room(level_current_room(), x, y);
     }
+
+    al_use_transform(&saved);
     al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, h, MAP_VEIL);
 }
 
@@ -354,46 +314,23 @@ void draw_game()
     al_translate_transform(&shake, feel_offset_x() * WORLD_SCALE, feel_offset_y() * WORLD_SCALE);
     al_use_transform(&shake);
 
-    // mapa do mundo deslocado pela camera, atras de destino, agentes e nanobo
-    // recuado: escurecido e com um veu azulado, sem mudar o PNG (#220); a fase
-    // nova troca o mapa no primeiro quadro dela (#89)
-    draw_phase_map(view_offset(camera.x), view_offset(camera.y), (float)PLAY_H);
-
     // daqui ate o fim do mundo tudo e desenhado em pixels do mundo, ampliado
     al_identity_transform(&world);
     al_scale_transform(&world, (float)WORLD_SCALE, (float)WORLD_SCALE);
     al_compose_transform(&world, &shake);
     al_use_transform(&world);
 
-    // destino da fase: anel e rotulo visiveis desde o inicio (#26)
-    al_draw_filled_circle(view_x(DESTINATION_X), view_y(DESTINATION_Y), DESTINATION_RADIUS,
-        al_map_rgb(40, 34, 18));
-    al_draw_circle(view_x(DESTINATION_X), view_y(DESTINATION_Y), DESTINATION_RADIUS,
-        UI_AMBER, 3);
-    al_draw_text(font, UI_AMBER, view_x(DESTINATION_X),
-        view_y(DESTINATION_Y) - 43, ALLEGRO_ALIGN_CENTRE, "destino");
+    // a sala atual (e a vizinha durante o deslize) em tiles do atlas do orgao
+    tiles_load(current_phase() - 1);
 
-    // correnteza: tracos claros que andam na direcao do fluxo (#237)
+    if (level_transition_active())
     {
-        const Phase* ph = &phases[current_phase() - 1];
-        int c;
-        int k;
-
-        for (c = 0; c < ph->current_count; c++)
-        {
-            const Current* cur = &ph->currents[c];
-            float w = cur->x1 - cur->x0;
-            float h = cur->y1 - cur->y0;
-
-            for (k = 0; k < 40; k++)
-            {
-                float sx = cur->x0 + fmodf((float)(k * 97) + (float)match_time * cur->vx, w);
-                float sy = cur->y0 + fmodf((float)(k * 37), h);
-
-                al_draw_line(view_x(sx), view_y(sy), view_x(sx) + 6.0f, view_y(sy),
-                    al_map_rgba_f(0.18f, 0.18f, 0.2f, 0.18f), 1.0f);
-            }
-        }
+        tiles_draw_room(level_transition_from(), view_offset(camera.x), view_offset(camera.y));
+        tiles_draw_room(level_transition_to(), view_offset(camera.x), view_offset(camera.y));
+    }
+    else if (level_current_room() >= 0)
+    {
+        tiles_draw_room(level_current_room(), view_offset(camera.x), view_offset(camera.y));
     }
 
     // perigos: biofilme amarelado e nuvem de endotoxina arroxeada, por baixo dos agentes (#237)
@@ -420,54 +357,6 @@ void draw_game()
             al_draw_filled_circle(view_x(hazards[i].x), view_y(hazards[i].y),
                 hazards[i].radius * (0.9f + 0.1f * (hazards[i].life / ENDOTOXIN_TIME)),
                 al_map_rgba_f(0.70f * a, 0.22f * a, 0.70f * a, a));
-        }
-    }
-
-    // salas (D8a/D8b): ladrilho do orgao repetido em paredes e pilares, depois as
-    // portas (fechada em quadro 0, aberta em quadro 1 translucido)
-    {
-        int n = solid_count();
-        int d;
-        float tx;
-        float ty;
-        int tile_index = current_phase() - 1;
-
-        if (tile_index < 0 || tile_index > 2)
-        {
-            tile_index = 0;
-        }
-
-        for (d = 0; d < n; d++)
-        {
-            Wall w = solid_at(d);
-
-            for (ty = w.y0; ty < w.y1; ty += 32.0f)
-            {
-                for (tx = w.x0; tx < w.x1; tx += 32.0f)
-                {
-                    float tw = fminf(32.0f, w.x1 - tx);
-                    float th = fminf(32.0f, w.y1 - ty);
-
-                    al_draw_scaled_bitmap(wall_tile[tile_index], 0.0f, 0.0f, tw, th,
-                        view_x(tx), view_y(ty), tw * (float)WORLD_SCALE, th * (float)WORLD_SCALE, 0);
-                }
-            }
-        }
-
-        for (d = 0; d < door_count(); d++)
-        {
-            Wall w = door_rect(d);
-            bool closed = door_closed(d);
-            ALLEGRO_COLOR door_tint = closed ? al_map_rgb(255, 255, 255) : al_map_rgba_f(0.35f, 0.35f, 0.35f, 0.35f);
-
-            for (ty = w.y0; ty < w.y1; ty += 32.0f)
-            {
-                float th = fminf(32.0f, w.y1 - ty);
-
-                al_draw_tinted_scaled_bitmap(door_sprite, door_tint, 0.0f, closed ? 0.0f : 32.0f,
-                    32.0f, th, view_x(w.x0), view_y(ty), 32.0f * (float)WORLD_SCALE,
-                    th * (float)WORLD_SCALE, 0);
-            }
         }
     }
 
@@ -776,21 +665,6 @@ void draw_game()
 
     // o aviso de objetivo fica no topo; o feedback continua embaixo (#246)
     draw_objective_notice(card_target, card_y);
-
-    // marca o destino quando ele esta fora da faixa visivel (#19), sem passar
-    // por baixo da ficha do scanner
-    if (card_target == -1)
-    {
-        draw_destination_hint(0.0f, (float)PLAY_H);
-    }
-    else if (card_y > (float)PLAY_H / 2.0f)
-    {
-        draw_destination_hint(0.0f, card_y);
-    }
-    else
-    {
-        draw_destination_hint(card_y + (float)CARD_H, (float)PLAY_H);
-    }
 
     // a ficha fica dentro do recorte do mundo: nada dela vaza para o HUD
     if (card_target != -1)

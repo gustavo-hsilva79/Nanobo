@@ -49,23 +49,6 @@ static const PhaseAgent phase_three_agents[] =
     { SPECIES_CELL, "Célula alveolar", 9, 0, SHAPE_NONE }
 };
 
-// correnteza do sangue na Fase 1: duas faixas do vaso empurram para a direita;
-// as faixas evitam o meio, onde o nanobo nasce (#237)
-static const Current phase_one_currents[] =
-{
-    { 0.0f, 140.0f, 1920.0f, 190.0f, 40.0f, 0.0f },
-    { 0.0f, 330.0f, 1920.0f, 380.0f, 40.0f, 0.0f }
-};
-
-// muco das vias aereas: os cilios empurram o muco rumo a garganta; duas faixas
-// levam o nanobo e os virus livres para a direita (#89, revisao de 14/11).
-// as faixas seguem as correntes de muco desenhadas em mapa_fase2.png
-static const Current phase_two_currents[] =
-{
-    { 0.0f, 80.0f, 1920.0f, 130.0f, 40.0f, 0.0f },
-    { 0.0f, 345.0f, 1920.0f, 395.0f, 40.0f, 0.0f }
-};
-
 // modelos de encontro da Fase 1, deslocamentos a partir da ancora da faixa (D7);
 // fecham a composicao em A+A+A ou A+B+C, em qualquer ordem de faixas
 static const Encounter phase_one_encounters[] =
@@ -96,6 +79,38 @@ static const Encounter phase_three_encounters[] =
     { 3, { { ROLE_YEAST, -70.0f, -40.0f }, { ROLE_YEAST, 70.0f, 40.0f }, { ROLE_CELL, 0.0f, -120.0f } } }
 };
 
+// salas provisorias da rota do Leo (Task 2; a Task 10 troca o conteudo): uma
+// tela por sala, lidas por level_load_organ na ordem do arquivo
+static const char* const sangue_rooms[] =
+{
+    "assets/salas/leo/sangue_1.txt",
+    "assets/salas/leo/sangue_2.txt",
+    "assets/salas/leo/sangue_3.txt",
+    "assets/salas/leo/sangue_4.txt",
+    "assets/salas/leo/sangue_5.txt",
+    "assets/salas/leo/sangue_6.txt"
+};
+
+static const char* const vias_rooms[] =
+{
+    "assets/salas/leo/vias_1.txt",
+    "assets/salas/leo/vias_2.txt",
+    "assets/salas/leo/vias_3.txt",
+    "assets/salas/leo/vias_4.txt",
+    "assets/salas/leo/vias_5.txt",
+    "assets/salas/leo/vias_6.txt"
+};
+
+static const char* const pulmao_rooms[] =
+{
+    "assets/salas/leo/pulmao_1.txt",
+    "assets/salas/leo/pulmao_2.txt",
+    "assets/salas/leo/pulmao_3.txt",
+    "assets/salas/leo/pulmao_4.txt",
+    "assets/salas/leo/pulmao_5.txt",
+    "assets/salas/leo/pulmao_6.txt"
+};
+
 // quantas linhas a tabela tem, sem contar a mao
 #define ENCOUNTERS_OF(table) ((int)(sizeof(table) / sizeof(table[0])))
 
@@ -112,50 +127,50 @@ static const Encounter placeholder_encounters[] =
 };
 
 // a ordem das fases e a ordem dos orgaos (0 sangue ... 6 tb); a rota de hoje
-// joga so as tres primeiras (phase_count() em gameplay.c). room_files fica
-// vazio ate a Task 2 escrever as salas; o nome do arquivo usa o nome curto do
-// orgao (assets/salas/leo/sangue_<n>.txt, vias, pulmao, intestino;
+// joga so as tres primeiras (phase_count() em gameplay.c). as salas dos orgaos
+// 0 a 2 sao provisorias (Task 2); o nome do arquivo usa o nome curto do orgao
+// (assets/salas/leo/sangue_<n>.txt, vias, pulmao, intestino;
 // assets/salas/malaria/malaria_<n>.txt, chagas/chagas_<n>.txt, tb/tb_<n>.txt),
 // e os ids das conversas usam a key
 const Phase phases[PHASE_COUNT] =
 {
-    { "Fase 1", phase_one_agents, NUM_AGENTES, phase_one_currents, 2,
+    { "Fase 1", phase_one_agents, NUM_AGENTES,
       phase_one_encounters, ENCOUNTERS_OF(phase_one_encounters),
-      "leo_sangue", CASE_LEO, NULL, 0,
+      "leo_sangue", CASE_LEO, sangue_rooms, (int)(sizeof(sangue_rooms) / sizeof(sangue_rooms[0])),
       { LASER_GRAM_POSITIVE, LASER_GRAM_NEGATIVE, LASER_RESERVE }, 3,
       ITEM_SCALPEL, LASER_SCALPEL, BOSS_VEGETATION,
       "assets/sprites/tiles/leo_sangue.png", 1 },
-    { "Fase 2", phase_two_agents, 8, phase_two_currents, 2,
+    { "Fase 2", phase_two_agents, 8,
       phase_two_encounters, ENCOUNTERS_OF(phase_two_encounters),
-      "leo_vias", CASE_LEO, NULL, 0,
+      "leo_vias", CASE_LEO, vias_rooms, (int)(sizeof(vias_rooms) / sizeof(vias_rooms[0])),
       { LASER_NEUTRALIZE }, 1,
       ITEM_T_ATTACK, LASER_LYSE, BOSS_SYNCYTIUM,
       "assets/sprites/tiles/leo_vias.png", 1 },
-    { "Fase 3", phase_three_agents, 9, NULL, 0,
+    { "Fase 3", phase_three_agents, 9,
       phase_three_encounters, ENCOUNTERS_OF(phase_three_encounters),
-      "leo_pulmao", CASE_LEO, NULL, 0,
+      "leo_pulmao", CASE_LEO, pulmao_rooms, (int)(sizeof(pulmao_rooms) / sizeof(pulmao_rooms[0])),
       { LASER_GRAM_POSITIVE }, 1,
       ITEM_PERFORATE, LASER_PERFORATE, BOSS_ASPERGILLUS,
       "assets/sprites/tiles/leo_pulmao.png", 1 },
-    { "Fase 4", placeholder_agents, 1, NULL, 0,
+    { "Fase 4", placeholder_agents, 1,
       placeholder_encounters, ENCOUNTERS_OF(placeholder_encounters),
       "leo_intestino", CASE_LEO, NULL, 0,
       { LASER_GRAM_POSITIVE }, 1,
       ITEM_NARROW, LASER_NARROW, BOSS_PSEUDOMEMBRANE,
       "assets/sprites/tiles/leo_intestino.png", 1 },
-    { "Fase 5", placeholder_agents, 1, NULL, 0,
+    { "Fase 5", placeholder_agents, 1,
       placeholder_encounters, ENCOUNTERS_OF(placeholder_encounters),
       "malaria", CASE_MALARIA, NULL, 0,
       { LASER_SCHIZONTICIDE }, 1,
       ITEM_RADICAL, LASER_RADICAL, BOSS_SCHIZONT,
       "assets/sprites/tiles/malaria.png", 2 },
-    { "Fase 6", placeholder_agents, 1, NULL, 0,
+    { "Fase 6", placeholder_agents, 1,
       placeholder_encounters, ENCOUNTERS_OF(placeholder_encounters),
       "chagas", CASE_CHAGAS, NULL, 0,
       { LASER_TRYPANOCIDE }, 1,
       ITEM_T_ATTACK, LASER_LYSE, BOSS_AMASTIGOTE_NEST,
       "assets/sprites/tiles/chagas.png", 3 },
-    { "Fase 7", placeholder_agents, 1, NULL, 0,
+    { "Fase 7", placeholder_agents, 1,
       placeholder_encounters, ENCOUNTERS_OF(placeholder_encounters),
       "tb", CASE_TB, NULL, 0,
       { LASER_GRAM_POSITIVE, LASER_GRAM_NEGATIVE }, 2,

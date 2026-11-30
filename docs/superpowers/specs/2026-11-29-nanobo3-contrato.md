@@ -159,6 +159,17 @@ void level_set_current_room(int room);                            // troca a sal
 
 `level.h` includes `entities.h`, not `gameplay.h`. Note `level_wall_mask` returns 0..15 and is the atlas column of row 0.
 
+**Added by Task 2 (aprovado pelo coordenador):**
+
+```c
+void level_contain_room(int room);                 // QA/chefe: a sala cai contida sem esperar o relogio
+void room_agents_restore(const Agent* saved, int count, int initial); // gameplay.h: guarda/restaura a sala
+void gameplay_sfx(SfxEvent kind);                  // gameplay.h: evento de audio sem Allegro (porta/transicao)
+int threats_neutralized(void);                     // gameplay.h: abates do orgao para o HUD (kills/total)
+```
+
+Task 2 also removed `phases[].currents`/`current_count` and the `Current` type: a correnteza agora vem do cabecalho `corrente:` e dos tiles `~` da sala.
+
 ### Room file grammar
 
 - One UTF-8 file per room, `assets/salas/<caso>/<orgao>_<n>.txt`. **File names use the short organ name**, not `phases[].key`: `assets/salas/leo/sangue_<n>.txt`, `leo/vias_<n>.txt`, `leo/pulmao_<n>.txt`, `leo/intestino_<n>.txt`, `assets/salas/malaria/malaria_<n>.txt`, `assets/salas/chagas/chagas_<n>.txt`, `assets/salas/tb/tb_<n>.txt`. `phases[].room_files` lists these paths (filled by Tasks 2/10/11). Conversation ids and the atlas use `phases[].key` (`leo_sangue`, …).
