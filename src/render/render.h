@@ -71,6 +71,13 @@ extern ALLEGRO_BITMAP* body_chart;
 extern ALLEGRO_BITMAP* shots_sheet;
 extern ALLEGRO_BITMAP* impacts_sheet;
 extern ALLEGRO_BITMAP* title_bitmap;
+// retratos das conversas (64x64, desenhados em 2x)
+extern ALLEGRO_BITMAP* portrait_medica;
+extern ALLEGRO_BITMAP* portrait_nanobo;
+extern ALLEGRO_BITMAP* portrait_leo;
+extern ALLEGRO_BITMAP* portrait_paciente2;
+extern ALLEGRO_BITMAP* portrait_paciente3;
+extern ALLEGRO_BITMAP* portrait_paciente4;
 extern ALLEGRO_BITMAP* cell_sprite;
 extern ALLEGRO_BITMAP* virus_sprite;
 extern ALLEGRO_BITMAP* cell_sprite_b;

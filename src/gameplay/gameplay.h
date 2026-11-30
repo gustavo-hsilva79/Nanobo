@@ -714,6 +714,8 @@ typedef enum { BARK_NONE, BARK_WRONG_WEAPON, BARK_LOW_VITALS, BARK_ENDOTOXIN, BA
                BARK_ROOM_CLEARED, BARK_RESISTANT, BARK_BIOFILM, BARK_NO_EFFECT, BARK_ITEM,
                BARK_BOSS_PHASE, BARK_ALLY_HIT, BARK_HYPNOZOITE_LEFT, BARK_CHRONIC, BARK_TB_STOPPED,
                BARK_COMBO, BARK_CARD, BARK_COUNT } BarkId;
+// a conversa espera a saida do combate: toca fora da sala travada ou na transicao
+bool conversation_ready(bool combat_active, bool in_transition);
 void bark_emit(BarkId id);
 BarkId bark_take(void);     // fila de 4; a ui consome
 void bark_reset_organ(void); // no inicio de cada orgao: zera a fila e o teto de repeticao
