@@ -13,6 +13,8 @@ static const float feel_shake_power_by_level[3] = { 0.0f, 1.0f, 3.0f };
 unsigned int feel_seen = 0;
 float feel_shake_time = 0.0f;
 float feel_shake_power = 0.0f;
+// a opcao "tremor reduzido" de OPCOES entra aqui (3.0)
+float feel_shake_scale = 1.0f;
 float feel_flash_time = 0.0f;
 float feel_ring_time = 0.0f;
 float feel_ring_x = 0.0f;
@@ -154,7 +156,7 @@ float feel_offset_x()
         return 0.0f;
     }
 
-    return roundf(feel_shake_power * (feel_shake_time / FEEL_SHAKE_TIME) * sinf(feel_shake_time * 95.0f));
+    return roundf(feel_shake_power * feel_shake_scale * (feel_shake_time / FEEL_SHAKE_TIME) * sinf(feel_shake_time * 95.0f));
 }
 
 float feel_offset_y()
@@ -164,7 +166,7 @@ float feel_offset_y()
         return 0.0f;
     }
 
-    return roundf(feel_shake_power * (feel_shake_time / FEEL_SHAKE_TIME) * cosf(feel_shake_time * 71.0f));
+    return roundf(feel_shake_power * feel_shake_scale * (feel_shake_time / FEEL_SHAKE_TIME) * cosf(feel_shake_time * 71.0f));
 }
 
 // efeitos presos ao mundo: anel do scan, impacto, particulas e "+10"

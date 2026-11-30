@@ -71,6 +71,13 @@ extern ALLEGRO_BITMAP* body_chart;
 extern ALLEGRO_BITMAP* shots_sheet;
 extern ALLEGRO_BITMAP* impacts_sheet;
 extern ALLEGRO_BITMAP* title_bitmap;
+// retratos opcionais (3.0): 0 medica, 1 nanobo, 2 leo, 3..5 pacientes 2..4;
+// arquivo ausente fica NULL e as telas desenham o lugar colorido
+#define PORTRAIT_MEDICA 0
+#define PORTRAIT_NANOBO 1
+#define PORTRAIT_LEO 2
+#define PORTRAIT_COUNT 6
+extern ALLEGRO_BITMAP* portraits[PORTRAIT_COUNT];
 extern ALLEGRO_BITMAP* cell_sprite;
 extern ALLEGRO_BITMAP* virus_sprite;
 extern ALLEGRO_BITMAP* cell_sprite_b;
@@ -106,6 +113,8 @@ extern bool show_debug;
 // feel.c: tremor, flash, anel, impacto, pop, particulas e hit-stop (#221)
 extern float feel_flash_time;
 extern double feel_hit_stop;
+// 1.0 no tremor normal, menos em "tremor reduzido" (OPCOES, 3.0)
+extern float feel_shake_scale;
 void feel_trigger();
 void feel_update(float dt);
 float feel_offset_x();

@@ -6,43 +6,49 @@ Este documento define o fluxo geral da máquina de estados previsto em #7/#98. A
 
 | Estado | Entrada | Saída permitida |
 |---|---|---|
-| `MENU` | Inicialização do jogo, retorno por reinício, quando essa opção for integrada, ou volta do `HOWTO` aberto pelo menu | Iniciar uma nova partida → `BRIEFING`; COMO JOGAR → `HOWTO` (RECORDES e DIARIO abrem painéis sobre o menu, sem trocar de estado) |
-| `BRIEFING` | Início de partida vindo de `MENU`, `VICTORY` ou `GAME OVER` (**M4, #103/#106**) | Pular ou terminar os 3 cartões → `GAME` |
-| `GAME` | Fim do briefing, retomada de `PAUSE` ou avanço vindo de `RESULTS` ou de `ROUTE` | Solicitar pausa → `PAUSE`; concluir fase → `RESULTS`; perder toda a vida → `GAME OVER` |
-| `PAUSE` | Solicitação de pausa durante `GAME` ou volta do `HOWTO` aberto pela pausa | Retomar → `GAME`; COMO JOGAR → `HOWTO` |
-| `HOWTO` | COMO JOGAR no `MENU` ou na `PAUSE` (redesenho de 28/11); a cena grava a origem ao entrar | Voltar (`ESC`, ou avançar na última página) → a origem: `MENU` ou `PAUSE`, nunca a outra |
-| `RESULTS` | Conclusão de uma fase em `GAME` | Fase 1 concluída (rota pendente) → `ROUTE`; segunda fase concluída → `GAME`; terceira fase concluída → `VICTORY` |
-| `ROUTE` | `CONTINUAR` nos Resultados da Fase 1 (D8c, 28/11) | Escolher `VIAS AEREAS` ou `PULMAO` → `GAME`, na fase escolhida |
-| `VICTORY` | Conclusão da última fase em `RESULTS` | Iniciar nova partida → `BRIEFING` |
-| `GAME OVER` | Condição de derrota durante `GAME` | Iniciar nova partida → `BRIEFING` |
+| `MENU` | Inicialização do jogo, volta do `HOWTO`, do `CODEX` e de `OPTIONS`, e volta da `VICTORY`/`GAME OVER`/`PAUSE` | JOGAR → `CASES`; FICHÁRIO → `CODEX`; COMO JOGAR → `HOWTO`; RECORDES abre painel; OPÇÕES → `OPTIONS`; SAIR → `EXIT` |
+| `CASES` | JOGAR no `MENU` | O cartão escolhido abre a ficha e a conversa → `BRIEFING`; `ESC` → `MENU` |
+| `BRIEFING` | Cartão de `CASES` | Terminar a ficha da abertura → `GAME`; `ESC` pula → `GAME` |
+| `GAME` | Fim do briefing, retomada de `PAUSE`, `CONTINUE` aceito, fase seguinte de `RESULTS` ou `ROUTE` | `ESC` ou perda de foco → `PAUSE`; órgão concluído → `RESULTS`; integridade ou vitais zerados → `CONTINUE` |
+| `CONTINUE` | Fim de `GAME` por dano | `ENTER` com continue disponível → `GAME` (recomeça o órgão); `ESC`, `ENTER` sem continue ou contador em 0 → `GAME OVER` |
+| `PAUSE` | `ESC` ou perda de foco em `GAME`, volta do `HOWTO`/`CODEX` abertos por ela | Retomar → `GAME`; COMO JOGAR → `HOWTO`; FICHÁRIO → `CODEX`; VOLTAR AO MENU → `MENU` |
+| `HOWTO` | COMO JOGAR no `MENU` ou na `PAUSE`; a cena grava a origem ao entrar | Voltar (`ESC`, ou avançar na última página) → a origem: `MENU` ou `PAUSE`, nunca a outra |
+| `CODEX` | FICHÁRIO no `MENU` ou na `PAUSE`; a cena grava a origem ao entrar | Voltar (`ESC` ou VOLTAR) → a origem: `MENU` ou `PAUSE` |
+| `RESULTS` | Conclusão de um órgão em `GAME` | Rota pendente (1º órgão do Léo) → `ROUTE`; há próximo órgão → `GAME`; último órgão → `VICTORY`, gravando a vitória do caso |
+| `ROUTE` | `CONTINUAR` nos Resultados do 1º órgão do Léo (D8c) | Escolher `VIAS AEREAS` ou `PULMAO` → `GAME`, no órgão escolhido |
+| `VICTORY` | Conclusão do último órgão do caso em `RESULTS` | `ENTER`/botão → `MENU` |
+| `GAME OVER` | `CONTINUE` recusado ou contador em 0 | `ESCOLHER CASO` → `CASES`; `MENU` → `MENU` |
+| `OPTIONS` | OPÇÕES no `MENU` | VOLTAR ou `ESC` → `MENU`, gravando `nanobo_opcoes.txt` |
+| `EXIT` | SAIR no `MENU` | encerra o processo, como fechar a janela |
 
 ## Regras do fluxo
 
-- `MENU` é o estado inicial. O menu tem 4 botões (INICIAR, COMO JOGAR, RECORDES, DIARIO) desde 29/11; o desafio do dia e os protocolos opcionais saíram (Nanobô 3.0, Tarefa 0).
-- A pausa só pode ser solicitada durante `GAME`; retomar restaura `GAME` sem reiniciar a partida.
-- A conclusão de uma fase leva a `RESULTS`. A tela de resultados escolhe entre iniciar a próxima fase ou concluir a execução em `VICTORY`; depois da Fase 1 ela passa antes pela `ROUTE`, onde o jogador escolhe a ordem das Fases 2 e 3.
-- `GAME OVER` ocorre quando a condição de derrota da fase é atingida.
-- Uma nova partida iniciada em `VICTORY` ou `GAME OVER` reinicializa vida, pontuação da execução, agentes e demais dados transitórios, conforme #75, e passa pelo `BRIEFING` antes da fase. O hi-score persistente não é apagado.
-- Estados terminais e `PAUSE` não atualizam a lógica da partida; apenas `GAME` executa a atualização do gameplay.
-- Fechar a janela encerra o processo, sem exigir uma transição para outro estado.
+- `MENU` é o estado inicial. O menu tem seis botões em coluna (JOGAR, FICHÁRIO, COMO JOGAR, RECORDES, OPÇÕES e SAIR); RECORDES abre um painel com abas por caso, sem trocar de cena.
+- Uma partida é um caso, do começo ao fim, sem save. `CASES` mostra os quatro pacientes; os casos 1 a 3 ficam abertos desde o início e o 4 (TB) abre quando os três primeiros forem vencidos uma vez (`nanobo_progresso.txt`; a tecla de QA libera sem gravar).
+- Cada caso tem Top 10 próprio, em `nanobo_ranking_leo.txt`, `nanobo_ranking_malaria.txt`, `nanobo_ranking_chagas.txt` e `nanobo_ranking_tb.txt`; o `nanobo_ranking.txt` antigo fica no disco e não é importado.
+- A pausa só pode ser solicitada durante `GAME`; retomar restaura `GAME` sem reiniciar o órgão. VOLTAR AO MENU abandona a partida.
+- A conclusão de um órgão leva a `RESULTS`, que mostra a nota em carimbo, o detalhamento dos pontos, "O que anotei", os selos e a conversa do hospital. Depois do 1º órgão do Léo, `RESULTS` passa antes pela `ROUTE`, onde o jogador escolhe a ordem dos órgãos 2 e 3; o intestino é sempre o 4º. Os outros casos têm um órgão só.
+- Quando a integridade do Nanobô ou os vitais do paciente zeram, `GAME` vai para `CONTINUE`, nunca direto para `GAME OVER`. A tela mostra CONTINUAR? 9…0, um número por segundo.
+  - `ENTER` chama `use_continue()`; com continue disponível, `restart_organ()` recomeça o órgão atual, a pontuação cai pela metade e os vitais ficam no piso de 60 (regra da Task 6 em `score.c`).
+  - `ESC`, `ENTER` sem continue ou o contador em zero levam a `GAME OVER`.
+  - O jogo dá até 3 continues por partida.
+- `GAME OVER` não grava recorde; só a `VICTORY` grava, depois da entrada de nome no Top 10 do caso, e marca `case_mark_won()` + `progress_save()`.
+- Estados fora de `GAME` não atualizam a lógica da partida; `CONTINUE` e `GAME OVER` também não. O `CONTINUE` só corre o contador no `main.c`.
+- Fechar a janela encerra o processo, sem exigir uma transição para outro estado; SAIR usa `EXIT` e faz o mesmo.
 
-## Implementação atual (04/11/2026)
+## Implementação atual (30/11/2026, Nanobô 3.0)
 
-`src/core/game.c` implementa as transições da tabela, `BRIEFING` incluído. O enum `GameScene` (`src/scenes/scenes.h`) tem `MENU`, `BRIEFING`, `GAME`, `PAUSE`, `RESULTS`, `VICTORY`, `GAME_OVER`, `HOWTO` (28/11), `ROUTE` (28/11, D8c) e `EXIT`, e qualquer par fora da tabela é ignorado pela máquina de estados. `EXIT` existe no enum, mas `game_set_scene()` só aceita cenas até `ROUTE`; fechar a janela encerra o processo.
+`src/core/game.c` implementa a tabela, `HOWTO` e `CODEX` incluídos. O enum `GameScene` (`src/scenes/scenes.h`) tem `MENU`, `BRIEFING`, `GAME`, `PAUSE`, `RESULTS`, `VICTORY`, `GAME_OVER`, `HOWTO`, `ROUTE`, `CASES`, `OPTIONS`, `CODEX`, `CONTINUE` e `EXIT`; qualquer par fora da tabela é ignorado pela máquina de estados. `game_set_scene()` aceita `EXIT` apenas a partir do `MENU`.
 
-- `MENU → BRIEFING → GAME` é o caminho de toda partida; `VICTORY → BRIEFING` e `GAME OVER → BRIEFING` fazem a partida nova passar pelo briefing outra vez.
-- No briefing, `ENTER`, `→` ou clique avançam o cartão; no terceiro, `SEGUIR` entra na fase. `ESC` e `PULAR` vão direto para `GAME`. O cartão corrente volta a zero a cada entrada na cena.
-- `GAME OVER` é alcançado de verdade quando `player.health == 0`.
-- `RESULTS` é alcançado automaticamente quando a fase conclui (6 ameaças neutralizadas + Nanobô no destino na Fase 1; os vírus na Fase 2, #26/#70; os fungos na Fase 3, esporos inclusive); `CONTINUAR` carrega a fase seguinte quando `has_next_phase()` (Fase 2 depois da 1, Fase 3 depois da 2) e, na última fase, a 3, leva a `VICTORY`.
-- O build tem três fases (`PHASE_COUNT` 3): bactérias, vírus e fungos (Fase 3 desde 25/11, `fase3-fungos.md`). Não existe mais a Fase 2 "mínima": a completa entrou em 14/11.
-- **Decisão de 03/11/2026 (D2.1, `decisoes.md`):** a conclusão passa a exigir também a identificação dos agentes. Até a mudança ser implementada, a regra em vigor é a de #26/#70 acima; D2.1 e D2.2 ficam para o M5.
-- `VICTORY` e `GAME OVER` iniciam nova partida com reset completo (#74/#75) e briefing.
-- `F`, `G` e `H` são teclas de QA e existem somente no build Debug; o Release não tem atalho de estado (#76).
-- Perder o foco da janela durante `GAME` entra em `PAUSE`; retomar é `ESC`.
-- Não existe caminho de volta para `MENU`; nova partida em `VICTORY`/`GAME OVER` vai para `BRIEFING` e depois `GAME`.
-- `PAUSE` congela os timers porque `update_match()` só roda em `GAME`.
-- **Rota pelo corpo (28/11, D8c):** `ROUTE` fica entre `HOWTO` e `EXIT` no enum. `RESULTS → ROUTE` só existe enquanto `route_choice_pending()` (Fase 1 concluída, rota ainda não escolhida), e nesse caso `RESULTS → GAME` e `RESULTS → VICTORY` são recusados: a máquina de cenas lê a regra em `gameplay.h`. `ROUTE → GAME` é a única saída. Os botões chamam `choose_route(route_option(k))` e `start_next_phase()`; depois da segunda fase, `RESULTS → GAME` volta a valer como antes. A tecla F (Debug) segue o mesmo caminho: Resultados, rota e fase.
-- **Como jogar (28/11):** `HOWTO` fica entre `GAME_OVER` e `EXIT` no enum, e `game_set_scene()` passa a aceitar cenas até `HOWTO`. As transições novas são `MENU → HOWTO`, `PAUSE → HOWTO`, `HOWTO → MENU` e `HOWTO → PAUSE`; `game.c` grava a origem ao entrar (`game_howto_origin()`) e só aceita a volta para ela. `GAME → HOWTO` não existe: na fase, o caminho é pela pausa. Aberto pela pausa, a partida continua parada (só `GAME` avança a lógica), a música e os efeitos também, e a volta cai na pausa. A página volta à 1 a cada entrada.
+- `MENU → CASES → BRIEFING → GAME` é o caminho de toda partida. `BRIEFING` monta a ficha do caso escolhido (o Léo mantém a abertura aprovada de 26/11; os casos 2 a 4 usam `cases[]`) e `press_opening()` entra no órgão.
+- `start_case(c)` zera a run, troca o Top 10 para o arquivo do caso e chama `reset_match()`, que entra no `organ_first`. O Léo joga quatro órgãos (`phase_count()` 4: sangue, vias aéreas ou pulmão, o outro, intestino); malária, Chagas e TB jogam um órgão.
+- `GAME → CONTINUE` é automático quando `player.health <= 0` ou `patient_vitals <= 0`; o `main.c` guarda qual barra zerou para a tela de Game Over. A tecla G de QA (Debug) força `CONTINUE` para testar a tela.
+- `restart_organ()` está em `gameplay.c`; ele repõe o órgão com `start_phase()` e restaura os totais da run, para a tentativa nova não contar duas vezes em `run_progress`. Ele depende de `use_continue()` (Task 6) para cortar a pontuação e fixar os vitais.
+- O `HOWTO` tem 5 páginas ilustradas (controles, scanner, armas e itens, salas e puzzles, chefes). O `CODEX` tem as abas Agentes, Armas e Conversas; os agentes começam como silhueta até a camada 1 e a aba Conversas relê o que foi ouvido. `game_codex_origin()` grava a origem, como `game_howto_origin()`.
+- `PAUSE` mostra o minimapa ampliado das três faixas do mundo e quatro botões (CONTINUAR, COMO JOGAR, FICHÁRIO, VOLTAR AO MENU). `RESULTS` usa a cena do hospital, o carimbo de `organ_rank()`, o detalhamento de pontos, "O que anotei" e os selos; a conversa `hospital_<orgao>` é pedida com `conversation_open()` (Task 5 desenha).
+- `VICTORY` mostra a alta do paciente do caso, a entrada de nome e o Top 10 do caso. `GAME OVER` oferece ESCOLHER CASO ou MENU; ninguém morre: a equipe retira o Nanobô.
+- Persistência na pasta do jogo: `nanobo_diario.txt` v2 (fichário), `nanobo_progresso.txt` (`V <caso>`), `nanobo_opcoes.txt` (`NANOBO-OPCOES 1` e as cinco chaves) e um ranking por caso. Todos usam `.tmp` e o `.bak` quando a troca é interrompida.
+- `F`, `G`, `H`, `J`, `K` e `L` são teclas de QA e existem somente no build Debug; o Release não tem atalho de estado.
 
 ## Fora desta definição
 

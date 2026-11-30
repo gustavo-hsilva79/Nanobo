@@ -5,8 +5,8 @@
 // (hud.c) e as telas fora da fase (screens.c) (27/11)
 #include "../render/render.h"
 
-// como jogar: quantas paginas a cena tem
-#define HOWTO_PAGES 4
+// como jogar: quantas paginas a cena tem (3.0: 5, com chefes)
+#define HOWTO_PAGES 5
 
 // botao de interface: retangulo, rotulo e os estados visuais
 typedef struct
@@ -48,6 +48,7 @@ float to_logical_x(float window_x);
 float to_logical_y(float window_y);
 void draw_panel(float x, float y, float w, float h, ALLEGRO_COLOR fill, ALLEGRO_COLOR border);
 void draw_rule(float center_x, float y, float w, ALLEGRO_COLOR color);
+void ui_text_scaled(ALLEGRO_COLOR color, float x, float y, int flags, const char* text, float scale);
 int button_hit(const UiButton* button, float x, float y);
 const UiButton* screen_buttons(int* count);
 void draw_buttons(const UiButton* buttons, int count);
@@ -97,6 +98,39 @@ void draw_results();
 void draw_route();
 void draw_victory();
 void draw_game_over();
+
+// screens.c 3.0: casos, opcoes, fichario, continuar e o painel de recordes
+void cases_enter(void);
+void draw_cases(void);
+void case_open(CaseId c);
+
+void options_enter(void);
+void draw_options(void);
+void options_move(int step);
+void options_adjust(int step);
+bool options_click(float x, float y);
+void options_leave(void);
+
+void codex_enter(void);
+void draw_codex(void);
+void codex_move(int step);
+void codex_tab(int step);
+void codex_press(void);
+void codex_back(void);
+bool codex_click(float x, float y);
+
+void continue_enter(void);
+void continue_tick(float dt);
+void draw_continue(void);
+void continue_press(void);
+void continue_decline(void);
+
+void results_enter(void);
+
+void ranking_panel_show(void);
+void ranking_panel_move(int step);
+void ranking_panel_close(void);
+bool ranking_panel_click(float x, float y);
 
 // codex.c (3.0): textos do fichario por agente (4 tiers) e por arma; a Task 14
 // escreve os textos, a Task 4 desenha as abas. NULL quando nao existe

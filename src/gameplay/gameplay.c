@@ -48,16 +48,20 @@ static int phase_index = 0;
 #define PHASE_VIRUSES 1
 #define PHASE_FUNGI 2
 
-// fases que a rota joga hoje: PHASE_COUNT ja conta os 7 orgaos do 3.0, mas
-// ate as Tasks 4/10 ligarem os casos a partida acaba depois da 3a (contrato, 29/11)
-#define ROUTE_PHASES 3
+// orgaos de um caso (3.0): o Leo joga 4 (sangue, a rota entre vias aereas e
+// pulmao, intestino por ultimo); malaria, Chagas e TB jogam 1 (cases[])
+#define RUN_MAX_ORGANS 4
+#define PHASE_INTESTINE 3
 
-_Static_assert(ROUTE_PHASES == 3, "a rota pelo corpo supoe tres fases");
-_Static_assert(PHASE_COUNT >= ROUTE_PHASES, "a tabela de fases cobre a rota");
+_Static_assert(PHASE_COUNT > PHASE_INTESTINE, "a tabela de fases cobre o Leo");
 
-static int phase_order[ROUTE_PHASES] = { 0, PHASE_VIRUSES, PHASE_FUNGI };
+static int phase_order[RUN_MAX_ORGANS] = { 0, PHASE_VIRUSES, PHASE_FUNGI, PHASE_INTESTINE };
+static int run_length = RUN_MAX_ORGANS;
 static int phase_step = 0;
 static bool route_chosen = false;
+
+// caso da partida: reset_match repete o ultimo escolhido (o Leo no comeco)
+static CaseId run_case = CASE_LEO;
 
 // contadores do resumo educativo: zerados no reset_match, so memoria (#200)
 MatchProgress progress = { 0 };
@@ -3422,20 +3426,61 @@ void reset_match()
 
     card_notes_given = 0;
 
-    // a rota volta para a ordem de hoje e fica pendente ate o fim da Fase 1 (D8c)
-    phase_order[0] = 0;
-    phase_order[1] = PHASE_VIRUSES;
-    phase_order[2] = PHASE_FUNGI;
+    // a rota volta para a ordem de hoje e fica pendente ate o fim da Fase 1 (D8c);
+    // os outros casos tem um orgao so
     phase_step = 0;
     route_chosen = false;
 
-    start_phase(0);
+    if (run_case == CASE_LEO)
+    {
+        phase_order[0] = 0;
+        phase_order[1] = PHASE_VIRUSES;
+        phase_order[2] = PHASE_FUNGI;
+        phase_order[3] = PHASE_INTESTINE;
+        run_length = RUN_MAX_ORGANS;
+    }
+    else
+    {
+        phase_order[0] = cases[run_case].organ_first;
+        run_length = 1;
+    }
+
+    start_phase(phase_order[0]);
+}
+
+// caso novo: a run zera, o Top 10 passa a ser o do caso e o primeiro orgao entra
+void start_case(CaseId c)
+{
+    if (c < CASE_LEO || c >= CASE_COUNT)
+    {
+        return;
+    }
+
+    run_case = c;
+    ranking_select_case(c);
+    reset_match();
+}
+
+CaseId current_case(void)
+{
+    return run_case;
+}
+
+// recomeca o orgao atual depois de um continue: start_phase repoe a fase, mas
+// os totais da run nao contam a tentativa de novo
+void restart_organ(void)
+{
+    RunProgress saved = run_progress;
+
+    start_phase(phase_index);
+    run_progress = saved;
+    bark_reset_organ();
 }
 
 // quantas fases a partida tem e em qual delas o jogo esta
 int phase_count()
 {
-    return ROUTE_PHASES;
+    return run_length;
 }
 
 int current_phase()
@@ -3491,7 +3536,7 @@ bool phase_has_bacteria()
 // true quando os Resultados devem carregar outra fase (#M4); vale nas duas rotas
 bool has_next_phase()
 {
-    return phase_step + 1 < ROUTE_PHASES;
+    return phase_step + 1 < run_length;
 }
 
 // Resultados (ou a rota) -> proxima fase na ordem: a pontuacao da run continua (#M4)
@@ -3522,7 +3567,7 @@ void start_next_phase()
 // a rota so se escolhe na Fase 1, uma vez por partida (D8c)
 bool route_choice_pending(void)
 {
-    return phase_step == 0 && !route_chosen;
+    return run_case == CASE_LEO && phase_step == 0 && !route_chosen;
 }
 
 // botao 0 da rota: vias aereas (virus); botao 1: pulmao (fungos)
@@ -3559,7 +3604,7 @@ int phase_position(int phase)
 {
     int i;
 
-    for (i = 0; i < ROUTE_PHASES; i++)
+    for (i = 0; i < run_length; i++)
     {
         if (phase_order[i] == phase)
         {

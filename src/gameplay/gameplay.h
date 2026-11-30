@@ -700,6 +700,23 @@ bool progress_save(void);
 void progress_load(void);
 void qa_unlock_all(void);                              // Debug: libera sem gravar
 
+// fichario (Task 4): conversas ouvidas na ordem (aba Conversas) e se ha algo
+// para gravar; caso vencido ao menos uma vez (cartao de CASOS)
+int codex_heard_count(void);
+const char* codex_heard_id(int i);
+bool codex_empty(void);
+bool case_won(CaseId c);
+
+// caso da partida (Task 4): zera a run, troca o Top 10 para o do caso e entra no
+// primeiro orgao; o Leo joga 4 orgaos (rota entre o 2o e o 3o, intestino por
+// ultimo) e os outros casos 1. reset_match repete o ultimo caso escolhido
+void start_case(CaseId c);
+CaseId current_case(void);
+
+// continue (Task 6 chama da tela CONTINUAR?): recomeca o orgao atual sem zerar
+// a run, a pontuacao ou o tempo; a vida do Nanobo enche de novo
+void restart_organ(void);
+
 // falas de uma linha (barks): o gameplay emite sem Allegro, a ui consome (3.0)
 typedef enum { BARK_NONE, BARK_WRONG_WEAPON, BARK_LOW_VITALS, BARK_ENDOTOXIN, BARK_ROOM_LOCKED,
                BARK_ROOM_CLEARED, BARK_RESISTANT, BARK_BIOFILM, BARK_NO_EFFECT, BARK_ITEM,
