@@ -36,12 +36,23 @@ static void ui_begin_scaled(float x, float y, ALLEGRO_TRANSFORM* saved)
     al_use_transform(&scaled);
 }
 
+// a fonte de bitmap tem 12 linhas: 3 acima da maiuscula (para o acento) e a
+// linha de base na 9; a caixa de texto do jogo continua de 8 linhas, entao o
+// desenho sobe 3 e o acento invade a linha de cima (a embutida, de 8, nao sobe)
+#define FONT_BOX_ROWS 8
+#define FONT_RISE_ROWS 3
+
+static int font_rise(void)
+{
+    return al_get_font_line_height(font) > FONT_BOX_ROWS ? FONT_RISE_ROWS : 0;
+}
+
 void ui_text(ALLEGRO_COLOR color, float x, float y, int flags, const char* text)
 {
     ALLEGRO_TRANSFORM saved;
 
     ui_begin_scaled(x, y, &saved);
-    al_draw_text(font, color, 0.0f, 0.0f, flags, text);
+    al_draw_text(font, color, 0.0f, (float)(-font_rise()), flags, text);
     al_use_transform(&saved);
 }
 
@@ -52,7 +63,7 @@ int ui_text_width(const char* text)
 
 int ui_line_height(void)
 {
-    return al_get_font_line_height(font) * UI_SCALE;
+    return FONT_BOX_ROWS * UI_SCALE;
 }
 
 void ui_bitmap(ALLEGRO_BITMAP* bitmap, float x, float y, int flags)

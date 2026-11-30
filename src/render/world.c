@@ -167,7 +167,7 @@ static void draw_treatment_marks(int index)
     if (agents[index].resistant)
     {
         al_draw_circle(x, y, agent_radius(index) + 7.0f, UI_RED, 2.0f);
-        al_draw_text(font, UI_RED, x, y - agent_radius(index) - 18.0f,
+        al_draw_text(font, UI_RED, x, y - agent_radius(index) - 21.0f,
             ALLEGRO_ALIGN_CENTRE, "R");
     }
 
@@ -371,7 +371,7 @@ void draw_game()
     al_draw_circle(view_x(DESTINATION_X), view_y(DESTINATION_Y), DESTINATION_RADIUS,
         UI_AMBER, 3);
     al_draw_text(font, UI_AMBER, view_x(DESTINATION_X),
-        view_y(DESTINATION_Y) - 40, ALLEGRO_ALIGN_CENTRE, "destino");
+        view_y(DESTINATION_Y) - 43, ALLEGRO_ALIGN_CENTRE, "destino");
 
     // correnteza: tracos claros que andam na direcao do fluxo (#237)
     {

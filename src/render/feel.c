@@ -221,7 +221,7 @@ void draw_feel_world()
 
         snprintf(pop, sizeof(pop), "+%d", feel_pop_points);
         al_draw_text(font, al_map_rgba_f(0.373f * a, 0.839f * a, 0.627f * a, a),
-            view_x(feel_pop_x), view_y(feel_pop_y) - (float)AGENT_RADIUS - 12.0f - rise,
+            view_x(feel_pop_x), view_y(feel_pop_y) - (float)AGENT_RADIUS - 15.0f - rise,
             ALLEGRO_ALIGN_CENTRE, pop);
     }
 }

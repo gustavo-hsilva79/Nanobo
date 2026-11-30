@@ -28,6 +28,7 @@
 
 // recursos do jogo, carregados uma vez antes do loop
 ALLEGRO_FONT* font = NULL;
+static ALLEGRO_FONT* debug_font = NULL; // embutida: so o F1 e o titulo
 ALLEGRO_BITMAP* nanobo = NULL;
 
 // game over pelos vitais do paciente (true) ou pela integridade do nanobo (#234)
@@ -407,8 +408,8 @@ void toggle_fullscreen()
 // texto virado bitmap: o titulo amplia o mesmo glifo sem borrar
 ALLEGRO_BITMAP* make_text_bitmap(const char* text, ALLEGRO_COLOR color)
 {
-    int w = al_get_text_width(font, text);
-    int h = al_get_font_line_height(font);
+    int w = al_get_text_width(debug_font, text);
+    int h = al_get_font_line_height(debug_font);
     ALLEGRO_BITMAP* bmp;
 
     if (w <= 0 || h <= 0)
@@ -425,7 +426,7 @@ ALLEGRO_BITMAP* make_text_bitmap(const char* text, ALLEGRO_COLOR color)
 
     al_set_target_bitmap(bmp);
     al_clear_to_color(al_map_rgba(0, 0, 0, 0));
-    al_draw_text(font, color, 0.0f, 0.0f, 0, text);
+    al_draw_text(debug_font, color, 0.0f, 0.0f, 0, text);
     al_set_target_backbuffer(display);
 
     return bmp;
@@ -436,11 +437,24 @@ bool load_resources()
 {
     int i;
 
-    font = al_create_builtin_font();
-    if (!font)
+    // fonte de bitmap propria, com acentos (F2a); a embutida fica para o F1 e o titulo
     {
-        printf("couldn't initialize font\n");
-        return false;
+        static const int font_ranges[] = { 32, 126, 160, 255 };
+        ALLEGRO_BITMAP* font_sheet = al_load_bitmap("assets/fonts/nanobo_fonte.png");
+
+        debug_font = al_create_builtin_font();
+        font = font_sheet != NULL ? al_grab_font_from_bitmap(font_sheet, 2, font_ranges) : NULL;
+
+        if (font_sheet)
+        {
+            al_destroy_bitmap(font_sheet);
+        }
+
+        if (!font || !debug_font)
+        {
+            printf("couldn't initialize font\n");
+            return false;
+        }
     }
 
     nanobo = al_load_bitmap("assets/sprites/nanobo_spritesheet.png");
@@ -986,6 +1000,12 @@ void free_resources()
         al_destroy_font(font);
         font = NULL;
     }
+
+    if (debug_font)
+    {
+        al_destroy_font(debug_font);
+        debug_font = NULL;
+    }
 }
 
 // grava as anotacoes lidas ao sair da fase e ao fechar; sem nenhuma lida nao
@@ -1012,8 +1032,7 @@ void confirm_name_entry()
 }
 
 // caractere digitado na entrada de nome: ate 10 caracteres do Latin-1, que a
-// fonte desenha; maiuscula acentuada vira minuscula, porque a fonte erra o
-// glifo dela (#81)
+// fonte desenha, maiuscula acentuada inclusive (#81)
 void handle_key_char(int keycode, int unichar)
 {
     char bytes[8];
@@ -1048,11 +1067,6 @@ void handle_key_char(int keycode, int unichar)
     if (unichar < 32 || unichar == 127 || unichar > 0xFF || (unichar >= 0x80 && unichar < 0xA0))
     {
         return;
-    }
-
-    if (unichar >= 0xC0 && unichar <= 0xDE && unichar != 0xD7)
-    {
-        unichar = unichar + 0x20;
     }
 
     if (name_entry_chars >= RANKING_NAME_CHARS)
@@ -1099,11 +1113,15 @@ void draw_perf_readout()
 {
     char line[48];
     int w;
+    ALLEGRO_FONT* game_font = font;
 
+    // a leitura de QA usa a fonte embutida, medida e desenhada pelos mesmos ui_*
+    font = debug_font;
     snprintf(line, sizeof(line), "fps %d · quadro %.1f ms", perf_fps, perf_frame_ms);
     w = ui_text_width(line);
     al_draw_filled_rectangle((float)(SCREEN_W - w - 24), 4.0f, (float)(SCREEN_W - 4), 28.0f, UI_INK);
     ui_text(UI_DIM, (float)(SCREEN_W - 14), 8.0f, ALLEGRO_ALIGN_RIGHT, line);
+    font = game_font;
 }
 
 // indice do botao COMO JOGAR no menu, achado pelo rotulo
