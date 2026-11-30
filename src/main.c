@@ -14,6 +14,8 @@
 #include "core/game.h"
 #include "entities/entities.h"
 #include "gameplay/gameplay.h"
+#include "gameplay/items.h"
+#include "gameplay/score.h"
 #include "ui/ui.h"
 
 // volume dos efeitos e da musica, de 0 a 1 (#31, #32)
@@ -1315,6 +1317,16 @@ void handle_key_down(int key)
     {
         select_tool(2);
     }
+    // 4 escolhe o item do orgao, quando o caso ja o carrega (task 6)
+    else if (key == ALLEGRO_KEY_4)
+    {
+        select_tool(3);
+    }
+    // Q solta o Pulso magnetico: destroi os tiros inimigos e empurra os agentes
+    else if (key == ALLEGRO_KEY_Q)
+    {
+        use_pulse();
+    }
 #ifdef _DEBUG
     // teclas de QA: so existem no Debug, nunca no Release (#76)
     // F forca a condicao real de conclusao para testar a transicao da #70
@@ -1690,9 +1702,20 @@ int main()
                         // a tela diz qual barra zerou (#234)
                         game_over_patient = patient_vitals <= 0.0f;
 
-                        // game over nao grava recorde: so a vitoria entra (#34/#82)
-                        game_set_scene(GAME_SCENE_GAME_OVER);
-                        save_diary();
+                        // com continue sobrando, a tela CONTINUAR decide (task 4);
+                        // enquanto ela nao existe, a transicao e ignorada e o
+                        // caminho cai no game over de sempre (task 6)
+                        if (continues_left() > 0)
+                        {
+                            game_set_scene(GAME_SCENE_CONTINUE);
+                        }
+
+                        if (game_get_scene() == GAME_SCENE_GAME)
+                        {
+                            // game over nao grava recorde: so a vitoria entra (#34/#82)
+                            game_set_scene(GAME_SCENE_GAME_OVER);
+                            save_diary();
+                        }
                     }
                     // fase cumprida entra em Resultados sozinha (#70)
                     else if (phase_completed())
