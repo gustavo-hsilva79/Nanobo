@@ -83,6 +83,8 @@ int scan_card_target(bool* from_cursor);
 float scan_card_y(int target);
 void draw_scan_card(int target, bool from_cursor, float card_y);
 void draw_hud();
+bool station_overlay_click(int button, float lx, float ly);
+void station_overlay_release(void);
 
 // dialogue.c (3.0): zera a fala corrente ao trocar de orgao ou sair da fase
 void barks_reset(void);

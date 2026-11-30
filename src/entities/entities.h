@@ -190,6 +190,7 @@ typedef struct
     bool ally; // microbiota e macrofago: nao e alvo, o tiro custa como em celula
     int doses_needed; // doses espacadas que o agente pede (tratamento longo da TB)
     int doses_taken;
+    bool misread; // a estacao de Gram exagerou o alcool: Gram+ lido como Gram- (#F7a)
 } Agent;
 
 // composicao de uma fase: uma linha por agente que ela coloca no mundo (#M4)

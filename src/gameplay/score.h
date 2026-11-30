@@ -32,4 +32,18 @@ void score_add_boss_bonus(int points);    // Task 7 chama quando o chefe cai
 unsigned int combo_event_id(void);
 int last_kill_multiplier(void);
 
+// Task 9 (fix round 1): foto dos contadores internos no comeco do puzzle; o
+// recomeco da sala devolve o combo e a quebra da nota ao estado da entrada
+typedef struct
+{
+    int combo_streak;
+    int room_points;
+    int combo_points;
+    int boss_points;
+    int last_multiplier;
+} ScoreSnapshot;
+
+void score_snapshot(ScoreSnapshot* out);
+void score_restore(const ScoreSnapshot* in);
+
 #endif

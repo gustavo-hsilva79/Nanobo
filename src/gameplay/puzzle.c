@@ -1,47 +1,1366 @@
-// puzzles (contrato do 3.0, 29/11): stubs neutros, a Task 9 implementa
+// puzzles do orgao (contrato do 3.0, 29/11): a sala de coloracao, as celulas
+// escondidas, a hifa, o plasmidio, o ciclo sincronizado e a interceptacao.
+// regra pura, sem Allegro; o desenho mora em render/world.c e ui/hud.c
 #include "puzzle.h"
 
-void puzzle_start(int room, PuzzleKind kind)
+#include <math.h>
+#include <stdio.h>
+
+#include "gameplay.h"
+#include "level.h"
+
+// cargas do Ataque T na sala das celulas escondidas (#F7a)
+#define HIDDEN_CHARGES 3
+
+// a celula saudavel atingida pelo Ataque T custa como o tiro em celula
+#define HIDDEN_HEALTHY_COST 15.0f
+
+// depois da ultima carga, o ultimo tiro pode cair; passado esse tempo a sala
+// recomeca mesmo com projetil no ar (fix round 1)
+#define HIDDEN_SETTLE_TIME 2.5f
+
+// a ponte de plasmidio passa a resistencia neste tempo
+#define PLASMID_TIME 6.0f
+
+// ciclo sincronizado das hemacias: 8 s, com o termometro avisando nos ultimos 2
+#define CYCLE_PERIOD 8.0f
+#define CYCLE_WARNING 2.0f
+
+// a hifa do puzzle cresce 1 segmento a cada 2 s, rumo ao vaso
+#define HYPHA_PUZZLE_TIME 2.0f
+
+// o tripomastigota corre para a celula do musculo
+#define INTERCEPT_SPEED 55.0f
+
+// ninho formado e nenhum tripomastigota livre: a sala recomeca depois disso
+#define INTERCEPT_NEST_RESET_TIME 3.0f
+
+// a ponta do pilus e fina: o Bisturi precisa passar perto da linha
+#define PILUS_CUT_RADIUS 8.0f
+
+// alcool a mais que isso descolore a Gram+ e o resultado sai errado
+#define STATION_HOLD_MIN 0.5f
+#define STATION_HOLD_MAX 1.5f
+
+static int active_room = -1;
+static PuzzleKind active_kind = PUZZLE_NONE;
+static bool solved = false;
+
+// foto dos agentes ao entrar na sala: o recomeco do puzzle devolve a sala como
+// ela nasceu, sem recolocar e sem contar ameaca duas vezes
+static Agent snapshot[MAX_AGENTS];
+static int snapshot_count = 0;
+static int snapshot_initial = 0;
+
+// estacao de coloracao (gram e zn)
+static bool station_open_flag = false;
+static int station_step_value = 0;
+static bool station_holding = false;
+static float station_hold_time = 0.0f;
+static bool station_overdone_value = false;
+
+// celulas escondidas
+static int hidden_charges = 0;
+static bool hidden_invalid = false;
+static float hidden_spent_timer = 0.0f;
+
+// o ninho do interceptar sem tripomastigota livre: tempo ate recomecar a sala
+static float intercept_nest_timer = 0.0f;
+
+// ponte de plasmidio
+static int plasmid_donor = -1;
+static int plasmid_neighbour[3];
+static int plasmid_neighbours = 0;
+static float plasmid_timer = 0.0f;
+static bool plasmid_cut = false;
+static bool plasmid_transferred = false;
+
+// ciclo sincronizado
+static float cycle_timer = 0.0f;
+static bool cycle_invalid = false;
+
+static int count_infected_cells(void)
 {
-    (void)room;
-    (void)kind;
+    int i;
+    int n = 0;
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        if (agents[i].active && agents[i].species == SPECIES_CELL && cell_virus(i) != -1)
+        {
+            n = n + 1;
+        }
+    }
+
+    return n;
 }
 
-void puzzle_update(float dt)
+static bool lyse_in_flight(void)
 {
-    (void)dt;
-}
+    int i;
 
-bool puzzle_solved(void)
-{
+    for (i = 0; i < MAX_PROJECTILES; i++)
+    {
+        if (projectiles[i].active && projectiles[i].laser == LASER_LYSE)
+        {
+            return true;
+        }
+    }
+
     return false;
+}
+
+// ameacas vivas da sala, sem celula, aliado e dormente, como a trava do level
+static int threats_alive(void)
+{
+    int i;
+    int n = 0;
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        if (agents[i].active && agents[i].species != SPECIES_CELL && !agents[i].ally
+            && agents[i].stage != STAGE_DORMANT)
+        {
+            n = n + 1;
+        }
+    }
+
+    return n;
+}
+
+// so sobraram resistentes: a equipe pode isolar, como no nivel
+static bool only_resistant(void)
+{
+    int i;
+    int found = 0;
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        if (!agents[i].active || agents[i].species == SPECIES_CELL || agents[i].ally
+            || agents[i].stage == STAGE_DORMANT)
+        {
+            continue;
+        }
+
+        found = found + 1;
+
+        if (!species_is_bacterium(agents[i].species) || !agents[i].resistant)
+        {
+            return false;
+        }
+    }
+
+    return found > 0;
+}
+
+static void station_reset(void)
+{
+    station_open_flag = false;
+    station_step_value = 0;
+    station_holding = false;
+    station_hold_time = 0.0f;
+    station_overdone_value = false;
+}
+
+static void plasmid_reset(void)
+{
+    int i;
+
+    plasmid_donor = -1;
+    plasmid_neighbours = 0;
+    plasmid_timer = 0.0f;
+    plasmid_cut = false;
+    plasmid_transferred = false;
+
+    for (i = 0; i < 3; i++)
+    {
+        plasmid_neighbour[i] = -1;
+    }
 }
 
 void puzzle_reset(void)
 {
+    active_room = -1;
+    active_kind = PUZZLE_NONE;
+    solved = false;
+    snapshot_count = 0;
+    snapshot_initial = 0;
+    hidden_charges = 0;
+    hidden_invalid = false;
+    hidden_spent_timer = 0.0f;
+    intercept_nest_timer = 0.0f;
+    cycle_timer = 0.0f;
+    cycle_invalid = false;
+    station_reset();
+    plasmid_reset();
+}
+
+// termina o puzzle e abre a passagem; a mensagem entra antes da do level para
+// o jogador ler a licao primeiro
+static void solve_room(const char* message)
+{
+    if (solved)
+    {
+        return;
+    }
+
+    solved = true;
+    station_open_flag = false;
+
+    if (message != NULL)
+    {
+        show_feedback(message);
+    }
+
+    gameplay_sfx(SFX_EVENT_STAMP);
+    level_set_puzzle_solved(active_room);
+}
+
+// devolve a sala ao estado em que o puzzle comecou: as cargas boas da hifa, as
+// celulas escondidas de novo, o ciclo zerado
+static void restart_room(const char* message, float vitals_cost)
+{
+    PuzzleKind kind = active_kind;
+    int room = active_room;
+    int i;
+
+    if (vitals_cost > 0.0f)
+    {
+        patient_vitals = fmaxf(patient_vitals - vitals_cost, 0.0f);
+    }
+
+    if (snapshot_count > 0)
+    {
+        room_agents_restore(snapshot, snapshot_count, snapshot_initial);
+    }
+
+    for (i = 0; i < MAX_PROJECTILES; i++)
+    {
+        projectiles[i].active = false;
+    }
+
+    for (i = 0; i < MAX_ENEMY_SHOTS; i++)
+    {
+        enemy_shots[i].active = false;
+    }
+
+    for (i = 0; i < MAX_HAZARDS; i++)
+    {
+        hazards[i].active = false;
+    }
+
+    // leitura, abate e pontuacao da tentativa que falhou voltam ao comeco
+    puzzle_counters_restore();
+    puzzle_start(room, kind);
+
+    if (message != NULL)
+    {
+        show_feedback(message);
+    }
+}
+
+// ---------------------------------------------------------------
+// estacao de coloracao (PUZZLE_GRAM e PUZZLE_ZN)
+// ---------------------------------------------------------------
+
+bool station_available(void)
+{
+    return !solved && (active_kind == PUZZLE_GRAM || active_kind == PUZZLE_ZN);
 }
 
 bool station_active(void)
 {
-    return false;
+    return station_open_flag;
+}
+
+void station_open(void)
+{
+    if (station_available())
+    {
+        station_open_flag = true;
+
+        // a sobreposicao segura o nanobo no lugar enquanto o jogador pipeta
+        key_up = false;
+        key_down = false;
+        key_left = false;
+        key_right = false;
+    }
+}
+
+void station_close(void)
+{
+    station_open_flag = false;
+    station_holding = false;
+    station_hold_time = 0.0f;
+
+    // fechar cancela a sequencia: reabrir a estacao recomeca do reagente 1
+    station_step_value = 0;
+    station_overdone_value = false;
+}
+
+bool station_is_zn(void)
+{
+    return active_kind == PUZZLE_ZN;
+}
+
+float station_hold_progress(void)
+{
+    if (!station_open_flag || station_step_value != 2 || !station_holding)
+    {
+        return 0.0f;
+    }
+
+    return fminf(station_hold_time / STATION_HOLD_MAX, 1.0f);
 }
 
 int station_step(void)
 {
-    return 0;
-}
-
-void station_press(int reagent)
-{
-    (void)reagent;
-}
-
-void station_hold_decolor(bool held)
-{
-    (void)held;
+    return station_step_value;
 }
 
 bool station_overdone(void)
 {
+    return station_overdone_value;
+}
+
+static void station_wrong(void)
+{
+    station_step_value = 0;
+    station_holding = false;
+    station_hold_time = 0.0f;
+    station_overdone_value = false;
+    show_feedback("coloração errada: a sequência recomeça");
+}
+
+static void station_solve(void)
+{
+    station_open_flag = false;
+    station_holding = false;
+
+    if (active_kind == PUZZLE_ZN)
+    {
+        puzzle_apply_zn();
+        solve_room("Ziehl-Neelsen pronto: os BAAR da sala estão revelados");
+    }
+    else if (station_overdone_value)
+    {
+        puzzle_apply_gram(true);
+        solve_room("álcool demais: as Gram+ da sala vão parecer Gram-");
+    }
+    else
+    {
+        puzzle_apply_gram(false);
+        solve_room("coloração de Gram pronta: as bactérias da sala estão lidas");
+    }
+}
+
+void station_press(int reagent)
+{
+    if (!station_open_flag || solved || reagent < 0 || reagent > 3)
+    {
+        return;
+    }
+
+    if (station_step_value < 2)
+    {
+        if (reagent == station_step_value)
+        {
+            station_step_value = station_step_value + 1;
+        }
+        else
+        {
+            station_wrong();
+        }
+
+        return;
+    }
+
+    if (station_step_value == 2)
+    {
+        if (reagent == 2)
+        {
+            if (!station_holding)
+            {
+                station_holding = true;
+                station_hold_time = 0.0f;
+            }
+        }
+        else
+        {
+            station_wrong();
+        }
+
+        return;
+    }
+
+    if (reagent == 3)
+    {
+        station_solve();
+    }
+    else
+    {
+        station_wrong();
+    }
+}
+
+void station_hold_decolor(bool held)
+{
+    if (!station_open_flag || solved)
+    {
+        return;
+    }
+
+    if (held)
+    {
+        if (station_step_value != 2)
+        {
+            // segurar o alcool fora da hora e reagente errado
+            station_press(2);
+            return;
+        }
+
+        if (!station_holding)
+        {
+            station_holding = true;
+            station_hold_time = 0.0f;
+        }
+
+        return;
+    }
+
+    if (station_step_value != 2 || !station_holding)
+    {
+        return;
+    }
+
+    station_holding = false;
+
+    if (station_hold_time < STATION_HOLD_MIN)
+    {
+        station_wrong();
+        return;
+    }
+
+    if (station_hold_time > STATION_HOLD_MAX)
+    {
+        station_overdone_value = true;
+    }
+
+    station_step_value = 3;
+}
+
+// ---------------------------------------------------------------
+// celulas escondidas (PUZZLE_HIDDEN)
+// ---------------------------------------------------------------
+
+int puzzle_hidden_charges(void)
+{
+    if (active_kind != PUZZLE_HIDDEN || solved)
+    {
+        return -1;
+    }
+
+    return hidden_charges;
+}
+
+bool puzzle_lyse_fired(void)
+{
+    if (active_kind != PUZZLE_HIDDEN || solved)
+    {
+        return true;
+    }
+
+    if (hidden_charges <= 0)
+    {
+        return false;
+    }
+
+    hidden_charges = hidden_charges - 1;
+    return true;
+}
+
+bool puzzle_lyse_hit(int cell)
+{
+    if (active_kind != PUZZLE_HIDDEN || solved)
+    {
+        return false;
+    }
+
+    if (cell < 0 || cell >= agents_total() || !agents[cell].active)
+    {
+        return false;
+    }
+
+    if (agents[cell].species == SPECIES_CELL && cell_virus(cell) == -1)
+    {
+        patient_vitals = fmaxf(patient_vitals - HIDDEN_HEALTHY_COST, 0.0f);
+        show_feedback("célula saudável: o Ataque T custa 15 vitais");
+        return true;
+    }
+
     return false;
+}
+
+// ---------------------------------------------------------------
+// ponte de plasmidio (PUZZLE_PLASMID)
+// ---------------------------------------------------------------
+
+// distancia de um ponto ao segmento a-b, para o Bisturi cortar o pilus
+static float point_segment_distance(float px, float py, float ax, float ay, float bx, float by)
+{
+    float dx = bx - ax;
+    float dy = by - ay;
+    float len = dx * dx + dy * dy;
+    float t = 0.0f;
+    float qx;
+    float qy;
+
+    if (len > 0.0001f)
+    {
+        t = ((px - ax) * dx + (py - ay) * dy) / len;
+
+        if (t < 0.0f)
+        {
+            t = 0.0f;
+        }
+        else if (t > 1.0f)
+        {
+            t = 1.0f;
+        }
+    }
+
+    qx = ax + t * dx;
+    qy = ay + t * dy;
+
+    return sqrtf((px - qx) * (px - qx) + (py - qy) * (py - qy));
+}
+
+static void plasmid_setup(void)
+{
+    int i;
+    int k;
+    bool used[MAX_AGENTS] = { false };
+
+    plasmid_donor = -1;
+
+    // a doadora e a bacteria resistente da sala; sem nenhuma pronta, a primeira
+    // bacteria assume o papel, para a sala nao ficar sem puzzle
+    for (i = 0; i < agents_total(); i++)
+    {
+        if (agents[i].active && species_is_bacterium(agents[i].species) && agents[i].resistant)
+        {
+            plasmid_donor = i;
+            break;
+        }
+    }
+
+    if (plasmid_donor == -1)
+    {
+        for (i = 0; i < agents_total(); i++)
+        {
+            if (agents[i].active && species_is_bacterium(agents[i].species))
+            {
+                plasmid_donor = i;
+                agents[i].resistant = true;
+                break;
+            }
+        }
+    }
+
+    if (plasmid_donor == -1)
+    {
+        return;
+    }
+
+    used[plasmid_donor] = true;
+
+    // as 3 vizinhas mais perto da doadora
+    for (k = 0; k < 3; k++)
+    {
+        int best = -1;
+        float best_d = 0.0f;
+
+        for (i = 0; i < agents_total(); i++)
+        {
+            float dx;
+            float dy;
+            float d;
+
+            if (!agents[i].active || used[i] || !species_is_bacterium(agents[i].species))
+            {
+                continue;
+            }
+
+            dx = agents[i].x - agents[plasmid_donor].x;
+            dy = agents[i].y - agents[plasmid_donor].y;
+            d = dx * dx + dy * dy;
+
+            if (best == -1 || d < best_d)
+            {
+                best = i;
+                best_d = d;
+            }
+        }
+
+        if (best == -1)
+        {
+            break;
+        }
+
+        used[best] = true;
+        plasmid_neighbour[plasmid_neighbours] = best;
+        plasmid_neighbours = plasmid_neighbours + 1;
+    }
+}
+
+int puzzle_pilus_count(void)
+{
+    if (active_kind != PUZZLE_PLASMID || solved || plasmid_cut || plasmid_transferred
+        || plasmid_donor < 0)
+    {
+        return 0;
+    }
+
+    return plasmid_neighbours;
+}
+
+bool puzzle_pilus_pair(int i, float* x1, float* y1, float* x2, float* y2)
+{
+    int n;
+
+    if (i < 0 || i >= plasmid_neighbours || plasmid_donor < 0)
+    {
+        return false;
+    }
+
+    n = plasmid_neighbour[i];
+
+    if (n < 0 || n >= agents_total() || !agents[plasmid_donor].active || !agents[n].active)
+    {
+        return false;
+    }
+
+    *x1 = agents[plasmid_donor].x;
+    *y1 = agents[plasmid_donor].y;
+    *x2 = agents[n].x;
+    *y2 = agents[n].y;
+    return true;
+}
+
+float puzzle_pilus_left(void)
+{
+    if (puzzle_pilus_count() <= 0)
+    {
+        return 0.0f;
+    }
+
+    return fmaxf(PLASMID_TIME - plasmid_timer, 0.0f);
+}
+
+bool puzzle_scalpel_cut(float x, float y)
+{
+    int i;
+
+    if (active_kind != PUZZLE_PLASMID || solved || plasmid_cut || plasmid_transferred
+        || plasmid_donor < 0)
+    {
+        return false;
+    }
+
+    for (i = 0; i < plasmid_neighbours; i++)
+    {
+        int n = plasmid_neighbour[i];
+
+        if (n < 0 || n >= agents_total() || !agents[n].active)
+        {
+            continue;
+        }
+
+        if (point_segment_distance(x, y, agents[plasmid_donor].x, agents[plasmid_donor].y,
+            agents[n].x, agents[n].y) <= PILUS_CUT_RADIUS)
+        {
+            plasmid_cut = true;
+            show_feedback("pilus cortado: a resistência não passa");
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// ---------------------------------------------------------------
+// ciclo sincronizado (PUZZLE_CYCLE)
+// ---------------------------------------------------------------
+
+float puzzle_cycle_progress(void)
+{
+    if (active_kind != PUZZLE_CYCLE || solved)
+    {
+        return -1.0f;
+    }
+
+    return cycle_timer / CYCLE_PERIOD;
+}
+
+float puzzle_cycle_warning(void)
+{
+    float t;
+
+    if (active_kind != PUZZLE_CYCLE || solved)
+    {
+        return 0.0f;
+    }
+
+    t = cycle_timer - (CYCLE_PERIOD - CYCLE_WARNING);
+
+    if (t <= 0.0f)
+    {
+        return 0.0f;
+    }
+
+    return fminf(t / CYCLE_WARNING, 1.0f);
+}
+
+// ---------------------------------------------------------------
+// hifa rumo ao vaso (PUZZLE_HYPHA)
+// ---------------------------------------------------------------
+
+// centro do tile `v` mais perto do ponto; sem vaso, a celula mais perto
+static bool hypha_target(int mold, float* tx, float* ty)
+{
+    const RoomDef* def = level_room(active_room);
+    float ox = level_room_origin_x(active_room);
+    float oy = level_room_origin_y(active_room);
+    float best_d = 0.0f;
+    int row;
+    int col;
+    int i;
+    bool found = false;
+
+    if (def != NULL)
+    {
+        for (row = 0; row < ROOM_ROWS; row++)
+        {
+            for (col = 0; col < ROOM_COLS; col++)
+            {
+                float x;
+                float y;
+                float dx;
+                float dy;
+                float d;
+
+                if (def->grid[row][col] != 'v')
+                {
+                    continue;
+                }
+
+                x = ox + (float)col * (float)TILE + (float)TILE / 2.0f;
+                y = oy + (float)row * (float)TILE + (float)TILE / 2.0f;
+                dx = x - agents[mold].x;
+                dy = y - agents[mold].y;
+                d = dx * dx + dy * dy;
+
+                if (!found || d < best_d)
+                {
+                    found = true;
+                    best_d = d;
+                    *tx = x;
+                    *ty = y;
+                }
+            }
+        }
+    }
+
+    if (found)
+    {
+        return true;
+    }
+
+    // sem vaso na sala: a celula do paciente mais perto, como a hifa normal
+    for (i = 0; i < agents_total(); i++)
+    {
+        float dx;
+        float dy;
+        float d;
+
+        if (!agents[i].active || agents[i].species != SPECIES_CELL)
+        {
+            continue;
+        }
+
+        dx = agents[i].x - agents[mold].x;
+        dy = agents[i].y - agents[mold].y;
+        d = dx * dx + dy * dy;
+
+        if (!found || d < best_d)
+        {
+            found = true;
+            best_d = d;
+            *tx = agents[i].x;
+            *ty = agents[i].y;
+        }
+    }
+
+    return found;
+}
+
+// quantos segmentos a hifa precisa para chegar ao alvo
+static int hypha_goal(int mold)
+{
+    float tx;
+    float ty;
+    float dx;
+    float dy;
+    float dist;
+    int goal;
+
+    if (!hypha_target(mold, &tx, &ty))
+    {
+        return HYPHA_MAX;
+    }
+
+    dx = tx - agents[mold].x;
+    dy = ty - agents[mold].y;
+    dist = sqrtf(dx * dx + dy * dy) - (float)MOLD_RADIUS - HYPHA_GAP;
+
+    if (dist < 0.0f)
+    {
+        dist = 0.0f;
+    }
+
+    goal = (int)(dist / HYPHA_STEP) + 1;
+
+    if (goal < 1)
+    {
+        goal = 1;
+    }
+
+    return goal;
+}
+
+static void hypha_setup(void)
+{
+    int i;
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        float tx;
+        float ty;
+        float dx;
+        float dy;
+        float dist;
+
+        if (!agents[i].active || agents[i].species != SPECIES_MOLD)
+        {
+            continue;
+        }
+
+        agents[i].hypha_len = 0;
+        agents[i].hypha_timer = HYPHA_PUZZLE_TIME;
+
+        if (!hypha_target(i, &tx, &ty))
+        {
+            continue;
+        }
+
+        dx = tx - agents[i].x;
+        dy = ty - agents[i].y;
+        dist = sqrtf(dx * dx + dy * dy);
+
+        if (dist > 0.001f)
+        {
+            agents[i].hypha_dx = dx / dist;
+            agents[i].hypha_dy = dy / dist;
+        }
+    }
+}
+
+// ---------------------------------------------------------------
+// interceptacao (PUZZLE_INTERCEPT)
+// ---------------------------------------------------------------
+
+int puzzle_nest_count(void)
+{
+    int i;
+    int n = 0;
+
+    if (active_kind != PUZZLE_INTERCEPT || solved)
+    {
+        return -1;
+    }
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        if (agents[i].active && agents[i].species == SPECIES_TRYPANOSOMA
+            && agents[i].stage == STAGE_HIDDEN)
+        {
+            n = n + 1;
+        }
+    }
+
+    return n;
+}
+
+// ninho que ocupa a celula: o tiro nele tem prioridade sobre a celula (fix round 1)
+int puzzle_intercept_nest_on_cell(int cell)
+{
+    int i;
+
+    if (active_kind != PUZZLE_INTERCEPT || solved || cell < 0 || cell >= agents_total())
+    {
+        return -1;
+    }
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        if (agents[i].active && agents[i].species == SPECIES_TRYPANOSOMA
+            && agents[i].stage == STAGE_HIDDEN && agents[i].host_cell == cell)
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+static int nearest_cell_for(int index)
+{
+    int i;
+    int best = -1;
+    float best_d = 0.0f;
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        float dx;
+        float dy;
+        float d;
+
+        if (!agents[i].active || agents[i].species != SPECIES_CELL)
+        {
+            continue;
+        }
+
+        dx = agents[i].x - agents[index].x;
+        dy = agents[i].y - agents[index].y;
+        d = dx * dx + dy * dy;
+
+        if (best == -1 || d < best_d)
+        {
+            best = i;
+            best_d = d;
+        }
+    }
+
+    return best;
+}
+
+static void intercept_nest(int index, int cell)
+{
+    agents[index].stage = STAGE_HIDDEN;
+    agents[index].host_cell = cell;
+    agents[index].x = agents[cell].x;
+    agents[index].y = agents[cell].y;
+    agents[index].dx = 0.0f;
+    agents[index].dy = 0.0f;
+    agents[index].stage_timer = 10.0f;
+    gameplay_sfx(SFX_EVENT_WARNING);
+    show_feedback("um ninho se formou na célula do músculo");
+}
+
+// ---------------------------------------------------------------
+// entrada e atualizacao
+// ---------------------------------------------------------------
+
+void puzzle_start(int room, PuzzleKind kind)
+{
+    int i;
+
+    puzzle_reset();
+
+    if (kind == PUZZLE_NONE)
+    {
+        return;
+    }
+
+    active_room = room;
+    active_kind = kind;
+
+    snapshot_count = agents_total();
+
+    if (snapshot_count > MAX_AGENTS)
+    {
+        snapshot_count = MAX_AGENTS;
+    }
+
+    for (i = 0; i < snapshot_count; i++)
+    {
+        snapshot[i] = agents[i];
+    }
+
+    snapshot_initial = agents_initial();
+    puzzle_counters_checkpoint();
+
+    if (kind == PUZZLE_HIDDEN)
+    {
+        hidden_charges = HIDDEN_CHARGES;
+        hidden_invalid = count_infected_cells() == 0;
+
+        // sala malformada: sem celula infectada nao ha o que tratar; a porta
+        // fica fechada e o caso vai para o QA, nunca abre de graca (fix round 1)
+        if (hidden_invalid)
+        {
+            printf("puzzle: hidden room %d has no infected cell\n", room);
+        }
+    }
+    else if (kind == PUZZLE_CYCLE)
+    {
+        cycle_invalid = count_infected_cells() == 0;
+
+        if (cycle_invalid)
+        {
+            printf("puzzle: cycle room %d has no infected cell\n", room);
+        }
+    }
+    else if (kind == PUZZLE_PLASMID)
+    {
+        plasmid_setup();
+    }
+    else if (kind == PUZZLE_HYPHA)
+    {
+        hypha_setup();
+    }
+}
+
+bool puzzle_is(PuzzleKind kind)
+{
+    return active_kind == kind && !solved;
+}
+
+bool puzzle_solved(void)
+{
+    return solved;
+}
+
+bool puzzle_controls_agent(int index)
+{
+    if (solved || index < 0 || index >= agents_total())
+    {
+        return false;
+    }
+
+    if (active_kind == PUZZLE_HYPHA && agents[index].species == SPECIES_MOLD)
+    {
+        return true;
+    }
+
+    if (active_kind == PUZZLE_INTERCEPT && agents[index].species == SPECIES_TRYPANOSOMA)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+static void update_station(float dt)
+{
+    if (station_holding && station_step_value == 2)
+    {
+        station_hold_time = station_hold_time + dt;
+    }
+}
+
+static void update_hidden(float dt)
+{
+    if (hidden_invalid)
+    {
+        return;
+    }
+
+    if (count_infected_cells() == 0)
+    {
+        solve_room("as células infectadas saíram: a passagem abriu");
+        return;
+    }
+
+    if (hidden_charges > 0)
+    {
+        hidden_spent_timer = 0.0f;
+        return;
+    }
+
+    // sem carga nao nasce outro Ataque T; o ultimo tiro legitimo ainda pode
+    // cair, mas depois do tempo de pouso a sala recomeca de qualquer jeito
+    hidden_spent_timer = hidden_spent_timer + dt;
+
+    if (!lyse_in_flight() || hidden_spent_timer >= HIDDEN_SETTLE_TIME)
+    {
+        restart_room("acabaram as cargas: a sala recomeçou", 0.0f);
+    }
+}
+
+static void update_plasmid(float dt)
+{
+    int i;
+    bool donor_alive = plasmid_donor >= 0 && plasmid_donor < agents_total()
+        && agents[plasmid_donor].active
+        && species_is_bacterium(agents[plasmid_donor].species);
+
+    if (!donor_alive && !plasmid_cut)
+    {
+        // a doadora caiu antes de passar a resistencia: a ponte some
+        plasmid_cut = true;
+    }
+
+    if (donor_alive && !plasmid_cut && !plasmid_transferred)
+    {
+        plasmid_timer = plasmid_timer + dt;
+
+        if (plasmid_timer >= PLASMID_TIME)
+        {
+            plasmid_transferred = true;
+            plasmid_timer = PLASMID_TIME;
+
+            for (i = 0; i < plasmid_neighbours; i++)
+            {
+                int n = plasmid_neighbour[i];
+
+                if (n >= 0 && n < agents_total() && agents[n].active
+                    && species_is_bacterium(agents[n].species))
+                {
+                    agents[n].resistant = true;
+                }
+            }
+
+            show_feedback("o pilus passou a resistência para as vizinhas");
+            gameplay_sfx(SFX_EVENT_WARNING);
+        }
+    }
+
+    if (threats_alive() == 0)
+    {
+        solve_room("a sala está contida: sem resistentes");
+    }
+    else if (only_resistant() && reserve_charges_left() == 0)
+    {
+        solve_room("a equipe isolou as resistentes");
+    }
+}
+
+static void update_cycle(float dt)
+{
+    int i;
+
+    if (cycle_invalid)
+    {
+        return;
+    }
+
+    // a sala so abre quando o jogador tratou as infectadas e nada mais sobrou
+    // (o estouro do ciclo solta merozoitos e nao conta como solucao)
+    if (count_infected_cells() == 0 && threats_alive() == 0)
+    {
+        solve_room("nenhuma célula infectada: o ciclo parou");
+        return;
+    }
+
+    if (count_infected_cells() == 0)
+    {
+        // sobraram os merozoitos do estouro: o ciclo ja passou, mas a sala
+        // continua trancada ate eles serem contidos
+        return;
+    }
+
+    cycle_timer = cycle_timer + dt;
+
+    if (cycle_timer < CYCLE_PERIOD)
+    {
+        return;
+    }
+
+    cycle_timer = 0.0f;
+
+    // todas as hemacias infectadas estouram no mesmo instante
+    for (i = 0; i < agents_total(); i++)
+    {
+        if (agents[i].active && agents[i].species == SPECIES_CELL && cell_virus(i) != -1)
+        {
+            puzzle_cycle_burst(i);
+        }
+    }
+
+    gameplay_sfx(SFX_EVENT_WARNING);
+    show_feedback("o ciclo rompeu as células juntas");
+}
+
+static void update_hypha(float dt)
+{
+    int i;
+    bool any_mold = false;
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        int goal;
+
+        if (!agents[i].active || agents[i].species != SPECIES_MOLD)
+        {
+            continue;
+        }
+
+        any_mold = true;
+        goal = hypha_goal(i);
+        agents[i].hypha_timer = agents[i].hypha_timer - dt;
+
+        while (agents[i].hypha_timer <= 0.0f && agents[i].hypha_len < goal)
+        {
+            agents[i].hypha_len = agents[i].hypha_len + 1;
+            agents[i].hypha_timer = agents[i].hypha_timer + HYPHA_PUZZLE_TIME;
+
+            if (agents[i].hypha_len >= goal)
+            {
+                restart_room("a hifa alcançou o vaso: <x:-10 vitais>", HYPHA_DAMAGE);
+                return;
+            }
+        }
+    }
+
+    if (!any_mold)
+    {
+        solve_room("a colônia caiu: a hifa parou");
+    }
+}
+
+static void update_intercept(float dt)
+{
+    int i;
+    int free_count = 0;
+    int nest_count = 0;
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        int cell;
+        float dx;
+        float dy;
+        float dist;
+
+        if (!agents[i].active || agents[i].species != SPECIES_TRYPANOSOMA
+            || agents[i].stage != STAGE_FREE)
+        {
+            continue;
+        }
+
+        cell = nearest_cell_for(i);
+
+        if (cell == -1)
+        {
+            continue;
+        }
+
+        dx = agents[cell].x - agents[i].x;
+        dy = agents[cell].y - agents[i].y;
+        dist = sqrtf(dx * dx + dy * dy);
+
+        if (dist <= agent_radius(i) + agent_radius(cell))
+        {
+            intercept_nest(i, cell);
+            continue;
+        }
+
+        if (dist > 0.001f)
+        {
+            agents[i].x = agents[i].x + dx / dist * INTERCEPT_SPEED * dt;
+            agents[i].y = agents[i].y + dy / dist * INTERCEPT_SPEED * dt;
+        }
+
+        dx = agents[cell].x - agents[i].x;
+        dy = agents[cell].y - agents[i].y;
+        dist = sqrtf(dx * dx + dy * dy);
+
+        if (dist <= agent_radius(i) + agent_radius(cell))
+        {
+            intercept_nest(i, cell);
+        }
+    }
+
+    // conta depois do movimento: um livre pode ter virado ninho neste quadro
+    for (i = 0; i < agents_total(); i++)
+    {
+        if (!agents[i].active || agents[i].species != SPECIES_TRYPANOSOMA)
+        {
+            continue;
+        }
+
+        if (agents[i].stage == STAGE_HIDDEN)
+        {
+            nest_count = nest_count + 1;
+        }
+        else if (agents[i].stage == STAGE_FREE)
+        {
+            free_count = free_count + 1;
+        }
+    }
+
+    // ninho sem nenhum livre para tratar: a sala recomeca, nunca trava de vez
+    if (free_count == 0 && nest_count > 0)
+    {
+        intercept_nest_timer = intercept_nest_timer + dt;
+
+        if (intercept_nest_timer >= INTERCEPT_NEST_RESET_TIME)
+        {
+            restart_room("um ninho ficou sem tratamento: a sala recomeçou", 0.0f);
+            return;
+        }
+    }
+    else
+    {
+        intercept_nest_timer = 0.0f;
+    }
+
+    // a sala fecha quando nenhum tripomastigota sobrou, ninhos includos
+    if (free_count == 0 && nest_count == 0 && threats_alive() == 0)
+    {
+        solve_room("as células do músculo estão livres");
+    }
+}
+
+void puzzle_update(float dt)
+{
+    if (active_kind == PUZZLE_NONE || solved)
+    {
+        return;
+    }
+
+    if (level_current_room() != active_room)
+    {
+        return;
+    }
+
+    if (dt < 0.0f)
+    {
+        dt = 0.0f;
+    }
+
+    switch (active_kind)
+    {
+        case PUZZLE_GRAM:
+        case PUZZLE_ZN:
+            update_station(dt);
+            break;
+        case PUZZLE_HIDDEN:
+            update_hidden(dt);
+            break;
+        case PUZZLE_PLASMID:
+            update_plasmid(dt);
+            break;
+        case PUZZLE_CYCLE:
+            update_cycle(dt);
+            break;
+        case PUZZLE_HYPHA:
+            update_hypha(dt);
+            break;
+        case PUZZLE_INTERCEPT:
+            update_intercept(dt);
+            break;
+        default:
+            break;
+    }
 }

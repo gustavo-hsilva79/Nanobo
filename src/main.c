@@ -18,6 +18,7 @@
 #include "gameplay/level.h"
 #include "gameplay/items.h"
 #include "gameplay/score.h"
+#include "gameplay/puzzle.h"
 #include "render/tiles.h"
 #include "ui/ui.h"
 #include "ui/dialogue.h"
@@ -1675,6 +1676,44 @@ void handle_key_down(int key)
         }
     }
 
+    // estacao de coloracao aberta (Task 9): 1 a 4 escolhem o reagente, o 3
+    // segura o alcool, e E ou ESC fecham sem sair da fase
+    if (station_active())
+    {
+        if (key >= ALLEGRO_KEY_1 && key <= ALLEGRO_KEY_4)
+        {
+            int reagent = key - ALLEGRO_KEY_1;
+
+            if (reagent == 2)
+            {
+                station_hold_decolor(true);
+            }
+            else
+            {
+                station_press(reagent);
+            }
+
+            return;
+        }
+
+        if (key == ALLEGRO_KEY_E || key == ALLEGRO_KEY_ESCAPE)
+        {
+            station_close();
+            return;
+        }
+
+        // com a estacao aberta o nanobo nao anda e as acoes de combate nao
+        // atravessam a bancada: o jogador fica na coloracao (Task 9)
+        if (key == ALLEGRO_KEY_X || key == ALLEGRO_KEY_Q
+            || key == ALLEGRO_KEY_UP || key == ALLEGRO_KEY_W
+            || key == ALLEGRO_KEY_DOWN || key == ALLEGRO_KEY_S
+            || key == ALLEGRO_KEY_LEFT || key == ALLEGRO_KEY_A
+            || key == ALLEGRO_KEY_RIGHT || key == ALLEGRO_KEY_D)
+        {
+            return;
+        }
+    }
+
     if (key == ALLEGRO_KEY_UP || key == ALLEGRO_KEY_W)
     {
         key_up = true;
@@ -1698,6 +1737,14 @@ void handle_key_down(int key)
     else if (key == ALLEGRO_KEY_X)
     {
         activate_defense();
+    }
+    // E no tile S abre a estacao de coloracao da sala (Task 9)
+    else if (key == ALLEGRO_KEY_E)
+    {
+        if (station_available() && level_tile_at(player.x, player.y) == TILE_STATION)
+        {
+            station_open();
+        }
     }
     // 1, 2 e 3 escolhem a ferramenta da posicao na fase atual (#216, #88)
     else if (key == ALLEGRO_KEY_1)
@@ -1794,6 +1841,12 @@ void handle_key_up(int key)
     {
         key_right = false;
     }
+
+    // soltou o 3 com a estacao aberta: fecha a contagem do alcool (Task 9)
+    if (key == ALLEGRO_KEY_3 && station_active())
+    {
+        station_hold_decolor(false);
+    }
 }
 
 // clique na fase: esquerdo atira para o cursor, direito escaneia o alvo sob ele (#198)
@@ -1814,6 +1867,12 @@ void handle_game_click(int button, float lx, float ly)
         return;
     }
 
+    // sobreposicao da estacao aberta: o clique e dos botoes, nao do mundo (Task 9)
+    if (station_overlay_click(button, lx, ly))
+    {
+        return;
+    }
+
     // clique no painel do HUD e na barra preta da janela nao e acao de mundo
     if (lx < 0.0f || lx >= (float)SCREEN_W || ly < 0.0f || ly >= (float)PLAY_H)
     {
@@ -1830,6 +1889,17 @@ void handle_game_click(int button, float lx, float ly)
     else if (button == 2)
     {
         scan_at(wx, wy);
+    }
+}
+
+// soltar o botao esquerdo fecha a contagem do alcool da estacao (Task 9)
+void handle_mouse_up(int button)
+{
+    (void)button;
+
+    if (game_get_scene() == GAME_SCENE_GAME)
+    {
+        station_overlay_release();
     }
 }
 
@@ -2422,6 +2492,10 @@ int main()
 
             case ALLEGRO_EVENT_MOUSE_BUTTON_DOWN:
                 handle_mouse_click(event.mouse.button, event.mouse.x, event.mouse.y);
+                break;
+
+            case ALLEGRO_EVENT_MOUSE_BUTTON_UP:
+                handle_mouse_up(event.mouse.button);
                 break;
 
             case ALLEGRO_EVENT_MOUSE_AXES:

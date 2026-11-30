@@ -11,6 +11,7 @@
 
 #include "../gameplay/items.h"
 #include "../gameplay/score.h"
+#include "../gameplay/puzzle.h"
 
 // y de cada linha do HUD, contando de cima para baixo dentro do painel
 static int hud_y(int line)
@@ -45,7 +46,7 @@ void draw_stat(float x, float y, float right, const char* label, const char* val
 // painel do scanner: um instrumento, nao uma linha de log
 // ---------------------------------------------------------------
 
-static void draw_scan_swatch(Species species, float x, float y)
+static void draw_scan_swatch(Species species, bool misread, float x, float y)
 {
     // célula e vírus não têm coloração de Gram: sem amostra (#M4)
     if (species == SPECIES_CELL || species == SPECIES_VIRUS
@@ -55,7 +56,7 @@ static void draw_scan_swatch(Species species, float x, float y)
     }
 
     al_draw_filled_rectangle(x, y + 2.0f, x + 16.0f, y + 18.0f,
-        species == SPECIES_GRAM_POSITIVE ? UI_PURPLE : UI_PINK);
+        species == SPECIES_GRAM_POSITIVE && !misread ? UI_PURPLE : UI_PINK);
 }
 
 // alvo da ficha do scanner: o agente sob o cursor ou a ultima leitura, enquanto
@@ -129,7 +130,8 @@ static void draw_scan_portrait(int target, float x, float y)
 
         if (agents[target].layers >= MAX_LAYERS)
         {
-            tint = agents[target].species == SPECIES_GRAM_POSITIVE ? GRAM_POS_TINT : GRAM_NEG_TINT;
+            tint = agents[target].species == SPECIES_GRAM_POSITIVE && !agents[target].misread
+                ? GRAM_POS_TINT : GRAM_NEG_TINT;
         }
     }
     else
@@ -266,7 +268,8 @@ void draw_scan_card(int target, bool from_cursor, float card_y)
     }
 
     // camada 2: coloracao, estrutura e o que a celula e, sem indicar a arma (#214)
-    draw_scan_swatch(agents[target].species, (float)text_x, (float)row_info);
+    draw_scan_swatch(agents[target].species, agents[target].misread,
+        (float)text_x, (float)row_info);
     draw_marked_text((float)(text_x + 24), (float)row_info, UI_WARM,
         layer_two_text(target));
     ui_text(UI_WARM, (float)text_x, (float)row_action, 0,
@@ -411,6 +414,188 @@ static void draw_minimap(void)
                 UI_WARM, 1.0f);
         }
     }
+}
+
+// ---------------------------------------------------------------
+// estacao de coloracao (Task 9): sobreposicao de 4 reagentes
+// ---------------------------------------------------------------
+
+#define STATION_PANEL_X 320.0f
+#define STATION_PANEL_Y 120.0f
+#define STATION_PANEL_W 640.0f
+#define STATION_PANEL_H 400.0f
+#define STATION_BTN_X 360.0f
+#define STATION_BTN_W 560.0f
+#define STATION_BTN_H 42.0f
+#define STATION_BTN_Y 200.0f
+#define STATION_BTN_GAP 10.0f
+
+static const char* station_labels[2][4] =
+{
+    {
+        "1 Cristal violeta",
+        "2 Iodo",
+        "3 Álcool (segure)",
+        "4 Safranina"
+    },
+    {
+        "1 Carbolfucsina",
+        "2 Calor",
+        "3 Álcool-ácido (segure)",
+        "4 Azul de metileno"
+    }
+};
+
+static void station_button(int i, float* x, float* y, float* w, float* h)
+{
+    *x = STATION_BTN_X;
+    *y = STATION_BTN_Y + (float)i * (STATION_BTN_H + STATION_BTN_GAP);
+    *w = STATION_BTN_W;
+    *h = STATION_BTN_H;
+}
+
+static int station_overlay_hit(float lx, float ly)
+{
+    int i;
+
+    for (i = 0; i < 4; i++)
+    {
+        float x;
+        float y;
+        float w;
+        float h;
+
+        station_button(i, &x, &y, &w, &h);
+
+        if (lx >= x && lx < x + w && ly >= y && ly < y + h)
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+bool station_overlay_click(int button, float lx, float ly)
+{
+    int hit;
+
+    if (!station_active())
+    {
+        return false;
+    }
+
+    // qualquer clique e da sobreposicao: o painel esta por cima do mundo
+    if (button != 1)
+    {
+        return true;
+    }
+
+    hit = station_overlay_hit(lx, ly);
+
+    if (hit == 2)
+    {
+        station_hold_decolor(true);
+        return true;
+    }
+
+    if (hit >= 0)
+    {
+        station_press(hit);
+        return true;
+    }
+
+    if (lx < STATION_PANEL_X || lx >= STATION_PANEL_X + STATION_PANEL_W
+        || ly < STATION_PANEL_Y || ly >= STATION_PANEL_Y + STATION_PANEL_H)
+    {
+        station_close();
+    }
+
+    return true;
+}
+
+void station_overlay_release(void)
+{
+    if (station_active())
+    {
+        station_hold_decolor(false);
+    }
+}
+
+static void draw_station_overlay(void)
+{
+    bool zn;
+    int step;
+    int i;
+    float x;
+    float y;
+    float w;
+    float h;
+
+    if (!station_active())
+    {
+        return;
+    }
+
+    zn = station_is_zn();
+    step = station_step();
+
+    draw_panel(STATION_PANEL_X, STATION_PANEL_Y, STATION_PANEL_W, STATION_PANEL_H,
+        UI_PANEL, UI_FRAME);
+    ui_text(UI_WARM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 16.0f, 0,
+        "Estação de coloração");
+    ui_text(UI_DIM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 42.0f, 0,
+        zn ? "Ziehl-Neelsen" : "Coloração de Gram");
+
+    // marcador dos 4 passos, no canto do titulo
+    for (i = 0; i < 4; i++)
+    {
+        float dx = STATION_PANEL_X + STATION_PANEL_W - 24.0f - (float)(4 - i) * 24.0f;
+        ALLEGRO_COLOR color = i < step ? UI_GREEN : (i == step ? UI_AMBER : UI_SLOT);
+
+        al_draw_filled_rectangle(dx, STATION_PANEL_Y + 18.0f, dx + 16.0f,
+            STATION_PANEL_Y + 34.0f, color);
+    }
+
+    for (i = 0; i < 4; i++)
+    {
+        station_button(i, &x, &y, &w, &h);
+
+        draw_panel(x, y, w, h, i == step ? UI_SLOT : UI_PANEL,
+            i == step ? UI_AMBER : UI_FRAME);
+        ui_text(i <= step ? UI_TEXT : UI_DIM, x + 12.0f, y + 13.0f, 0,
+            station_labels[zn ? 1 : 0][i]);
+
+        // barra do alcool segurado dentro do botao do passo
+        if (i == 2 && step == 2)
+        {
+            float fill = station_hold_progress();
+            float bx = x + w - 128.0f;
+
+            al_draw_filled_rectangle(bx, y + 15.0f, bx + 112.0f, y + 27.0f, UI_INK);
+            al_draw_filled_rectangle(bx, y + 15.0f, bx + 112.0f * fill, y + 27.0f,
+                station_overdone() ? UI_RED : UI_AMBER);
+            al_draw_rectangle(bx, y + 15.0f, bx + 112.0f, y + 27.0f, UI_FRAME, 1.0f);
+        }
+    }
+
+    ui_text(UI_DIM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 292.0f, 0,
+        "siga a ordem dos reagentes");
+
+    if (station_overdone())
+    {
+        ui_text(UI_RED, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 316.0f, 0,
+            "álcool demais: a Gram+ parece Gram-");
+    }
+    else
+    {
+        ui_text(UI_DIM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 316.0f, 0,
+            zn ? "no álcool-ácido, segure 0,5 a 1,5 s"
+                : "no álcool, segure 0,5 a 1,5 s");
+    }
+
+    ui_text(UI_DIM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 360.0f, 0,
+        "1 a 4 escolhem · E fecha");
 }
 
 void draw_hud()
@@ -595,4 +780,7 @@ void draw_hud()
 
     // o quadro seguinte desenha o mundo no mesmo canvas: sem isso ele sai cortado
     al_reset_clipping_rectangle();
+
+    // a estacao de coloracao fica por cima do mundo e do HUD (Task 9)
+    draw_station_overlay();
 }

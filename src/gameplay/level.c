@@ -1289,9 +1289,18 @@ static void enter_room(int room)
         room_state[room].has_agents = true;
     }
 
+    // puzzle da sala (Task 9): a sala ainda nao resolvida comeca o desafio ao
+    // entrar, ja com os agentes dela no lugar; a resolvida nao reabre
+    puzzle_reset();
+
     if (room_state[room].contained)
     {
         return;
+    }
+
+    if (rooms[room].puzzle != PUZZLE_NONE && !room_state[room].puzzle_solved)
+    {
+        puzzle_start(room, (PuzzleKind)rooms[room].puzzle);
     }
 
     if (rooms[room].type == ROOM_COMBAT)

@@ -203,3 +203,22 @@ int last_kill_multiplier(void)
 {
     return last_multiplier;
 }
+
+// Task 9: foto e volta dos contadores internos no recomeco do puzzle
+void score_snapshot(ScoreSnapshot* out)
+{
+    out->combo_streak = combo_streak;
+    out->room_points = organ_room_points;
+    out->combo_points = organ_combo_points;
+    out->boss_points = organ_boss_points;
+    out->last_multiplier = last_multiplier;
+}
+
+void score_restore(const ScoreSnapshot* in)
+{
+    combo_streak = in->combo_streak;
+    organ_room_points = in->room_points;
+    organ_combo_points = in->combo_points;
+    organ_boss_points = in->boss_points;
+    last_multiplier = in->last_multiplier;
+}
