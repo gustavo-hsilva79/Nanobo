@@ -55,6 +55,13 @@ extern ALLEGRO_BITMAP* reserve_icon;
 extern ALLEGRO_BITMAP* antibody_icon;
 extern ALLEGRO_BITMAP* lyse_icon;
 extern ALLEGRO_BITMAP* perforate_icon;
+extern ALLEGRO_BITMAP* scalpel_icon;
+extern ALLEGRO_BITMAP* narrow_icon;
+extern ALLEGRO_BITMAP* schizonticide_icon;
+extern ALLEGRO_BITMAP* radical_icon;
+extern ALLEGRO_BITMAP* trypanocide_icon;
+extern ALLEGRO_BITMAP* combined_icon;
+extern ALLEGRO_BITMAP* pulse_icon;
 extern ALLEGRO_BITMAP* nanobo_icon;
 extern ALLEGRO_BITMAP* heart_pulse;
 extern ALLEGRO_BITMAP* battery_bar;
@@ -71,6 +78,13 @@ extern ALLEGRO_BITMAP* body_chart;
 extern ALLEGRO_BITMAP* shots_sheet;
 extern ALLEGRO_BITMAP* impacts_sheet;
 extern ALLEGRO_BITMAP* title_bitmap;
+// retratos das conversas (64x64, desenhados em 2x)
+extern ALLEGRO_BITMAP* portrait_medica;
+extern ALLEGRO_BITMAP* portrait_nanobo;
+extern ALLEGRO_BITMAP* portrait_leo;
+extern ALLEGRO_BITMAP* portrait_paciente2;
+extern ALLEGRO_BITMAP* portrait_paciente3;
+extern ALLEGRO_BITMAP* portrait_paciente4;
 extern ALLEGRO_BITMAP* cell_sprite;
 extern ALLEGRO_BITMAP* virus_sprite;
 extern ALLEGRO_BITMAP* cell_sprite_b;
@@ -105,6 +119,8 @@ extern bool show_debug;
 // feel.c: tremor, flash, anel, impacto, pop, particulas e hit-stop (#221)
 extern float feel_flash_time;
 extern double feel_hit_stop;
+// 1.0 no tremor normal, menos em "tremor reduzido" (OPCOES, 3.0)
+extern float feel_shake_scale;
 void feel_trigger();
 void feel_update(float dt);
 float feel_offset_x();

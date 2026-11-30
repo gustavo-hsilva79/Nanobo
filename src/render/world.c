@@ -115,7 +115,7 @@ static void draw_treatment_marks(int index)
     if (agents[index].resistant)
     {
         al_draw_circle(x, y, agent_radius(index) + 7.0f, UI_RED, 2.0f);
-        al_draw_text(font, UI_RED, x, y - agent_radius(index) - 18.0f,
+        al_draw_text(font, UI_RED, x, y - agent_radius(index) - 21.0f,
             ALLEGRO_ALIGN_CENTRE, "R");
     }
 

@@ -7,15 +7,205 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../core/options.h"
+#include "../gameplay/boss.h"
+#include "../gameplay/level.h"
+#include "../gameplay/score.h"
+#include "dialogue.h"
+
 // ---------------------------------------------------------------
-// menu inicial
+// apoio das telas 3.0: casos, retratos opcionais e texto quebrado
+// ---------------------------------------------------------------
+
+// o orgao de cada caso em uma linha curta (a ficha, os cartoes e a abertura)
+static const char* case_organ_text(CaseId c)
+{
+    switch (c)
+    {
+        case CASE_LEO:
+            return "sangue · vias aéreas · pulmão · intestino";
+        case CASE_MALARIA:
+            return "malária";
+        case CASE_CHAGAS:
+            return "doença de Chagas";
+        case CASE_TB:
+            return "tuberculose";
+        default:
+            return "";
+    }
+}
+
+// retrato do paciente de cada caso; os quatro retratos sao assets obrigatorios
+static ALLEGRO_BITMAP* portrait_for_case(CaseId c)
+{
+    switch (c)
+    {
+        case CASE_LEO:
+            return portrait_leo;
+        case CASE_MALARIA:
+            return portrait_paciente2;
+        case CASE_CHAGAS:
+            return portrait_paciente3;
+        case CASE_TB:
+            return portrait_paciente4;
+        default:
+            return portrait_medica;
+    }
+}
+
+// desenha o retrato 64x64 em size x size
+static void draw_portrait(ALLEGRO_BITMAP* bitmap, float x, float y, float size)
+{
+    if (bitmap == NULL)
+    {
+        return;
+    }
+
+    al_draw_scaled_bitmap(bitmap, 0.0f, 0.0f,
+        (float)al_get_bitmap_width(bitmap), (float)al_get_bitmap_height(bitmap),
+        x, y, size, size, 0);
+}
+
+// texto centrado em cx, quebrado por palavra na largura max_w; devolve o y
+// depois da ultima linha (mede com ui_text_width, que conta acento certo)
+static float draw_wrapped_centered(float cx, float y, float max_w, float line_h,
+    ALLEGRO_COLOR color, const char* text)
+{
+    char line[256];
+    char word[128];
+    size_t used = 0;
+    size_t i = 0;
+
+    line[0] = '\0';
+
+    while (text[i] != '\0')
+    {
+        size_t start = i;
+        size_t len;
+
+        while (text[i] != '\0' && text[i] != ' ')
+        {
+            i++;
+        }
+
+        len = i - start;
+
+        if (len >= sizeof(word))
+        {
+            len = sizeof(word) - 1;
+        }
+
+        memcpy(word, text + start, len);
+        word[len] = '\0';
+
+        if (used > 0 && (float)ui_text_width(line) + (float)ui_text_width(" ")
+            + (float)ui_text_width(word) > max_w)
+        {
+            ui_text(color, cx, y, ALLEGRO_ALIGN_CENTRE, line);
+            y = y + line_h;
+            line[0] = '\0';
+            used = 0;
+        }
+
+        if (used > 0)
+        {
+            strcat_s(line, sizeof(line), " ");
+            used++;
+        }
+
+        strcat_s(line, sizeof(line), word);
+        used += len;
+
+        while (text[i] == ' ')
+        {
+            i++;
+        }
+    }
+
+    if (line[0] != '\0')
+    {
+        ui_text(color, cx, y, ALLEGRO_ALIGN_CENTRE, line);
+        y = y + line_h;
+    }
+
+    return y;
+}
+
+// letra do carimbo da nota do orgao
+static const char* rank_letter(Rank rank)
+{
+    switch (rank)
+    {
+        case RANK_S:
+            return "S";
+        case RANK_A:
+            return "A";
+        case RANK_B:
+            return "B";
+        default:
+            return "C";
+    }
+}
+
+// cor do carimbo da nota
+static ALLEGRO_COLOR rank_color(Rank rank)
+{
+    switch (rank)
+    {
+        case RANK_S:
+            return UI_GREEN;
+        case RANK_A:
+            return UI_AMBER;
+        case RANK_B:
+            return UI_CYAN;
+        default:
+            return UI_DIM;
+    }
+}
+
+// nome de cada arma no fichario e nas telas
+static const char* laser_name(Laser laser)
+{
+    switch (laser)
+    {
+        case LASER_GRAM_POSITIVE:
+            return "Ruptura";
+        case LASER_GRAM_NEGATIVE:
+            return "Dissolução";
+        case LASER_RESERVE:
+            return "Reserva";
+        case LASER_NEUTRALIZE:
+            return "Neutralização";
+        case LASER_LYSE:
+            return "Ataque T";
+        case LASER_PERFORATE:
+            return "Perfuração";
+        case LASER_SCALPEL:
+            return "Bisturi";
+        case LASER_NARROW:
+            return "Espectro estreito";
+        case LASER_SCHIZONTICIDE:
+            return "Esquizonticida";
+        case LASER_RADICAL:
+            return "Cura radical";
+        case LASER_TRYPANOCIDE:
+            return "Tripanocida";
+        case LASER_COMBINED:
+            return "Combinado";
+        default:
+            return "";
+    }
+}
+
+// ---------------------------------------------------------------
+// menu inicial (3.0): logo, Nanobo animado e a coluna de botoes
 // ---------------------------------------------------------------
 static void draw_ranking_panel(float x, float y, float w, int highlight, bool in_menu);
+static void ranking_panel_tabs(float x, float y, float w);
 
 
 void draw_menu()
 {
-    char record[48];
     int count;
 
     const UiButton* buttons = screen_buttons(&count);
@@ -53,13 +243,13 @@ void draw_menu()
                 ((float)SCREEN_W -
                     (float)(tw * TITLE_SCALE)) / 2.0f
             ),
-            52.0f,
+            40.0f,
             (float)(tw * TITLE_SCALE),
             (float)(th * TITLE_SCALE),
             0
         );
 
-        // Nanobo parado, flutuando a direita do titulo
+        // Nanobo animado, flutuando a direita do titulo
         if (nanobo)
         {
             float title_right = floorf(((float)SCREEN_W + (float)(tw * TITLE_SCALE)) / 2.0f);
@@ -69,7 +259,7 @@ void draw_menu()
             ui_bitmap_region(nanobo, (float)(frame * PLAYER_FRAME),
                 (float)(PLAYER_FACING_DOWN * PLAYER_FRAME),
                 (float)PLAYER_FRAME, (float)PLAYER_FRAME,
-                title_right + 48.0f, 52.0f + float_y, 0);
+                title_right + 48.0f, 40.0f + float_y, 0);
         }
     }
 
@@ -80,45 +270,904 @@ void draw_menu()
         "DEFENDA O ORGANISMO"
     );
 
-    /* =========================================
-       BOTAO E INSTRUCOES
-       ========================================= */
-
+    // a coluna de botoes: JOGAR abre os casos, RECORDES e painel, SAIR encerra
     draw_buttons(buttons, count);
 
-    draw_marked_text_aligned(SCREEN_W / 2, BUTTON_Y + 72, UI_DIM, ALLEGRO_ALIGN_CENTRE,
-        "[setas] escolhem · [enter] confirma");
-
-    // o melhor do Top 10, com o nome (#34)
-    if (ranking_count() > 0)
+    if (!ranking_panel_open)
     {
-        snprintf(record, sizeof(record), "recorde %d · %s", hi_score(), ranking_entry(0)->name);
+        draw_marked_text_aligned(SCREEN_W / 2, 570, UI_DIM, ALLEGRO_ALIGN_CENTRE,
+            "[setas] escolhem · [enter] confirma");
+        draw_marked_text_aligned(SCREEN_W / 2, 602, UI_DIM, ALLEGRO_ALIGN_CENTRE,
+            "uma partida é um caso, do começo ao fim");
     }
-    else
-    {
-        snprintf(record, sizeof(record), "nenhum recorde ainda");
-    }
-    ui_text(UI_DIM, SCREEN_W / 2, BUTTON_Y + 104, ALLEGRO_ALIGN_CENTRE, record);
 
     draw_marked_text_aligned(SCREEN_W - HUD_MARGIN, 672, UI_DIM, ALLEGRO_ALIGN_RIGHT,
         "[F11] tela cheia");
 
-    // painel do diario por cima do menu (D8f)
-    if (diary_panel_open)
-    {
-        draw_diary_panel();
-    }
-
-    // painel do Top 10 por cima do menu, aberto pelo RECORDES (#197)
+    // painel do Top 10 por cima do menu, com as abas dos casos
     if (ranking_panel_open)
     {
         al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H,
             UI_VEIL(0.85f));
-        // painel de 184 px: termina em 244 e o rodape fica acima dos botoes (y 261)
-        draw_ranking_panel(354.0f, 120.0f, 572.0f, -1, true);
-        draw_marked_text_aligned(SCREEN_W / 2, 500, UI_DIM, ALLEGRO_ALIGN_CENTRE, "[enter] ou [esc] fecha");
+        draw_ranking_panel(354.0f, 96.0f, 572.0f, -1, true);
+        draw_marked_text_aligned(SCREEN_W / 2, 540, UI_DIM, ALLEGRO_ALIGN_CENTRE,
+            "[setas] trocam o caso · [enter] ou [esc] fecha");
+    }
+
+    // o diario antigo nao tem mais botao; o painel fica para tras se aberto
+    if (diary_panel_open)
+    {
+        draw_diary_panel();
     }
 }
+
+// ---------------------------------------------------------------
+// CASOS (3.0): um cartao por paciente, com retrato, orgaos e recorde
+// ---------------------------------------------------------------
+
+static int case_best_score[CASE_COUNT];
+static bool case_best_loaded = false;
+
+// o recorde de cada caso e lido uma vez ao entrar na tela; o ranking volta ao
+// caso da partida no fim, para nao gravar no arquivo errado
+void cases_enter(void)
+{
+    int i;
+
+    for (i = 0; i < CASE_COUNT; i++)
+    {
+        ranking_select_case((CaseId)i);
+        case_best_score[i] = hi_score();
+    }
+
+    ranking_select_case(current_case());
+    case_best_loaded = true;
+
+    if (current_case() >= CASE_LEO && current_case() < CASE_COUNT)
+    {
+        ui_focus = (int)current_case();
+    }
+}
+
+static ALLEGRO_COLOR case_color(CaseId c)
+{
+    switch (c)
+    {
+        case CASE_LEO:
+            return UI_PINK;
+        case CASE_MALARIA:
+            return UI_AMBER;
+        case CASE_CHAGAS:
+            return UI_GREEN;
+        case CASE_TB:
+            return UI_PURPLE;
+        default:
+            return UI_DIM;
+    }
+}
+
+// cadeado desenhado com retangulos e um arco: sem fonte de simbolo
+static void draw_lock(float x, float y, ALLEGRO_COLOR color)
+{
+    al_draw_filled_rectangle(x, y + 16.0f, x + 40.0f, y + 48.0f, color);
+    al_draw_arc(x + 20.0f, y + 16.0f, 14.0f, ALLEGRO_PI, ALLEGRO_PI, color, 5.0f);
+}
+
+static void draw_case_card(int index, const UiButton* button, bool focused)
+{
+    CaseId c = (CaseId)index;
+    const CaseInfo* info = &cases[c];
+    bool locked = !case_unlocked(c);
+    bool hover = button_hit(button, to_logical_x(mouse_x), to_logical_y(mouse_y));
+    ALLEGRO_COLOR accent = case_color(c);
+    ALLEGRO_COLOR border = focused || hover ? UI_AMBER : UI_FRAME;
+    float x = button->x;
+    float y = button->y;
+    float cx = x + button->w / 2.0f;
+    float ty;
+    char line[96];
+
+    draw_panel(x, y, button->w, button->h, UI_INK, border);
+
+    draw_portrait(portrait_for_case(c), x + 76.0f, y + 16.0f, 128.0f);
+
+    // nome quebrado em ate duas linhas e a idade logo abaixo
+    ty = draw_wrapped_centered(cx, y + 156.0f, 240.0f, 24.0f, UI_TEXT, info->patient);
+    snprintf(line, sizeof(line), "%d anos", info->age);
+    ui_text(UI_DIM, cx, ty, ALLEGRO_ALIGN_CENTRE, line);
+    ty = ty + 26.0f;
+
+    if (info->city[0] != '\0')
+    {
+        ty = draw_wrapped_centered(cx, ty, 240.0f, 22.0f, UI_DIM, info->city);
+    }
+
+    ty = ty + 8.0f;
+    ty = draw_wrapped_centered(cx, ty, 240.0f, 22.0f, accent, case_organ_text(c));
+
+    if (locked)
+    {
+        al_draw_filled_rectangle(x + 2.0f, y + 2.0f, x + button->w - 2.0f,
+            y + button->h - 2.0f, UI_VEIL(0.55f));
+        draw_lock(x + button->w - 56.0f, y + 16.0f, UI_DIM);
+        draw_wrapped_centered(cx, y + 354.0f, 240.0f, 22.0f, UI_TEXT,
+            "vença os 3 casos");
+    }
+    else if (case_best_loaded && case_best_score[index] > 0)
+    {
+        snprintf(line, sizeof(line), "melhor: %d", case_best_score[index]);
+        ui_text(UI_AMBER, cx, y + 344.0f, ALLEGRO_ALIGN_CENTRE, line);
+    }
+    else
+    {
+        ui_text(UI_DIM, cx, y + 344.0f, ALLEGRO_ALIGN_CENTRE, "sem recorde ainda");
+    }
+}
+
+void draw_cases(void)
+{
+    int count;
+    const UiButton* buttons = screen_buttons(&count);
+    int i;
+
+    if (hospital_opening)
+    {
+        ui_bitmap(hospital_opening, 0.0f, 0.0f, 0);
+    }
+    al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H,
+        UI_VEIL(200.0f / 255.0f));
+
+    ui_text(UI_TEXT, SCREEN_W / 2, 28, ALLEGRO_ALIGN_CENTRE, "CASOS");
+    ui_text(UI_DIM, SCREEN_W / 2, 62, ALLEGRO_ALIGN_CENTRE, "escolha o paciente");
+    draw_rule((float)SCREEN_W / 2, 92.0f, 400.0f, UI_FRAME);
+
+    for (i = 0; i < count; i++)
+    {
+        draw_case_card(i, &buttons[i], ui_focus == i);
+    }
+
+    draw_marked_text_aligned(SCREEN_W / 2, 592, UI_DIM, ALLEGRO_ALIGN_CENTRE,
+        "[setas] escolhem · [enter] abre a ficha · [esc] volta");
+    draw_marked_text_aligned(SCREEN_W / 2, 624, UI_DIM, ALLEGRO_ALIGN_CENTRE,
+        "os casos 1 a 3 estão abertos; o 4 abre com os três vencidos");
+}
+
+void case_open(CaseId c)
+{
+    char id[64];
+
+    if (c < CASE_LEO || c >= CASE_COUNT || !case_unlocked(c))
+    {
+        return;
+    }
+
+    start_case(c);
+
+    snprintf(id, sizeof(id), "abertura_%s", cases[c].key);
+    conversation_open(id);
+
+    start_opening();
+    game_set_scene(GAME_SCENE_BRIEFING);
+}
+
+// ---------------------------------------------------------------
+// OPCOES (3.0): 5 linhas, setas mudam e esc grava
+// ---------------------------------------------------------------
+
+static int options_focus = 0;
+
+void options_enter(void)
+{
+    options_focus = 0;
+    // a tela tem foco proprio nas linhas; o botao VOLTAR nao nasce aceso
+    ui_focus = -1;
+}
+
+static void options_row_rect(int row, float* x, float* y, float* w, float* h)
+{
+    *x = (float)OPTIONS_PANEL_X + 24.0f;
+    *y = (float)OPTIONS_ROW_Y0 + (float)row * (float)OPTIONS_ROW_STEP;
+    *w = (float)OPTIONS_PANEL_W - 48.0f;
+    *h = 48.0f;
+}
+
+void options_move(int step)
+{
+    options_focus = (options_focus + step + 5) % 5;
+}
+
+void options_adjust(int step)
+{
+    if (step == 0)
+    {
+        return;
+    }
+
+    switch (options_focus)
+    {
+        case 0:
+            options.music_volume = options.music_volume + step * 10;
+            options.music_volume = options.music_volume < 0 ? 0
+                : (options.music_volume > 100 ? 100 : options.music_volume);
+            break;
+
+        case 1:
+            options.sfx_volume = options.sfx_volume + step * 10;
+            options.sfx_volume = options.sfx_volume < 0 ? 0
+                : (options.sfx_volume > 100 ? 100 : options.sfx_volume);
+            break;
+
+        case 2:
+            options.fullscreen = step > 0;
+            break;
+
+        case 3:
+            options.reduced_shake = step > 0;
+            break;
+
+        default:
+            options.text_speed = options.text_speed + step;
+            options.text_speed = options.text_speed < 0 ? 0
+                : (options.text_speed > 2 ? 2 : options.text_speed);
+            break;
+    }
+}
+
+bool options_click(float x, float y)
+{
+    int row;
+
+    for (row = 0; row < 5; row++)
+    {
+        float rx;
+        float ry;
+        float rw;
+        float rh;
+
+        options_row_rect(row, &rx, &ry, &rw, &rh);
+
+        if (x >= rx && x <= rx + rw && y >= ry && y <= ry + rh)
+        {
+            options_focus = row;
+            options_adjust(x < rx + rw / 2.0f ? -1 : 1);
+            return true;
+        }
+    }
+
+    return false;
+}
+
+void options_leave(void)
+{
+    // a tela grava ao sair; o som do menu ja usa o volume novo no proximo quadro
+    options_save();
+    game_set_scene(GAME_SCENE_MENU);
+}
+
+void draw_options(void)
+{
+    static const char* labels[5] = {
+        "Música",
+        "Efeitos",
+        "Tela cheia",
+        "Tremor de tela",
+        "Velocidade do texto"
+    };
+    char value[32];
+    int count;
+    const UiButton* buttons = screen_buttons(&count);
+    int row;
+
+    if (menu_background)
+    {
+        ui_bitmap(menu_background, 0.0f, 0.0f, 0);
+    }
+    al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H,
+        UI_VEIL(190.0f / 255.0f));
+
+    ui_text(UI_TEXT, SCREEN_W / 2, 32, ALLEGRO_ALIGN_CENTRE, "OPÇÕES");
+    draw_rule((float)SCREEN_W / 2, 64.0f, 400.0f, UI_FRAME);
+
+    draw_panel((float)OPTIONS_PANEL_X, (float)OPTIONS_PANEL_Y, (float)OPTIONS_PANEL_W,
+        (float)OPTIONS_PANEL_H, UI_INK, UI_FRAME);
+
+    for (row = 0; row < 5; row++)
+    {
+        float rx;
+        float ry;
+        float rw;
+        float rh;
+        bool focused;
+        ALLEGRO_COLOR color;
+
+        options_row_rect(row, &rx, &ry, &rw, &rh);
+        focused = options_focus == row;
+        color = focused ? UI_TEXT : UI_DIM;
+
+        if (focused)
+        {
+            al_draw_filled_rectangle(rx, ry, rx + rw, ry + rh, UI_HOVER);
+            al_draw_rectangle(rx + 1.0f, ry + 1.0f, rx + rw - 1.0f, ry + rh - 1.0f,
+                UI_AMBER, 2.0f);
+        }
+
+        if (options_focus == row)
+        {
+            al_draw_filled_rectangle(rx - 12.0f, ry + 16.0f, rx - 4.0f, ry + 32.0f,
+                UI_AMBER);
+        }
+
+        ui_text(color, rx + 16.0f, ry + 16.0f, 0, labels[row]);
+
+        if (row == 0)
+        {
+            snprintf(value, sizeof(value), "%d%%", options.music_volume);
+        }
+        else if (row == 1)
+        {
+            snprintf(value, sizeof(value), "%d%%", options.sfx_volume);
+        }
+        else if (row == 2)
+        {
+            snprintf(value, sizeof(value), "%s", options.fullscreen ? "ligada" : "desligada");
+        }
+        else if (row == 3)
+        {
+            snprintf(value, sizeof(value), "%s", options.reduced_shake ? "reduzido" : "ligado");
+        }
+        else
+        {
+            static const char* speeds[3] = { "lenta", "normal", "rápida" };
+            int speed = options.text_speed;
+
+            if (speed < 0 || speed > 2)
+            {
+                speed = 1;
+            }
+
+            snprintf(value, sizeof(value), "%s", speeds[speed]);
+        }
+
+        ui_text(color, rx + rw - 16.0f, ry + 16.0f, ALLEGRO_ALIGN_RIGHT, value);
+    }
+
+    draw_marked_text_aligned(SCREEN_W / 2, 584, UI_DIM, ALLEGRO_ALIGN_CENTRE,
+        "setas esquerda e direita ajustam · cima e baixo escolhem · [esc] volta e salva");
+
+    draw_buttons(buttons, count);
+}
+
+// ---------------------------------------------------------------
+// FICHARIO (3.0): abas Agentes, Armas e Conversas
+// ---------------------------------------------------------------
+
+#define CODEX_TABS 3
+#define CODEX_LIST_MAX 64
+#define CODEX_VISIBLE_ROWS 15
+
+static int codex_tab_index = 0;
+static int codex_row[CODEX_TABS] = { 0, 0, 0 };
+
+// lista dos agentes: os textos do codex.c quando existirem; senao as especies
+// das fases atuais, para a tela ja mostrar as silhuetas (Task 14 escreve os textos)
+static int collect_agents(const char** names, int max)
+{
+    int found = 0;
+    int n = codex_agent_count();
+    int i;
+
+    if (n > 0)
+    {
+        for (i = 0; i < n && found < max; i++)
+        {
+            const char* name = codex_agent_name(i);
+
+            if (name != NULL)
+            {
+                names[found] = name;
+                found++;
+            }
+        }
+
+        return found;
+    }
+
+    for (i = 0; i < PHASE_COUNT; i++)
+    {
+        int m;
+
+        for (m = 0; m < phases[i].count; m++)
+        {
+            const char* name = phases[i].members[m].name;
+            int k;
+            bool seen = false;
+
+            if (name == NULL)
+            {
+                continue;
+            }
+
+            for (k = 0; k < found; k++)
+            {
+                if (strcmp(names[k], name) == 0)
+                {
+                    seen = true;
+                }
+            }
+
+            if (!seen && found < max)
+            {
+                names[found] = name;
+                found++;
+            }
+        }
+    }
+
+    return found;
+}
+
+static int codex_list_count(void)
+{
+    const char* names[CODEX_LIST_MAX];
+
+    if (codex_tab_index == 0)
+    {
+        return collect_agents(names, CODEX_LIST_MAX);
+    }
+
+    if (codex_tab_index == 1)
+    {
+        return 12;
+    }
+
+    return codex_heard_count();
+}
+
+void codex_enter(void)
+{
+    codex_tab_index = 0;
+    codex_row[0] = 0;
+    codex_row[1] = 0;
+    codex_row[2] = 0;
+    // a lista e as abas tem foco proprio; o botao VOLTAR nao nasce aceso
+    ui_focus = -1;
+}
+
+void codex_tab(int step)
+{
+    codex_tab_index = (codex_tab_index + step + CODEX_TABS) % CODEX_TABS;
+}
+
+void codex_move(int step)
+{
+    int count = codex_list_count();
+
+    if (count <= 0)
+    {
+        return;
+    }
+
+    codex_row[codex_tab_index] = (codex_row[codex_tab_index] + step + count) % count;
+}
+
+void codex_press(void)
+{
+    if (codex_tab_index == 2 && codex_heard_count() > 0)
+    {
+        const char* id = codex_heard_id(codex_row[2]);
+
+        if (id != NULL)
+        {
+            conversation_open(id);
+        }
+    }
+}
+
+void codex_back(void)
+{
+    game_set_scene(game_codex_origin());
+}
+
+static void codex_tab_rect(int tab, float* x, float* y, float* w, float* h)
+{
+    *x = 48.0f + (float)tab * 200.0f;
+    *y = 80.0f;
+    *w = 184.0f;
+    *h = 44.0f;
+}
+
+bool codex_click(float x, float y)
+{
+    int tab;
+    int count;
+    int top;
+    int row;
+
+    for (tab = 0; tab < CODEX_TABS; tab++)
+    {
+        float tx;
+        float ty;
+        float tw;
+        float th;
+
+        codex_tab_rect(tab, &tx, &ty, &tw, &th);
+
+        if (x >= tx && x <= tx + tw && y >= ty && y <= ty + th)
+        {
+            codex_tab_index = tab;
+            return true;
+        }
+    }
+
+    count = codex_list_count();
+    top = codex_row[codex_tab_index] - (CODEX_VISIBLE_ROWS - 1);
+    top = top < 0 ? 0 : top;
+
+    for (row = 0; row < CODEX_VISIBLE_ROWS && top + row < count; row++)
+    {
+        float ry = (float)CODEX_PANEL_Y + 16.0f + (float)row * (float)CODEX_ROW_STEP;
+
+        if (x >= 64.0f && x <= 464.0f && y >= ry && y <= ry + (float)CODEX_ROW_STEP)
+        {
+            codex_row[codex_tab_index] = top + row;
+
+            if (codex_tab_index == 2)
+            {
+                codex_press();
+            }
+
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// linha da lista, com a marca de selecionado
+static void codex_list_row(float x, float y, float w, const char* text, bool selected)
+{
+    if (selected)
+    {
+        al_draw_filled_rectangle(x, y - 4.0f, x + w, y + (float)CODEX_ROW_STEP - 4.0f,
+            UI_HOVER);
+        ui_text(UI_AMBER, x + 12.0f, y, 0, text);
+    }
+    else
+    {
+        ui_text(UI_TEXT, x + 12.0f, y, 0, text);
+    }
+}
+
+static void draw_codex_agents(void)
+{
+    const char* names[CODEX_LIST_MAX];
+    int count = collect_agents(names, CODEX_LIST_MAX);
+    // sem os textos da Task 14 a lista mostra as especies das fases, para a
+    // tela nao virar uma coluna de "???"; com o codex cheio, o nome so aparece
+    // depois da camada 1
+    bool placeholder = codex_agent_count() == 0;
+    int selected;
+    int top;
+    int row;
+    float right_x = (float)CODEX_PANEL_X + 436.0f;
+    float right_w = (float)CODEX_PANEL_W - 452.0f;
+    const char* name;
+    int tier;
+    const char* text;
+
+    if (count == 0)
+    {
+        ui_text(UI_DIM, (float)CODEX_PANEL_X + 24.0f, (float)CODEX_PANEL_Y + 24.0f, 0,
+            "fichário vazio: leia e elimine ameaças");
+        return;
+    }
+
+    selected = codex_row[0];
+    selected = selected < 0 ? 0 : (selected >= count ? count - 1 : selected);
+    top = selected - (CODEX_VISIBLE_ROWS - 1);
+    top = top < 0 ? 0 : top;
+
+    for (row = 0; row < CODEX_VISIBLE_ROWS && top + row < count; row++)
+    {
+        int index = top + row;
+        char label[96];
+
+        tier = codex_tier(names[index]);
+
+        if (tier > 0 || placeholder)
+        {
+            snprintf(label, sizeof(label), "%s", names[index]);
+        }
+        else
+        {
+            snprintf(label, sizeof(label), "???");
+        }
+
+        codex_list_row((float)CODEX_PANEL_X + 16.0f,
+            (float)CODEX_PANEL_Y + 20.0f + (float)row * (float)CODEX_ROW_STEP,
+            388.0f, label, index == selected);
+    }
+
+    name = names[selected];
+    tier = codex_tier(name);
+
+    draw_portrait(silhouette_sprite, right_x + 24.0f, (float)CODEX_PANEL_Y + 28.0f,
+        128.0f);
+
+    if (tier > 0)
+    {
+        ui_text(UI_TEXT, right_x + 176.0f, (float)CODEX_PANEL_Y + 28.0f, 0, name);
+        text = codex_agent_text(name, tier);
+
+        if (text == NULL)
+        {
+            text = "sem anotação nesta camada";
+        }
+    }
+    else
+    {
+        ui_text(UI_DIM, right_x + 176.0f, (float)CODEX_PANEL_Y + 28.0f, 0,
+            "espécie ainda não observada");
+        text = "leia a forma com o scanner para abrir a primeira camada";
+    }
+
+    draw_wrapped_centered(right_x + 176.0f + (right_w - 200.0f) / 2.0f,
+        (float)CODEX_PANEL_Y + 72.0f, right_w - 200.0f, 24.0f, UI_TEXT, text);
+}
+
+static void draw_codex_weapons(void)
+{
+    int selected = codex_row[1];
+    int top;
+    int row;
+    float right_x = (float)CODEX_PANEL_X + 436.0f;
+    float right_w = (float)CODEX_PANEL_W - 452.0f;
+    char label[96];
+    const char* text;
+
+    if (selected < 0)
+    {
+        selected = 0;
+    }
+
+    if (selected > 11)
+    {
+        selected = 11;
+    }
+
+    top = selected - (CODEX_VISIBLE_ROWS - 1);
+    top = top < 0 ? 0 : top;
+
+    for (row = 0; row < CODEX_VISIBLE_ROWS && top + row < 12; row++)
+    {
+        int index = top + row;
+
+        snprintf(label, sizeof(label), "%s", laser_name((Laser)index));
+        codex_list_row((float)CODEX_PANEL_X + 16.0f,
+            (float)CODEX_PANEL_Y + 20.0f + (float)row * (float)CODEX_ROW_STEP,
+            388.0f, label, index == selected);
+    }
+
+    ui_text(UI_AMBER, right_x + 24.0f, (float)CODEX_PANEL_Y + 28.0f, 0,
+        laser_name((Laser)selected));
+
+    text = codex_weapon_text((Laser)selected);
+
+    if (text == NULL)
+    {
+        text = "arma ainda não catalogada: a nota entra com o caso";
+    }
+
+    draw_wrapped_centered(right_x + 24.0f + (right_w - 48.0f) / 2.0f,
+        (float)CODEX_PANEL_Y + 78.0f, right_w - 48.0f, 24.0f, UI_TEXT, text);
+}
+
+static void draw_codex_conversations(void)
+{
+    int count = codex_heard_count();
+    int selected = codex_row[2];
+    int top;
+    int row;
+    float right_x = (float)CODEX_PANEL_X + 436.0f;
+    float right_w = (float)CODEX_PANEL_W - 452.0f;
+
+    if (count == 0)
+    {
+        ui_text(UI_DIM, (float)CODEX_PANEL_X + 24.0f, (float)CODEX_PANEL_Y + 24.0f, 0,
+            "nenhuma conversa ouvida ainda");
+        return;
+    }
+
+    selected = selected < 0 ? 0 : (selected >= count ? count - 1 : selected);
+    top = selected - (CODEX_VISIBLE_ROWS - 1);
+    top = top < 0 ? 0 : top;
+
+    for (row = 0; row < CODEX_VISIBLE_ROWS && top + row < count; row++)
+    {
+        int index = top + row;
+        const char* id = codex_heard_id(index);
+
+        codex_list_row((float)CODEX_PANEL_X + 16.0f,
+            (float)CODEX_PANEL_Y + 20.0f + (float)row * (float)CODEX_ROW_STEP,
+            388.0f, id != NULL ? id : "???", index == selected);
+    }
+
+    ui_text(UI_AMBER, right_x + 24.0f, (float)CODEX_PANEL_Y + 28.0f, 0,
+        codex_heard_id(selected) != NULL ? codex_heard_id(selected) : "???");
+    draw_wrapped_centered(right_x + 24.0f + (right_w - 48.0f) / 2.0f,
+        (float)CODEX_PANEL_Y + 78.0f, right_w - 48.0f, 24.0f, UI_TEXT,
+        "a conversa escolhida volta na caixa de diálogo com [enter]");
+}
+
+void draw_codex(void)
+{
+    static const char* tabs[CODEX_TABS] = { "Agentes", "Armas", "Conversas" };
+    int count;
+    const UiButton* buttons = screen_buttons(&count);
+    int tab;
+
+    if (menu_background)
+    {
+        ui_bitmap(menu_background, 0.0f, 0.0f, 0);
+    }
+    al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H,
+        UI_VEIL(200.0f / 255.0f));
+
+    ui_text(UI_TEXT, SCREEN_W / 2, 28, ALLEGRO_ALIGN_CENTRE, "FICHÁRIO");
+    draw_rule((float)SCREEN_W / 2, 64.0f, 400.0f, UI_FRAME);
+
+    for (tab = 0; tab < CODEX_TABS; tab++)
+    {
+        float tx;
+        float ty;
+        float tw;
+        float th;
+        ALLEGRO_COLOR color = tab == codex_tab_index ? UI_AMBER : UI_DIM;
+
+        codex_tab_rect(tab, &tx, &ty, &tw, &th);
+        al_draw_rectangle(tx + 1.0f, ty + 1.0f, tx + tw - 1.0f, ty + th - 1.0f,
+            color, 2.0f);
+        ui_text(color, tx + tw / 2.0f, ty + 12.0f, ALLEGRO_ALIGN_CENTRE, tabs[tab]);
+
+        if (tab == codex_tab_index)
+        {
+            al_draw_filled_rectangle(tx + 8.0f, ty + th - 6.0f, tx + tw - 8.0f,
+                ty + th - 2.0f, UI_AMBER);
+        }
+    }
+
+    draw_panel((float)CODEX_PANEL_X, (float)CODEX_PANEL_Y, (float)CODEX_PANEL_W,
+        (float)CODEX_PANEL_H, UI_INK, UI_FRAME);
+
+    // a coluna da lista fica separada da ficha do item
+    al_draw_line((float)CODEX_PANEL_X + 420.0f, (float)CODEX_PANEL_Y + 16.0f,
+        (float)CODEX_PANEL_X + 420.0f, (float)CODEX_PANEL_Y + (float)CODEX_PANEL_H - 16.0f,
+        UI_LINE, 2.0f);
+
+    if (codex_tab_index == 0)
+    {
+        draw_codex_agents();
+    }
+    else if (codex_tab_index == 1)
+    {
+        draw_codex_weapons();
+    }
+    else
+    {
+        draw_codex_conversations();
+    }
+
+    draw_marked_text_aligned(SCREEN_W / 2, 672, UI_DIM, ALLEGRO_ALIGN_CENTRE,
+        codex_tab_index == 2
+            ? "[setas] trocam aba e lista · [enter] relê · [esc] volta"
+            : "[setas] trocam aba e lista · [esc] volta");
+
+    draw_buttons(buttons, count);
+
+    // a conversa tocada por cima da ficha (Task 5 desenha a caixa)
+}
+
+// ---------------------------------------------------------------
+// CONTINUAR? 9..0 (3.0): 1 s por numero, ENTER continua, ESC recusa
+// ---------------------------------------------------------------
+
+static double continue_left = 0.0;
+static int continue_number = 9;
+
+void continue_enter(void)
+{
+    // 10 s para mostrar 9, 8, ..., 0, um por segundo
+    continue_left = 10.0;
+    continue_number = 9;
+    ui_focus = 0;
+}
+
+void continue_tick(float dt)
+{
+    if (game_get_scene() != GAME_SCENE_CONTINUE)
+    {
+        return;
+    }
+
+    continue_left = continue_left - (double)dt;
+
+    if (continue_left <= 0.0)
+    {
+        continue_left = 0.0;
+        game_set_scene(GAME_SCENE_GAME_OVER);
+        return;
+    }
+
+    continue_number = (int)ceil(continue_left) - 1;
+    continue_number = continue_number < 0 ? 0 : continue_number;
+}
+
+void continue_press(void)
+{
+    if (continues_left() > 0)
+    {
+        continue_organ();
+        game_set_scene(GAME_SCENE_GAME);
+        return;
+    }
+
+    game_set_scene(GAME_SCENE_GAME_OVER);
+}
+
+void continue_decline(void)
+{
+    game_set_scene(GAME_SCENE_GAME_OVER);
+}
+
+void draw_continue(void)
+{
+    char line[48];
+    float y;
+    int count;
+    const UiButton* buttons = screen_buttons(&count);
+
+    if (hospital_game_over)
+    {
+        ui_bitmap(hospital_game_over, 0.0f, 0.0f, 0);
+    }
+    al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H,
+        UI_VEIL(180.0f / 255.0f));
+
+    draw_panel((float)CONTINUE_PANEL_X, (float)CONTINUE_PANEL_Y, (float)CONTINUE_PANEL_W,
+        (float)CONTINUE_PANEL_H, UI_INK, UI_RED);
+
+    ui_text(UI_RED, SCREEN_W / 2, 172, ALLEGRO_ALIGN_CENTRE, "CONTINUAR?");
+    snprintf(line, sizeof(line), "%d", continue_number);
+    ui_text_scaled(UI_AMBER, SCREEN_W / 2, 208.0f, ALLEGRO_ALIGN_CENTRE, line, 8.0f);
+
+    snprintf(line, sizeof(line), "continues restantes: %d", continues_left());
+    ui_text(UI_DIM, SCREEN_W / 2, 336, ALLEGRO_ALIGN_CENTRE, line);
+
+    y = draw_wrapped_centered(SCREEN_W / 2, 370.0f, 620.0f, 26.0f, UI_TEXT,
+        "continuar recomeça o órgão atual com a pontuação pela metade");
+    ui_text(UI_DIM, SCREEN_W / 2, y + 4.0f, ALLEGRO_ALIGN_CENTRE,
+        "os vitais do paciente voltam ao piso de 60");
+
+    draw_buttons(buttons, count);
+
+    draw_marked_text_aligned(SCREEN_W / 2, 596, UI_DIM, ALLEGRO_ALIGN_CENTRE,
+        "[enter] continua · [esc] recusa");
+}
+
+// a conversa do hospital entra ao abrir os resultados do orgao (Task 5 toca)
+void results_enter(void)
+{
+    char id[64];
+
+    if (current_phase() < 1 || current_phase() > PHASE_COUNT)
+    {
+        return;
+    }
+
+    snprintf(id, sizeof(id), "hospital_%s", phases[current_phase() - 1].key);
+    conversation_open(id);
+}
+
 
 static const DialogEntry opening_entries[OPENING_ENTRIES] =
 {
@@ -169,14 +1218,62 @@ static const DialogEntry opening_entries[OPENING_ENTRIES] =
 DialogState opening_dialog;
 int opening_entry = 0;
 
-// entrar em BRIEFING (menu ou Game Over) recomeca a abertura da ficha
-void start_opening(void)
+// ficha dos casos 2 a 4 montada na hora (a Task 14 troca nomes e cidades em
+// cases[]); o Leo mantem a abertura aprovada de 26/11
+static DialogEntry case_opening;
+static char case_opening_patient[160];
+static char case_opening_city[160];
+static char case_opening_organ[160];
+static int opening_total = OPENING_ENTRIES;
+
+static const DialogEntry* current_opening_entry(void)
 {
-    opening_entry = 0;
-    dialog_open_entry(&opening_dialog, &opening_entries[0]);
+    if (current_case() == CASE_LEO)
+    {
+        return &opening_entries[opening_entry];
+    }
+
+    return &case_opening;
 }
 
-// enter, espaco ou clique: avanca; o fim da ultima entrada entra na Fase 1
+// entrar em BRIEFING recomeca a abertura do caso escolhido
+void start_opening(void)
+{
+    const CaseInfo* info;
+
+    opening_entry = 0;
+
+    if (current_case() == CASE_LEO)
+    {
+        opening_total = OPENING_ENTRIES;
+        dialog_open_entry(&opening_dialog, &opening_entries[0]);
+        return;
+    }
+
+    info = &cases[current_case()];
+
+    snprintf(case_opening_patient, sizeof(case_opening_patient),
+        "Paciente: %s, %d anos.", info->patient, info->age);
+    snprintf(case_opening_city, sizeof(case_opening_city), "Cidade: %s.",
+        info->city[0] != '\0' ? info->city : "não informada");
+    snprintf(case_opening_organ, sizeof(case_opening_organ), "Órgão em foco: %s.",
+        case_organ_text(current_case()));
+
+    memset(&case_opening, 0, sizeof(case_opening));
+    case_opening.header = "Hospital · ficha do paciente";
+    case_opening.pages = 2;
+    case_opening.portrait = false;
+    case_opening.lines[0][0] = case_opening_patient;
+    case_opening.lines[0][1] = case_opening_city;
+    case_opening.lines[0][2] = case_opening_organ;
+    case_opening.lines[1][0] = "A equipe prepara o {Nanobô} para examinar o foco da infecção.";
+    case_opening.lines[1][1] = "A conversa de abertura apresenta o caso; [enter] segue para o órgão.";
+    opening_total = 1;
+
+    dialog_open_entry(&opening_dialog, &case_opening);
+}
+
+// enter, espaco ou clique: avanca; o fim da ultima entrada entra na fase
 void press_opening()
 {
     dialog_press(&opening_dialog);
@@ -186,10 +1283,10 @@ void press_opening()
         return;
     }
 
-    if (opening_entry + 1 < OPENING_ENTRIES)
+    if (opening_entry + 1 < opening_total)
     {
         opening_entry = opening_entry + 1;
-        dialog_open_entry(&opening_dialog, &opening_entries[opening_entry]);
+        dialog_open_entry(&opening_dialog, current_opening_entry());
     }
     else
     {
@@ -200,27 +1297,146 @@ void press_opening()
 // fundo escuro, a caixa da entrada atual e o rodape (BR-04)
 void draw_briefing()
 {
-    // o quarto do Léo atrás da ficha; o véu de 60% vem do draw_dialog
+    // o quarto do paciente atrás da ficha; o véu de 60% vem do draw_dialog
     if (hospital_opening)
     {
         ui_bitmap(hospital_opening, 0.0f, 0.0f, 0);
     }
-    draw_dialog(&opening_entries[opening_entry], &opening_dialog);
+    draw_dialog(current_opening_entry(), &opening_dialog);
 
     draw_marked_text_aligned(SCREEN_W / 2, 48, UI_DIM, ALLEGRO_ALIGN_CENTRE,
         "[enter] ou [clique] avança · [esc] pula");
 }
 
+// nome curto do orgao pelo indice da fase (0..6)
+static const char* phase_short_name(int index)
+{
+    switch (index)
+    {
+        case 0:
+            return "bactérias no sangue";
+        case 1:
+            return "vírus nas vias aéreas";
+        case 2:
+            return "fungos no pulmão";
+        case 3:
+            return "bactérias no intestino";
+        case 4:
+            return "malária no sangue";
+        case 5:
+            return "doença de Chagas";
+        case 6:
+            return "tuberculose no pulmão";
+        default:
+            return "";
+    }
+}
+
+// indice da fase que ocupa a posicao pos na run atual (1..phase_count)
+static int phase_at_position(int pos)
+{
+    int i;
+
+    for (i = 0; i < PHASE_COUNT; i++)
+    {
+        if (phase_position(i) == pos)
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+// minimapa ampliado da pausa: uma caixa por sala da grade 4x3, com visitadas,
+// contidas, travadas, o Nanobo, as ameacas e o chefe
+static void draw_minimap(float x, float y, float w, float h)
+{
+    float gap = 8.0f;
+    float cw = (w - (float)(LEVEL_GRID_W + 1) * gap) / (float)LEVEL_GRID_W;
+    float ch = (h - (float)(LEVEL_GRID_H + 1) * gap) / (float)LEVEL_GRID_H;
+    int current = level_current_room();
+    int r;
+    int i;
+
+    if (level_room_count() <= 0)
+    {
+        return;
+    }
+
+    for (r = 0; r < level_room_count(); r++)
+    {
+        const RoomDef* def = level_room(r);
+        float bx = x + gap + (float)def->gx * (cw + gap);
+        float by = y + gap + (float)def->gy * (ch + gap);
+        ALLEGRO_COLOR border = UI_LINE;
+        ALLEGRO_COLOR fill = level_room_visited(r) ? UI_SLOT : UI_PANEL;
+
+        if (level_room_contained(r))
+        {
+            border = UI_GREEN;
+        }
+
+        if (level_room_locked(r))
+        {
+            border = UI_RED;
+        }
+
+        if (r == current)
+        {
+            border = UI_AMBER;
+        }
+
+        al_draw_filled_rectangle(bx, by, bx + cw, by + ch, fill);
+        al_draw_rectangle(bx + 1.0f, by + 1.0f, bx + cw - 1.0f, by + ch - 1.0f, border, 2.0f);
+
+        // pontos das ameacas e da celula do paciente, na escala da sala
+        for (i = 0; i < agents_total(); i++)
+        {
+            float ax;
+            float ay;
+
+            if (!agents[i].active || agents[i].species == SPECIES_CELL
+                || level_room_at(agents[i].x, agents[i].y) != r)
+            {
+                continue;
+            }
+
+            ax = bx + (agents[i].x - level_room_origin_x(r)) / (float)ROOM_PX_W * cw;
+            ay = by + (agents[i].y - level_room_origin_y(r)) / (float)ROOM_PX_H * ch;
+            al_draw_filled_circle(ax, ay, 3.0f, agents[i].ally ? UI_GREEN : UI_RED);
+        }
+
+        if (r == current)
+        {
+            float px = bx + (player.x - level_room_origin_x(r)) / (float)ROOM_PX_W * cw;
+            float py = by + (player.y - level_room_origin_y(r)) / (float)ROOM_PX_H * ch;
+
+            al_draw_filled_circle(px, py, 4.0f, UI_CYAN);
+        }
+    }
+
+    if (boss_active())
+    {
+        int br = level_room_at(boss.x, boss.y);
+
+        if (br >= 0)
+        {
+            const RoomDef* def = level_room(br);
+            float bx = x + gap + (float)def->gx * (cw + gap);
+            float by = y + gap + (float)def->gy * (ch + gap);
+            float px = bx + (boss.x - level_room_origin_x(br)) / (float)ROOM_PX_W * cw;
+            float py = by + (boss.y - level_room_origin_y(br)) / (float)ROOM_PX_H * ch;
+
+            al_draw_filled_circle(px, py, 6.0f, UI_PURPLE);
+        }
+    }
+}
+
 // pausa: o jogo fica visivel e congelado atras do painel
 void draw_pause()
 {
-    // o orgao de cada fase; o numero e o da ordem jogada (rota, D8c)
-    static const char* phase_names[] = {
-        "bactérias no sangue",
-        "vírus nas vias aéreas",
-        "fungos no pulmão"
-    };
-    char title[64];
+    char title[96];
     // objetivo completo da fase atual: tres linhas por fase (PA-03)
     static const char* goals[][3] = {
         {
@@ -239,36 +1455,47 @@ void draw_pause()
             "No bolor, mire na base da colônia, não na hifa."
         }
     };
+    static const char* generic_goals[3] = {
+        "Elimine as ameaças do órgão e vá ao destino.",
+        "Leia antes de disparar e use a arma certa.",
+        "A sala trava ao entrar com ameaça; contenha a infecção."
+    };
     int count;
     const UiButton* buttons = screen_buttons(&count);
     int phase = current_phase() - 1;
+    const char* const* current_goals;
     int i;
 
-    if (phase < 0 || phase > 2)
+    if (phase < 0 || phase >= PHASE_COUNT)
     {
         phase = 0;
     }
 
+    current_goals = phase < 3 ? goals[phase] : generic_goals;
+
     // veu mais escuro que o antigo: o painel maior precisa de contraste
     al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H,
         UI_VEIL(210.0f / 255.0f));
-    draw_panel(160.0f, 140.0f, 960.0f, 432.0f, UI_INK, UI_FRAME);
-    ui_text(UI_TEXT, SCREEN_W / 2, 164, ALLEGRO_ALIGN_CENTRE, "PAUSA");
-    draw_rule((float)SCREEN_W / 2, 192.0f, 400.0f, UI_FRAME);
-    snprintf(title, sizeof(title), "Fase %d · %s", phase_position(phase), phase_names[phase]);
-    ui_text(UI_AMBER, SCREEN_W / 2, 208, ALLEGRO_ALIGN_CENTRE, title);
+    draw_panel(160.0f, 100.0f, 960.0f, 520.0f, UI_INK, UI_FRAME);
+    ui_text(UI_TEXT, SCREEN_W / 2, 120, ALLEGRO_ALIGN_CENTRE, "PAUSA");
+    draw_rule((float)SCREEN_W / 2, 148.0f, 400.0f, UI_FRAME);
+    snprintf(title, sizeof(title), "Fase %d · %s", phase_position(phase), phase_short_name(phase));
+    ui_text(UI_AMBER, SCREEN_W / 2, 164, ALLEGRO_ALIGN_CENTRE, title);
 
-    // texto de x 96 a 544: a maior linha tem 56 caracteres (448 px)
+    ui_text(UI_DIM, 192.0f, 190.0f, 0, "mapa do órgão");
+    draw_minimap(192.0f, 206.0f, 896.0f, 90.0f);
+
+    // texto de x 192 a 896: a maior linha tem 56 caracteres (896 px)
     for (i = 0; i < 3; i++)
     {
-        draw_marked_text(192.0f, 248.0f + 32.0f * (float)i, UI_TEXT, goals[phase][i]);
+        draw_marked_text(192.0f, 316.0f + 32.0f * (float)i, UI_TEXT, current_goals[i]);
     }
 
-    draw_marked_text(192.0f, 360.0f, UI_DIM, "[WASD] mover · [clique] dispara · [botão direito] lê");
-    draw_marked_text(192.0f, 392.0f, UI_DIM, "[X] defesa · [1] [2] [3] ou [roda]: arma");
+    draw_marked_text(192.0f, 414.0f, UI_DIM, "[WASD] mover · [clique] dispara · [botão direito] lê");
+    draw_marked_text(192.0f, 438.0f, UI_DIM, "[X] defesa · [1] [2] [3] ou [roda]: arma · [Q] pulso");
 
     draw_buttons(buttons, count);
-    draw_marked_text_aligned(SCREEN_W / 2, 528, UI_DIM, ALLEGRO_ALIGN_CENTRE, "[esc] continua");
+    draw_marked_text_aligned(SCREEN_W / 2, 640, UI_DIM, ALLEGRO_ALIGN_CENTRE, "[esc] continua");
 }
 
 // ---------------------------------------------------------------
@@ -302,7 +1529,6 @@ void howto_advance()
 static void draw_howto_icon(float x, float y)
 {
     float row_y;
-    int frame;
 
     if (howto_page == 0)
     {
@@ -329,23 +1555,40 @@ static void draw_howto_icon(float x, float y)
         ui_bitmap(lyse_icon, x + 32.0f, row_y, 0);
         ui_bitmap(perforate_icon, x + 64.0f, row_y, 0);
     }
+    else if (howto_page == 3)
+    {
+        // uma parede, a porta, o Nanobo e a barra do minimapa (primitivas:
+        // os tiles agora vivem no atlas do orgao, dentro de render/tiles.c)
+        al_draw_filled_rectangle(x, y - 8.0f, x + 32.0f, y + 24.0f, UI_SLOT);
+        al_draw_rectangle(x, y - 8.0f, x + 32.0f, y + 24.0f, UI_LINE, 2.0f);
+        al_draw_filled_rectangle(x + 48.0f, y - 24.0f, x + 64.0f, y + 40.0f, UI_AMBER);
+        ui_bitmap(nanobo_icon, x + 16.0f, y + 48.0f, 0);
+        al_draw_rectangle(x + 16.0f, y + 88.0f, x + 112.0f, y + 104.0f, UI_AMBER, 2.0f);
+        al_draw_filled_rectangle(x + 20.0f, y + 92.0f, x + 52.0f, y + 100.0f, UI_SLOT);
+        al_draw_filled_rectangle(x + 56.0f, y + 92.0f, x + 88.0f, y + 100.0f, UI_SLOT);
+    }
     else
     {
-        // cabeca do robo ao lado das linhas da integridade, coracao ao lado dos vitais
-        frame = (int)fmod(al_get_time() / 0.25, 3.0);
-        al_draw_scaled_bitmap(nanobo_icon, 0.0f, 0.0f, 16.0f, 16.0f, x + 16.0f, y - 48.0f, 64.0f, 64.0f, 0);
-        al_draw_scaled_bitmap(heart_pulse, (float)(frame * 16), 0.0f, 16.0f, 16.0f,
-            x + 16.0f, y + 16.0f, 64.0f, 64.0f, 0);
+        // o vulto do chefe, a toxina e a barra de tres fases
+        al_draw_scaled_bitmap(silhouette_sprite, 0.0f, 0.0f, 32.0f, 32.0f,
+            x + 16.0f, y - 8.0f, 96.0f, 96.0f, 0);
+        ui_bitmap(toxin_sprite, x + 104.0f, y + 12.0f, 0);
+        al_draw_filled_rectangle(x, y + 100.0f, x + 112.0f, y + 112.0f, UI_SLOT);
+        al_draw_filled_rectangle(x + 2.0f, y + 102.0f, x + 74.0f, y + 110.0f, UI_RED);
+        al_draw_line(x + 112.0f / 3.0f, y + 100.0f, x + 112.0f / 3.0f, y + 112.0f, UI_INK, 2.0f);
+        al_draw_line(x + 2.0f * 112.0f / 3.0f, y + 100.0f,
+            x + 2.0f * 112.0f / 3.0f, y + 112.0f, UI_INK, 2.0f);
     }
 }
 
 void draw_howto()
 {
     static const char* titles[HOWTO_PAGES] = {
-        "Mover e mirar",
-        "Ler com o scanner",
-        "Armas",
-        "As duas barras"
+        "Controles",
+        "Scanner",
+        "Armas e itens",
+        "Salas e puzzles",
+        "Chefes"
     };
     static const char* lines[HOWTO_PAGES][HOWTO_LINES] = {
         {
@@ -367,18 +1610,26 @@ void draw_howto()
         {
             "[1], [2], [3] ou [roda do mouse]: trocar de arma.",
             "Sangue: [1] <wR:Ruptura> · [2] <wD:Dissolução> · [3] <wS:Reserva>",
+            "O item do órgão vem na sala 2 e vale até o fim do caso.",
+            "Bisturi corta coágulo; Perfuração vence a quitina do fungo.",
             "Cada bactéria pede 2 doses, a segunda em até 6 segundos.",
-            "Vias aéreas: [1] <wN:Neutralização> (vírus livre) · [2] <wT:Ataque T>",
-            "Pulmão: [1] <wF:Perfuração> · [2] <wR:Ruptura> (não age em fungo)",
             "Regra do jogo: as armas se inspiram em remédios reais."
         },
         {
-            "Cabeça de robô: a minha {Integridade}. Ela cai quando",
-            "um invasor, uma toxina, a hifa ou a nuvem me acertam.",
-            "Coração: os {Vitais} do Léo. Caem quando uma célula dele",
-            "é destruída ou atingida por engano, e no <wT:Ataque T>.",
-            "Se uma das barras zera, a equipe me retira do corpo.",
-            "Nova fase: Integridade cheia e Vitais de no mínimo 60."
+            "Cada sala ocupa uma tela; a porta abre quando a ameaça cai.",
+            "Sala de combate trava ao entrar: contenha a infecção.",
+            "A sala de puzzle só abre a passagem depois de resolvida.",
+            "O item do órgão fica no pedestal da sala 2.",
+            "A pausa mostra o minimapa do órgão e as salas visitadas.",
+            "Perdeu? O CONTINUAR? recomeça o órgão atual."
+        },
+        {
+            "O chefe avisa antes de atacar: veja o clarão e saia.",
+            "Leia o chefe: sem a primeira camada, o dano cai pela metade.",
+            "Use a arma do órgão e o item do caso na fraqueza.",
+            "A barra do chefe fica no alto da tela; ela tem três fases.",
+            "Bisturi tira a armadura; Perfuração fura a quitina.",
+            "Chefe derrotado: a passagem do órgão se abre."
         }
     };
     char counter[16];
@@ -460,7 +1711,7 @@ static void results_report_line(int row, char* line, size_t size)
             }
             else
             {
-                snprintf(line, size, "esporos pela defesa fraca do Léo: %d", defense);
+                snprintf(line, size, "esporos pela defesa fraca do paciente: %d", defense);
             }
         }
         else
@@ -543,7 +1794,7 @@ static void results_report_line(int row, char* line, size_t size)
     }
     else
     {
-        snprintf(line, size, "acertei %d células do Léo por engano", progress.cell_attacks);
+        snprintf(line, size, "acertei %d células do paciente por engano", progress.cell_attacks);
     }
 }
 
@@ -555,74 +1806,93 @@ void draw_results()
     int count;
     const UiButton* buttons = screen_buttons(&count);
     int neutralized = threats_total() - threats_left() - progress.resistants_isolated;
-    float left = 304.0f;
-    float right = (float)SCREEN_W - 304.0f;
+    float left = 88.0f;
+    float right = 792.0f;
     float row;
     int report_row;
     int seal;
+    int phase = current_phase() - 1;
+    int seals_done = 0;
+    Rank rank;
     ALLEGRO_COLOR bonus_color;
-    float map_y = camera.y;
+    ALLEGRO_COLOR stamp;
 
-    // fundo: o mapa da fase concluida onde a camera parou, na tela inteira
-    // (sem passar da borda de baixo do PNG) e com um veu escuro por cima
-    if (world_map && map_y > (float)(al_get_bitmap_height(world_map) - SCREEN_H / WORLD_SCALE))
+    if (phase < 0 || phase >= PHASE_COUNT)
     {
-        map_y = fmaxf(0.0f, (float)(al_get_bitmap_height(world_map) - SCREEN_H / WORLD_SCALE));
+        phase = 0;
     }
 
-    draw_phase_map(view_offset(camera.x), view_offset(map_y), (float)SCREEN_H);
+    // a cena do hospital atras do relatorio do orgao
+    if (hospital_opening)
+    {
+        ui_bitmap(hospital_opening, 0.0f, 0.0f, 0);
+    }
     al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H,
-        UI_VEIL(160.0f / 255.0f));
+        UI_VEIL(170.0f / 255.0f));
 
-    // o numero e o da ordem jogada, nao o do orgao (rota, D8c)
-    snprintf(line, sizeof(line), "Fase %d concluída", phase_position(current_phase() - 1));
-    ui_text(UI_TEXT, SCREEN_W / 2, 36, ALLEGRO_ALIGN_CENTRE, line);
-    draw_rule((float)SCREEN_W / 2, 64.0f, 400.0f, UI_FRAME);
+    snprintf(line, sizeof(line), "Órgão %d concluído · %s", phase_position(phase),
+        phase_short_name(phase));
+    ui_text(UI_TEXT, SCREEN_W / 2, 28, ALLEGRO_ALIGN_CENTRE, line);
+    draw_rule((float)SCREEN_W / 2, 58.0f, 400.0f, UI_FRAME);
 
-    // interludio (#244): entre as fases, o estado do paciente e o proximo
-    // invasor; os vitais ja com o piso de 60 que a passagem aplica (#218)
+    // estado do paciente entre os orgaos; o piso de 60 vale na passagem (#218)
     if (has_next_phase())
     {
         int vitals = (int)fmaxf(patient_vitals, VITALS_MIN_BETWEEN);
         const char* state = vitals >= 70 ? "estável" : (vitals >= 40 ? "em observação" : "grave");
-
-        // depois da Fase 1 a proxima e escolhida na rota; depois da 2a, a que
-        // sobrou, nas duas ordens (D8c)
         const char* next = "escolha a rota";
 
         if (!route_choice_pending())
         {
-            next = phase_position(1) == phase_position(current_phase() - 1) + 1
-                ? "vírus nas vias aéreas" : "fungos no pulmão";
+            int next_index = phase_at_position(phase_position(phase) + 1);
+
+            if (next_index >= 0)
+            {
+                next = phase_short_name(next_index);
+            }
         }
 
-        snprintf(line, sizeof(line), "vitais do Léo: %s (%d) · a seguir: %s", state, vitals, next);
-        ui_text(UI_DIM, SCREEN_W / 2, 76, ALLEGRO_ALIGN_CENTRE, line);
+        snprintf(line, sizeof(line), "vitais do paciente: %s (%d) · a seguir: %s",
+            state, vitals, next);
+        ui_text(UI_DIM, SCREEN_W / 2, 70, ALLEGRO_ALIGN_CENTRE, line);
     }
     else
     {
-        // ultima fase: so o estado e os vitais reais, sem o piso; a alta vem na vitoria
         int vitals = (int)fmaxf(patient_vitals, 0.0f);
         const char* state = vitals >= 70 ? "estável" : (vitals >= 40 ? "em observação" : "grave");
 
-        snprintf(line, sizeof(line), "vitais do Léo: %s (%d)", state, vitals);
-        ui_text(UI_DIM, SCREEN_W / 2, 76, ALLEGRO_ALIGN_CENTRE, line);
+        snprintf(line, sizeof(line), "vitais do paciente: %s (%d)", state, vitals);
+        ui_text(UI_DIM, SCREEN_W / 2, 70, ALLEGRO_ALIGN_CENTRE, line);
     }
 
-    // resultado principal: pontos e ameacas, o que fecha a fase
-    draw_panel(280.0f, 104.0f, 720.0f, 88.0f, UI_INK, UI_FRAME);
+    // pontos do orgao: o que fecha a fase e o que a nota usa
+    draw_panel(64.0f, 100.0f, 760.0f, 300.0f, UI_INK, UI_FRAME);
+    ui_text(UI_AMBER, left, 116.0f, 0, "Pontos do órgão");
 
-    snprintf(value, sizeof(value), "%d", score);
-    draw_stat(left, 120.0f, right, "pontos", value, UI_AMBER);
+    snprintf(value, sizeof(value), "%d", organ_points());
+    draw_stat(left, 144.0f, right, "pontos do órgão", value, UI_AMBER);
 
     snprintf(value, sizeof(value), "%d/%d", neutralized, threats_total());
-    draw_stat(left, 152.0f, right, "ameaças eliminadas", value, UI_TEXT);
+    draw_stat(left, 170.0f, right, "ameaças eliminadas", value, UI_TEXT);
 
-    // objetivos secundarios: identificacao e bonus
-    draw_panel(280.0f, 200.0f, 720.0f, 104.0f, UI_INK, UI_FRAME);
+    snprintf(value, sizeof(value), "+%d", organ_room_bonus());
+    draw_stat(left, 196.0f, right, "bônus de sala", value,
+        organ_room_bonus() > 0 ? UI_GREEN : UI_DIM);
 
-    snprintf(value, sizeof(value), "%d/%d", identified_count, identification_goal());
-    draw_stat(left, 216.0f, right, "agentes identificados", value, UI_TEXT);
+    snprintf(value, sizeof(value), "+%d", organ_combo_bonus());
+    draw_stat(left, 222.0f, right, "combo", value,
+        organ_combo_bonus() > 0 ? UI_GREEN : UI_DIM);
+
+    snprintf(value, sizeof(value), "+%d", organ_boss_bonus());
+    draw_stat(left, 248.0f, right, "bônus de chefe", value,
+        organ_boss_bonus() > 0 ? UI_GREEN : UI_DIM);
+
+    snprintf(value, sizeof(value), "%d", (int)fmaxf(patient_vitals, 0.0f));
+    draw_stat(left, 274.0f, right, "vitais do paciente", value, UI_TEXT);
+
+    snprintf(value, sizeof(value), "+%d", vitals_bonus_awarded());
+    draw_stat(left, 300.0f, right, "bônus pelos vitais", value,
+        vitals_bonus_awarded() > 0 ? UI_GREEN : UI_DIM);
 
     if (identification_bonus_awarded())
     {
@@ -635,48 +1905,54 @@ void draw_results()
         snprintf(value, sizeof(value), "não obtido");
     }
 
-    draw_stat(left, 248.0f, right, "bônus de identificação", value, bonus_color);
+    draw_stat(left, 326.0f, right, "bônus de identificação", value, bonus_color);
 
-    // o bonus dos vitais fecha o painel dos objetivos secundarios (#218)
-    snprintf(value, sizeof(value), "+%d", vitals_bonus_awarded());
-    draw_stat(left, 280.0f, right, "bônus pelos vitais do Léo", value,
-        vitals_bonus_awarded() > 0 ? UI_GREEN : UI_DIM);
+    snprintf(value, sizeof(value), "%d", progress.wrong_decisions);
+    draw_stat(left, 352.0f, right, "erros de arma", value,
+        progress.wrong_decisions > 0 ? UI_RED : UI_DIM);
 
-    // resumo educativo: so contadores da partida atual (#174, #202)
-    draw_panel(280.0f, 312.0f, 720.0f, 168.0f, UI_INK, UI_FRAME);
+    for (seal = 0; seal < SEAL_COUNT; seal++)
+    {
+        if (seal_achieved(seal))
+        {
+            seals_done = seals_done + 1;
+        }
+    }
 
-    ui_text(UI_AMBER, left, 328.0f, 0, "O que anotei nesta fase");
+    snprintf(line, sizeof(line), "Selos da fase: %d/%d", seals_done, SEAL_COUNT);
+    ui_text(seals_done == SEAL_COUNT ? UI_GREEN : UI_DIM, left, 380.0f, 0, line);
 
+    // carimbo da nota: S, A, B ou C em letra grande
+    rank = organ_rank(organ_points(), (float)match_time, patient_vitals,
+        progress.wrong_decisions);
+    stamp = rank_color(rank);
 
-    // relatorio da fase: cinco linhas com os numeros da partida (#223), a cada
-    // 24 px para o protocolo caber embaixo
-    row = 356.0f;
+    draw_panel(856.0f, 100.0f, 360.0f, 300.0f, UI_INK, UI_FRAME);
+    ui_text(UI_AMBER, 1036.0f, 116.0f, ALLEGRO_ALIGN_CENTRE, "NOTA DO ÓRGÃO");
+    al_draw_rectangle(900.0f, 152.0f, 1172.0f, 324.0f, stamp, 4.0f);
+    ui_text_scaled(stamp, 1036.0f, 166.0f, ALLEGRO_ALIGN_CENTRE, rank_letter(rank), 8.0f);
+    snprintf(line, sizeof(line), "tempo do órgão: %02d:%02d",
+        (int)match_time / 60, (int)match_time % 60);
+    ui_text(UI_DIM, 1036.0f, 340.0f, ALLEGRO_ALIGN_CENTRE, line);
+    ui_text(UI_DIM, 1036.0f, 366.0f, ALLEGRO_ALIGN_CENTRE,
+        "tempo, vitais e erros");
+
+    // o resumo educativo do orgao (#174, #202): "O que anotei"
+    draw_panel(64.0f, 416.0f, 1152.0f, 204.0f, UI_INK, UI_FRAME);
+    ui_text(UI_AMBER, left, 432.0f, 0, "O que anotei");
+
+    row = 462.0f;
 
     for (report_row = 0; report_row < 5; report_row++)
     {
         results_report_line(report_row, line, sizeof(line));
         draw_marked_text(left, row, UI_TEXT, line);
-        row = row + 24.0f;
-    }
-
-    // protocolo da fase (D3): um selo por linha, cumprido em verde e o resto em vermelho
-    draw_panel(280.0f, 488.0f, 720.0f, 120.0f, UI_INK, UI_FRAME);
-
-    ui_text(UI_AMBER, left, 504.0f, 0, "Protocolo da fase");
-
-    row = 532.0f;
-
-    for (seal = 0; seal < SEAL_COUNT; seal++)
-    {
-        snprintf(line, sizeof(line), seal_achieved(seal) ? "%s: <g:cumprido>" : "%s: <x:não cumprido>",
-            seal_label(seal));
-        draw_marked_text(left, row, UI_TEXT, line);
-        row = row + 24.0f;
+        row = row + 26.0f;
     }
 
     draw_buttons(buttons, count);
 
-    draw_marked_text_aligned(SCREEN_W / 2, 690, UI_DIM, ALLEGRO_ALIGN_CENTRE,
+    draw_marked_text_aligned(SCREEN_W / 2, 700, UI_DIM, ALLEGRO_ALIGN_CENTRE,
         "[enter] também continua");
 
 #ifdef _DEBUG
@@ -692,24 +1968,107 @@ void draw_results()
 #endif
 }
 
+// painel do Top 10 por caso (#197, 3.0): as abas trocam o arquivo do ranking
+static CaseId ranking_panel_case = CASE_LEO;
+
+static void ranking_panel_tabs(float x, float y, float w)
+{
+    static const char* tabs[CASE_COUNT] = { "LÉO", "MALÁRIA", "CHAGAS", "TB" };
+    float tw = w / (float)CASE_COUNT;
+    int i;
+
+    for (i = 0; i < CASE_COUNT; i++)
+    {
+        ALLEGRO_COLOR color = (int)ranking_panel_case == i ? UI_AMBER : UI_DIM;
+
+        al_draw_rectangle(x + (float)i * tw + 4.0f, y + 1.0f,
+            x + (float)(i + 1) * tw - 4.0f, y + 37.0f, color, 2.0f);
+        ui_text(color, x + (float)i * tw + tw / 2.0f, y + 11.0f,
+            ALLEGRO_ALIGN_CENTRE, tabs[i]);
+
+        if ((int)ranking_panel_case == i)
+        {
+            al_draw_filled_rectangle(x + (float)i * tw + 12.0f, y + 33.0f,
+                x + (float)(i + 1) * tw - 12.0f, y + 37.0f, UI_AMBER);
+        }
+    }
+}
+
+void ranking_panel_show(void)
+{
+    ranking_panel_case = current_case();
+    ranking_select_case(ranking_panel_case);
+    ranking_panel_open = true;
+}
+
+void ranking_panel_move(int step)
+{
+    int next = ((int)ranking_panel_case + step + CASE_COUNT) % CASE_COUNT;
+
+    ranking_panel_case = (CaseId)next;
+    ranking_select_case(ranking_panel_case);
+}
+
+void ranking_panel_close(void)
+{
+    // o painel e so leitura: o ranking da partida volta ao caso atual
+    ranking_select_case(current_case());
+    ranking_panel_open = false;
+}
+
+bool ranking_panel_click(float x, float y)
+{
+    float px = 354.0f;
+    float py = 96.0f;
+    float pw = 572.0f;
+
+    if (x < px || x > px + pw || y < py || y > py + 430.0f)
+    {
+        ranking_panel_close();
+        return true;
+    }
+
+    if (y >= py + 36.0f && y <= py + 72.0f)
+    {
+        int tab = (int)((x - px) / (pw / (float)CASE_COUNT));
+
+        if (tab >= 0 && tab < CASE_COUNT)
+        {
+            ranking_panel_case = (CaseId)tab;
+            ranking_select_case(ranking_panel_case);
+        }
+
+        return true;
+    }
+
+    ranking_panel_close();
+    return true;
+}
+
 // painel do Top 10 (#197): posicao, nome e pontos; o registro novo em ambar
 static void draw_ranking_panel(float x, float y, float w, int highlight, bool in_menu)
 {
     char line[32];
+    float first_row = in_menu ? y + 84.0f : y + 56.0f;
     int i;
 
-    draw_panel(x, y, w, 368.0f, UI_INK, UI_FRAME);
-    ui_text(UI_AMBER, x + w / 2.0f, y + 16.0f, ALLEGRO_ALIGN_CENTRE, "Top 10");
+    draw_panel(x, y, w, 430.0f, UI_INK, UI_FRAME);
+    ui_text(UI_AMBER, x + w / 2.0f, y + 12.0f, ALLEGRO_ALIGN_CENTRE, "Top 10");
+
+    if (in_menu)
+    {
+        ranking_panel_tabs(x, y + 36.0f, w);
+    }
 
     if (ranking_count() == 0)
     {
-        ui_text(UI_DIM, x + w / 2.0f, y + 172.0f, ALLEGRO_ALIGN_CENTRE,
+        ui_text(UI_DIM, x + w / 2.0f, y + 212.0f, ALLEGRO_ALIGN_CENTRE,
             "nenhum recorde ainda");
-        // a dica so no menu: na vitoria o Leo ja deu alta
+        // a dica so no menu: na vitoria o paciente ja recebeu alta
         if (in_menu)
         {
-            ui_text(UI_DIM, x + w / 2.0f, y + 204.0f, ALLEGRO_ALIGN_CENTRE,
-                "dê alta ao Léo para entrar aqui");
+            ui_text(UI_DIM, x + w / 2.0f, y + 244.0f, ALLEGRO_ALIGN_CENTRE,
+                "vença um caso para entrar aqui");
         }
         return;
     }
@@ -717,7 +2076,7 @@ static void draw_ranking_panel(float x, float y, float w, int highlight, bool in
     for (i = 0; i < ranking_count(); i++)
     {
         const RankingEntry* e = ranking_entry(i);
-        float row = y + 56.0f + (float)i * 30.0f;
+        float row = first_row + (float)i * 30.0f;
         ALLEGRO_COLOR color = i == highlight ? UI_AMBER : UI_TEXT;
 
         if (i == highlight)
@@ -825,15 +2184,17 @@ void draw_route()
 
 void draw_victory()
 {
+    char line[160];
     char value[48];
     char timer_text[16];
     int total_seconds = (int)run_time;
     int count;
     const UiButton* buttons = screen_buttons(&count);
+    const CaseInfo* info = &cases[current_case()];
     float left = 72.0f;
     float right = 604.0f;
 
-    // o quarto de dia, leito arrumado: o Leo foi para casa; o veu segura o texto
+    // o quarto de dia, leito arrumado: o paciente foi para casa; o veu segura o texto
     if (hospital_victory)
     {
         ui_bitmap(hospital_victory, 0.0f, 0.0f, 0);
@@ -842,9 +2203,10 @@ void draw_victory()
 
     ui_text(UI_TEXT, SCREEN_W / 2, 36, ALLEGRO_ALIGN_CENTRE, "Vitória");
     draw_rule((float)SCREEN_W / 2, 64.0f, 400.0f, UI_FRAME);
-    // final da narrativa (#244): a alta do Leo e a linha do Nanobo
-    ui_text(UI_TEXT, SCREEN_W / 2, 76, ALLEGRO_ALIGN_CENTRE,
-        "O Léo recebeu alta e vai para casa. Missão cumprida!");
+
+    // a alta do caso: o paciente volta para casa e o Nanobo encerra a missao
+    snprintf(line, sizeof(line), "O %s recebeu alta e vai para casa.", info->patient);
+    ui_text(UI_TEXT, SCREEN_W / 2, 76, ALLEGRO_ALIGN_CENTRE, line);
     ui_text(UI_CYAN, SCREEN_W / 2, 108, ALLEGRO_ALIGN_CENTRE,
         "Anotei tudo o que aprendi. Obrigado por me guiar!");
 
@@ -864,10 +2226,10 @@ void draw_victory()
         total_seconds % 60);
     draw_stat(left, 276.0f, right, "tempo total", timer_text, UI_TEXT);
 
-    // o Top 10, a direita, com o registro novo em destaque (#197)
+    // o Top 10 do caso, a direita, com o registro novo em destaque (#197)
     draw_ranking_panel(660.0f, 148.0f, 572.0f, ranking_highlight, false);
 
-    // entrada do nome quando a pontuacao entra no Top 10 (#81)
+    // entrada do nome quando a pontuacao entra no Top 10 do caso (#81)
     draw_panel(48.0f, 348.0f, 580.0f, 168.0f, UI_INK, name_entry_active ? UI_AMBER : UI_FRAME);
 
     if (name_entry_active)
@@ -910,8 +2272,8 @@ void draw_victory()
     if (!name_entry_active)
     {
         draw_buttons(buttons, count);
-        draw_marked_text_aligned(SCREEN_W / 2, 624, UI_DIM, ALLEGRO_ALIGN_CENTRE,
-            "[enter] também começa de novo");
+        draw_marked_text_aligned(SCREEN_W / 2, 676, UI_DIM, ALLEGRO_ALIGN_CENTRE,
+            "[enter] volta ao menu");
     }
 }
 
@@ -934,13 +2296,12 @@ void draw_game_over()
 
     ui_text(UI_RED, SCREEN_W / 2, 60, ALLEGRO_ALIGN_CENTRE, "GAME OVER");
     draw_rule((float)SCREEN_W / 2, 88.0f, 400.0f, UI_RED);
-    // game over da narrativa (#244): a equipe retira o Nanobô e diz por que;
-    // o Leo nao morre, segue no tratamento convencional
+    // a equipe retira o Nanobo e diz por que; o paciente nao morre
     ui_text(UI_TEXT, SCREEN_W / 2, 104, ALLEGRO_ALIGN_CENTRE,
-        game_over_patient ? "Os vitais do Léo caíram demais: a equipe retirou o Nanobô."
+        game_over_patient ? "Os vitais do paciente caíram demais: a equipe retirou o Nanobô."
                           : "O Nanobô foi danificado: a equipe o retirou do corpo.");
     ui_text(UI_TEXT, SCREEN_W / 2, 136, ALLEGRO_ALIGN_CENTRE,
-        "O Léo segue no tratamento convencional do hospital.");
+        "O paciente segue no tratamento convencional do hospital.");
     ui_text(UI_CYAN, SCREEN_W / 2, 168, ALLEGRO_ALIGN_CENTRE,
         "Anotei os meus erros. Vamos tentar de novo?");
 
@@ -961,6 +2322,6 @@ void draw_game_over()
 
     draw_buttons(buttons, count);
 
-    draw_marked_text_aligned(SCREEN_W / 2, 520, UI_DIM, ALLEGRO_ALIGN_CENTRE,
-        "[enter] também reinicia");
+    draw_marked_text_aligned(SCREEN_W / 2, 596, UI_DIM, ALLEGRO_ALIGN_CENTRE,
+        "[enter] também escolhe o caso");
 }

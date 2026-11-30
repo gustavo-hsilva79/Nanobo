@@ -1816,6 +1816,17 @@ void level_update(float dt)
             finish_transition();
         }
 
+        // a camera tambem desliza quando a Task 5 chama level_update sozinho
+        // durante uma conversa; o update_camera do gameplay repete o valor
+        {
+            float p = fminf(transition_time / ROOM_TRANSITION_TIME, 1.0f);
+
+            camera.x = level_room_origin_x(transition_from)
+                + (level_room_origin_x(transition_to) - level_room_origin_x(transition_from)) * p;
+            camera.y = level_room_origin_y(transition_from)
+                + (level_room_origin_y(transition_to) - level_room_origin_y(transition_from)) * p;
+        }
+
         return;
     }
 

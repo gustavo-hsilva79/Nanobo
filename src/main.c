@@ -12,12 +12,15 @@
 #include <allegro5/allegro_acodec.h>
 
 #include "core/game.h"
+#include "core/options.h"
 #include "entities/entities.h"
 #include "gameplay/gameplay.h"
 #include "gameplay/level.h"
-#include "core/options.h"
+#include "gameplay/items.h"
+#include "gameplay/score.h"
 #include "render/tiles.h"
 #include "ui/ui.h"
+#include "ui/dialogue.h"
 
 // volume dos efeitos e da musica, de 0 a 1 (#31, #32)
 // ganho maximo (volume 100 das opcoes); o padrao 80 fica em 0,55 e 0,30
@@ -29,6 +32,7 @@
 
 // recursos do jogo, carregados uma vez antes do loop
 ALLEGRO_FONT* font = NULL;
+static ALLEGRO_FONT* debug_font = NULL; // embutida: so o F1 e o titulo
 ALLEGRO_BITMAP* nanobo = NULL;
 
 // game over pelos vitais do paciente (true) ou pela integridade do nanobo (#234)
@@ -46,6 +50,13 @@ ALLEGRO_BITMAP* lyse_icon = NULL;
 
 // icone da Perfuracao: o anel do antifungico na membrana (Fase 3)
 ALLEGRO_BITMAP* perforate_icon = NULL;
+ALLEGRO_BITMAP* scalpel_icon = NULL;
+ALLEGRO_BITMAP* narrow_icon = NULL;
+ALLEGRO_BITMAP* schizonticide_icon = NULL;
+ALLEGRO_BITMAP* radical_icon = NULL;
+ALLEGRO_BITMAP* trypanocide_icon = NULL;
+ALLEGRO_BITMAP* combined_icon = NULL;
+ALLEGRO_BITMAP* pulse_icon = NULL;
 
 // arte nova da interface (redesenho): hud, mira, menu, como jogar e telas do hospital
 ALLEGRO_BITMAP* nanobo_icon = NULL;
@@ -63,6 +74,14 @@ ALLEGRO_BITMAP* hospital_game_over = NULL;
 
 // corpo do Leo na rota (D8c): 160x320, os tres orgaos das fases a mostra
 ALLEGRO_BITMAP* body_chart = NULL;
+
+// retratos das conversas (64x64): medica, nanobo e os quatro pacientes
+ALLEGRO_BITMAP* portrait_medica = NULL;
+ALLEGRO_BITMAP* portrait_nanobo = NULL;
+ALLEGRO_BITMAP* portrait_leo = NULL;
+ALLEGRO_BITMAP* portrait_paciente2 = NULL;
+ALLEGRO_BITMAP* portrait_paciente3 = NULL;
+ALLEGRO_BITMAP* portrait_paciente4 = NULL;
 
 // tiros: uma linha por ferramenta, na ordem do Laser, x 2 quadros de 12x12;
 // impactos: 3 linhas (dose certa, sem efeito, eliminado) x 4 quadros de 24x24 (#242)
@@ -140,12 +159,15 @@ void sync_screen_backgrounds(GameScene scene)
     {
         bool loading = (pass == 1);
 
-        sync_one_background(&menu_background, BG_MENU, scene == GAME_SCENE_MENU, loading);
+        sync_one_background(&menu_background, BG_MENU,
+            scene == GAME_SCENE_MENU || scene == GAME_SCENE_OPTIONS || scene == GAME_SCENE_CODEX, loading);
         sync_one_background(&menu_cells, BG_CELLS, scene == GAME_SCENE_MENU, loading);
         sync_one_background(&howto_background, BG_HOWTO, scene == GAME_SCENE_HOWTO, loading);
-        sync_one_background(&hospital_opening, BG_OPENING, scene == GAME_SCENE_BRIEFING, loading);
+        sync_one_background(&hospital_opening, BG_OPENING,
+            scene == GAME_SCENE_BRIEFING || scene == GAME_SCENE_RESULTS || scene == GAME_SCENE_CASES, loading);
         sync_one_background(&hospital_victory, BG_VICTORY, scene == GAME_SCENE_VICTORY, loading);
-        sync_one_background(&hospital_game_over, BG_GAME_OVER, scene == GAME_SCENE_GAME_OVER, loading);
+        sync_one_background(&hospital_game_over, BG_GAME_OVER,
+            scene == GAME_SCENE_GAME_OVER || scene == GAME_SCENE_CONTINUE, loading);
     }
 }
 
@@ -183,6 +205,22 @@ float music_gain_now = -1.0f;
 
 // id do ultimo evento de audio que ja tocou: um som por evento (#31)
 unsigned int sfx_seen = 0;
+
+// velocidade da letra das caixas de dialogo: 0 lenta, 1 normal, 2 rapida
+static float text_speed_factor(void)
+{
+    if (options.text_speed <= 0)
+    {
+        return 0.6f;
+    }
+
+    if (options.text_speed >= 2)
+    {
+        return 1.6f;
+    }
+
+    return 1.0f;
+}
 
 // janela, canvas logico e a escala inteira aplicada na saida
 ALLEGRO_DISPLAY* display = NULL;
@@ -222,6 +260,9 @@ int perf_frames = 0;
 int perf_fps = 0;
 float perf_frame_ms = 0.0f;
 GameScene ui_last_scene = GAME_SCENE_MENU;
+
+// fase vista pelo desenho: trocar de orgao zera a fala corrente (F2c)
+static int barks_phase = 0;
 
 // rele a posicao do cursor na janela: resize e fullscreen mudam o referencial
 void refresh_mouse()
@@ -328,8 +369,9 @@ bool create_window()
 void toggle_fullscreen()
 {
     int flags = al_get_display_flags(display);
+    bool was_full = (flags & ALLEGRO_FULLSCREEN_WINDOW) != 0;
 
-    if (flags & ALLEGRO_FULLSCREEN_WINDOW)
+    if (was_full)
     {
         al_set_display_flag(display, ALLEGRO_FULLSCREEN_WINDOW, false);
         // a janela volta para o tamanho pedido na criacao (1920x1080); maximizar
@@ -340,6 +382,9 @@ void toggle_fullscreen()
     {
         al_set_display_flag(display, ALLEGRO_FULLSCREEN_WINDOW, true);
     }
+
+    // a opcao salva acompanha o F11 e a tela de OPCOES
+    options.fullscreen = !was_full;
 
     // a troca de modo muda o tamanho real da tela, e o allegro so conta isso
     // depois do ack: sem ele a escala e o clique ficam no tamanho anterior
@@ -354,11 +399,29 @@ void toggle_fullscreen()
     }
 }
 
+// a opcao de tela cheia pode mudar em OPCOES: aplica no proximo quadro
+static void sync_fullscreen(void)
+{
+    bool full;
+
+    if (!display)
+    {
+        return;
+    }
+
+    full = (al_get_display_flags(display) & ALLEGRO_FULLSCREEN_WINDOW) != 0;
+
+    if (full != options.fullscreen)
+    {
+        toggle_fullscreen();
+    }
+}
+
 // texto virado bitmap: o titulo amplia o mesmo glifo sem borrar
 ALLEGRO_BITMAP* make_text_bitmap(const char* text, ALLEGRO_COLOR color)
 {
-    int w = al_get_text_width(font, text);
-    int h = al_get_font_line_height(font);
+    int w = al_get_text_width(debug_font, text);
+    int h = al_get_font_line_height(debug_font);
     ALLEGRO_BITMAP* bmp;
 
     if (w <= 0 || h <= 0)
@@ -375,7 +438,7 @@ ALLEGRO_BITMAP* make_text_bitmap(const char* text, ALLEGRO_COLOR color)
 
     al_set_target_bitmap(bmp);
     al_clear_to_color(al_map_rgba(0, 0, 0, 0));
-    al_draw_text(font, color, 0.0f, 0.0f, 0, text);
+    al_draw_text(debug_font, color, 0.0f, 0.0f, 0, text);
     al_set_target_backbuffer(display);
 
     return bmp;
@@ -386,11 +449,24 @@ bool load_resources()
 {
     int i;
 
-    font = al_create_builtin_font();
-    if (!font)
+    // fonte de bitmap propria, com acentos (F2a); a embutida fica para o F1 e o titulo
     {
-        printf("couldn't initialize font\n");
-        return false;
+        static const int font_ranges[] = { 32, 126, 160, 255 };
+        ALLEGRO_BITMAP* font_sheet = al_load_bitmap("assets/fonts/nanobo_fonte.png");
+
+        debug_font = al_create_builtin_font();
+        font = font_sheet != NULL ? al_grab_font_from_bitmap(font_sheet, 2, font_ranges) : NULL;
+
+        if (font_sheet)
+        {
+            al_destroy_bitmap(font_sheet);
+        }
+
+        if (!font || !debug_font)
+        {
+            printf("couldn't initialize font\n");
+            return false;
+        }
     }
 
     nanobo = al_load_bitmap("assets/sprites/nanobo_spritesheet.png");
@@ -477,6 +553,20 @@ bool load_resources()
         return false;
     }
 
+    // icones das armas e do pulso do 3.0 (Task 12)
+    scalpel_icon = al_load_bitmap("assets/sprites/icone_bisturi.png");
+    narrow_icon = al_load_bitmap("assets/sprites/icone_espectro.png");
+    schizonticide_icon = al_load_bitmap("assets/sprites/icone_esquizonticida.png");
+    radical_icon = al_load_bitmap("assets/sprites/icone_cura_radical.png");
+    trypanocide_icon = al_load_bitmap("assets/sprites/icone_tripanocida.png");
+    combined_icon = al_load_bitmap("assets/sprites/icone_combinado.png");
+    pulse_icon = al_load_bitmap("assets/sprites/icone_pulso.png");
+    if (!scalpel_icon || !narrow_icon || !schizonticide_icon || !radical_icon || !trypanocide_icon || !combined_icon || !pulse_icon)
+    {
+        printf("couldn't load 3.0 tool icons\n");
+        return false;
+    }
+
     shots_sheet = al_load_bitmap("assets/sprites/tiros.png");
     impacts_sheet = al_load_bitmap("assets/sprites/impactos.png");
     if (!shots_sheet || !impacts_sheet)
@@ -496,6 +586,20 @@ bool load_resources()
         || !screen_backgrounds_exist())
     {
         printf("couldn't load interface art\n");
+        return false;
+    }
+
+    // retratos das conversas (F2c)
+    portrait_medica = al_load_bitmap("assets/sprites/retratos/medica.png");
+    portrait_nanobo = al_load_bitmap("assets/sprites/retratos/nanobo.png");
+    portrait_leo = al_load_bitmap("assets/sprites/retratos/leo.png");
+    portrait_paciente2 = al_load_bitmap("assets/sprites/retratos/paciente2.png");
+    portrait_paciente3 = al_load_bitmap("assets/sprites/retratos/paciente3.png");
+    portrait_paciente4 = al_load_bitmap("assets/sprites/retratos/paciente4.png");
+    if (!portrait_medica || !portrait_nanobo || !portrait_leo
+        || !portrait_paciente2 || !portrait_paciente3 || !portrait_paciente4)
+    {
+        printf("couldn't load portraits\n");
         return false;
     }
 
@@ -668,6 +772,48 @@ void free_resources()
         perforate_icon = NULL;
     }
 
+    if (scalpel_icon)
+    {
+        al_destroy_bitmap(scalpel_icon);
+        scalpel_icon = NULL;
+    }
+
+    if (narrow_icon)
+    {
+        al_destroy_bitmap(narrow_icon);
+        narrow_icon = NULL;
+    }
+
+    if (schizonticide_icon)
+    {
+        al_destroy_bitmap(schizonticide_icon);
+        schizonticide_icon = NULL;
+    }
+
+    if (radical_icon)
+    {
+        al_destroy_bitmap(radical_icon);
+        radical_icon = NULL;
+    }
+
+    if (trypanocide_icon)
+    {
+        al_destroy_bitmap(trypanocide_icon);
+        trypanocide_icon = NULL;
+    }
+
+    if (combined_icon)
+    {
+        al_destroy_bitmap(combined_icon);
+        combined_icon = NULL;
+    }
+
+    if (pulse_icon)
+    {
+        al_destroy_bitmap(pulse_icon);
+        pulse_icon = NULL;
+    }
+
     if (shots_sheet)
     {
         al_destroy_bitmap(shots_sheet);
@@ -714,6 +860,42 @@ void free_resources()
     {
         al_destroy_bitmap(body_chart);
         body_chart = NULL;
+    }
+
+    if (portrait_medica)
+    {
+        al_destroy_bitmap(portrait_medica);
+        portrait_medica = NULL;
+    }
+
+    if (portrait_nanobo)
+    {
+        al_destroy_bitmap(portrait_nanobo);
+        portrait_nanobo = NULL;
+    }
+
+    if (portrait_leo)
+    {
+        al_destroy_bitmap(portrait_leo);
+        portrait_leo = NULL;
+    }
+
+    if (portrait_paciente2)
+    {
+        al_destroy_bitmap(portrait_paciente2);
+        portrait_paciente2 = NULL;
+    }
+
+    if (portrait_paciente3)
+    {
+        al_destroy_bitmap(portrait_paciente3);
+        portrait_paciente3 = NULL;
+    }
+
+    if (portrait_paciente4)
+    {
+        al_destroy_bitmap(portrait_paciente4);
+        portrait_paciente4 = NULL;
     }
 
     if (aim_sprite)
@@ -898,13 +1080,19 @@ void free_resources()
         al_destroy_font(font);
         font = NULL;
     }
+
+    if (debug_font)
+    {
+        al_destroy_font(debug_font);
+        debug_font = NULL;
+    }
 }
 
-// grava as anotacoes lidas ao sair da fase e ao fechar; sem nenhuma lida nao
-// cria o arquivo (D8f)
+// grava o fichario (agentes e conversas) ao sair da fase e ao fechar; sem nada
+// anotado nao cria o arquivo (D8f, v2)
 static void save_diary(void)
 {
-    if (diary_unlocked_count() > 0)
+    if (!codex_empty())
     {
         diary_save();
     }
@@ -924,8 +1112,7 @@ void confirm_name_entry()
 }
 
 // caractere digitado na entrada de nome: ate 10 caracteres do Latin-1, que a
-// fonte desenha; maiuscula acentuada vira minuscula, porque a fonte erra o
-// glifo dela (#81)
+// fonte desenha, maiuscula acentuada inclusive (#81)
 void handle_key_char(int keycode, int unichar)
 {
     char bytes[8];
@@ -960,11 +1147,6 @@ void handle_key_char(int keycode, int unichar)
     if (unichar < 32 || unichar == 127 || unichar > 0xFF || (unichar >= 0x80 && unichar < 0xA0))
     {
         return;
-    }
-
-    if (unichar >= 0xC0 && unichar <= 0xDE && unichar != 0xD7)
-    {
-        unichar = unichar + 0x20;
     }
 
     if (name_entry_chars >= RANKING_NAME_CHARS)
@@ -1011,43 +1193,84 @@ void draw_perf_readout()
 {
     char line[48];
     int w;
+    ALLEGRO_FONT* game_font = font;
 
+    // a leitura de QA usa a fonte embutida, medida e desenhada pelos mesmos ui_*
+    font = debug_font;
     snprintf(line, sizeof(line), "fps %d · quadro %.1f ms", perf_fps, perf_frame_ms);
     w = ui_text_width(line);
     al_draw_filled_rectangle((float)(SCREEN_W - w - 24), 4.0f, (float)(SCREEN_W - 4), 28.0f, UI_INK);
     ui_text(UI_DIM, (float)(SCREEN_W - 14), 8.0f, ALLEGRO_ALIGN_RIGHT, line);
-}
-
-// indice do botao COMO JOGAR no menu, achado pelo rotulo
-static int menu_howto_index(void)
-{
-    int count = 0;
-    int i;
-    const UiButton* buttons = screen_buttons(&count);
-
-    for (i = 0; buttons != NULL && i < count; i++)
-    {
-        if (strcmp(buttons[i].label, "COMO JOGAR") == 0)
-        {
-            return i;
-        }
-    }
-
-    return 0;
+    font = game_font;
 }
 
 void render()
 {
     GameScene scene = game_get_scene();
+    GameScene previous_scene = ui_last_scene;
+    bool organ_started = false;
     double draw_start = al_get_time();
 
-    // trocou de tela, o foco volta para o primeiro botao
+    // trocou de tela, o foco volta para o primeiro botao e a cena nova se prepara
     if (scene != ui_last_scene)
     {
-        // de volta do como jogar, a pausa e o menu focam o COMO JOGAR de onde saiu
-        ui_focus = (scene == GAME_SCENE_PAUSE || scene == GAME_SCENE_MENU) && ui_last_scene == GAME_SCENE_HOWTO
-            ? (scene == GAME_SCENE_MENU ? menu_howto_index() : 1) : 0;
+        // ao sair das opcoes por qualquer caminho, o arquivo recebe o que mudou
+        if (ui_last_scene == GAME_SCENE_OPTIONS)
+        {
+            options_save();
+        }
+
+        ui_focus = 0;
+
+        // de volta do como jogar, o menu e a pausa focam o botao de onde saiu
+        if (scene == GAME_SCENE_MENU && ui_last_scene == GAME_SCENE_HOWTO)
+        {
+            ui_focus = 2;
+        }
+        else if (scene == GAME_SCENE_PAUSE && ui_last_scene == GAME_SCENE_HOWTO)
+        {
+            ui_focus = 1;
+        }
+        else if (scene == GAME_SCENE_MENU && ui_last_scene == GAME_SCENE_CODEX)
+        {
+            ui_focus = 1;
+        }
+        else if (scene == GAME_SCENE_PAUSE && ui_last_scene == GAME_SCENE_CODEX)
+        {
+            ui_focus = 2;
+        }
+
+        if (scene == GAME_SCENE_CASES)
+        {
+            cases_enter();
+        }
+        else if (scene == GAME_SCENE_OPTIONS)
+        {
+            options_enter();
+        }
+        else if (scene == GAME_SCENE_CODEX)
+        {
+            codex_enter();
+        }
+        else if (scene == GAME_SCENE_RESULTS)
+        {
+            results_enter();
+        }
+
         ui_last_scene = scene;
+
+        // conversa nao atravessa o fim da partida: fecha no menu, na vitoria e no game over
+        if (scene == GAME_SCENE_MENU || scene == GAME_SCENE_VICTORY || scene == GAME_SCENE_GAME_OVER)
+        {
+            conversation_skip();
+            barks_reset();
+        }
+        else if (scene == GAME_SCENE_GAME
+            && previous_scene != GAME_SCENE_PAUSE && previous_scene != GAME_SCENE_HOWTO)
+        {
+            // entrou na fase por briefing, resultados ou rota: orgao novo
+            organ_started = true;
+        }
 
         // na fase o cursor do sistema vira mira; nas outras telas ele volta (#198)
         if (scene == GAME_SCENE_GAME)
@@ -1058,6 +1281,18 @@ void render()
         {
             al_show_mouse_cursor(display);
         }
+    }
+
+    // a fase pode trocar sem sair do GAME (Task 4): o numero tambem zera a fala
+    if (scene == GAME_SCENE_GAME && current_phase() != barks_phase)
+    {
+        barks_phase = current_phase();
+        organ_started = true;
+    }
+
+    if (organ_started)
+    {
+        barks_reset();
     }
 
     update_screen_fit();
@@ -1080,11 +1315,12 @@ void render()
     else if (scene == GAME_SCENE_BRIEFING)
     {
         draw_briefing();
+        draw_conversation();
     }
     else if (scene == GAME_SCENE_GAME)
     {
         draw_game();
-        draw_concept_card();
+        draw_conversation();
     }
     else if (scene == GAME_SCENE_PAUSE)
     {
@@ -1095,6 +1331,7 @@ void render()
     else if (scene == GAME_SCENE_RESULTS)
     {
         draw_results();
+        draw_conversation();
     }
     else if (scene == GAME_SCENE_ROUTE)
     {
@@ -1112,6 +1349,26 @@ void render()
     {
         draw_howto();
     }
+    else if (scene == GAME_SCENE_CASES)
+    {
+        draw_cases();
+    }
+    else if (scene == GAME_SCENE_OPTIONS)
+    {
+        draw_options();
+    }
+    else if (scene == GAME_SCENE_CODEX)
+    {
+        draw_codex();
+    }
+    else if (scene == GAME_SCENE_CONTINUE)
+    {
+        draw_continue();
+    }
+
+    // conversa aberta por qualquer tela: a Task 5 desenha a caixa por cima
+    draw_conversation();
+    draw_barks();
 
     if (show_debug)
     {
@@ -1148,6 +1405,23 @@ void handle_key_down(int key)
         return;
     }
 
+    // conversa aberta: ENTER avanca e ESC pula; as outras teclas nao atravessam (F2c)
+    if (conversation_open_now()
+        && (scene == GAME_SCENE_GAME || scene == GAME_SCENE_BRIEFING
+            || scene == GAME_SCENE_RESULTS || scene == GAME_SCENE_CODEX))
+    {
+        if (key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_PAD_ENTER)
+        {
+            conversation_press();
+        }
+        else if (key == ALLEGRO_KEY_ESCAPE)
+        {
+            conversation_skip();
+        }
+
+        return;
+    }
+
     // fora do jogo quem responde e a interface: foco e confirmacao
     if (scene != GAME_SCENE_GAME)
     {
@@ -1162,12 +1436,21 @@ void handle_key_down(int key)
             return;
         }
 
-        // painel do Top 10 no menu: enter ou esc fecham (#197)
+        // painel do Top 10 no menu: setas trocam o caso, enter ou esc fecham
         if (scene == GAME_SCENE_MENU && ranking_panel_open)
         {
-            if (key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_ESCAPE)
+            if (key == ALLEGRO_KEY_LEFT || key == ALLEGRO_KEY_A)
             {
-                ranking_panel_open = false;
+                ranking_panel_move(-1);
+            }
+            else if (key == ALLEGRO_KEY_RIGHT || key == ALLEGRO_KEY_D)
+            {
+                ranking_panel_move(1);
+            }
+            else if (key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_PAD_ENTER
+                || key == ALLEGRO_KEY_ESCAPE)
+            {
+                ranking_panel_close();
             }
 
             return;
@@ -1193,6 +1476,100 @@ void handle_key_down(int key)
                 diary_panel_back();
             }
 
+            return;
+        }
+
+        // opcoes: cima/baixo escolhem a linha, esquerda/direita mudam o valor
+        if (scene == GAME_SCENE_OPTIONS)
+        {
+            if (key == ALLEGRO_KEY_UP || key == ALLEGRO_KEY_W)
+            {
+                options_move(-1);
+            }
+            else if (key == ALLEGRO_KEY_DOWN || key == ALLEGRO_KEY_S)
+            {
+                options_move(1);
+            }
+            else if (key == ALLEGRO_KEY_LEFT || key == ALLEGRO_KEY_A)
+            {
+                options_adjust(-1);
+            }
+            else if (key == ALLEGRO_KEY_RIGHT || key == ALLEGRO_KEY_D
+                || key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_PAD_ENTER
+                || key == ALLEGRO_KEY_SPACE)
+            {
+                options_adjust(1);
+            }
+            else if (key == ALLEGRO_KEY_ESCAPE)
+            {
+                options_leave();
+            }
+
+            return;
+        }
+
+        // fichario: setas laterais trocam a aba, cima/baixo andam a lista
+        if (scene == GAME_SCENE_CODEX)
+        {
+            if (key == ALLEGRO_KEY_LEFT || key == ALLEGRO_KEY_A)
+            {
+                codex_tab(-1);
+            }
+            else if (key == ALLEGRO_KEY_RIGHT || key == ALLEGRO_KEY_D)
+            {
+                codex_tab(1);
+            }
+            else if (key == ALLEGRO_KEY_UP || key == ALLEGRO_KEY_W)
+            {
+                codex_move(-1);
+            }
+            else if (key == ALLEGRO_KEY_DOWN || key == ALLEGRO_KEY_S)
+            {
+                codex_move(1);
+            }
+            else if (key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_PAD_ENTER
+                || key == ALLEGRO_KEY_SPACE)
+            {
+                codex_press();
+            }
+            else if (key == ALLEGRO_KEY_ESCAPE)
+            {
+                codex_back();
+            }
+
+            return;
+        }
+
+        // continuar: setas escolhem, ENTER aceita o foco e ESC recusa
+        if (scene == GAME_SCENE_CONTINUE)
+        {
+            if (key == ALLEGRO_KEY_LEFT || key == ALLEGRO_KEY_A
+                || key == ALLEGRO_KEY_UP || key == ALLEGRO_KEY_W)
+            {
+                ui_move_focus(-1);
+            }
+            else if (key == ALLEGRO_KEY_RIGHT || key == ALLEGRO_KEY_D
+                || key == ALLEGRO_KEY_DOWN || key == ALLEGRO_KEY_S)
+            {
+                ui_move_focus(1);
+            }
+            else if (key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_PAD_ENTER
+                || key == ALLEGRO_KEY_SPACE)
+            {
+                activate_button(ui_focus);
+            }
+            else if (key == ALLEGRO_KEY_ESCAPE)
+            {
+                continue_decline();
+            }
+
+            return;
+        }
+
+        // casos: esc volta ao menu; as setas e o enter seguem o fluxo dos botoes
+        if (scene == GAME_SCENE_CASES && key == ALLEGRO_KEY_ESCAPE)
+        {
+            game_set_scene(GAME_SCENE_MENU);
             return;
         }
 
@@ -1234,13 +1611,13 @@ void handle_key_down(int key)
 
         if (key == ALLEGRO_KEY_UP || key == ALLEGRO_KEY_W)
         {
-            ui_move_focus(scene == GAME_SCENE_MENU ? -2 : -1);
+            ui_move_focus(-1);
             return;
         }
 
         if (key == ALLEGRO_KEY_DOWN || key == ALLEGRO_KEY_S)
         {
-            ui_move_focus(scene == GAME_SCENE_MENU ? 2 : 1);
+            ui_move_focus(1);
             return;
         }
 
@@ -1335,6 +1712,16 @@ void handle_key_down(int key)
     {
         select_tool(2);
     }
+    // 4 escolhe o item do orgao, quando o caso ja o carrega (task 6)
+    else if (key == ALLEGRO_KEY_4)
+    {
+        select_tool(3);
+    }
+    // Q solta o Pulso magnetico: destroi os tiros inimigos e empurra os agentes
+    else if (key == ALLEGRO_KEY_Q)
+    {
+        use_pulse();
+    }
 #ifdef _DEBUG
     // teclas de QA: so existem no Debug, nunca no Release (#76)
     // F forca a condicao real de conclusao para testar a transicao da #70
@@ -1342,10 +1729,18 @@ void handle_key_down(int key)
     {
         debug_complete_phase(false);
     }
-    // G forca Game Over; vida zerada continua sendo o caminho real
+    // G forca a tela CONTINUAR?; sem continue sobrando, cai no Game Over
     else if (key == ALLEGRO_KEY_G)
     {
-        game_set_scene(GAME_SCENE_GAME_OVER);
+        if (continues_left() > 0)
+        {
+            continue_enter();
+            game_set_scene(GAME_SCENE_CONTINUE);
+        }
+        else
+        {
+            game_set_scene(GAME_SCENE_GAME_OVER);
+        }
     }
     // L encurta o lisogenico de todo virus para 1 s, para testar o fim (#84)
     else if (key == ALLEGRO_KEY_L)
@@ -1366,6 +1761,11 @@ void handle_key_down(int key)
     else if (key == ALLEGRO_KEY_H)
     {
         debug_complete_phase(true);
+    }
+    // U libera os casos sem gravar progresso, para testar CASES e o TB (Task 4)
+    else if (key == ALLEGRO_KEY_U)
+    {
+        qa_unlock_all();
     }
 #endif
 }
@@ -1442,6 +1842,16 @@ void handle_mouse_click(int button, float x, float y)
     const UiButton* buttons;
     int i;
 
+    // conversa aberta: o clique nao atira nem confirma a tela de baixo (F2c)
+    if (conversation_open_now()
+        && (game_get_scene() == GAME_SCENE_GAME
+            || game_get_scene() == GAME_SCENE_BRIEFING
+            || game_get_scene() == GAME_SCENE_RESULTS
+            || game_get_scene() == GAME_SCENE_CODEX))
+    {
+        return;
+    }
+
     // na fase o clique e acao de jogo, nao botao de tela (#198)
     if (game_get_scene() == GAME_SCENE_GAME)
     {
@@ -1449,10 +1859,22 @@ void handle_mouse_click(int button, float x, float y)
         return;
     }
 
-    // o painel do Top 10 fecha com um clique; o nome sendo digitado espera o enter
+    // o painel do Top 10 fecha ou troca de aba com o clique
     if (game_get_scene() == GAME_SCENE_MENU && ranking_panel_open)
     {
-        ranking_panel_open = false;
+        ranking_panel_click(lx, ly);
+        return;
+    }
+
+    // opcoes: clicar uma linha escolhe e muda o valor; o VOLTAR segue os botoes
+    if (game_get_scene() == GAME_SCENE_OPTIONS && options_click(lx, ly))
+    {
+        return;
+    }
+
+    // fichario: abas e lista respondem ao clique; o VOLTAR segue os botoes
+    if (game_get_scene() == GAME_SCENE_CODEX && codex_click(lx, ly))
+    {
         return;
     }
 
@@ -1635,12 +2057,15 @@ void play_pending_sfx()
     }
 }
 
-// a musica para na pausa e volta ao sair dela (#32)
-void sync_music()
+// a musica para na pausa e volta ao sair dela (#32); o volume de OPCOES
+// reaplica no proximo quadro e a faixa segue a cena (menu, orgao, chefe)
+static void sync_music()
 {
-    // o como jogar aberto pela pausa continua sem musica
-    bool paused = game_get_scene() == GAME_SCENE_PAUSE
-        || (game_get_scene() == GAME_SCENE_HOWTO && game_howto_origin() == GAME_SCENE_PAUSE);
+    // o como jogar e o fichario abertos pela pausa continuam sem musica
+    GameScene scene = game_get_scene();
+    bool paused = scene == GAME_SCENE_PAUSE
+        || (scene == GAME_SCENE_HOWTO && game_howto_origin() == GAME_SCENE_PAUSE)
+        || (scene == GAME_SCENE_CODEX && game_codex_origin() == GAME_SCENE_PAUSE);
     bool want = audio_ready && !paused;
     int track;
 
@@ -1717,6 +2142,10 @@ int main()
 {
     // o titulo da janela sai do nome do app
     al_set_app_name("Nanobo");
+
+    // opcoes antes da janela: a tela cheia salva vale desde a abertura
+    options_set_path("nanobo_opcoes.txt");
+    options_load();
 
     if (!al_init())
     {
@@ -1795,13 +2224,17 @@ int main()
         return 1;
     }
 
-    // o Top 10 e lido uma vez, antes do primeiro desenho do menu, do
-    // nanobo_ranking.txt na pasta do jogo, junto dos assets (#77, #78; dono, 15/11)
-    load_hi_score();
+    // o Top 10 do caso padrao (Leo) e lido uma vez, antes do primeiro desenho
+    // do menu; o arquivo antigo nanobo_ranking.txt fica no disco sem importar (spec §4)
+    ranking_select_case(CASE_LEO);
 
-    // o diario (D8f) tambem fica na pasta do jogo
+    // progresso dos casos (TB) e fichario/diario v2 na pasta do jogo
+    progress_load();
     diary_set_path("nanobo_diario.txt");
     diary_load();
+
+    // a opcao de tela cheia vale desde o primeiro quadro
+    sync_fullscreen();
 
     al_register_event_source(queue, al_get_mouse_event_source());
     al_register_event_source(queue, al_get_keyboard_event_source());
@@ -1858,31 +2291,73 @@ int main()
                 }
                 else if (game_get_scene() == GAME_SCENE_GAME)
                 {
-                    update_match(deltaTime);
-
-                    if (player.health <= 0.0f || patient_vitals <= 0.0f)
+                    if (conversation_open_now())
                     {
-                        // a tela diz qual barra zerou (#234)
-                        game_over_patient = patient_vitals <= 0.0f;
-
-                        // game over nao grava recorde: so a vitoria entra (#34/#82)
-                        game_set_scene(GAME_SCENE_GAME_OVER);
-                        save_diary();
+                        // spec §9.2: a conversa congela o mundo; so a transicao
+                        // de sala continua andando (F2c)
+                        if (level_transition_active())
+                        {
+                            level_update((float)deltaTime);
+                        }
                     }
-                    // fase cumprida entra em Resultados sozinha (#70)
-                    else if (phase_completed())
+                    else
                     {
-                        game_set_scene(GAME_SCENE_RESULTS);
-                        save_diary();
+                        update_match(deltaTime);
+
+                        if (player.health <= 0.0f || patient_vitals <= 0.0f)
+                        {
+                            // a tela diz qual barra zerou (#234)
+                            game_over_patient = patient_vitals <= 0.0f;
+
+                            // com continue sobrando, a tela CONTINUAR decide (task 4);
+                            // sem continue, a transicao direta ao Game Over e aceita
+                            if (continues_left() > 0)
+                            {
+                                continue_enter();
+                                game_set_scene(GAME_SCENE_CONTINUE);
+                            }
+
+                            if (game_get_scene() == GAME_SCENE_GAME)
+                            {
+                                // game over nao grava recorde: so a vitoria entra (#34/#82)
+                                game_set_scene(GAME_SCENE_GAME_OVER);
+                                save_diary();
+                            }
+                        }
+                        // fase cumprida entra em Resultados sozinha (#70)
+                        else if (phase_completed())
+                        {
+                            game_set_scene(GAME_SCENE_RESULTS);
+                            save_diary();
+                        }
                     }
                 }
+
+                // falas e conversas do 3.0: a fala espera os 2,5 s e a conversa
+                // avanca so quando o gameplay libera a fila (F2c)
+                if (game_get_scene() == GAME_SCENE_GAME)
+                {
+                    barks_tick((float)deltaTime);
+                }
+
+                if (game_get_scene() == GAME_SCENE_GAME
+                    || game_get_scene() == GAME_SCENE_BRIEFING
+                    || game_get_scene() == GAME_SCENE_RESULTS
+                    || game_get_scene() == GAME_SCENE_CODEX)
+                {
+                    conversation_tick((float)deltaTime);
+                }
+
                 // a caixa do diario revela as letras mesmo com update_match parado;
                 // na pausa por perda de foco ela fica na mesma pagina e letra
                 sync_card_dialog();
 
                 // 3.0: se a troca de orgao falhou (arquivo ausente/invalido), sai
-                // como qualquer asset faltando; level_load_organ ja imprimiu
+                // como qualquer asset faltando; level_load_organ ja imprimiu.
+                // orgaos 3..6 ainda sem room_files sao placeholders e nao saem.
                 if (level_room_count() == 0
+                    && current_phase() >= 1 && current_phase() <= PHASE_COUNT
+                    && phases[current_phase() - 1].room_files != NULL
                     && (game_get_scene() == GAME_SCENE_GAME
                         || game_get_scene() == GAME_SCENE_PAUSE
                         || game_get_scene() == GAME_SCENE_RESULTS
@@ -1894,12 +2369,12 @@ int main()
 
                 if (game_get_scene() == GAME_SCENE_GAME && card_dialog_entry != CARD_NONE)
                 {
-                    dialog_tick(&card_dialog, (float)deltaTime);
+                    dialog_tick(&card_dialog, (float)deltaTime * text_speed_factor());
                 }
 
                 if (game_get_scene() == GAME_SCENE_BRIEFING)
                 {
-                    dialog_tick(&opening_dialog, (float)deltaTime);
+                    dialog_tick(&opening_dialog, (float)deltaTime * text_speed_factor());
                 }
 
                 if (game_get_scene() == GAME_SCENE_MENU && diary_panel_open)
@@ -1909,13 +2384,23 @@ int main()
 
                 feel_trigger();
 
-                // na pausa (e no como jogar) os efeitos ficam parados junto com o jogo
-                if (game_get_scene() != GAME_SCENE_PAUSE && game_get_scene() != GAME_SCENE_HOWTO)
+                // na pausa (e no como jogar/fichario) os efeitos ficam parados junto com o jogo
+                if (game_get_scene() != GAME_SCENE_PAUSE && game_get_scene() != GAME_SCENE_HOWTO
+                    && game_get_scene() != GAME_SCENE_CODEX)
                 {
                     feel_update((float)deltaTime);
                 }
+
+                // o CONTINUAR? 9..0 corre no timer; ao zerar, cai no Game Over
+                if (game_get_scene() == GAME_SCENE_CONTINUE)
+                {
+                    continue_tick((float)deltaTime);
+                }
+
                 play_pending_sfx();
                 sync_music();
+                sync_fullscreen();
+                feel_shake_scale = options.reduced_shake ? 0.35f : 1.0f;
 
                 perf_update_time = perf_update_time + (al_get_time() - tick_start);
                 perf_sample(al_get_time());
@@ -1944,8 +2429,10 @@ int main()
                 mouse_x = event.mouse.x;
                 mouse_y = event.mouse.y;
 
-                // roda do mouse troca o modulo dentro da fase (#198)
-                if (event.mouse.dz != 0 && game_get_scene() == GAME_SCENE_GAME && pending_card() == CARD_NONE)
+                // roda do mouse troca o modulo dentro da fase (#198); com a
+                // conversa aberta ela nao atravessa a caixa (F2c)
+                if (event.mouse.dz != 0 && game_get_scene() == GAME_SCENE_GAME
+                    && pending_card() == CARD_NONE && !conversation_open_now())
                 {
                     toggle_module();
                 }
@@ -1973,6 +2460,13 @@ int main()
         if (done)
             break;
 
+        // SAIR no menu encerra pelo canto EXIT do enum, como fechar a janela
+        if (game_get_scene() == GAME_SCENE_EXIT)
+        {
+            done = true;
+            break;
+        }
+
         if (redraw && al_is_event_queue_empty(queue))
         {
             render();
@@ -1982,6 +2476,7 @@ int main()
     }
 
     save_diary();
+    options_save();
     free_resources();
 
     if (canvas)

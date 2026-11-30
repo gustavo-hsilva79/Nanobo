@@ -43,6 +43,35 @@ _Static_assert(SCREEN_W % 32 == 0, "largura da tela precisa ser multipla de 32")
 #define MENU_ROW_A_Y (BUTTON_Y - 72)
 #define MENU_COL_STEP 360
 
+// 3.0: menu em coluna unica, centralizada, e os cartoes de CASOS
+#define MENU_Y0 150
+#define MENU_STEP 64
+
+#define CASE_CARD_X 44
+#define CASE_CARD_STEP 304
+#define CASE_CARD_Y 168
+#define CASE_CARD_W 280
+#define CASE_CARD_H 400
+
+// telas novas: paineis centrais
+#define OPTIONS_PANEL_X 240
+#define OPTIONS_PANEL_Y 112
+#define OPTIONS_PANEL_W 800
+#define OPTIONS_PANEL_H 448
+#define OPTIONS_ROW_Y0 160
+#define OPTIONS_ROW_STEP 64
+
+#define CODEX_PANEL_X 48
+#define CODEX_PANEL_Y 136
+#define CODEX_PANEL_W 1184
+#define CODEX_PANEL_H 520
+#define CODEX_ROW_STEP 32
+
+#define CONTINUE_PANEL_X 280
+#define CONTINUE_PANEL_Y 140
+#define CONTINUE_PANEL_W 720
+#define CONTINUE_PANEL_H 420
+
 // painel do diario (D8f): ate 13 linhas clicaveis; termina em y 512, acima da caixa de dialogo (y 528)
 #define DIARY_PANEL_X 160
 #define DIARY_PANEL_Y 24

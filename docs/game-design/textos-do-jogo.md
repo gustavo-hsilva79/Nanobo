@@ -109,6 +109,455 @@ Depois dos Resultados da Fase 1. O corpo do Léo (`corpo.png`, 160×320 em escal
 | RO-11 | rodapé (y 648) | `[setas] escolhem · [enter] ou [clique] confirma` | 41 | D8c; teclas em caixinha |
 | RO-12 | embaixo do corpo (`UI_GREEN`), com o anel verde no coração | `sangue: tratado` | 15 | D8c |
 
+## 1.3 Combate, aliados e itens (3.0, task 6)
+
+Feedback da fase e leituras do scanner que a task 6 acrescenta. As falas curtas (barks) da task 5 têm registro próprio; o pulo do coletável e o do combo são números sobre o mundo (`feel.c`).
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| FB3-01 | tiro que acerta um aliado (custa 15 vitais, como a célula) | `você <x:feriu> um aliado: <x:-15 vitais>` | 32 | task 6; spec 8.1 (aliado não é alvo) |
+| FB3-02 | tiro de antibiótico num esporo dormente do C. difficile | `o esporo dormente resiste: elimine a microbiota primeiro` | 56 | task 6; spec 8.1 |
+| FB3-03 | a microbiota caiu e o esporo do C. difficile germinou | `a microbiota caiu: o esporo do C. difficile germinou` | 52 | task 6; spec 8.1 |
+| SC-14 | scanner, camada 1, microbiota | `aliado: microbiota do intestino` | 31 | task 6; spec 8.1 |
+| SC-15 | scanner, camada 1, macrófago | `aliado: macrófago do sistema imune` | 34 | task 6; spec 8.1 |
+| SC-16 | scanner, camada 2, aliado | `aliado: não é alvo · o tiro nele custa vitais` | 45 | task 6; spec 8.1 |
+| SC-17 | scanner, camada 1, esporo dormente do C. difficile | `esporo dormente · resiste ao antibiótico` | 40 | task 6; spec 8.1 |
+| SC-18 | scanner, camada 2, C. difficile | `<p:Gram+> · bacilo formador de esporo · %s` | 37 + nome | task 6; spec 8.1 |
+| SC-19 | scanner, linha da explicação, microbiota | `procarionte · membro da microbiota: não atacar` | 45 | task 6; spec 8.1 |
+| SC-20 | scanner, linha da explicação, macrófago | `eucarionte · célula de defesa do corpo: não atacar` | 51 | task 6; spec 8.1 |
+| FB3-04 | pulo do abate e do combo sobre o mundo | `+%d` / `+%d x%d` (`+10 x2`) | 3 a 6 | task 6; spec 4.4 |
+| FB3-05 | pulo do coletável (reparo, soro, carga, item do órgão) | `+%d` / `+1` / `item` | 2 a 4 | task 6; spec 6.2 |
+| FB3-06 | Bisturi num agente que não é bolor (não corta nada) | `o <wR:Bisturi> só corta hifa e fibrina` | 34 | task 6, fix round 1; item do órgão do sangue |
+| FB3-07 | Bisturi num TILE_CUTTABLE (fibrina/coágulo) | `o <wR:Bisturi> cortou a fibrina` | 29 | task 6, fix round 1; `level_cut` (task 2) |
+
+## 1.4 Conversas e falas (F2c, 29/11)
+
+Caixa de 1180×200 no rodapé, retrato à esquerda e texto com máquina de escrever; a fala de uma linha fica 2,5 s no alto da faixa do mundo. Os textos de cada conversa e de cada fala são provisórios até a Task 14 (contrato §1.7); os ids são montados pelo jogo (`anotacao_<n>`, `entrada_<orgao>`), não desenhados.
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| CV-01 | nome da médica na conversa | `Dra. Helena Prado` | 16 | spec §9.1 |
+| CV-02 | rodapé da conversa | `ENTER avança · ESC pula` | 21 | F2c |
+| CV-03 | — | `texto provisório da conversa` | 27 | F2c; saiu em 30/11: a Task 14 escreveu as conversas (§1.5) |
+| CV-04 | — | `fala provisória` | 14 | F2c; saiu em 30/11: a Task 14 escreveu as falas (§1.5) |
+| CV-05 | id da anotação pedida pelo card | `anotacao_%d` | 12 | contrato §1.7 |
+| CV-06 | id da conversa de entrada do órgão | `entrada_%s` | 10 | contrato §1.7 |
+
+## 1.5 Conversas, falas e fichário do Nanobô 3.0 (Task 14)
+
+> **Criado em 30/11/2026.** Os textos de `src/ui/dialogue_texts.c` e `src/ui/codex.c`, na voz da **Dra. Helena Prado** (explica e pergunta), do **Nanobô** (primeira pessoa, anota o que aprende e admite o erro) e do **paciente** (só na abertura do caso e na alta). Limites conferidos com a fonte de 30/11: cada linha tem no máximo 68 caracteres (provisório para 1100 px medidos por `ui_text_width`), a entrada de órgão tem até 4 falas, o chefe e o item até 3, e a fala curta até 56 caracteres. Toda arma é **regra do jogo, inspirada em** um remédio ou uma prática real. As afirmações biológicas e as fontes estão em `conteudo-biologico.md` §"Nanobô 3.0".
+
+> As nove anotações (`anotacao_1` a `anotacao_9`) correspondem aos conceitos das Anotações 1 a 9 do 2.0 (CC-01 a CC-09), reescritas sem citar o Léo para valerem nos quatro casos. Os textos antigos dos cards continuam em `src/ui/ui_kit.c` até a Task 4 remover o diário; por isso as linhas CC-xx seguem registradas na §3.1.
+
+### Aberturas dos casos (`abertura_<caso>`)
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| CA-01a | `abertura_leo` · fala 1 | `Doutora, eu estou com febre alta desde ontem e não melhora.` | 59 | Abertura do caso; o paciente fala e a médica explica (spec §8.2–8.5) |
+| CA-01b | `abertura_leo` · fala 2 | `Léo, 16 anos. O sangue dele está com uma infecção bacteriana.` | 61 | Abertura do caso; o paciente fala e a médica explica (spec §8.2–8.5) |
+| CA-01c | `abertura_leo` · fala 3 | `Nanobô, você começa pelo sangue do Léo. Pronto?` | 47 | Abertura do caso; o paciente fala e a médica explica (spec §8.2–8.5) |
+| CA-01d | `abertura_leo` · fala 4 | `Sistema ligado! Vou anotar tudo o que aprender, até os erros.` | 61 | Abertura do caso; o paciente fala e a médica explica (spec §8.2–8.5) |
+| CA-02a | `abertura_malaria` · fala 1 | `Doutora, a febre volta em dias alternados e eu sinto frio.` | 58 | Abertura do caso; o paciente fala e a médica explica (spec §8.2–8.5) |
+| CA-02b | `abertura_malaria` · fala 2 | `Ana Beatriz, 15 anos, de uma comunidade ribeirinha do Amazonas.` | 63 | Abertura do caso; o paciente fala e a médica explica (spec §8.2–8.5) |
+| CA-02c | `abertura_malaria` · fala 3 | `A malária vem da picada da fêmea do Anopheles, não do contato.` | 62 | Abertura do caso; o paciente fala e a médica explica (spec §8.2–8.5) |
+| CA-02d | `abertura_malaria` · fala 4 | `No fígado podem dormir hipnozoítos do P. vivax. Vou procurar!` | 61 | Abertura do caso; o paciente fala e a médica explica (spec §8.2–8.5) |
+| CA-03a | `abertura_chagas` · fala 1 | `Doutora, eu tenho febre desde a semana passada e não melhora.` | 61 | Abertura do caso; o paciente fala e a médica explica (spec §8.2–8.5) |
+| CA-03b | `abertura_chagas` · fala 2 | `João Pedro, 17 anos, do interior do Pará. Ele tomou açaí da feira.` | 66 | Abertura do caso; o paciente fala e a médica explica (spec §8.2–8.5) |
+| CA-03c | `abertura_chagas` · fala 3 | `O barbeiro transmite o parasita pelas fezes, não pela picada.` | 61 | Abertura do caso; o paciente fala e a médica explica (spec §8.2–8.5) |
+| CA-03d | `abertura_chagas` · fala 4 | `Anotado: procurar tripomastigotas no sangue e ninhos no coração.` | 64 | Abertura do caso; o paciente fala e a médica explica (spec §8.2–8.5) |
+| CA-04a | `abertura_tb` · fala 1 | `Doutora, eu tosso há semanas e perdi peso. Meu pai teve TB.` | 59 | Abertura do caso; o paciente fala e a médica explica (spec §8.2–8.5) |
+| CA-04b | `abertura_tb` · fala 2 | `Gabriel, 18 anos, de São Paulo. O contato foi dentro de casa.` | 61 | Abertura do caso; o paciente fala e a médica explica (spec §8.2–8.5) |
+| CA-04c | `abertura_tb` · fala 3 | `A TB passa por aerossóis; o tratamento dura 6 meses ou mais.` | 60 | Abertura do caso; o paciente fala e a médica explica (spec §8.2–8.5) |
+| CA-04d | `abertura_tb` · fala 4 | `O Gram falha aqui: preciso da coloração de Ziehl-Neelsen.` | 57 | Abertura do caso; o paciente fala e a médica explica (spec §8.2–8.5) |
+
+### Entrada de cada órgão (`entrada_<orgao>`)
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| EN-01a | `entrada_leo_sangue` · fala 1 | `As bactérias estão no sangue do Léo.` | 36 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-01b | `entrada_leo_sangue` · fala 2 | `Leia a forma e o Gram antes de escolher a arma.` | 47 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-01c | `entrada_leo_sangue` · fala 3 | `A sala se fecha quando há ameaça: contenha a infecção para abrir.` | 65 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-01d | `entrada_leo_sangue` · fala 4 | `Vou anotar cada espécie que encontrar. Primeiro, o sangue!` | 58 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-02a | `entrada_leo_vias` · fala 1 | `O Léo pegou o VSR. Ele infecta as células que forram os brônquios.` | 66 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-02b | `entrada_leo_vias` · fala 2 | `Vírus livre: Neutralização. Célula infectada: Ataque T, após ler.` | 65 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-02c | `entrada_leo_vias` · fala 3 | `Antibiótico não age em vírus. Anotei isso no meu fichário!` | 58 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-03a | `entrada_leo_pulmao` · fala 1 | `Os esporos do Aspergillus chegaram ao pulmão do Léo.` | 52 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-03b | `entrada_leo_pulmao` · fala 2 | `Muita gente inala esporos sem adoecer; a defesa do Léo está fraca.` | 66 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-03c | `entrada_leo_pulmao` · fala 3 | `Fungo tem núcleo e quitina: antibiótico de bactéria não tem alvo.` | 65 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-04a | `entrada_leo_intestino` · fala 1 | `O antibiótico mexeu com a microbiota do intestino do Léo.` | 57 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-04b | `entrada_leo_intestino` · fala 2 | `A microbiota é aliada e compete por espaço com o C. difficile.` | 62 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-04c | `entrada_leo_intestino` · fala 3 | `Sem aliados, o esporo germina. Vou proteger a microbiota!` | 57 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-05a | `entrada_malaria` · fala 1 | `Fígado e sangue. Os hipnozoítos dormem no fígado.` | 49 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-05b | `entrada_malaria` · fala 2 | `No sangue, os esquizontes estouram as hemácias em ciclo.` | 56 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-05c | `entrada_malaria` · fala 3 | `A febre vem em ondas porque os estouros são sincronizados.` | 58 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-06a | `entrada_chagas` · fala 1 | `No sangue, os tripomastigotas nadam e não se dividem.` | 53 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-06b | `entrada_chagas` · fala 2 | `No músculo do coração, os ninhos de amastigotas se multiplicam.` | 63 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-06c | `entrada_chagas` · fala 3 | `O Tripanocida age no sangue; o Ataque T, no ninho.` | 50 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-07a | `entrada_tb` · fala 1 | `A micobactéria tem parede cerosa: o Gram fica inconclusivo.` | 59 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-07b | `entrada_tb` · fala 2 | `Na sala 2 há uma coloração de Ziehl-Neelsen. Procure a estação.` | 63 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+| EN-07c | `entrada_tb` · fala 3 | `BAAR: álcool-ácido-resistente. Anotei o nome e a cor.` | 53 | Entrada do órgão; a médica explica e pergunta (spec §9.2) |
+
+### Item de cada órgão (`item_<orgao>`)
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| IT-01a | `item_leo_sangue` · fala 1 | `Achei um bisturi! Regra do jogo: corta fibrina e hifas.` | 55 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-01b | `item_leo_sangue` · fala 2 | `Inspirado na cirurgia: às vezes a válvula precisa de reparo.` | 60 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-01c | `item_leo_sangue` · fala 3 | `Não é antibiótico: use o bisturi na armadura da vegetação.` | 58 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-02a | `item_leo_vias` · fala 1 | `Ataque T liberado! Regra do jogo: destrói a célula infectada.` | 61 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-02b | `item_leo_vias` · fala 2 | `Inspirado no linfócito T, que elimina células infectadas.` | 57 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-02c | `item_leo_vias` · fala 3 | `Custa vitais do Léo: leia a célula antes de usar.` | 49 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-03a | `item_leo_pulmao` · fala 1 | `Perfuração liberada! Regra do jogo: fura a membrana do fungo.` | 61 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-03b | `item_leo_pulmao` · fala 2 | `Inspirada na anfotericina B: ela abre poros no fungo.` | 53 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-03c | `item_leo_pulmao` · fala 3 | `O remédio real também pode fazer mal ao paciente.` | 49 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-04a | `item_leo_intestino` · fala 1 | `Espectro estreito! Regra do jogo: poupa a microbiota aliada.` | 60 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-04b | `item_leo_intestino` · fala 2 | `Inspirado nos antibióticos de espectro estreito.` | 48 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-04c | `item_leo_intestino` · fala 3 | `Na vida real, o espectro é do remédio, não uma regra fixa.` | 58 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-05a | `item_malaria` · fala 1 | `Cura radical! Regra do jogo: atinge o hipnozoíto no fígado.` | 59 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-05b | `item_malaria` · fala 2 | `Inspirada no tratamento da fase hepática da malária.` | 52 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-05c | `item_malaria` · fala 3 | `Sem ela, o hipnozoíto dorme e a doença pode voltar.` | 51 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-06a | `item_chagas` · fala 1 | `Regra do jogo: o Ataque T destrói a célula com amastigotas.` | 59 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-06b | `item_chagas` · fala 2 | `Custa vitais: o ninho fica no músculo do coração.` | 49 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-07a | `item_tb` · fala 1 | `A coloração de Ziehl-Neelsen! Ela libera o Tratamento combinado.` | 64 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-07b | `item_tb` · fala 2 | `Calor e carbolfucsina: as BAAR ficam vermelhas, o resto azul.` | 61 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-07c | `item_tb` · fala 3 | `Na parede cerosa, use a coloração de Ziehl-Neelsen.` | 51 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+
+### Chefes (`chefe_<orgao>_inicio` e `chefe_<orgao>_fim`)
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| CH-01a | `chefe_leo_sangue_inicio` · fala 1 | `Vegetação: plaquetas e fibrina em volta de S. aureus.` | 53 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-01b | `chefe_leo_sangue_inicio` · fala 2 | `Corte a armadura com o Bisturi e trate o núcleo em biofilme.` | 60 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-01c | `chefe_leo_sangue_inicio` · fala 3 | `Ela solta cocos e êmbolos fogem pela corrente. Intercepte!` | 58 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-02a | `chefe_leo_sangue_fim` · fala 1 | `Válvula livre! Anotei: a vegetação nasce do endotélio ferido.` | 61 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-02b | `chefe_leo_sangue_fim` · fala 2 | `Bom trabalho. O corpo tentou reparar a válvula e criou abrigo.` | 62 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-02c | `chefe_leo_sangue_fim` · fala 3 | `O sangue está tratado. O próximo órgão espera.` | 46 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-03a | `chefe_leo_vias_inicio` · fala 1 | `Sincício: o VSR fundiu as células numa só, com vários núcleos.` | 62 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-03b | `chefe_leo_vias_inicio` · fala 2 | `Os núcleos são o ponto fraco. Use o Ataque T neles.` | 51 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-03c | `chefe_leo_vias_inicio` · fala 3 | `E neutralize os vírus livres antes que infectem as vizinhas!` | 60 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-04a | `chefe_leo_vias_fim` · fala 1 | `O sincício caiu! Anotei: a proteína do VSR funde as células.` | 60 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-04b | `chefe_leo_vias_fim` · fala 2 | `O brônquio está limpo. O Léo ainda está com a defesa baixa.` | 59 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-04c | `chefe_leo_vias_fim` · fala 3 | `Cuidado: os esporos aproveitam a defesa fraca.` | 46 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-05a | `chefe_leo_pulmao_inicio` · fala 1 | `A colônia invasiva do Aspergillus: as hifas correm para o vaso.` | 63 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-05b | `chefe_leo_pulmao_inicio` · fala 2 | `Corte as amarras com o Bisturi e fure o núcleo com a Perfuração.` | 64 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-05c | `chefe_leo_pulmao_inicio` · fala 3 | `Leques de esporos vêm aí! Não deixe a hifa alcançar o vaso.` | 59 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-06a | `chefe_leo_pulmao_fim` · fala 1 | `Colônia contida! Anotei: o risco vem da defesa fraca.` | 53 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-06b | `chefe_leo_pulmao_fim` · fala 2 | `O pulmão está limpo. Mas o antibiótico mexeu no intestino.` | 58 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-06c | `chefe_leo_pulmao_fim` · fala 3 | `A microbiota do Léo caiu. O C. difficile vai aproveitar.` | 56 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-07a | `chefe_leo_intestino_inicio` · fala 1 | `Pseudomembrana: fibrina, células mortas e leucócitos.` | 53 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-07b | `chefe_leo_intestino_inicio` · fala 2 | `As toxinas ferem o epitélio. Esporos acordam sem aliados.` | 57 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-07c | `chefe_leo_intestino_inicio` · fala 3 | `O Espectro estreito acerta o C. difficile e poupa a microbiota!` | 63 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-08a | `chefe_leo_intestino_fim` · fala 1 | `Desfeita! Anotei: o C. difficile já vivia no intestino.` | 55 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-08b | `chefe_leo_intestino_fim` · fala 2 | `Comensal: cresce demais quando o antibiótico derruba a microbiota.` | 66 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-08c | `chefe_leo_intestino_fim` · fala 3 | `A microbiota volta aos poucos. O Léo está estável.` | 50 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-09a | `chefe_malaria_inicio` · fala 1 | `O esquizonte estoura as hemácias em ondas sincronizadas.` | 56 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-09b | `chefe_malaria_inicio` · fala 2 | `Proteja as hemácias e ataque o esquizonte com o Esquizonticida.` | 63 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-09c | `chefe_malaria_inicio` · fala 3 | `Se sobrou hipnozoíto no fígado, ele volta como recaída!` | 55 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-10a | `chefe_malaria_fim` · fala 1 | `Ciclo parado! A febre vinha do estouro sincronizado.` | 52 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-10b | `chefe_malaria_fim` · fala 2 | `Boa. Verifique o fígado: nenhum hipnozoíto pode ficar.` | 54 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-10c | `chefe_malaria_fim` · fala 3 | `Cura radical feita. Sem recaída desta vez!` | 42 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-11a | `chefe_chagas_inicio` · fala 1 | `O ninho de amastigotas pulsa no ritmo do coração.` | 49 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-11b | `chefe_chagas_inicio` · fala 2 | `O Tripanocida age no sangue; o Ataque T, no ninho.` | 50 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-11c | `chefe_chagas_inicio` · fala 3 | `No jogo, a luta longa vira fase crônica e o remédio vale menos.` | 63 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-12a | `chefe_chagas_fim` · fala 1 | `Ninho eliminado! O tripomastigota do sangue não se divide.` | 58 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-12b | `chefe_chagas_fim` · fala 2 | `O coração do João Pedro aguentou. O tratamento segue.` | 53 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-12c | `chefe_chagas_fim` · fala 3 | `E o açaí só depois do branqueamento. Anote isso.` | 48 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-13a | `chefe_tb_inicio` · fala 1 | `O granuloma: uma muralha de macrófagos em volta do bacilo.` | 58 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-13b | `chefe_tb_inicio` · fala 2 | `É defesa do corpo, não inimigo. Descubra quem carrega bacilo.` | 61 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-13c | `chefe_tb_inicio` · fala 3 | `Não atirar nos macrófagos saudáveis! Anotei.` | 44 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-14a | `chefe_tb_fim` · fala 1 | `O núcleo caiu! Anotei: o granuloma é defesa, não inimigo.` | 57 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-14b | `chefe_tb_fim` · fala 2 | `O tratamento combinado venceu, mas não pode parar.` | 50 | Início e fim do chefe (spec §8.2–8.5) |
+| CH-14c | `chefe_tb_fim` · fala 3 | `Seis meses no mínimo. Parar no meio seleciona resistentes.` | 58 | Início e fim do chefe (spec §8.2–8.5) |
+
+### Cenas no hospital (`hospital_<orgao>`)
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| HS-01a | `hospital_leo_sangue` · fala 1 | `A infecção no sangue cedeu. Léo está estável.` | 45 | Cena no hospital entre os órgãos (spec §9.2) |
+| HS-01b | `hospital_leo_sangue` · fala 2 | `Anotei: a válvula foi atacada e o corpo tentou reparar.` | 55 | Cena no hospital entre os órgãos (spec §9.2) |
+| HS-01c | `hospital_leo_sangue` · fala 3 | `Agora, vias aéreas ou pulmão? Você escolhe.` | 43 | Cena no hospital entre os órgãos (spec §9.2) |
+| HS-02a | `hospital_leo_vias` · fala 1 | `VSR contido. Léo respira melhor, mas a defesa segue baixa.` | 58 | Cena no hospital entre os órgãos (spec §9.2) |
+| HS-02b | `hospital_leo_vias` · fala 2 | `O próximo órgão espera. Vou continuar anotando.` | 47 | Cena no hospital entre os órgãos (spec §9.2) |
+| HS-03a | `hospital_leo_pulmao` · fala 1 | `O pulmão respondeu. A defesa do Léo continua fraca.` | 51 | Cena no hospital entre os órgãos (spec §9.2) |
+| HS-03b | `hospital_leo_pulmao` · fala 2 | `O antibiótico do sangue mexeu na microbiota do intestino.` | 57 | Cena no hospital entre os órgãos (spec §9.2) |
+| HS-03c | `hospital_leo_pulmao` · fala 3 | `A microbiota caiu. O C. difficile pode aproveitar.` | 50 | Cena no hospital entre os órgãos (spec §9.2) |
+| HS-04a | `hospital_leo_intestino` · fala 1 | `A pseudomembrana saiu e a microbiota começa a voltar.` | 53 | Cena no hospital entre os órgãos (spec §9.2) |
+| HS-04b | `hospital_leo_intestino` · fala 2 | `Levei sustos, mas anotei tudo. O Léo está melhor!` | 49 | Cena no hospital entre os órgãos (spec §9.2) |
+| HS-05a | `hospital_malaria` · fala 1 | `A febre cedeu com o Esquizonticida. A Ana está estável.` | 55 | Cena no hospital entre os órgãos (spec §9.2) |
+| HS-05b | `hospital_malaria` · fala 2 | `Fígado sem hipnozoíto e sangue sem esquizonte. Anotado!` | 55 | Cena no hospital entre os órgãos (spec §9.2) |
+| HS-06a | `hospital_chagas` · fala 1 | `O coração está estável; o ninho caiu com o Ataque T.` | 52 | Cena no hospital entre os órgãos (spec §9.2) |
+| HS-06b | `hospital_chagas` · fala 2 | `Ninho eliminado e sangue limpo. Ele pode ir para casa.` | 54 | Cena no hospital entre os órgãos (spec §9.2) |
+| HS-07a | `hospital_tb` · fala 1 | `O Gabriel respondeu ao Tratamento combinado.` | 44 | Cena no hospital entre os órgãos (spec §9.2) |
+| HS-07b | `hospital_tb` · fala 2 | `Mas ele não pode parar: são seis meses, no mínimo.` | 50 | Cena no hospital entre os órgãos (spec §9.2) |
+| HS-07c | `hospital_tb` · fala 3 | `O granuloma era defesa. Anotei isso com cuidado.` | 48 | Cena no hospital entre os órgãos (spec §9.2) |
+
+### Anotações (`anotacao_<n>`)
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| AN-01a | `anotacao_1` · fala 1 | `Li uma bactéria até o fim! A forma não basta:` | 45 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-01b | `anotacao_1` · fala 2 | `existe coco Gram+ e coco Gram-. Quem mostra o grupo` | 51 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-01c | `anotacao_1` · fala 3 | `é a coloração de Gram, um corante de laboratório.` | 49 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-01d | `anotacao_1` · fala 4 | `Parede grossa segura o roxo; parede fina perde e fica rosa.` | 59 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-02a | `anotacao_2` · fala 1 | `Errei... anotado! Dei uma dose e demorei para dar a outra.` | 58 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-02b | `anotacao_2` · fala 2 | `A bactéria resistiu: o mesmo antibiótico não age mais nela.` | 59 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-02c | `anotacao_2` · fala 3 | `Na vida real, o tratamento mal feito seleciona as resistentes.` | 62 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-02d | `anotacao_2` · fala 4 | `A Reserva age na resistente, mas tem só 2 cargas por fase.` | 58 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-03a | `anotacao_3` · fala 1 | `Este bacilo veio atrás de mim! Ele tem flagelo:` | 47 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-03b | `anotacao_3` · fala 2 | `um chicote que gira e o faz nadar.` | 34 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-03c | `anotacao_3` · fala 3 | `No jogo, o coco não nada: gruda no tecido.` | 42 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-03d | `anotacao_3` · fala 4 | `Na natureza há exceções; aqui, todo bacilo nada.` | 48 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-04a | `anotacao_4` · fala 1 | `Fiquei preso numa gosma: o biofilme.` | 36 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-04b | `anotacao_4` · fala 2 | `Bactérias grudadas fazem uma camada pegajosa.` | 45 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-04c | `anotacao_4` · fala 3 | `Dentro dela o antibiótico entra devagar e age menos.` | 52 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-04d | `anotacao_4` · fala 4 | `Regra do jogo: no biofilme a bactéria pede uma dose a mais.` | 59 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-05a | `anotacao_5` · fala 1 | `Ai! Esta nuvem veio de uma Gram- eliminada.` | 43 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-05b | `anotacao_5` · fala 2 | `A membrana externa dela guarda uma toxina.` | 42 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-05c | `anotacao_5` · fala 3 | `Ela causa inflamação e febre no corpo.` | 38 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-05d | `anotacao_5` · fala 4 | `Inflamação é defesa do corpo, não inimiga. Saia da nuvem!` | 57 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-06a | `anotacao_6` · fala 1 | `Um vírus! Ele não é célula: sem parede nem ribossomos próprios.` | 63 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-06b | `anotacao_6` · fala 2 | `Só se multiplica dentro de uma célula, usando os ribossomos dela.` | 65 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-06c | `anotacao_6` · fala 3 | `Antibiótico não age nele: não trata gripe nem resfriado.` | 56 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-06d | `anotacao_6` · fala 4 | `A Neutralização leva anticorpos que prendem o vírus livre.` | 58 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-07a | `anotacao_7` · fala 1 | `Alguns vírus ficam latentes, como o da catapora nos nervos.` | 59 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-07b | `anotacao_7` · fala 2 | `O VSR se multiplica dentro da célula antes de rompê-la.` | 55 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-07c | `anotacao_7` · fala 3 | `É isso que o tempo no jogo representa: a multiplicação.` | 55 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-07d | `anotacao_7` · fala 4 | `O Ataque T destrói a célula infectada antes que ela se rompa.` | 61 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-08a | `anotacao_8` · fala 1 | `Estes esporos são de Aspergillus, um bolor comum no ar.` | 55 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-08b | `anotacao_8` · fala 2 | `A maioria das pessoas respira esporos e não adoece.` | 51 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-08c | `anotacao_8` · fala 3 | `O risco vem da defesa fraca, não de respirar mais esporos.` | 58 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-08d | `anotacao_8` · fala 4 | `Regra do jogo: defesa fraca aparece como mais esporos no chão.` | 62 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-09a | `anotacao_9` · fala 1 | `Um fungo! Ele tem núcleo, como as células do corpo.` | 51 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-09b | `anotacao_9` · fala 2 | `A parede dele é de quitina: antibiótico de bactéria não tem alvo.` | 65 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-09c | `anotacao_9` · fala 3 | `A membrana tem ergosterol; a nossa tem colesterol.` | 50 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-09d | `anotacao_9` · fala 4 | `A Perfuração se inspira na anfotericina B e abre poros.` | 55 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+
+### Altas (`alta_<caso>`)
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| AL-01a | `alta_leo` · fala 1 | `Doutora, eu vou para casa? A febre passou!` | 42 | Alta do caso; o paciente fala e a médica orienta a prevenção |
+| AL-01b | `alta_leo` · fala 2 | `Ainda não: o antibiótico continua no hospital por semanas.` | 58 | Alta do caso; o paciente fala e a médica orienta a prevenção |
+| AL-01c | `alta_leo` · fala 3 | `Levo o fichário cheio de anotações. Obrigado, Léo!` | 50 | Alta do caso; o paciente fala e a médica orienta a prevenção |
+| AL-02a | `alta_malaria` · fala 1 | `Vou tomar o remédio até o fim, doutora. A malária pode voltar?` | 62 | Alta do caso; o paciente fala e a médica orienta a prevenção |
+| AL-02b | `alta_malaria` · fala 2 | `Pode, se o hipnozoíto ficar. Por isso a Cura radical é importante.` | 66 | Alta do caso; o paciente fala e a médica orienta a prevenção |
+| AL-02c | `alta_malaria` · fala 3 | `Em casa, use mosquiteiro e repelente. O mosquito é o Anopheles.` | 63 | Alta do caso; o paciente fala e a médica orienta a prevenção |
+| AL-02d | `alta_malaria` · fala 4 | `E o meu fichário ganhou uma página nova sobre o P. vivax!` | 57 | Alta do caso; o paciente fala e a médica orienta a prevenção |
+| AL-03a | `alta_chagas` · fala 1 | `Doutora, vou tomar o benznidazol até o fim?` | 43 | Alta do caso; o paciente fala e a médica orienta a prevenção |
+| AL-03b | `alta_chagas` · fala 2 | `Sim, até o fim. O tratamento é melhor na fase aguda.` | 52 | Alta do caso; o paciente fala e a médica orienta a prevenção |
+| AL-03c | `alta_chagas` · fala 3 | `Açaí só depois do branqueamento. O barbeiro transmite pelas fezes.` | 66 | Alta do caso; o paciente fala e a médica orienta a prevenção |
+| AL-03d | `alta_chagas` · fala 4 | `O coração do João Pedro aguentou. Anotado!` | 42 | Alta do caso; o paciente fala e a médica orienta a prevenção |
+| AL-04a | `alta_tb` · fala 1 | `Seis meses de remédio? Vou até o fim.` | 37 | Alta do caso; o paciente fala e a médica orienta a prevenção |
+| AL-04b | `alta_tb` · fala 2 | `No SUS o tratamento é gratuito. Não pare quando melhorar.` | 57 | Alta do caso; o paciente fala e a médica orienta a prevenção |
+| AL-04c | `alta_tb` · fala 3 | `A BCG é dada ao nascer.` | 23 | Alta do caso; o paciente fala e a médica orienta a prevenção |
+| AL-04d | `alta_tb` · fala 4 | `O granuloma era defesa do corpo. Esta eu não vou esquecer!` | 58 | Alta do caso; o paciente fala e a médica orienta a prevenção |
+
+### Game over (`gameover_<caso>`)
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| GO-05a | `gameover_leo` · fala 1 | `O Léo caiu demais: a equipe retirou o Nanobô.` | 45 | Game over: a equipe retira o Nanobô e o paciente segue o tratamento |
+| GO-05b | `gameover_leo` · fala 2 | `Anotei os meus erros. Vamos tentar de novo?` | 43 | Game over: a equipe retira o Nanobô e o paciente segue o tratamento |
+| GO-06a | `gameover_malaria` · fala 1 | `A Ana está grave. A equipe retirou o Nanobô do corpo.` | 53 | Game over: a equipe retira o Nanobô e o paciente segue o tratamento |
+| GO-06b | `gameover_malaria` · fala 2 | `A malária venceu esta rodada. Anotei os erros.` | 46 | Game over: a equipe retira o Nanobô e o paciente segue o tratamento |
+| GO-07a | `gameover_chagas` · fala 1 | `O João Pedro piorou: retiramos o Nanobô.` | 40 | Game over: a equipe retira o Nanobô e o paciente segue o tratamento |
+| GO-07b | `gameover_chagas` · fala 2 | `Não consegui. Vou anotar o que errei e voltar.` | 46 | Game over: a equipe retira o Nanobô e o paciente segue o tratamento |
+| GO-08a | `gameover_tb` · fala 1 | `O Gabriel precisou de cuidados intensivos. Retiramos o Nanobô.` | 62 | Game over: a equipe retira o Nanobô e o paciente segue o tratamento |
+| GO-08b | `gameover_tb` · fala 2 | `A TB resistiu. Anotei cada erro para a próxima.` | 47 | Game over: a equipe retira o Nanobô e o paciente segue o tratamento |
+
+### Falas curtas (`BARK_*`, duas variantes)
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| BK-01a | `BARK_WRONG_WEAPON` · variante 1 | `arma errada: leia o alvo antes de atirar` | 40 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-01b | `BARK_WRONG_WEAPON` · variante 2 | `essa arma não age aqui: confira a leitura` | 41 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-02a | `BARK_LOW_VITALS` · variante 1 | `vitais baixos: evite ferir células` | 34 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-02b | `BARK_LOW_VITALS` · variante 2 | `a barra do coração está no fim: cuidado` | 39 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-03a | `BARK_ENDOTOXIN` · variante 1 | `nuvem de endotoxina: saia dela!` | 31 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-03b | `BARK_ENDOTOXIN` · variante 2 | `a toxina da Gram- está no ar: saia da nuvem` | 43 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-04a | `BARK_ROOM_LOCKED` · variante 1 | `a sala se fechou: contenha a infecção` | 37 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-04b | `BARK_ROOM_LOCKED` · variante 2 | `portas travadas: elimine as ameaças` | 35 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-05a | `BARK_ROOM_CLEARED` · variante 1 | `sala contida: a passagem abriu` | 30 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-05b | `BARK_ROOM_CLEARED` · variante 2 | `limpo! As portas abriram` | 24 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-06a | `BARK_RESISTANT` · variante 1 | `resistente: use a Reserva` | 25 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-06b | `BARK_RESISTANT` · variante 2 | `ela resistiu: só a Reserva agora` | 32 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-07a | `BARK_BIOFILM` · variante 1 | `biofilme: a bactéria pede uma dose a mais` | 41 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-07b | `BARK_BIOFILM` · variante 2 | `a gosma protege: mais uma dose` | 30 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-08a | `BARK_NO_EFFECT` · variante 1 | `sem efeito: esse alvo não é bactéria` | 36 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-08b | `BARK_NO_EFFECT` · variante 2 | `não funcionou: confira o que é o alvo` | 37 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-09a | `BARK_ITEM` · variante 1 | `item do órgão: peguei!` | 22 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-09b | `BARK_ITEM` · variante 2 | `achei o item deste órgão` | 24 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-10a | `BARK_BOSS_PHASE` · variante 1 | `o chefe mudou de fase!` | 22 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-10b | `BARK_BOSS_PHASE` · variante 2 | `atenção: nova fase do chefe` | 27 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-11a | `BARK_ALLY_HIT` · variante 1 | `feri um aliado: -15 vitais` | 26 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-11b | `BARK_ALLY_HIT` · variante 2 | `a microbiota é aliada: não atirar nela` | 38 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-12a | `BARK_HYPNOZOITE_LEFT` · variante 1 | `sobrou hipnozoíto: a malária pode voltar` | 40 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-12b | `BARK_HYPNOZOITE_LEFT` · variante 2 | `deixei um hipnozoíto dormindo no fígado` | 39 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-13a | `BARK_CHRONIC` · variante 1 | `fase crônica: o remédio vale menos` | 34 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-13b | `BARK_CHRONIC` · variante 2 | `no jogo, a fase virou crônica` | 29 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-14a | `BARK_TB_STOPPED` · variante 1 | `parei o tratamento: bacilos resistentes!` | 40 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-14b | `BARK_TB_STOPPED` · variante 2 | `dose atrasada: a TB resistiu` | 28 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-15a | `BARK_COMBO` · variante 1 | `combo: leitura certa!` | 21 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-15b | `BARK_COMBO` · variante 2 | `sequência certa: combo subindo` | 30 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-16a | `BARK_CARD` · variante 1 | `anotação nova!` | 14 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-16b | `BARK_CARD` · variante 2 | `guardei uma anotação` | 20 | Spec §9.2; fala de uma linha, sem pausar |
+
+### Fichário · agentes (`src/ui/codex.c`, 4 tiers)
+
+Tier 1: nome e forma. Tier 2: grupo e estrutura. Tier 3: comportamento. Tier 4: nota clínica e prevenção (spec §9.3).
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| FX-01a | `Staphylococcus aureus` · nome | `Staphylococcus aureus` | 21 | Task 14; nome igual ao do agente na fase |
+| FX-01b | `Staphylococcus aureus` · tier 1 | `Coco Gram+, em cachos. Forma esférica.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-01c | `Staphylococcus aureus` · tier 2 | `Procarionte. Parede grossa de peptidoglicano, sem membrana externa.` | 67 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-01d | `Staphylococcus aureus` · tier 3 | `Forma biofilme, que dificulta o antibiótico e as defesas.` | 57 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-01e | `Staphylococcus aureus` · tier 4 | `Pode causar endocardite. Muitas cepas resistem à penicilina.` | 60 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-02a | `Streptococcus pyogenes` · nome | `Streptococcus pyogenes` | 22 | Task 14; nome igual ao do agente na fase |
+| FX-02b | `Streptococcus pyogenes` · tier 1 | `Coco Gram+, em cadeias.` | 23 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-02c | `Streptococcus pyogenes` · tier 2 | `Procarionte. Parede grossa de peptidoglicano, sem membrana externa.` | 67 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-02d | `Streptococcus pyogenes` · tier 3 | `Adere ao tecido e produz toxinas que ferem as células.` | 54 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-02e | `Streptococcus pyogenes` · tier 4 | `Causa faringite; o antibiótico só é usado com prescrição.` | 57 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-03a | `Clostridium tetani` · nome | `Clostridium tetani` | 18 | Task 14; nome igual ao do agente na fase |
+| FX-03b | `Clostridium tetani` · tier 1 | `Bacilo Gram+, em forma de bastão.` | 33 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-03c | `Clostridium tetani` · tier 2 | `Procarionte anaeróbio; forma esporos que duram anos no solo.` | 60 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-03d | `Clostridium tetani` · tier 3 | `Entra por ferimentos; a toxina causa espasmos.` | 46 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-03e | `Clostridium tetani` · tier 4 | `Prevenção: vacina. Não passa de pessoa a pessoa.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-04a | `Escherichia coli` · nome | `Escherichia coli` | 16 | Task 14; nome igual ao do agente na fase |
+| FX-04b | `Escherichia coli` · tier 1 | `Bacilo Gram-, em forma de bastão.` | 33 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-04c | `Escherichia coli` · tier 2 | `Procarionte. Parede fina sob membrana externa.` | 46 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-04d | `Escherichia coli` · tier 3 | `No jogo, nada e persegue o Nanobô.` | 34 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-04e | `Escherichia coli` · tier 4 | `A maioria é inofensiva no intestino; algumas cepas causam diarreia.` | 67 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-05a | `Moraxella catarrhalis` · nome | `Moraxella catarrhalis` | 21 | Task 14; nome igual ao do agente na fase |
+| FX-05b | `Moraxella catarrhalis` · tier 1 | `Diplococo Gram-: dois cocos juntos.` | 35 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-05c | `Moraxella catarrhalis` · tier 2 | `Procarionte. Parede fina sob membrana externa.` | 46 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-05d | `Moraxella catarrhalis` · tier 3 | `Coloniza as vias respiratórias e causa otite em crianças.` | 57 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-05e | `Moraxella catarrhalis` · tier 4 | `Também causa infecção pulmonar em adultos com DPOC ou defesa fraca.` | 67 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-06a | `Pseudomonas aeruginosa` · nome | `Pseudomonas aeruginosa` | 22 | Task 14; nome igual ao do agente na fase |
+| FX-06b | `Pseudomonas aeruginosa` · tier 1 | `Bacilo Gram-, com flagelo polar.` | 32 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-06c | `Pseudomonas aeruginosa` · tier 2 | `Procarionte. Parede fina sob membrana externa.` | 46 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-06d | `Pseudomonas aeruginosa` · tier 3 | `Nada e forma biofilme; muitas cepas são multirresistentes.` | 58 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-06e | `Pseudomonas aeruginosa` · tier 4 | `Causa infecções oportunistas, sobretudo em hospitais.` | 53 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-07a | `Célula endotelial` · nome | `Célula endotelial` | 17 | Task 14; nome igual ao do agente na fase |
+| FX-07b | `Célula endotelial` · tier 1 | `Célula achatada que forra o vaso sanguíneo.` | 43 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-07c | `Célula endotelial` · tier 2 | `Eucarionte com núcleo; não tem parede.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-07d | `Célula endotelial` · tier 3 | `Fica na parede do vaso; a lesão do endotélio inicia a coagulação.` | 65 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-07e | `Célula endotelial` · tier 4 | `Não é alvo: feri-la custa vitais do paciente.` | 45 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-08a | `Vírus respiratório` · nome | `Vírus respiratório` | 18 | Task 14; nome igual ao do agente na fase |
+| FX-08b | `Vírus respiratório` · tier 1 | `Vírus pequeno, acelular, com material genético próprio.` | 55 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-08c | `Vírus respiratório` · tier 2 | `Sem parede, ribossomos nem metabolismo próprios.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-08d | `Vírus respiratório` · tier 3 | `O VSR funde células vizinhas num sincício gigante.` | 50 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-08e | `Vírus respiratório` · tier 4 | `Grave em bebês e idosos; antibiótico não age em vírus.` | 54 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-09a | `Célula epitelial` · nome | `Célula epitelial` | 16 | Task 14; nome igual ao do agente na fase |
+| FX-09b | `Célula epitelial` · tier 1 | `Célula ciliada que forra os brônquios.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-09c | `Célula epitelial` · tier 2 | `Eucarionte com núcleo; não tem parede.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-09d | `Célula epitelial` · tier 3 | `Os cílios empurram o muco rumo à garganta.` | 42 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-09e | `Célula epitelial` · tier 4 | `Preserve: o vírus usa a célula para se multiplicar.` | 51 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-10a | `Levedura (Cryptococcus)` · nome | `Levedura (Cryptococcus)` | 23 | Task 14; nome igual ao do agente na fase |
+| FX-10b | `Levedura (Cryptococcus)` · tier 1 | `Fungo unicelular arredondado.` | 29 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-10c | `Levedura (Cryptococcus)` · tier 2 | `Eucarionte: núcleo, parede de quitina e membrana com ergosterol.` | 64 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-10d | `Levedura (Cryptococcus)` · tier 3 | `Brota: a célula-filha nasce grudada e depois se solta.` | 54 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-10e | `Levedura (Cryptococcus)` · tier 4 | `Inalada do ambiente; não passa de pessoa a pessoa.` | 50 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-11a | `Bolor (Aspergillus)` · nome | `Bolor (Aspergillus)` | 19 | Task 14; nome igual ao do agente na fase |
+| FX-11b | `Bolor (Aspergillus)` · tier 1 | `Fungo filamentoso: hifas longas.` | 32 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-11c | `Bolor (Aspergillus)` · tier 2 | `Eucarionte com parede de quitina; o conjunto é o micélio.` | 57 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-11d | `Bolor (Aspergillus)` · tier 3 | `As hifas crescem e soltam esporos no ar.` | 40 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-11e | `Bolor (Aspergillus)` · tier 4 | `Esporos inalados todo dia; não passam de pessoa a pessoa.` | 57 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-12a | `Célula alveolar` · nome | `Célula alveolar` | 15 | Task 14; nome igual ao do agente na fase |
+| FX-12b | `Célula alveolar` · tier 1 | `Célula do alvéolo, no fundo do pulmão.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-12c | `Célula alveolar` · tier 2 | `Eucarionte com núcleo; não tem parede.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-12d | `Célula alveolar` · tier 3 | `No jogo, fica parada: preserve-a dos esporos e da hifa.` | 55 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-12e | `Célula alveolar` · tier 4 | `Preserve: o fungo invasivo pode alcançar o vaso.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-13a | `Microbiota do intestino` · nome | `Microbiota do intestino` | 23 | Task 14; nome igual ao do agente na fase |
+| FX-13b | `Microbiota do intestino` · tier 1 | `Bactéria aliada do intestino.` | 29 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-13c | `Microbiota do intestino` · tier 2 | `Procarionte; cada espécie tem a sua parede.` | 43 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-13d | `Microbiota do intestino` · tier 3 | `Compete por espaço e nutrientes com os patógenos.` | 49 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-13e | `Microbiota do intestino` · tier 4 | `Não é alvo. O antibiótico de largo espectro pode reduzi-la.` | 59 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-14a | `Macrófago` · nome | `Macrófago` | 9 | Task 14; nome igual ao do agente na fase |
+| FX-14b | `Macrófago` · tier 1 | `Célula de defesa grande, com braços.` | 36 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-14c | `Macrófago` · tier 2 | `Eucarionte com núcleo; faz parte da defesa do corpo.` | 52 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-14d | `Macrófago` · tier 3 | `Engole micróbios por fagocitose.` | 32 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-14e | `Macrófago` · tier 4 | `Aliado. Na TB, pode abrigar o bacilo sem matá-lo.` | 49 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-15a | `Clostridioides difficile` · nome | `Clostridioides difficile` | 24 | Task 14; nome igual ao do agente na fase |
+| FX-15b | `Clostridioides difficile` · tier 1 | `Bacilo Gram+ formador de esporo.` | 32 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-15c | `Clostridioides difficile` · tier 2 | `Procarionte anaeróbio; o esporo resiste meses no ambiente.` | 58 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-15d | `Clostridioides difficile` · tier 3 | `É comensal: cresce demais quando a microbiota cai.` | 50 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-15e | `Clostridioides difficile` · tier 4 | `As toxinas ferem o intestino. Não vem do antibiótico: já vivia ali.` | 67 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-16a | `Esporo de C. difficile` · nome | `Esporo de C. difficile` | 22 | Task 14; nome igual ao do agente na fase |
+| FX-16b | `Esporo de C. difficile` · tier 1 | `Esporo oval e resistente do C. difficile.` | 41 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-16c | `Esporo de C. difficile` · tier 2 | `Forma dormente; sobrevive meses a anos no ambiente.` | 51 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-16d | `Esporo de C. difficile` · tier 3 | `Germina quando a microbiota do intestino cai.` | 45 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-16e | `Esporo de C. difficile` · tier 4 | `Enquanto dorme, resiste ao antibiótico: não é alvo.` | 51 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-17a | `Plasmódio` · nome | `Plasmódio` | 9 | Task 14; nome igual ao do agente na fase |
+| FX-17b | `Plasmódio` · tier 1 | `Protozoário unicelular do gênero Plasmodium.` | 44 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-17c | `Plasmódio` · tier 2 | `Eucarionte; no Brasil, o P. vivax é o mais comum.` | 49 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-17d | `Plasmódio` · tier 3 | `Merozoítos invadem hemácias; o esquizonte estoura em ciclo.` | 59 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-17e | `Plasmódio` · tier 4 | `Malária: febre em ciclos. Não passa por contato.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-18a | `Hemácia infectada` · nome | `Hemácia infectada` | 17 | Task 14; nome igual ao do agente na fase |
+| FX-18b | `Hemácia infectada` · tier 1 | `Hemácia do paciente com um esquizonte dentro.` | 45 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-18c | `Hemácia infectada` · tier 2 | `Célula do sangue; o parasita usa a hemácia para se multiplicar.` | 63 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-18d | `Hemácia infectada` · tier 3 | `O esquizonte se multiplica e rompe a hemácia em ciclo.` | 54 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-18e | `Hemácia infectada` · tier 4 | `Proteja as hemácias: cada estouro derruba os vitais.` | 52 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-19a | `Trypanosoma cruzi` · nome | `Trypanosoma cruzi` | 17 | Task 14; nome igual ao do agente na fase |
+| FX-19b | `Trypanosoma cruzi` · tier 1 | `Protozoário flagelado, alongado e móvel.` | 40 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-19c | `Trypanosoma cruzi` · tier 2 | `Eucarionte; tripomastigota no sangue, amastigota no tecido.` | 59 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-19d | `Trypanosoma cruzi` · tier 3 | `Persegue em arrancadas; não se divide no sangue.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-19e | `Trypanosoma cruzi` · tier 4 | `Chagas: barbeiro transmite pelas fezes. Melhor tratar na fase aguda.` | 68 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-20a | `Ninho de amastigotas` · nome | `Ninho de amastigotas` | 20 | Task 14; nome igual ao do agente na fase |
+| FX-20b | `Ninho de amastigotas` · tier 1 | `Ninho de amastigotas dentro de uma célula.` | 42 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-20c | `Ninho de amastigotas` · tier 2 | `Eucariontes; multiplicam-se por divisão binária.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-20d | `Ninho de amastigotas` · tier 3 | `Cresce no músculo e estoura em tripomastigotas.` | 47 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-20e | `Ninho de amastigotas` · tier 4 | `É o alvo do Ataque T. O Tripanocida age no sangue.` | 50 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-21a | `Mycobacterium tuberculosis` · nome | `Mycobacterium tuberculosis` | 26 | Task 14; nome igual ao do agente na fase |
+| FX-21b | `Mycobacterium tuberculosis` · tier 1 | `Bacilo fino e curvo, de crescimento lento.` | 42 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-21c | `Mycobacterium tuberculosis` · tier 2 | `BAAR: parede cerosa com ácidos micólicos; cora mal no Gram.` | 59 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-21d | `Mycobacterium tuberculosis` · tier 3 | `Sobrevive dentro de macrófagos; o corpo o isola em granulomas.` | 62 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-21e | `Mycobacterium tuberculosis` · tier 4 | `TB: aerossóis, 6 meses de tratamento no SUS, BCG ao nascer.` | 59 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-22a | `Esporo de bolor` · nome | `Esporo de bolor` | 15 | Task 14; nome igual ao do agente na fase |
+| FX-22b | `Esporo de bolor` · tier 1 | `Esporo pequeno solto pelo bolor.` | 32 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-22c | `Esporo de bolor` · tier 2 | `Forma dormente do fungo; resiste no ambiente.` | 45 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-22d | `Esporo de bolor` · tier 3 | `Germina e vira uma colônia nova de hifas.` | 41 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-22e | `Esporo de bolor` · tier 4 | `Inalado todo dia; o risco cresce com a defesa fraca.` | 52 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-23a | `Célula do fígado` · nome | `Célula do fígado` | 16 | Task 14; nome igual ao do agente na fase |
+| FX-23b | `Célula do fígado` · tier 1 | `Célula do fígado, volumosa e cheia de funções.` | 46 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-23c | `Célula do fígado` · tier 2 | `Eucarionte com núcleo; não tem parede.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-23d | `Célula do fígado` · tier 3 | `Abriga o hipnozoíto dormente do P. vivax.` | 41 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-23e | `Célula do fígado` · tier 4 | `Preserve: o hipnozoíto pode voltar como recaída.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-24a | `Célula do músculo` · nome | `Célula do músculo` | 17 | Task 14; nome igual ao do agente na fase |
+| FX-24b | `Célula do músculo` · tier 1 | `Célula muscular do coração, com fibras.` | 39 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-24c | `Célula do músculo` · tier 2 | `Eucarionte com núcleo; não tem parede.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-24d | `Célula do músculo` · tier 3 | `Pode abrigar o ninho de amastigotas do T. cruzi.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-24e | `Célula do músculo` · tier 4 | `Preserve: a lesão no coração leva à cardiomiopatia.` | 51 | Task 14; fonte em `conteudo-biologico.md` |
+
+### Fichário · armas (`src/ui/codex.c`)
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| FW-01 | `LASER_GRAM_POSITIVE` | `Regra do jogo: quebra a parede Gram+. Inspirada na penicilina.` | 62 | Task 14; regra do jogo inspirada em remédio real |
+| FW-02 | `LASER_GRAM_NEGATIVE` | `Regra do jogo: age na membrana Gram-. Inspirada nas polimixinas.` | 64 | Task 14; regra do jogo inspirada em remédio real |
+| FW-03 | `LASER_RESERVE` | `Regra do jogo: mata a resistente. Como os antibióticos de reserva.` | 66 | Task 14; regra do jogo inspirada em remédio real |
+| FW-04 | `LASER_NEUTRALIZE` | `Regra do jogo: prende o vírus livre. Inspirada nos anticorpos.` | 62 | Task 14; regra do jogo inspirada em remédio real |
+| FW-05 | `LASER_LYSE` | `Regra do jogo: destrói a célula infectada, como o linfócito T.` | 62 | Task 14; regra do jogo inspirada em remédio real |
+| FW-06 | `LASER_PERFORATE` | `Regra do jogo: abre poros no fungo. Inspirada na anfotericina B.` | 64 | Task 14; regra do jogo inspirada em remédio real |
+| FW-07 | `LASER_SCALPEL` | `Regra do jogo: corta fibrina e hifas. Inspirado na cirurgia.` | 60 | Task 14; regra do jogo inspirada em remédio real |
+| FW-08 | `LASER_NARROW` | `Regra do jogo: poupa a microbiota. Como os de espectro estreito.` | 64 | Task 14; regra do jogo inspirada em remédio real |
+| FW-09 | `LASER_SCHIZONTICIDE` | `Regra do jogo: age no esquizonte. Inspirada nos antimaláricos.` | 62 | Task 14; regra do jogo inspirada em remédio real |
+| FW-10 | `LASER_RADICAL` | `Regra do jogo: atinge o hipnozoíto. Inspirada na fase hepática.` | 63 | Task 14; regra do jogo inspirada em remédio real |
+| FW-11 | `LASER_TRYPANOCIDE` | `Regra do jogo: age no tripomastigota. Inspirada no benznidazol.` | 63 | Task 14; regra do jogo inspirada em remédio real |
+| FW-12 | `LASER_COMBINED` | `Regra do jogo: 4 doses. Inspirado na isoniazida e na rifampicina.` | 65 | Task 14; regra do jogo inspirada em remédio real |
+
+### Fichas dos pacientes (`src/entities/entities.c`)
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| CS-01 | caso 1 · nome | `Léo Martins Ferreira` | 20 | Task 14; contrato §1.1 |
+| CS-02 | caso 2 · nome | `Ana Beatriz Souza` | 17 | Task 14; contrato §1.1 |
+| CS-03 | caso 3 · nome | `João Pedro Almeida` | 18 | Task 14; contrato §1.1 |
+| CS-04 | caso 4 · nome | `Gabriel Rocha` | 13 | Task 14; contrato §1.1 |
+| CS-05 | caso 2 · cidade | `comunidade ribeirinha do Amazonas` | 33 | Task 14; contrato §1.1 |
+| CS-06 | caso 3 · cidade | `interior do Pará` | 16 | Task 14; contrato §1.1 |
+| CS-07 | caso 4 · cidade | `São Paulo` | 9 | Task 14; contrato §1.1 |
+
 ## 2. Controles, HUD e dicas (`src/main.c`)
 
 | ID | Local | Texto | Caracteres | Origem |
@@ -126,7 +575,7 @@ Depois dos Resultados da Fase 1. O corpo do Léo (`corpo.png`, 160×320 em escal
 | CT-10 | — | `neutralizar as %d bactérias e chegar ao destino` | — | #201; saiu do menu em 28/11 (MN-05): o conteúdo foi para a cena como jogar (HW-01 a HW-04) |
 | CT-11 | — | `identificar os %d agentes vale +%d pontos` | — | #201; saiu do menu em 28/11 (MN-05): o conteúdo foi para a cena como jogar (HW-01 a HW-04) |
 | CT-11b | — | `bônus de vitais` · `+%d` | — | #218; saiu em 28/11: substituída pela RS-04 |
-| RS-04 | resultados, painel dos objetivos secundários | `bônus pelos vitais do Léo` · `+%d` | 25 | redesenho de 28/11; substitui a CT-11b |
+| RS-04 | resultados, painel de pontos; vitória e game over, painel de números | `bônus pelos vitais` · `+%d` | 18 | redesenho de 28/11; em 30/11 o texto passou a valer para qualquer paciente (casos 2 a 4) |
 | CT-11c | HUD, coluna de vida (x 8 a 92) | duas barras de 10 segmentos sem número nem rótulo: linha 0, ícone do Nanobô + bateria da integridade (ciano); linha 1, coração pulsando + ECG dos vitais do paciente (verde ≥ 60, âmbar ≥ 30, vermelho abaixo) | — | #218; #234; redesenho de 28/11 (HD-01) |
 | CT-11d | mundo, acima do agente da dica | `[botão direito]: escanear` (some no primeiro scan; volta no tiro num invasor sem leitura) | 23 | #219 |
 | CT-11e | — | `conceito` / `enter ou clique para continuar` | — | #222; saíram em 25/11: a caixa do diário (§3.1) tem cabeçalho, contador `n/N` e triângulo |
@@ -157,7 +606,15 @@ Depois dos Resultados da Fase 1. O corpo do Léo (`corpo.png`, 160×320 em escal
 | CT-36 | HUD, linha 0, à direita | `<wR:Ruptura> · parede` / `<wD:Dissolução> · membrana` / `<wS:Reserva> %d/%d · resistente` (`Reserva 2/2 · resistente`) | 16 / 21 / 24 | decisão 03/11 (noite); #216; a arma com o alvo dela em 15/11 (#243) |
 | CT-36b | HUD, linha 0, Fase 2 | `<wN:Neutralização> · vírus livre` / `<wT:Ataque T> · célula infectada` | 27 / 27 | #88; #243 |
 | CT-36c | HUD, linha 0, Fase 3 | `<wF:Perfuração> · antifúngico` | 24 | #230 |
-| CT-37 | resultados, título do painel do relatório | `O que anotei nesta fase` | 23 | #202, build de 04/11; voz do Diário desde 26/11 |
+| CT-37 | resultados, título do painel do relatório | `O que anotei` | 12 | #202, build de 04/11; voz do Nanobô desde 26/11; encurtado em 30/11 com o painel novo |
+| CT-36d | HUD, linha 0, item do órgão (sangue) | `<wR:Bisturi> · corta amarras` | 23 | task 6; spec 6.1 |
+| CT-36e | HUD, linha 0, item do órgão (intestino) | `<wN:Espectro estreito> · Gram+` | 25 | task 6; spec 6.1 |
+| CT-36f | HUD, linha 0, arma do caso 2 | `<wS:Esquizonticida> · dentro da hemácia` | 35 | task 6; spec 6.1 |
+| CT-36g | HUD, linha 0, item do órgão (malária) | `<wS:Cura radical> · hipnozoíto` | 25 | task 6; spec 6.1 |
+| CT-36h | HUD, linha 0, arma do caso 3 | `<wS:Tripanocida> · tripomastigota` | 29 | task 6; spec 6.1 |
+| CT-36i | HUD, linha 0, item do órgão (tuberculose) | `<wS:Tratamento combinado> · bacilo de Koch` | 37 | task 6; spec 6.1 |
+| CT-47 | HUD, linha 0, a partir de x 200, com combo acima de 1 | `combo x%d` (`combo x4`) | 8 | task 6; spec 4.4 |
+| CT-48 | HUD, linha 1, depois do tempo; disco ciano apagado sem carga | `pulso %d` (`pulso 1`) | 7 | task 6; spec 6.2 |
 | CT-38 a CT-41 | — | contadores e frase de revisão do painel de 04/11 | — | saíram com o relatório por objetivo (#210, #223); os textos atuais são as RR-01 a RR-10 da §2.2 |
 | CT-42 | — | `neutralize os vírus e vá ao destino` | — | Fase 2 mínima (04/11); encurtada em 15/11 (#243); saiu do HUD em 28/11 (HD-01): vira uma variante do aviso de objetivo OB-01 |
 | CT-42b | — | `elimine os fungos e vá ao destino` | — | #227; saiu do HUD em 28/11 (HD-01): vira uma variante do aviso de objetivo OB-01 |
@@ -167,9 +624,9 @@ Depois dos Resultados da Fase 1. O corpo do Léo (`corpo.png`, 160×320 em escal
 | SC-13 | scanner, marcador da camada 2, vírus, célula e fungo | `estrutura` | 9 | redesenho de 28/11; aceso `UI_AMBER`, verde com a identificação |
 | CT-44 | scanner, categoria (só sem leitura; a variante `célula infectada` saiu da linha 0 do cartão em 27/11) | `vírus` / `célula` | 5 / 6 | Fase 2 mínima (04/11); #87 |
 | CT-44b | scanner, categoria, fungo (levedura, bolor e esporo pousado) | `fungo` | 5 | #228 |
-| CT-45 | resultados, título | `Fase %d concluída` | 17 | Fase 2 mínima (04/11); desde a rota pelo corpo (D8c, 28/11) o número é o da ordem jogada (`phase_position`), não o do órgão |
+| CT-45 | resultados, título | `Órgão %d concluído · %s` | até 45 | em 30/11 o número é a ordem jogada e o `%s` é o nome curto do órgão; substitui `Fase %d concluída` |
 | CT-46 | vitória / game over | `tempo total` / `recorde` | 11 / 7 | Recorde mínimo (04/11) |
-| CT-47 | menu, rodapé | `recorde %d · %s` (`recorde 1234 · Jogador`) / `nenhum recorde ainda` | até 29 / 20 | Top 10 (#34), 15/11 |
+| CT-47 | — | `recorde %d · %s` / `nenhum recorde ainda` | — | Top 10 (#34), 15/11; a linha do menu saiu em 30/11: o recorde passou para o painel RECORDES, por caso |
 | CT-48 | menu, subtítulo | `DEFENDA O ORGANISMO` | 19 | varredura de 05/11 |
 | CT-49 | — | `interprete as informações do scanner antes de atacar` | — | varredura de 05/11; saiu do menu em 28/11 (MN-05): o conteúdo foi para a cena como jogar (HW-01 a HW-04) |
 | CT-50 | — | `neutralize as bactérias e vá ao destino` | — | varredura de 05/11; encurtada em 15/11 (#243); saiu do HUD em 28/11 (HD-01): vira uma variante do aviso de objetivo OB-01 |
@@ -200,29 +657,29 @@ Depois dos Resultados da Fase 1. O corpo do Léo (`corpo.png`, 160×320 em escal
 | PA-04b | pausa, lembrete de teclas, linha 2 (y 196) | `[X] defesa · [1] [2] [3] ou [roda]: arma` | 30 | redesenho de 28/11 |
 | PA-05 | pausa, segundo botão (x 328, y 222, ao lado do CONTINUAR em x 152) | `COMO JOGAR` | 10 | redesenho de 28/11; o mesmo literal da MN-01; de volta do como jogar, o foco cai nele |
 | PA-06 | pausa, rodapé (y 264) | `[esc] continua` | 12 | redesenho de 28/11; substitui a CT-54 |
-| CT-55 | menu, botão | `INICIAR` | 7 | varredura de 05/11 |
+| CT-55 | — | `INICIAR` | — | varredura de 05/11; saiu em 30/11: o botão virou `JOGAR` e abre CASOS |
 | CT-56 | pausa/resultados, botão | `CONTINUAR` | 9 | varredura de 05/11 |
-| CT-57 | vitória/game over, botão | `NOVA PARTIDA` | 12 | varredura de 05/11 |
+| CT-57 | — | `NOVA PARTIDA` | — | varredura de 05/11; saiu em 30/11: a vitória volta ao menu e o game over escolhe o caso ou o menu |
 | CT-58 | — | `o paciente recebeu alta: missão cumprida` | — | #244; saiu em 28/11: substituída pela VI-02 |
-| VI-02 | vitória, subtítulo centrado (y 38), sobre o quarto de dia (`hospital_vitoria.png` com véu de alfa 150) | `O Léo recebeu alta e vai para casa. Missão cumprida!` | 52 | redesenho de 28/11 (VI-01); substitui a CT-58 |
+| VI-02 | vitória, subtítulo centrado (y 76), sobre o quarto de dia (`hospital_vitoria.png` com véu de alfa 150) | `O %s recebeu alta e vai para casa.` (`O Léo Martins Ferreira recebeu alta e vai para casa.`) | até 60 | em 30/11 a alta usa `cases[current_case()].patient` e vale para os quatro casos |
 | VI-03 | vitória, linha do Nanobô em ciano, centrada (y 54) | `Anotei tudo o que aprendi. Obrigado por me guiar!` | 49 | redesenho de 28/11 (VI-01), voz do Nanobô por decisão do dono; os painéis desceram 16 px (y 58 → 74) e o botão de 268 para 276 |
 | VI-04 | vitória, painel do nome, sob a caixa (y 240), só com a entrada ativa | `até 10 letras · [backspace] apaga` | 31 | redesenho de 28/11 (VI-01); o nome aceita qualquer caractere do Latin-1 |
 | CT-59 | vitória, linha de estatística | `pontuação final` | 15 | varredura de 05/11 |
-| CT-60 | vitória, rodapé | `[enter] também começa de novo` | 27 | varredura de 05/11 |
+| CT-60 | vitória, rodapé depois do nome | `[enter] volta ao menu` | 20 | varredura de 05/11; atualizado em 30/11 para o fluxo VICTORY → MENU |
 | CT-61 | game over, título | `GAME OVER` | 9 | varredura de 05/11 |
 | CT-62 | — | `os sinais vitais caíram demais: a equipe retirou o Nanobô` / `o Nanobô foi danificado: a equipe o retirou do corpo` | — | #218; #234; #244; saiu em 28/11: substituída pelas GO-02a e GO-02b |
-| GO-02a | game over, causa (y 52), vitais em 0, sobre o quarto em luz baixa (`hospital_gameover.png` com véu de alfa 100) | `Os vitais do Léo caíram demais: a equipe retirou o Nanobô.` | 58 | redesenho de 28/11 (GO-01); substitui a CT-62a |
+| GO-02a | game over, causa (y 104), vitais em 0, sobre o quarto em luz baixa (`hospital_gameover.png` com véu de alfa 100) | `Os vitais do paciente caíram demais: a equipe retirou o Nanobô.` | 62 | redesenho de 28/11 (GO-01); em 30/11 deixou de citar o Léo, porque vale para os quatro casos |
 | GO-02b | game over, causa (y 52), integridade do Nanobô em 0 | `O Nanobô foi danificado: a equipe o retirou do corpo.` | 53 | redesenho de 28/11 (GO-01); substitui a CT-62b |
-| GO-03 | game over, linha fixa (y 68) | `O Léo segue no tratamento convencional do hospital.` | 51 | redesenho de 28/11 (GO-01); não há morte |
+| GO-03 | game over, linha fixa (y 136) | `O paciente segue no tratamento convencional do hospital.` | 55 | redesenho de 28/11 (GO-01); em 30/11 deixou de citar o Léo; não há morte |
 | GO-04 | game over, linha do Nanobô em ciano (y 84) | `Anotei os meus erros. Vamos tentar de novo?` | 43 | redesenho de 28/11 (GO-01), voz do Nanobô por decisão do dono; o painel desceu 32 px (y 72 → 104), o botão de 204 para 216 e o rodapé de 248 para 260 |
-| CT-63 | game over, rodapé | `[enter] também reinicia` | 21 | varredura de 05/11 |
+| CT-63 | game over, rodapé | `[enter] também escolhe o caso` | 29 | varredura de 05/11; atualizado em 30/11 para o fluxo GAME OVER → CASES |
 | CT-64 | menu, botão | `RECORDES` | 8 | #197 |
 | MN-01 | menu, botão de cima à direita (ao lado do INICIAR) / pausa, segundo botão | `COMO JOGAR` | 10 | redesenho de 28/11 (linhas do menu: CT-48, CT-55, MN-01, CT-64, MN-04, CT-47, CT-13); abre a cena como jogar. Substitui o antigo MN-03 |
 | CT-65 | painel do Top 10, título | `Top 10` | 6 | #197 |
 | CT-66 | painel do Top 10, vazio | `nenhum recorde ainda` / `vença uma partida` | 20 / 17 | #197; a segunda linha saiu em 28/11: substituída pela MN-07 |
-| MN-07 | painel do Top 10 aberto pelo RECORDES no menu, vazio (segunda linha; na Vitória o painel vazio mostra só a primeira linha) | `dê alta ao Léo para entrar aqui` | 31 | redesenho de 28/11 (MN-06); substitui a CT-66b; liga o recorde à alta do Léo |
+| MN-07 | painel do Top 10 aberto pelo RECORDES no menu, vazio (segunda linha; na Vitória o painel vazio mostra só a primeira linha) | `vença um caso para entrar aqui` | 30 | redesenho de 28/11 (MN-06); em 30/11 deixou de citar o Léo, porque o painel tem aba por caso |
 | CT-67 | painel do Top 10 no menu, rodapé | `[enter] ou [esc] fecha` | 18 | #197; o painel do Diário sem anotação usa o mesmo rodapé (D8f) |
-| DI-01 | menu, botão da linha de baixo à direita (o menu tem 4 botões, 29/11) | `DIARIO` | 6 | D8f, 28/11; abre o painel do diário (caixa alta só ASCII) |
+| DI-01 | — | `DIARIO` | — | D8f, 28/11; saiu em 30/11: o botão virou FICHÁRIO (3.0) |
 | DI-02 | painel do diário, título (âmbar) | `Diário` | 6 | D8f |
 | DI-03 | painel do diário, sem nenhuma anotação lida (cinza, centrado) | `nenhuma anotação ainda` | 22 | D8f; o rodapé é a CT-67 |
 | DI-04 | painel do diário, rodapé com anotações (as teclas em caixinha) | `[setas] escolhem · [enter] abre · [esc] fecha` | 39 | D8f; o clique numa linha também abre e o clique fora do painel fecha |
@@ -249,37 +706,44 @@ Cena própria, aberta pelo botão COMO JOGAR (MN-01) do menu e da pausa; volta p
 
 | ID | Local | Texto | Caracteres | Origem |
 |---|---|---|---|---|
-| HW-00a | painel, contador à direita | `%d/%d` (`1/4`) | 3 | redesenho de 28/11 |
+| HW-00a | painel, contador à direita | `%d/%d` (`1/5`) | 3 | redesenho de 28/11; a cena passou a 5 páginas em 30/11 |
 | HW-00b | rodapé, páginas 1 a 3 | `[enter], [espaço] ou [clique] avança · [setas] trocam · [esc] volta` | 57 | redesenho de 28/11 |
-| HW-00c | rodapé, página 4 | `[enter], [espaço] ou [clique] volta · [setas] trocam · [esc] volta` | 56 | redesenho de 28/11 |
-| HW-01 | página 1, título | `Mover e mirar` | 13 | redesenho de 28/11 |
+| HW-00c | rodapé, última página | `[enter], [espaço] ou [clique] volta · [setas] trocam · [esc] volta` | 56 | redesenho de 28/11; a última página passou a ser a 5 em 30/11 |
+| HW-01 | página 1, título | `Controles` | 9 | redesenho de 28/11; título novo em 30/11 |
 | HW-01a | página 1, linha 1 | `[Setas] ou [WASD]: mover o Nanobô.` | 30 | redesenho de 28/11 |
 | HW-01b | página 1, linha 2 | `[Mouse]: mirar. [Botão esquerdo]: disparar a arma.` | 46 | redesenho de 28/11 |
 | HW-01c | página 1, linha 3 | `[Botão direito]: escanear o alvo sob o cursor.` | 44 | redesenho de 28/11 |
 | HW-01d | página 1, linha 4 | `[X]: defesa por 2 s. Contato não fere; toxinas, vírus e` | 53 | redesenho de 28/11 |
 | HW-01e | página 1, linha 5 | `esporos em voo se desfazem. A hifa passa. Recarga: 3 s.` | 55 | redesenho de 28/11 |
 | HW-01f | página 1, linha 6 | `[Esc]: pausa. [F11]: tela cheia.` | 28 | redesenho de 28/11 |
-| HW-02 | página 2, título | `Ler com o scanner` | 17 | redesenho de 28/11 |
+| HW-02 | página 2, título | `Scanner` | 7 | redesenho de 28/11; título novo em 30/11 |
 | HW-02a | página 2, linha 1 | `[Botão direito] num agente: eu leio uma camada por vez.` | 53 | redesenho de 28/11 |
 | HW-02b | página 2, linha 2 | `Camada 1: a {forma}. Coco, bacilo, levedura, bolor...` | 51 | redesenho de 28/11; `forma` em âmbar |
 | HW-02c | página 2, linha 3 | `Camada 2: a {coloração de Gram} e o nome da espécie.` | 50 | redesenho de 28/11; `coloração de Gram` em âmbar |
 | HW-02d | página 2, linha 4 | `A forma não basta: existe coco <p:Gram+> e coco <r:Gram->.` | 50 | redesenho de 28/11 |
 | HW-02e | página 2, linha 5 | `Com as duas camadas lidas, o agente está identificado.` | 54 | redesenho de 28/11 |
 | HW-02f | página 2, linha 6 | `Identificar todos os agentes da fase vale <g:+15 pontos>.` | 53 | redesenho de 28/11; o 15 é o `IDENTIFICATION_BONUS` |
-| HW-03 | página 3, título | `Armas` | 5 | redesenho de 28/11 |
+| HW-03 | página 3, título | `Armas e itens` | 13 | redesenho de 28/11; título novo em 30/11 |
 | HW-03a | página 3, linha 1 | `[1], [2], [3] ou [roda do mouse]: trocar de arma.` | 41 | redesenho de 28/11 |
 | HW-03b | página 3, linha 2 | `Sangue: [1] <wR:Ruptura> · [2] <wD:Dissolução> · [3] <wS:Reserva>` | 44 | redesenho de 28/11; órgão no lugar do número em 29/11 |
-| HW-03c | página 3, linha 3 | `Cada bactéria pede 2 doses, a segunda em até 6 segundos.` | 56 | redesenho de 28/11 |
-| HW-03d | página 3, linha 4 | `Vias aéreas: [1] <wN:Neutralização> (vírus livre) · [2] <wT:Ataque T>` | 55 | redesenho de 28/11; órgão no lugar do número em 29/11 |
-| HW-03e | página 3, linha 5 | `Pulmão: [1] <wF:Perfuração> · [2] <wR:Ruptura> (não age em fungo)` | 51 | redesenho de 28/11; órgão no lugar do número em 29/11 |
+| HW-03c | página 3, linha 3 | `O item do órgão vem na sala 2 e vale até o fim do caso.` | 54 | 3.0, 30/11 |
+| HW-03d | página 3, linha 4 | `Bisturi corta coágulo; Perfuração vence a quitina do fungo.` | 59 | 3.0, 30/11 |
+| HW-03e | página 3, linha 5 | `Cada bactéria pede 2 doses, a segunda em até 6 segundos.` | 56 | redesenho de 28/11 |
 | HW-03f | página 3, linha 6 | `Regra do jogo: as armas se inspiram em remédios reais.` | 54 | redesenho de 28/11 |
-| HW-04 | página 4, título | `As duas barras` | 14 | redesenho de 28/11 |
-| HW-04a | página 4, linha 1 | `Cabeça de robô: a minha {Integridade}. Ela cai quando` | 51 | redesenho de 28/11; `Integridade` em âmbar |
-| HW-04b | página 4, linha 2 | `um invasor, uma toxina, a hifa ou a nuvem me acertam.` | 53 | redesenho de 28/11 |
-| HW-04c | página 4, linha 3 | `Coração: os {Vitais} do Léo. Caem quando uma célula dele` | 54 | redesenho de 28/11; `Vitais` em âmbar |
-| HW-04d | página 4, linha 4 | `é destruída ou atingida por engano, e no <wT:Ataque T>.` | 50 | redesenho de 28/11 |
-| HW-04e | página 4, linha 5 | `Se uma das barras zera, a equipe me retira do corpo.` | 52 | redesenho de 28/11 |
-| HW-04f | página 4, linha 6 | `Nova fase: Integridade cheia e Vitais de no mínimo 60.` | 54 | redesenho de 28/11 |
+| HW-04 | página 4, título | `Salas e puzzles` | 15 | 3.0, 30/11 |
+| HW-04a | página 4, linha 1 | `Cada sala ocupa uma tela; a porta abre quando a ameaça cai.` | 56 | 3.0, 30/11 |
+| HW-04b | página 4, linha 2 | `Sala de combate trava ao entrar: contenha a infecção.` | 51 | 3.0, 30/11 |
+| HW-04c | página 4, linha 3 | `A sala de puzzle só abre a passagem depois de resolvida.` | 53 | 3.0, 30/11 |
+| HW-04d | página 4, linha 4 | `O item do órgão fica no pedestal da sala 2.` | 41 | 3.0, 30/11 |
+| HW-04e | página 4, linha 5 | `A pausa mostra o minimapa do órgão e as salas visitadas.` | 54 | 3.0, 30/11 |
+| HW-04f | página 4, linha 6 | `Perdeu? O CONTINUAR? recomeça o órgão atual.` | 45 | 3.0, 30/11 |
+| HW-05 | página 5, título | `Chefes` | 6 | 3.0, 30/11 |
+| HW-05a | página 5, linha 1 | `O chefe avisa antes de atacar: veja o clarão e saia.` | 50 | 3.0, 30/11 |
+| HW-05b | página 5, linha 2 | `Leia o chefe: sem a primeira camada, o dano cai pela metade.` | 61 | 3.0, 30/11 |
+| HW-05c | página 5, linha 3 | `Use a arma do órgão e o item do caso na fraqueza.` | 47 | 3.0, 30/11 |
+| HW-05d | página 5, linha 4 | `A barra do chefe fica no alto da tela; ela tem três fases.` | 55 | 3.0, 30/11 |
+| HW-05e | página 5, linha 5 | `Bisturi tira a armadura; Perfuração fura a quitina.` | 52 | 3.0, 30/11 |
+| HW-05f | página 5, linha 6 | `Chefe derrotado: a passagem do órgão se abre.` | 44 | 3.0, 30/11 |
 
 ### Textos do scanner (`src/main.c` + `src/gameplay/gameplay.c`)
 
@@ -317,7 +781,7 @@ Cena própria, aberta pelo botão COMO JOGAR (MN-01) do menu e da pausa; volta p
 
 ### Selos do protocolo (aviso de objetivo e Resultados, D3)
 
-Três selos por fase, na ordem `k = 0, 1, 2` do `seal_achieved(k)` (`src/gameplay/gameplay.c`). Os rótulos moram só no `seal_label(k)` de `src/ui/ui_kit.c`, lido pelo aviso de objetivo (`src/render/world.c`) e pelos Resultados (`src/ui/screens.c`). O aviso das OB-01 a OB-03 ganha a PR-10 como segunda linha em `UI_DIM`; a placa passa de 32 para 56 px e as duas linhas ficam centradas. A mais longa, a da Fase 2, tem 77 caracteres (1232 px), 1264 px com o `UI_PAD` dos dois lados, dentro dos 1280 px. Nos Resultados, o painel PR-11 fica em y 488 a 608, com uma linha por selo a cada 24 px a partir de y 532; a maior linha tem 36 caracteres (576 px) e cabe nos 672 px do painel.
+Três selos por fase, na ordem `k = 0, 1, 2` do `seal_achieved(k)` (`src/gameplay/gameplay.c`). Os rótulos moram só no `seal_label(k)` de `src/ui/ui_kit.c`, lido pelo aviso de objetivo (`src/render/world.c`) e pelos Resultados (`src/ui/screens.c`). O aviso das OB-01 a OB-03 ganha a PR-10 como segunda linha em `UI_DIM`; a placa passa de 32 para 56 px e as duas linhas ficam centradas. A mais longa, a da Fase 2, tem 77 caracteres (1232 px), 1264 px com o `UI_PAD` dos dois lados, dentro dos 1280 px. Nos Resultados, o painel PR-11 fica em x 856 a 1216, y 416 a 620, com uma linha por selo a cada 26 px a partir de y 466; a maior linha tem 36 caracteres (576 px) e cabe nos 336 px do painel. O protocolo opcional saiu no 3.0; os selos ficam.
 
 | ID | Local | Texto | Caracteres | Origem |
 |---|---|---|---|---|
@@ -331,21 +795,21 @@ Três selos por fase, na ordem `k = 0, 1, 2` do `seal_achieved(k)` (`src/gamepla
 | PR-08 | selo 1, fase de fungos | `bolor sem esporos` | 17 | decisão de 27/11 (contenção), D3 |
 | PR-09 | selo 2, fase de fungos | `células intactas` | 16 | decisão de 27/11 (contenção), D3 |
 | PR-10 | aviso de objetivo, segunda linha das OB-01 a OB-03 (`UI_DIM`) | `Protocolo: %s · %s · %s`, com os três rótulos da fase (prefixo `Protocolo: `, 11) | 69 / 77 / 72 (Fases 1, 2 e 3) | decisão de 27/11 (contenção), D3 |
-| PR-11 | Resultados, título do painel (`UI_AMBER`, y 504) | `Protocolo da fase` | 17 | decisão de 27/11 (contenção), D3 |
-| PR-12 | Resultados, selo cumprido | `%s: <g:cumprido>` (rótulo + sufixo `cumprido`, 8) | rótulo + 10 (até 32) | decisão de 27/11 (contenção), D3 |
-| PR-13 | Resultados, selo não cumprido | `%s: <x:não cumprido>` (rótulo + sufixo `não cumprido`, 12) | rótulo + 14 (até 36) | decisão de 27/11 (contenção), D3 |
+| PR-11 | Resultados, título do painel (`UI_AMBER`, y 432) | `Selos da fase` | 13 | decisão de 27/11 (contenção), D3; em 30/11 o protocolo opcional saiu e o painel passou a mostrar só os selos |
+| PR-12 | Resultados, selo cumprido | `%s: <g:cumprido>` | — | decisão de 27/11 (contenção), D3; saiu em 30/11: os Resultados mostram a contagem de selos, e os nomes ficam no aviso de objetivo |
+| PR-13 | Resultados, selo não cumprido | `%s: <x:não cumprido>` | — | decisão de 27/11 (contenção), D3; saiu em 30/11 junto com a PR-12 |
 
 ## 2.1 Regra de tipografia (medida em 03/11/2026)
 
-**Maiúscula acentuada não desenha.** A fonte embutida devolve glifo errado para `Í`, `Ç`, `Ã`, `Ó` maiúsculos — `FASE 1 CONCLUÍDA` saía `CONCLU f DA`, `MOVIMENTAÇÃO` saía `MOVIMENTAÇ%Ø` — enquanto as **minúsculas acentuadas saem com o glifo certo** (`ç`, `ã`, `ó`, `ê`, `ô`, `í`).
+**Maiúscula acentuada desenha (fonte própria, 30/11, Nanobô 3.0).** A fonte embutida do Allegro devolvia glifo errado para `Í`, `Ç`, `Ã`, `Ó` maiúsculos (`FASE 1 CONCLUÍDA` saía `CONCLU f DA`). Desde 30/11 a interface usa a fonte de bitmap `assets/fonts/nanobo_fonte.png`, feita à mão por `../Nanobo-testes/gerar_fonte.py`: os glifos de `32` a `126` e de `160` a `255` (Latin-1 inteiro, `À` a `Ý` e `à` a `ÿ` incluídos), 12 linhas de altura (maiúscula na 3 a 9, acento nas linhas 0 a 2, cedilha e descendentes nas 10 e 11), **largura proporcional** e 1 px de espaçamento, desenhada em 2×. `ê` e `ô` deixaram de ficar apertados: o circunflexo tem 3 px de largura e uma linha livre antes da letra. A fonte embutida só sobrou na leitura do F1 e no bitmap do título `NANOBÔ`.
 
-**`ê` e `ô` ficam apertados na fonte pequena (25/11).** Os textos com `ê` e `ô` (`Lisogênico`, `você`, `colônia`, `Nanobô`, `bônus`) estão **corretos**, decisão do dono de 25/11. O problema é o tamanho da fonte embutida: no glifo de 8 px, o circunflexo encosta na letra, e numa captura reduzida o `ê` lembra `@` e o `ô` lembra `8`. É uma questão de legibilidade da fonte, não do texto nem do código, e fica para o redesenho da interface que vem a seguir.
+**Largura em pixels, não em caracteres (30/11).** Cada glifo tem a sua largura (de 1 a 6 px na fonte, de 2 a 12 px na tela), então **o orçamento de uma linha é medido em pixels com `ui_text_width`**, nunca por contagem de caracteres. As colunas «Caracteres» das tabelas continuam como referência de tamanho; os limites antigos de «8 px por caractere» (16 px na tela) são teto conservador: a média da fonte nova é de 5 a 6 px por caractere (10 a 12 na tela). A caixa de texto do jogo continua de 8 linhas (`ui_line_height()` = 16 px na tela): `ui_text` sobe o desenho 3 linhas, para a maiúscula cair onde caía com a fonte embutida, e o acento das maiúsculas invade a linha de cima.
 
 Regras que valem para todo texto novo:
 
 - Títulos e rótulos em **caixa de frase** (`Fase 1 concluída`, `Objetivo da missão`, `Identificação concluída`).
-- Caixa alta só em texto **sem acento** (`INICIAR`, `CONTINUAR`, `COMO JOGAR` quando não houver acento).
-- Nenhum texto desenhado pode ter maiúscula acentuada. `NANOBÔ` é exceção registrada: é o nome do jogo, desenhado em bitmap ampliado 3×, onde o glifo é legível mas não correto.
+- Caixa alta pode ter acento (`PULMÃO`, `VIAS AÉREAS`, `DIÁRIO`), desde que o glifo conste do Latin-1 (30/11). Prefira a caixa de frase para títulos e rótulos longos.
+- Maiúscula acentuada é permitida em todo texto novo. `NANOBÔ` continua desenhado em bitmap ampliado 3×, a partir da fonte embutida.
 - **Tecla em caixinha (27/11, decisão do dono):** o nome de tecla ou botão vem entre colchetes (`[enter]`, `[botão direito]`) e é desenhado como tampa de tecla: nome em `UI_KEY` numa caixa de 14 px de altura com borda `UI_KEY` e fundo `UI_INK`, 3 px de folga de cada lado. Os colchetes não aparecem nem contam nos caracteres (como as chaves do `{termo}`), mas cada tecla soma **+6 px** à largura da linha (`marked_text_width`). Só nomes de tecla/botão levam colchetes, nunca verbos.
 - **Cor por marca (27/11, decisão do dono):** `<c:texto>` pinta só o trecho entre `<c:` e `>` com a cor do código, no alfa da cor base (como o `{termo}`); as marcas não aparecem nem contam nos caracteres nem na largura, e não se aninham (nada de marca dentro de `{termo}` ou de outra marca). Mesmo parser do `{termo}` e da `[tecla]` (`draw_dialog_line`, `draw_marked_text`, `draw_marked_text_aligned`, `marked_text_width`, `dialog_visible_chars`). Códigos:
 
@@ -371,7 +835,7 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | RR-02 | 2, fase com bactéria | `tratei %d até o fim; <x:%d resistiram>` / sem resistência `tratei %d até o fim; %d resistiram` | 33 / 33 | `treatments_completed`, `resistances`; o zero fica sem o coral (não é perda) |
 | RR-03 | 3, fase com bactéria | `não errei nenhum antibiótico` / `<x:errei %d antibióticos> (%d pela forma)` | 28 / 37 | `wrong_decisions`, `shape_guesses` |
 | RR-04 | 4, fase com bactéria | `guardei a <wS:Reserva>: nenhuma carga gasta` / `<wS:Reserva>: %d na resistente, %d na comum` / com isolamento `<wS:Reserva> acabou: <x:isolei %d (-15 vitais cada)>` | 38 / 36 / 42 | `reserve_on_resistant`, `reserve_on_common`, `resistants_isolated`; a variante de isolamento (revisão final de 27/11) ocupa a linha 4 quando `resistants_isolated > 0` e cabe nos cerca de 43 caracteres do painel |
-| RR-05 | 5, fase com bactéria | `acertei %d células do Léo por engano` | 35 | `cell_attacks` |
+| RR-05 | 5, fase com bactéria | `acertei %d células do paciente por engano` | 40 | `cell_attacks`; em 30/11 deixou de citar o Léo |
 | RR-06 | 1, fase de vírus | `prendi %d vírus livres com anticorpos` | 36 | `viruses_neutralized` (#88) |
 | RR-07 | 2, fase de vírus | `<wT:Ataque T>: contive %d células a tempo` | 35 | `cells_lysed` (#88) |
 | RR-08 | 3, fase de vírus | `%d células romperam no ciclo lítico` | 35 | `cells_burst` (#86) |
@@ -380,12 +844,12 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | RR-11 | 1, fase de fungos | `eliminei %d leveduras` | 21 | `yeasts_eliminated` (#232) |
 | RR-12 | 2, fase de fungos | `eliminei %d colônias (com as germinadas)` | 40 | `molds_eliminated`; a colônia que germinou de esporo conta (#232) |
 | RR-13 | 3, fase de fungos | `gastei %d tiros de antibiótico em fungo` | 39 | `antibiotic_on_fungus`: tiro em levedura, colônia, hifa ou esporo (#232) |
-| RR-14 | 4, fase de fungos | `esporos pela defesa fraca do Léo: %d` / com o esporo da espera da rota `esporos: %d pela defesa fraca, +%d da espera` | 36 / 42 | a carga da abertura sem a espera, `spore_load_current() - spore_wait_current()` (#231, #232); a variante sai quando o pulmão ficou por último numa rota escolhida (D8c) e cabe nos cerca de 43 caracteres do painel |
+| RR-14 | 4, fase de fungos | `esporos pela defesa fraca do paciente: %d` / com o esporo da espera da rota `esporos: %d pela defesa fraca, +%d da espera` | 41 / 42 | a carga da abertura sem a espera, `spore_load_current() - spore_wait_current()` (#231, #232); a variante sai quando o pulmão ficou por último numa rota escolhida (D8c); em 30/11 deixou de citar o Léo |
 | RR-15 | 5, fase de fungos | `anotei: fungo tem quitina e ergosterol` | 38 | — (frase fixa) |
 
 **Leitura dos contadores:** um tratamento completo é uma bactéria eliminada com as duas doses do antibiótico certo. A Reserva não conta como tratamento, e o relatório a separa entre a gasta numa resistente e a gasta numa bactéria comum. `shape_guesses` conta o antibiótico errado dado depois de ler só a forma (FB-05).
 
-**Regra de tipografia:** seguir a seção 2.1. Utilizar hífen ASCII em `Gram-` e evitar maiúsculas acentuadas.
+**Regra de tipografia:** seguir a seção 2.1. Utilizar hífen ASCII em `Gram-`; maiúsculas acentuadas são permitidas desde 30/11.
 
 **Fonte:** Issue #210 — Resumo por objetivo na tela de Resultados (RF-07).
 
@@ -578,3 +1042,24 @@ conferência varre todo literal de `src/` e o formato é contrato.
 | LV-12 | cabeçalho da sala | `encontros` | 10 | contrato §1.2 |
 | LV-13 | cabeçalho da sala | `corrente` | 8 | contrato §1.2 |
 | LV-14 | cabeçalho da sala | `puzzle` | 6 | contrato §1.2 |
+
+## 5. Telas do Nanobô 3.0 (30/11/2026, Task 4)
+
+Registro das telas de casos, opções, fichário, continuar e dos textos que passaram a valer para os quatro casos. As teclas aparecem entre colchetes e o script de conferência remove as marcas antes de comparar (`[enter]` vira `enter`, `{termo}` vira `termo`).
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| UI2-01 | cartão de CASOS e ficha, órgãos de cada caso | `sangue · vias aéreas · pulmão · intestino` · `malária` · `doença de Chagas` · `tuberculose` | 43 / 7 / 16 / 11 | 3.0, 30/11; `cases[]` e `case_organ_text` |
+| UI2-02 | fichário, aba Armas: nomes das armas novas | `Bisturi` · `Espectro estreito` · `Esquizonticida` · `Cura radical` · `Tripanocida` · `Combinado` | 7 / 17 / 15 / 12 / 11 / 9 | 3.0, 30/11; `laser_name` |
+| UI2-03 | menu, rodapé | `uma partida é um caso, do começo ao fim` · `[setas] trocam o caso · [enter] ou [esc] fecha` | 39 / 51 | 3.0, 30/11 |
+| UI2-04 | CASOS, cartões e rodapé | `CASOS` · `escolha o paciente` · `%d anos` · `melhor: %d` · `sem recorde ainda` · `vença os 3 casos` · `[setas] escolhem · [enter] abre a ficha · [esc] volta` · `os casos 1 a 3 estão abertos; o 4 abre com os três vencidos` · `abertura_%s` | 5 / 18 / 8 / 11 / 18 / 16 / 55 / 63 / 11 | 3.0, 30/11; `draw_cases` |
+| UI2-05 | OPÇÕES | `OPÇÕES` · `Música` · `Efeitos` · `Tela cheia` · `Tremor de tela` · `Velocidade do texto` · `%d%%` · `ligada` · `desligada` · `reduzido` · `lenta` · `normal` · `rápida` · `setas esquerda e direita ajustam · cima e baixo escolhem · [esc] volta e salva` | 6 / 6 / 7 / 10 / 14 / 19 / 4 / 6 / 9 / 8 / 5 / 6 / 6 / 75 | 3.0, 30/11; `draw_options` |
+| UI2-06 | FICHÁRIO | `FICHÁRIO` · `Agentes` · `Conversas` · `???` · `fichário vazio: leia e elimine ameaças` · `espécie ainda não observada` · `leia a forma com o scanner para abrir a primeira camada` · `sem anotação nesta camada` · `arma ainda não catalogada: a nota entra com o caso` · `nenhuma conversa ouvida ainda` · `a conversa escolhida volta na caixa de diálogo com [enter]` · `[setas] trocam aba e lista · [enter] relê · [esc] volta` · `[setas] trocam aba e lista · [esc] volta` | 8 / 7 / 8 / 3 / 39 / 26 / 57 / 26 / 52 / 29 / 53 / 53 / 40 | 3.0, 30/11; `draw_codex` |
+| UI2-07 | CONTINUAR? | `CONTINUAR?` · `continues restantes: %d` · `continuar recomeça o órgão atual com a pontuação pela metade` · `os vitais do paciente voltam ao piso de 60` · `[enter] continua · [esc] recusa` | 10 / 22 / 62 / 42 / 28 | 3.0, 30/11; `draw_continue` |
+| UI2-08 | abertura dos casos 2 a 4 e conversa do hospital | `hospital_%s` · `Paciente: %s, %d anos.` · `Cidade: %s.` · `não informada` · `Órgão em foco: %s.` · `A equipe prepara o {Nanobô} para examinar o foco da infecção.` · `A conversa de abertura apresenta o caso; [enter] segue para o órgão.` | 11 / 21 / 11 / 13 / 17 / 59 / 61 | 3.0, 30/11; `start_opening` e `results_enter` |
+| UI2-09 | pausa, nome curto do órgão nos casos novos | `bactérias no intestino` · `malária no sangue` · `tuberculose no pulmão` | 21 / 17 / 22 | 3.0, 30/11; `phase_short_name` |
+| UI2-10 | pausa, objetivos genéricos e minimapa | `Elimine as ameaças do órgão e vá ao destino.` · `Leia antes de disparar e use a arma certa.` · `A sala trava ao entrar com ameaça; contenha a infecção.` · `mapa do órgão` · `[X] defesa · [1] [2] [3] ou [roda]: arma · [Q] pulso` | 45 / 43 / 52 / 13 / 49 | 3.0, 30/11; `draw_pause` |
+| UI2-11 | resultados do órgão | `Órgão %d concluído · %s` · `vitais do paciente: %s (%d) · a seguir: %s` · `vitais do paciente: %s (%d)` · `Pontos do órgão` · `pontos do órgão` · `ameaças eliminadas` · `bônus de sala` · `combo` · `bônus de chefe` · `vitais do paciente` · `bônus pelos vitais` · `bônus de identificação` · `não obtido` · `erros de arma` · `Selos da fase: %d/%d` · `NOTA DO ÓRGÃO` · `tempo do órgão: %02d:%02d` · `tempo, vitais e erros` · `LÉO` · `MALÁRIA` · `CHAGAS` · `TB` · `vença um caso para entrar aqui` · `esporos pela defesa fraca do paciente: %d` · `acertei %d células do paciente por engano` | 25 / 39 / 27 / 16 / 16 / 18 / 13 / 5 / 14 / 18 / 18 / 22 / 10 / 13 / 21 / 13 / 26 / 23 / 3 / 7 / 6 / 2 / 30 / 41 / 40 | 3.0, 30/11; `draw_results` |
+| UI2-12 | vitória e game over dos casos | `O %s recebeu alta e vai para casa.` · `[enter] volta ao menu` · `Os vitais do paciente caíram demais: a equipe retirou o Nanobô.` · `O paciente segue no tratamento convencional do hospital.` · `[enter] também escolhe o caso` | 34 / 20 / 62 / 55 / 29 | 3.0, 30/11; `draw_victory` e `draw_game_over` |
+| UI2-13 | botões das telas novas | `JOGAR` · `FICHÁRIO` · `OPÇÕES` · `SAIR` · `VOLTAR AO MENU` · `ESCOLHER CASO` · `VOLTAR` · `RECUSAR` | 5 / 8 / 6 / 4 / 14 / 13 / 6 / 7 | 3.0, 30/11; `screen_buttons` |
+| UI2-14 | arquivos de opções, progresso e fichário | `NANOBO-OPCOES 1` · `musica` · `efeitos` · `tela_cheia` · `tremor_reduzido` · `texto` · `NANOBO-PROGRESSO 1` · `anotacao_%d` | 15 / 6 / 7 / 10 / 15 / 5 / 18 / 12 | 3.0, 30/11; formato dos arquivos, não desenhado |

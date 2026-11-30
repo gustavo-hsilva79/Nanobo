@@ -9,4 +9,7 @@ void game_set_scene(GameScene scene);
 // cena de onde o "como jogar" abriu (menu ou pausa)
 GameScene game_howto_origin(void);
 
+// cena de onde o fichario abriu (menu ou pausa)
+GameScene game_codex_origin(void);
+
 #endif

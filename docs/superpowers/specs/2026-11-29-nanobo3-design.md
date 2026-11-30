@@ -331,7 +331,7 @@ O conteúdo novo reaproveita comportamentos que já existem:
 ### 8.6 Precisão (regras para todo texto novo)
 
 - **Antibiótico não age em vírus, protozoário nem verme.** Cada caso tem a sua classe de remédio, como regra do jogo inspirada em remédio real.
-- **"Lisogênico" é termo de fago.** O texto do VSR e do hipnozoíto fala em latência ou dormência.
+- **"Lisogênico" é termo de fago.** O hipnozoíto fala em dormência. O VSR **não** fica latente (correção de 30/11): o tempo do vírus dentro da célula representa a multiplicação antes da ruptura; a latência só aparece como comparação (vírus da catapora).
 - **A tuberculose é BAAR (álcool-ácido-resistente) e cora mal pelo Gram.** Não chamar de Gram−. O tratamento dura no mínimo 6 meses.
 - **Chagas:** o barbeiro transmite pelas fezes, o tripomastigota do sangue não se divide, e o tratamento é melhor na fase aguda.
 - **Malária:** no Brasil é sobretudo *P. vivax*. O hipnozoíto causa recaída, e a malária não passa por contato.

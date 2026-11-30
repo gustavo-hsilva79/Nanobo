@@ -7,7 +7,26 @@
 #include <string.h>
 
 #include "../entities/entities.h"
+#include "boss.h"
+#include "items.h"
 #include "level.h"
+#include "puzzle.h"
+#include "score.h"
+
+// anuncios do 3.0: fila curta de falas, teto por orgao e conversas na transicao
+#define BARK_QUEUE_SIZE 4
+#define BARK_REPEAT_CAP 2
+#define CONVERSATION_QUEUE_SIZE 16
+#define CONVERSATION_ID_SIZE 32
+#define BARK_LOW_VITALS_AT 30.0f
+
+// a entrada do orgao so e pedida no primeiro quadro do GAME, nao no menu
+static char entrance_id[CONVERSATION_ID_SIZE];
+static bool entrance_pending = false;
+
+// avisos de estado que so disparam na borda (F2c)
+static bool low_vitals_warned = false;
+static bool room_lock_warned = false;
 
 // a invulnerabilidade precisa existir para o dano nao virar por quadro
 _Static_assert(INVULNERABILITY_TIME > 0.0, "invulnerabilidade precisa ser positiva");
@@ -51,27 +70,38 @@ static unsigned int bonus_excluded_mask = 0;
 // indice da fase corrente: 0 = Fase 1 (#M4)
 static int phase_index = 0;
 
+// orgao ainda sem salas (Tasks 10/11): a fase conclui como no 2.x, sem mapa
+static bool legacy_placeholder = false;
+
 // rota pelo corpo (D8c): indices das fases na ordem jogada, o passo atual nela
 // e se o jogador escolheu (sem escolha fica a ordem de hoje, sem custo de espera)
 #define PHASE_VIRUSES 1
 #define PHASE_FUNGI 2
 
-// fases que a rota joga hoje: PHASE_COUNT ja conta os 7 orgaos do 3.0, mas
-// ate as Tasks 4/10 ligarem os casos a partida acaba depois da 3a (contrato, 29/11)
-#define ROUTE_PHASES 3
+// orgaos de um caso (3.0): o Leo joga 4 (sangue, a rota entre vias aereas e
+// pulmao, intestino por ultimo); malaria, Chagas e TB jogam 1 (cases[])
+#define RUN_MAX_ORGANS 4
+#define PHASE_INTESTINE 3
 
-_Static_assert(ROUTE_PHASES == 3, "a rota pelo corpo supoe tres fases");
-_Static_assert(PHASE_COUNT >= ROUTE_PHASES, "a tabela de fases cobre a rota");
+_Static_assert(PHASE_COUNT > PHASE_INTESTINE, "a tabela de fases cobre o Leo");
 
-static int phase_order[ROUTE_PHASES] = { 0, PHASE_VIRUSES, PHASE_FUNGI };
+static int phase_order[RUN_MAX_ORGANS] = { 0, PHASE_VIRUSES, PHASE_FUNGI, PHASE_INTESTINE };
+static int run_length = RUN_MAX_ORGANS;
 static int phase_step = 0;
 static bool route_chosen = false;
+
+// caso da partida: reset_match repete o ultimo escolhido (o Leo no comeco)
+static CaseId run_case = CASE_LEO;
 
 // contadores do resumo educativo: zerados no reset_match, so memoria (#200)
 MatchProgress progress = { 0 };
 
 // totais da run inteira: pontuacao, tempo e estes contadores atravessam fases (#M4)
 RunProgress run_progress = { 0 };
+
+// foto dos totais antes do orgao atual: o continue restaura e recomeca o orgao
+// sem somar de novo o que a tentativa abandonada ja tinha somado (task 6)
+static RunProgress organ_run_snapshot = { 0 };
 
 // cooldown de invulnerabilidade
 static double invulnerability_timer = 0.0;
@@ -164,7 +194,10 @@ static float squared_distance(float ax, float ay, float bx, float by)
 
 bool species_is_bacterium(Species species)
 {
-    return species == SPECIES_GRAM_POSITIVE || species == SPECIES_GRAM_NEGATIVE;
+    // C. difficile e a micobacteria sao bacterias como as da Fase 1: a tabela
+    // de efeito (items.c) e quem diz qual arma age em cada uma
+    return species == SPECIES_GRAM_POSITIVE || species == SPECIES_GRAM_NEGATIVE
+        || species == SPECIES_CDIFF || species == SPECIES_MYCOBACTERIUM;
 }
 
 bool species_is_fungus(Species species)
@@ -195,7 +228,8 @@ float agent_radius(int index)
         return (float)MOLD_RADIUS;
     }
 
-    if (agents[index].species == SPECIES_SPORE)
+    if (agents[index].species == SPECIES_SPORE
+        || agents[index].species == SPECIES_CDIFF_SPORE)
     {
         return (float)SPORE_RADIUS;
     }
@@ -228,6 +262,19 @@ int cell_virus(int cell)
 // declaradas aqui porque o hit_agent, que vem antes, ja as usa (#237)
 static void set_feedback(const char* text);
 static void queue_card(ConceptCard card);
+static int species_resistance(Species species);
+
+// primeiro tiro neste agente? o combo so sobe na decisao inicial; a segunda
+// dose do mesmo tratamento nao e uma decisao nova (spec 4.4, "arma certa no
+// primeiro tiro"), mas um tiro errado zera o combo
+static bool agent_untouched(int index)
+{
+    return agents[index].dose_timer <= 0.0f && !agents[index].resistant
+        && agents[index].resistance == species_resistance(agents[index].species);
+}
+
+// zera as falas e as conversas de uma run nova (F2c)
+static void reset_announcements(void);
 
 // a rajada do virus usa o mesmo array dos projeteis inimigos (#86)
 static int fire_enemy_shot(EnemyShotKind kind, float x, float y, float dx, float dy,
@@ -430,6 +477,22 @@ const char* layer_one_text(int index)
         return "esporo de bolor · vai germinar";
     }
 
+    // 3.0: aliados e o esporo dormente do C. difficile (spec 8.1)
+    if (species == SPECIES_MICROBIOTA)
+    {
+        return "aliado: microbiota do intestino";
+    }
+
+    if (species == SPECIES_MACROPHAGE)
+    {
+        return "aliado: macrófago do sistema imune";
+    }
+
+    if (species == SPECIES_CDIFF_SPORE)
+    {
+        return "esporo dormente · resiste ao antibiótico";
+    }
+
     if (agents[index].shape == SHAPE_BACILLUS)
     {
         return "forma: bacilo (bastão)";
@@ -457,6 +520,24 @@ const char* layer_two_text(int index)
         snprintf(text, sizeof(text), "<r:Gram-> · parede fina sob membrana externa · %s",
             agents[index].name);
         return text;
+    }
+
+    // 3.0: aliados e C. difficile (o esporo dormente e o bacilo que germina)
+    if (species == SPECIES_MICROBIOTA || species == SPECIES_MACROPHAGE)
+    {
+        return "aliado: não é alvo · o tiro nele custa vitais";
+    }
+
+    if (species == SPECIES_CDIFF)
+    {
+        snprintf(text, sizeof(text), "<p:Gram+> · bacilo formador de esporo · %s",
+            agents[index].name);
+        return text;
+    }
+
+    if (species == SPECIES_CDIFF_SPORE)
+    {
+        return "esporo dormente · resiste ao antibiótico";
     }
 
     if (species == SPECIES_VIRUS)
@@ -498,6 +579,16 @@ const char* layer_two_text(int index)
 const char* layer_two_reason(int index)
 {
     Species species = agents[index].species;
+
+    if (species == SPECIES_MICROBIOTA)
+    {
+        return "procarionte · membro da microbiota: não atacar";
+    }
+
+    if (species == SPECIES_MACROPHAGE)
+    {
+        return "eucarionte · célula de defesa do corpo: não atacar";
+    }
 
     if (species_is_bacterium(species))
     {
@@ -571,8 +662,10 @@ int touching_agent()
         // nao fere o nanobo, entao nao conta como contato (#235); o virus de
         // dentro da celula tambem nao (#85)
         // o esporo pousado tambem nao fere ao toque (decisao do dono, 25/11)
+        // o aliado nao e alvo e nao fere; o dormente espera a microbiota cair
         if (!agents[i].active || agents[i].species == SPECIES_CELL || virus_inside(i)
-            || agents[i].species == SPECIES_SPORE)
+            || agents[i].species == SPECIES_SPORE || agents[i].ally
+            || agents[i].stage == STAGE_DORMANT)
         {
             continue;
         }
@@ -586,41 +679,6 @@ int touching_agent()
     }
 
     return -1;
-}
-
-// raio que neutraliza cada especie: roxo para Gram+, vermelho para Gram- (#62)
-static int laser_for_species(Species species)
-{
-    if (species == SPECIES_GRAM_POSITIVE)
-    {
-        return LASER_GRAM_POSITIVE;
-    }
-
-    return LASER_GRAM_NEGATIVE;
-}
-
-// a arma atinge a especie? antibiotico nao age em virus: o virus nao tem parede
-// nem metabolismo; so os anticorpos o prendem (#88)
-static bool weapon_affects(Laser laser, Species species)
-{
-    if (species == SPECIES_VIRUS)
-    {
-        return laser == LASER_NEUTRALIZE;
-    }
-
-    // fungo: so a perfuracao age; a parede de quitina barra o antibiotico
-    if (species_is_fungus(species))
-    {
-        return laser == LASER_PERFORATE;
-    }
-
-    // a perfuracao nao age em bacteria
-    if (laser == LASER_PERFORATE)
-    {
-        return false;
-    }
-
-    return (int)laser == laser_for_species(species);
 }
 
 // um acerto valido no agente tira 1 de resistencia e neutraliza quando ela zera
@@ -653,6 +711,7 @@ bool hit_agent(int index)
         agents[index].resistance = agents[index].resistance + 1;
         agents[index].biofilm_extra = true;
         set_feedback("o biofilme protege a bactéria: ela pede mais uma dose");
+        bark_emit(BARK_BIOFILM);
     }
 
     agents[index].resistance = agents[index].resistance - 1;
@@ -668,18 +727,20 @@ bool hit_agent(int index)
         {
             spawn_hazard(HAZARD_ENDOTOXIN, agents[index].x, agents[index].y,
                 ENDOTOXIN_RADIUS, ENDOTOXIN_TIME, -1);
+            bark_emit(BARK_ENDOTOXIN);
         }
 
         // o acerto que neutralizou e o unico evento que pontua (#66); o esporo
         // conta como ameaca eliminada, mas nao da pontos (decisao do dono, 25/11);
         // a colonia germinada, a filha da divisao e o broto de levedura tambem nao
         // (27/11); so o virus da rajada, nascido depois dos iniciais, continua valendo
+        // o combo do 3.0 multiplica os pontos ate x4 (spec 4.4)
         last_kill_pts = 0;
-        if (agents[index].species != SPECIES_SPORE
+        if (!agents[index].ally && agents[index].species != SPECIES_SPORE
+            && agents[index].species != SPECIES_CDIFF_SPORE
             && (index < agents_initial() || agents[index].species == SPECIES_VIRUS))
         {
-            score = score + SCORE_PER_THREAT;
-            last_kill_pts = SCORE_PER_THREAT;
+            last_kill_pts = score_add_kill(SCORE_PER_THREAT);
         }
 
         run_progress.neutralized = run_progress.neutralized + 1;
@@ -765,15 +826,89 @@ static bool card_is_interlude(int card)
         || card == CARD_INTERLUDE_2_LATE || card == CARD_INTERLUDE_3_EARLY;
 }
 
+// id fixo do conceito no fichario: o numero da anotacao nao depende da ordem
+// de descoberta (o import v1 do diario usa a mesma tabela: enum 2..10 -> 1..9)
+int card_concept_number(ConceptCard card)
+{
+    if (card == CARD_GRAM)
+    {
+        return 1;
+    }
+
+    if (card == CARD_RESISTANCE)
+    {
+        return 2;
+    }
+
+    if (card == CARD_FLAGELLUM)
+    {
+        return 3;
+    }
+
+    if (card == CARD_BIOFILM)
+    {
+        return 4;
+    }
+
+    if (card == CARD_ENDOTOXIN)
+    {
+        return 5;
+    }
+
+    if (card == CARD_VIRUS)
+    {
+        return 6;
+    }
+
+    if (card == CARD_CYCLE)
+    {
+        return 7;
+    }
+
+    if (card == CARD_WEAKENED)
+    {
+        return 8;
+    }
+
+    if (card == CARD_FUNGUS)
+    {
+        return 9;
+    }
+
+    return 0;
+}
+
 static void queue_card(ConceptCard card)
 {
+    char id[CONVERSATION_ID_SIZE];
+    int concept;
+
     if (card_shown[card])
     {
         return;
     }
 
     card_shown[card] = true;
-    card_waiting[card] = true;
+
+    // a anotacao nao pausa mais o combate: vira conversa na proxima transicao
+    // e a fala avisa na hora (F2c); o fichario registra a pagina pelo contrato
+    if (!card_is_interlude(card))
+    {
+        card_notes_given = card_notes_given + 1;
+        card_note[card] = card_notes_given;
+
+        // o cabecalho usa a ordem de descoberta, mas o id e o do conceito
+        concept = card_concept_number(card);
+
+        if (concept > 0)
+        {
+            snprintf(id, sizeof(id), "anotacao_%d", concept);
+            conversation_request(id);
+            codex_hear(id);
+        }
+    }
+
+    bark_emit(BARK_CARD);
 }
 
 ConceptCard pending_card(void)
@@ -966,6 +1101,7 @@ static void virus_tool_hit(Laser laser, int j)
         {
             progress.correct_decisions = progress.correct_decisions + 1;
             progress.viruses_neutralized = progress.viruses_neutralized + 1;
+            combo_register(true);
             hit_agent(j);
             queue_card(CARD_VIRUS);
             emit_sfx_at(SFX_EVENT_NEUTRALIZED, agents[j].x, agents[j].y);
@@ -975,14 +1111,18 @@ static void virus_tool_hit(Laser laser, int j)
         {
             progress.wrong_decisions = progress.wrong_decisions + 1;
             progress.antibody_on_cell = progress.antibody_on_cell + 1;
+            combo_register(false);
             emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
             set_feedback("o vírus está dentro da célula: use o <wT:Ataque T>");
+            bark_emit(BARK_WRONG_WEAPON);
         }
         else
         {
             progress.antibody_on_cell = progress.antibody_on_cell + 1;
+            combo_register(false);
             emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
             set_feedback("anticorpos não se prendem à célula do paciente");
+            bark_emit(BARK_WRONG_WEAPON);
         }
 
         return;
@@ -990,11 +1130,14 @@ static void virus_tool_hit(Laser laser, int j)
 
     if (v != -1 && agents[j].layers > 0)
     {
+        combo_register(true);
         lyse_cell(j, v);
         return;
     }
 
+    combo_register(false);
     emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
+    bark_emit(BARK_WRONG_WEAPON);
 
     if (v != -1)
     {
@@ -1035,7 +1178,10 @@ static void hit_hypha(int p)
         agents[m].lost_timer = 0.0f;
     }
 
-    if (projectiles[p].laser == LASER_PERFORATE)
+    // Perfuracao e Bisturi cortam a ponta da hifa; o corte nao e uma decisao
+    // de combate e nao sobe o combo (task 6, fix 1)
+    if (projectiles[p].laser == LASER_PERFORATE
+        || projectiles[p].laser == LASER_SCALPEL)
     {
         agents[m].hypha_len = agents[m].hypha_len - 1;
         emit_sfx_at(SFX_EVENT_HIT, sx, sy);
@@ -1045,10 +1191,49 @@ static void hit_hypha(int p)
 
     progress.wrong_decisions = progress.wrong_decisions + 1;
     progress.antibiotic_on_fungus = progress.antibiotic_on_fungus + 1;
+    combo_register(false);
     queue_card(CARD_FUNGUS);
     fire_lock_timer = FIRE_LOCK_TIME;
     emit_sfx_at(SFX_EVENT_WRONG, sx, sy);
     set_feedback("a parede do fungo é de quitina: antibiótico não age");
+    bark_emit(BARK_NO_EFFECT);
+}
+
+// Bisturi num TILE_CUTTABLE: a fibrina/coagulo vira chao (contrato level_cut,
+// task 6 fix 1); sem salas (mundo de faixas) nao ha tile e nada acontece
+static bool cut_tile(int p)
+{
+    float x = projectiles[p].x;
+    float y = projectiles[p].y;
+    int room;
+    int row;
+    int col;
+
+    if (level_tile_at(x, y) != TILE_CUTTABLE)
+    {
+        return false;
+    }
+
+    room = level_room_at(x, y);
+
+    if (room < 0)
+    {
+        return false;
+    }
+
+    col = (int)((x - level_room_origin_x(room)) / (float)TILE);
+    row = (int)((y - level_room_origin_y(room)) / (float)TILE);
+
+    if (col < 0 || col >= ROOM_COLS || row < 0 || row >= ROOM_ROWS)
+    {
+        return false;
+    }
+
+    level_cut(room, row, col);
+    projectiles[p].active = false;
+    emit_sfx_at(SFX_EVENT_HIT, x, y);
+    set_feedback("o <wR:Bisturi> cortou a fibrina");
+    return true;
 }
 
 // alerta compartilhado: o atingido acorda os da mesma especie perto dele;
@@ -1087,6 +1272,7 @@ static void hit_projectiles()
     int i;
     int j;
     float reach;
+    ShotEffect effect;
 
     for (i = 0; i < MAX_PROJECTILES; i++)
     {
@@ -1110,20 +1296,30 @@ static void hit_projectiles()
                 continue;
             }
 
-            // tiro num invasor sem leitura: a dica do scan volta, presa a ele (#219)
-            if (agents[j].species != SPECIES_CELL && agents[j].layers == 0)
+            // a tabela de items.c decide o efeito da arma nesta especie e estagio
+            // (dose, eliminacao, corte ou nada); a resistencia do tratamento
+            // incompleto ja entra nela (spec 6.1)
+            effect = laser_effect(projectiles[i].laser, agents[j].species, agents[j].stage,
+                agents[j].resistant);
+
+            // tiro num invasor sem leitura: a dica do scan volta, presa a ele (#219);
+            // aliado e esporo dormente nao sao alvo de combate
+            if (!agents[j].ally && agents[j].stage != STAGE_DORMANT
+                && agents[j].species != SPECIES_CELL && agents[j].layers == 0)
             {
                 hint_target = j;
             }
 
             // levar tiro acorda o invasor que vagava (#235)
-            if (agents[j].species != SPECIES_CELL && agents[j].ai_state == AI_WANDER)
+            if (!agents[j].ally && agents[j].stage != STAGE_DORMANT
+                && agents[j].species != SPECIES_CELL && agents[j].ai_state == AI_WANDER)
             {
                 agents[j].ai_state = AI_ALERT;
                 agents[j].lost_timer = 0.0f;
             }
 
-            if (agents[j].species != SPECIES_CELL)
+            if (!agents[j].ally && agents[j].stage != STAGE_DORMANT
+                && agents[j].species != SPECIES_CELL)
             {
                 alert_kin(j);
             }
@@ -1138,6 +1334,7 @@ static void hit_projectiles()
             else if (agents[j].species == SPECIES_CELL)
             {
                 progress.cell_attacks = progress.cell_attacks + 1;
+                combo_register(false);
                 patient_vitals = fmaxf(patient_vitals - CELL_SHOT_VITALS, 0.0f);
                 emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
                 // na Fase 3 o fungo tambem tem nucleo: o contraste e outro (FB-08b)
@@ -1148,6 +1345,30 @@ static void hit_projectiles()
                 else
                 {
                     set_feedback("você <x:feriu> uma célula do Léo: ela tem núcleo, não é bactéria");
+                }
+
+                bark_emit(BARK_WRONG_WEAPON);
+            }
+            // aliado: nao e alvo, mas o tiro nele custa como o tiro numa celula
+            // (-15 vitais); o Espectro estreito atravessa, que e a vantagem dele
+            // (spec 6.1, 8.1)
+            else if (agents[j].ally)
+            {
+                if (projectiles[i].laser == LASER_NARROW)
+                {
+                    continue;
+                }
+
+                progress.wrong_decisions = progress.wrong_decisions + 1;
+                combo_register(false);
+                patient_vitals = fmaxf(patient_vitals - CELL_SHOT_VITALS, 0.0f);
+                bark_emit(BARK_ALLY_HIT);
+                emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
+                set_feedback("você <x:feriu> um aliado: <x:-15 vitais>");
+
+                if (effect == EFFECT_KILL)
+                {
+                    agents[j].active = false;
                 }
             }
             else if (projectiles[i].laser == LASER_RESERVE
@@ -1168,6 +1389,14 @@ static void hit_projectiles()
                 // Reserva: uma dose elimina qualquer bacteria, resistente ou nao;
                 // gasta numa comum, o feedback lembra o uso racional (#216)
                 progress.correct_decisions = progress.correct_decisions + 1;
+
+                // a Reserva bem usada na resistente e decisao certa; na comum e
+                // desperdicio e nao sobe o combo (spec 4.4, task 6 fix 1)
+                if (was_resistant)
+                {
+                    combo_register(true);
+                }
+
                 agents[j].resistance = 1;
                 hit_agent(j);
                 emit_sfx_at(SFX_EVENT_NEUTRALIZED, agents[j].x, agents[j].y);
@@ -1187,15 +1416,19 @@ static void hit_projectiles()
                 else
                 {
                     set_feedback("<wS:Reserva> numa bactéria comum: guarde para a resistente");
+                    bark_emit(BARK_NO_EFFECT);
                 }
             }
-            else if (weapon_affects(projectiles[i].laser, agents[j].species)
-                && agents[j].resistant)
+            else if (agents[j].resistant && species_is_bacterium(agents[j].species)
+                && laser_effect(projectiles[i].laser, agents[j].species, agents[j].stage,
+                    false) == EFFECT_DOSE)
             {
                 // resistente: o antibiotico do tratamento incompleto nao age mais (#215)
+                combo_register(false);
                 emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
 
-                if (agents[j].species == SPECIES_GRAM_POSITIVE)
+                if (agents[j].species == SPECIES_GRAM_POSITIVE
+                    || agents[j].species == SPECIES_CDIFF)
                 {
                     set_feedback("<x:resistente> à <wR:Ruptura>: use a <wS:Reserva>");
                 }
@@ -1203,10 +1436,42 @@ static void hit_projectiles()
                 {
                     set_feedback("<x:resistente> à <wD:Dissolução>: use a <wS:Reserva>");
                 }
+
+                bark_emit(BARK_RESISTANT);
             }
-            else if (weapon_affects(projectiles[i].laser, agents[j].species))
+            // Bisturi no bolor: corta um segmento da hifa, sem a trava do
+            // antibiotico errado e sem subir o combo (spec 6.1, fix 1)
+            else if (effect == EFFECT_CUT)
+            {
+                if (agents[j].hypha_len > 0)
+                {
+                    agents[j].hypha_len = agents[j].hypha_len - 1;
+                    set_feedback("corte a base da colônia");
+                }
+                else
+                {
+                    set_feedback("o <wR:Bisturi> só corta hifa e fibrina");
+                }
+
+                emit_sfx_at(SFX_EVENT_HIT, agents[j].x, agents[j].y);
+            }
+            else if (effect == EFFECT_DOSE || effect == EFFECT_KILL)
             {
                 progress.correct_decisions = progress.correct_decisions + 1;
+
+                // o combo so sobe no primeiro tiro do agente: a segunda dose do
+                // mesmo tratamento nao e uma decisao nova (spec 4.4)
+                if (agent_untouched(j))
+                {
+                    combo_register(true);
+                }
+
+                // um efeito de eliminação (Cura radical no hipnozoíto, Ataque T no
+                // macrófago) nao espera a segunda dose
+                if (effect == EFFECT_KILL)
+                {
+                    agents[j].resistance = 1;
+                }
 
                 if (hit_agent(j))
                 {
@@ -1281,17 +1546,31 @@ static void hit_projectiles()
             else
             {
                 progress.wrong_decisions = progress.wrong_decisions + 1;
+                combo_register(false);
 
                 // antibiotico errado nao muda a bacteria: nem dose, nem resistencia;
                 // o custo e a trava do disparo (#215)
                 fire_lock_timer = FIRE_LOCK_TIME;
                 emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
 
+                // o Bisturi nao e remedio: nao entra no aviso de antibiotico no
+                // fungo; tenta cortar hifa/fibrina e o resto e sem efeito
+                if (projectiles[i].laser == LASER_SCALPEL)
+                {
+                    set_feedback("o <wR:Bisturi> só corta hifa e fibrina");
+                }
                 // antibiotico em virus: ele nao tem parede nem metabolismo (#88)
-                if (agents[j].species == SPECIES_VIRUS)
+                else if (agents[j].species == SPECIES_VIRUS)
                 {
                     queue_card(CARD_VIRUS);
                     set_feedback("antibiótico não age em vírus");
+                    bark_emit(BARK_NO_EFFECT);
+                }
+                // esporo dormente do C. difficile: o antibiotico nao o acorda (spec 8.1)
+                else if (agents[j].species == SPECIES_CDIFF_SPORE
+                    && agents[j].stage == STAGE_DORMANT)
+                {
+                    set_feedback("o esporo dormente resiste: elimine a microbiota primeiro");
                 }
                 // antibiotico em fungo: a parede e de quitina, nao de peptideoglicano
                 else if (species_is_fungus(agents[j].species))
@@ -1299,25 +1578,35 @@ static void hit_projectiles()
                     progress.antibiotic_on_fungus = progress.antibiotic_on_fungus + 1;
                     queue_card(CARD_FUNGUS);
                     set_feedback("a parede do fungo é de quitina: antibiótico não age");
+                    bark_emit(BARK_NO_EFFECT);
                 }
                 // quem leu so a forma chutou o grupo: o feedback aponta a coloracao (#215)
                 else if (agents[j].layers == 1)
                 {
                     progress.shape_guesses = progress.shape_guesses + 1;
                     set_feedback("a forma não define o grupo: veja a coloração");
+                    bark_emit(BARK_WRONG_WEAPON);
                 }
                 else if (agents[j].species == SPECIES_GRAM_NEGATIVE)
                 {
                     set_feedback("a membrana externa barrou a <wR:Ruptura>");
+                    bark_emit(BARK_WRONG_WEAPON);
                 }
                 else
                 {
                     set_feedback("a <p:Gram+> não tem membrana externa para a <wD:Dissolução>");
+                    bark_emit(BARK_WRONG_WEAPON);
                 }
             }
 
             projectiles[i].active = false;
             break;
+        }
+
+        // sem agente no caminho, o Bisturi ainda corta um tile cortavel (task 6)
+        if (projectiles[i].active && projectiles[i].laser == LASER_SCALPEL)
+        {
+            cut_tile(i);
         }
 
         // sem agente no caminho, o tiro ainda pode tocar a hifa de um bolor (#229)
@@ -1789,81 +2078,120 @@ bool phase_has_fungi(void)
     return false;
 }
 
-// teclas 1, 2 e 3: a ferramenta daquela posicao na fase atual (#216, #88)
+// a arma do item do orgao ja esta disponivel? pega no pedestal, o caso a
+// carrega entre orgaos; no mundo de faixas (sem salas) o item do orgao atual
+// vale sem pedestal, senao a Fase 2 nao se vence (contrato, regra transitoria)
+static bool item_laser_available(int organ)
+{
+    if (organ < 0 || organ >= PHASE_COUNT)
+    {
+        return false;
+    }
+
+    if (phases[organ].item == ITEM_NONE || phases[organ].item_laser == LASER_NONE)
+    {
+        return false;
+    }
+
+    return case_has_item(phases[organ].item) || level_room_count() == 0;
+}
+
+// armas que as teclas alcancam agora, na ordem: as da fase, o item do orgao e,
+// com as salas, os itens que o caso ja carrega (o Bisturi vale no pulmao)
+#define TOOL_SLOTS 6
+static bool list_has_laser(const Laser* list, int n, Laser laser)
+{
+    int i;
+
+    for (i = 0; i < n; i++)
+    {
+        if (list[i] == laser)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static int build_tools(Laser list[TOOL_SLOTS])
+{
+    const Phase* phase = &phases[phase_index];
+    int n = 0;
+    int o;
+
+    for (o = 0; o < phase->tool_count && n < TOOL_SLOTS; o++)
+    {
+        if (!list_has_laser(list, n, phase->tools[o]))
+        {
+            list[n] = phase->tools[o];
+            n = n + 1;
+        }
+    }
+
+    if (item_laser_available(phase_index) && n < TOOL_SLOTS
+        && !list_has_laser(list, n, phase->item_laser))
+    {
+        list[n] = phase->item_laser;
+        n = n + 1;
+    }
+
+    // no mundo de faixas so o item do orgao atual, para a rota de hoje seguir
+    // como antes; com as salas, os itens dos orgaos ja jogados tambem entram
+    // (sem repetir a mesma arma: o Ataque T e item de mais de um caso)
+    if (level_room_count() > 0)
+    {
+        for (o = 0; o < PHASE_COUNT && n < TOOL_SLOTS; o++)
+        {
+            if (o == phase_index || !item_laser_available(o)
+                || list_has_laser(list, n, phases[o].item_laser))
+            {
+                continue;
+            }
+
+            list[n] = phases[o].item_laser;
+            n = n + 1;
+        }
+    }
+
+    return n;
+}
+
+// teclas 1, 2 e 3 escolhem a ferramenta da fase, e a tecla 4 o item do orgao
+// (#216, #88, task 6); a tabela phases[].tools e a fonte da ordem
 void select_tool(int slot)
 {
-    // Fase 3: 1 Perfuracao, 2 Ruptura (que nao age em fungo, de proposito), 3 nada
-    if (phase_has_fungi())
-    {
-        if (slot == 0)
-        {
-            player.laser = LASER_PERFORATE;
-        }
-        else if (slot == 1)
-        {
-            player.laser = LASER_GRAM_POSITIVE;
-        }
+    Laser list[TOOL_SLOTS];
+    int n = build_tools(list);
 
-        return;
-    }
-
-    if (phase_has_viruses())
+    if (slot >= 0 && slot < n)
     {
-        if (slot == 0)
-        {
-            player.laser = LASER_NEUTRALIZE;
-        }
-        else if (slot == 1)
-        {
-            player.laser = LASER_LYSE;
-        }
-
-        return;
-    }
-
-    if (slot == 0)
-    {
-        player.laser = LASER_GRAM_POSITIVE;
-    }
-    else if (slot == 1)
-    {
-        player.laser = LASER_GRAM_NEGATIVE;
-    }
-    else if (slot == 2 && reserve_available())
-    {
-        player.laser = LASER_RESERVE;
+        player.laser = list[slot];
     }
 }
 
-// roda do mouse passa para a proxima ferramenta da fase (#198, #216)
+// roda do mouse passa para a proxima ferramenta disponivel da fase (#198, #216)
 void toggle_module()
 {
-    // Fase 3: alterna entre a Perfuracao e a Ruptura
-    if (phase_has_fungi())
+    Laser list[TOOL_SLOTS];
+    int n = build_tools(list);
+    int current = -1;
+    int i;
+
+    if (n <= 0)
     {
-        player.laser = player.laser == LASER_PERFORATE ? LASER_GRAM_POSITIVE : LASER_PERFORATE;
         return;
     }
 
-    // Fase 2: alterna entre os anticorpos e a Lise (#88)
-    if (phase_has_viruses())
+    for (i = 0; i < n; i++)
     {
-        player.laser = player.laser == LASER_NEUTRALIZE ? LASER_LYSE : LASER_NEUTRALIZE;
-        return;
+        if (list[i] == player.laser)
+        {
+            current = i;
+        }
     }
 
-    if (player.laser == LASER_GRAM_POSITIVE)
-    {
-        player.laser = LASER_GRAM_NEGATIVE;
-    }
-    else if (player.laser == LASER_GRAM_NEGATIVE && reserve_available())
-    {
-        player.laser = LASER_RESERVE;
-    }
-    else
-    {
-        player.laser = LASER_GRAM_POSITIVE;
-    }
+    player.laser = list[(current + 1) % n];
 }
 
 // a Reserva e ferramenta da Fase 1: so aparece onde ha bacteria (#216)
@@ -1916,6 +2244,22 @@ static int member_role(const Phase* phase, int m)
 {
     const PhaseAgent* member = &phase->members[m];
     int k;
+
+    // aliados e esporo dormente tem papel proprio no modelo (3.0)
+    if (member->species == SPECIES_MICROBIOTA)
+    {
+        return ROLE_ALLY;
+    }
+
+    if (member->species == SPECIES_MACROPHAGE)
+    {
+        return ROLE_MACROPHAGE;
+    }
+
+    if (member->species == SPECIES_CDIFF_SPORE)
+    {
+        return ROLE_SPORE_DORMANT;
+    }
 
     if (species_is_bacterium(member->species))
     {
@@ -2220,6 +2564,13 @@ void room_agents_restore(const Agent* saved, int count, int initial)
         agents[i] = saved[i];
     }
 
+    // o continue/recomeco nao pode herdar filha, broto ou esporo da tentativa
+    // anterior nas vagas fora da sala
+    for (i = count; i < MAX_AGENTS; i++)
+    {
+        agents[i].active = false;
+    }
+
     agents_count = count;
     room_initial_agents = initial;
     scan_target = -1;
@@ -2373,8 +2724,10 @@ static int species_speed(Species species)
         return YEAST_SPEED;
     }
 
-    // a colonia de bolor e o esporo pousado nao andam (#229)
-    if (species == SPECIES_MOLD || species == SPECIES_SPORE)
+    // a colonia de bolor e o esporo pousado nao andam (#229); o esporo
+    // dormente do C. difficile espera parado a microbiota cair
+    if (species == SPECIES_MOLD || species == SPECIES_SPORE
+        || species == SPECIES_CDIFF_SPORE)
     {
         return MOLD_SPEED;
     }
@@ -2437,6 +2790,16 @@ static void reset_agent(int index)
     agents[index].colonize_time = 0.0f;
     agents[index].cell_health = CELL_HEALTH;
     agents[index].biofilm_extra = false;
+
+    // arquetipos do 3.0: o aliado nao e alvo e o esporo do C. difficile nasce
+    // dormente, esperando a microbiota cair para germinar (spec 8.1)
+    agents[index].ally = agents[index].species == SPECIES_MICROBIOTA
+        || agents[index].species == SPECIES_MACROPHAGE;
+    agents[index].stage = agents[index].species == SPECIES_CDIFF_SPORE
+        ? STAGE_DORMANT : STAGE_FREE;
+    agents[index].stage_timer = 0.0f;
+    agents[index].doses_needed = 0;
+    agents[index].doses_taken = 0;
 
     // bolor nasce sem hifa, apontando para a direita ate o aim_hypha; o esporo
     // pousado nasce com a germinacao cheia; so o bolor sorteia, para nao mudar
@@ -2873,6 +3236,7 @@ static void update_dose(int index, double dt)
     // a primeira resistente abre o card da resistencia e da Reserva (#222)
     queue_card(CARD_RESISTANCE);
     progress.resistances = progress.resistances + 1;
+    combo_register(false);
 
     // resistencia criada custa pontos, sem deixar a pontuacao negativa (#215)
     score = score - RESISTANCE_PENALTY;
@@ -2892,6 +3256,8 @@ static void update_dose(int index, double dt)
     {
         set_feedback("tratamento incompleto: <x:resistente> à <wD:Dissolução>");
     }
+
+    bark_emit(BARK_RESISTANT);
 }
 
 // virus da rajada e esporos do bolor ainda no ar: ja sao ameacas, e caem no
@@ -2914,7 +3280,8 @@ static int threats_in_flight(void)
 }
 
 // quantas ameacas ainda estao ativas: celula saudavel nao conta (#26); o virus
-// da rajada e o esporo no ar contam (#86, #229)
+// da rajada e o esporo no ar contam (#86, #229); aliado e esporo dormente nao
+// sao ameaca (3.0, spec 8.1)
 int threats_left()
 {
     int i;
@@ -3207,10 +3574,10 @@ static void conclude_phase_if_ready()
         return;
     }
 
-    // a passagem desenhada (X) so abre na sala contida ou depois do chefe; nela
-    // as ameacas ja foram resolvidas (o isolamento das resistentes corre na
-    // contencao da propria sala, em level_update)
-    if (threats_left() > 0 || !level_exit_open() || !level_player_on_exit())
+    // orgao ainda sem salas: conclui como o 2.x, sem mapa, para a run do Leo
+    // nao travar antes da Task 10/11 (ver start_phase)
+    if (!legacy_placeholder
+        && (threats_left() > 0 || !level_exit_open() || !level_player_on_exit()))
     {
         return;
     }
@@ -3363,9 +3730,21 @@ static void start_phase(int index)
 {
     int i;
 
+    // a foto dos totais no comeco do orgao: o continue restaura e recomeca o
+    // orgao sem contar duas vezes o que a tentativa abandonada somou (task 6)
+    organ_run_snapshot = run_progress;
+
     phase_index = index;
     agents_count = 0;
     room_agents_restore(NULL, 0, 0);
+
+    // cada orgao zera o teto das falas e guarda a conversa de entrada (F2c);
+    // ela entra na fila no primeiro quadro do GAME, ja com a partida valendo
+    bark_reset_organ();
+    low_vitals_warned = false;
+    room_lock_warned = false;
+    snprintf(entrance_id, sizeof(entrance_id), "entrada_%s", phases[index].key);
+    entrance_pending = true;
 
     // os tiros inimigos da run anterior saem antes da conta: esporo ou virus
     // ainda no ar nao pode somar ameaca na fase nova (#236, #229)
@@ -3374,12 +3753,11 @@ static void start_phase(int index)
         enemy_shots[i].active = false;
     }
 
-    // ameacas da fase: cada sala soma as suas quando e colocada (place_room_agents)
+    // ameacas da fase: cada sala que trava soma as suas quando e colocada
     phase_threats = 0;
     phase_kills = 0;
     bonus_excluded_mask = 0;
 
-    // o orgao carrega as salas de texto; o nanobo nasce no @ da sala de entrada
     player.x = PLAYER_START_X;
     player.y = PLAYER_START_Y;
     player.facing = PLAYER_FACING_DOWN;
@@ -3392,7 +3770,15 @@ static void start_phase(int index)
     hint_target = -1;
     tutorial_index = -1;
 
-    if (level_load_organ(index))
+    legacy_placeholder = phases[index].room_files == NULL || phases[index].room_count <= 0;
+
+    if (legacy_placeholder)
+    {
+        // orgao ainda sem salas: limpa as salas do orgao anterior para nao
+        // desenhar/simular o mapa errado enquanto a fase conclui
+        level_unload();
+    }
+    else if (level_load_organ(index))
     {
         int start_row = 0;
         int start_col = 0;
@@ -3507,18 +3893,13 @@ static void start_phase(int index)
     // as cargas da Reserva voltam a cada fase; fora da Fase 1 ela nao existe (#216)
     reserve_left = RESERVE_CHARGES;
 
-    // cada fase mostra so as suas ferramentas: a Fase 2 comeca nos anticorpos (#88)
-    if (phase_has_fungi())
+    // cada fase mostra so as suas ferramentas: a fonte e phases[index].tools
+    // (task 6); a Fase 2 comeca nos anticorpos, a Fase 3 na Ruptura
+    if (phases[index].tool_count > 0)
     {
-        // a Fase 3 comeca na Ruptura, que nao age em fungo
-        player.laser = LASER_GRAM_POSITIVE;
+        player.laser = phases[index].tools[0];
     }
-    else if (phase_has_viruses())
-    {
-        player.laser = LASER_NEUTRALIZE;
-    }
-    else if (player.laser != LASER_GRAM_NEGATIVE
-        && (player.laser != LASER_RESERVE || !reserve_available()))
+    else
     {
         player.laser = LASER_GRAM_POSITIVE;
     }
@@ -3544,6 +3925,43 @@ static void start_phase(int index)
     objective_last = GOAL_PHASE;
     objective_shown = GOAL_PHASE;
 
+    // 3.0: o orgao comeca com os coletaveis limpos, a Reserva e o Pulso cheios
+    // e o combo zerado; o continue reaproveita este mesmo caminho
+    items_start_organ(index);
+    score_start_organ();
+
+    // a nota do orgao olha o que este orgao rendeu contra o par dele; sem as
+    // salas do 3.0, o alvo de tempo cai num valor de seguranca de 5 min
+    {
+        int max_points = phase_threats * SCORE_PER_THREAT + IDENTIFICATION_BONUS
+            + (int)(PATIENT_VITALS_MAX * VITALS_BONUS_RATE);
+        float target_time = 0.0f;
+        int r;
+
+        for (r = 0; r < level_room_count(); r++)
+        {
+            const RoomDef* room = level_room(r);
+
+            if (room != NULL)
+            {
+                target_time = target_time + room->target_time;
+            }
+        }
+
+        if (target_time <= 0.0f)
+        {
+            target_time = 300.0f;
+        }
+
+        score_set_organ_par(max_points, target_time);
+    }
+
+    // chefe e puzzle nao sobrevivem a troca de orgao nem ao continue (task 6)
+    boss_reset();
+    boss.active = false;
+    boss.defeated = false;
+    puzzle_reset();
+
     // a camera ja nasce no lugar certo do mundo novo
     update_camera();
 }
@@ -3551,6 +3969,10 @@ static void start_phase(int index)
 // comeca uma run nova na Fase 1: pontuacao e tempo da run zerados (#M4)
 void reset_match()
 {
+    // 3.0: partida nova zera combo, continues e itens do caso (task 6)
+    score_reset_case();
+    items_reset_case();
+
     score = 0;
     last_kill_pts = 0;
     run_time = 0;
@@ -3577,20 +3999,55 @@ void reset_match()
 
     card_notes_given = 0;
 
-    // a rota volta para a ordem de hoje e fica pendente ate o fim da Fase 1 (D8c)
-    phase_order[0] = 0;
-    phase_order[1] = PHASE_VIRUSES;
-    phase_order[2] = PHASE_FUNGI;
+    // falas e conversas de uma run nova comecam limpas (F2c)
+    reset_announcements();
+
+    // a rota volta para a ordem de hoje e fica pendente ate o fim da Fase 1 (D8c);
+    // os outros casos tem um orgao so
     phase_step = 0;
     route_chosen = false;
 
-    start_phase(0);
+    if (run_case == CASE_LEO)
+    {
+        phase_order[0] = 0;
+        phase_order[1] = PHASE_VIRUSES;
+        phase_order[2] = PHASE_FUNGI;
+        phase_order[3] = PHASE_INTESTINE;
+        run_length = RUN_MAX_ORGANS;
+    }
+    else
+    {
+        phase_order[0] = cases[run_case].organ_first;
+        run_length = 1;
+    }
+
+    start_phase(phase_order[0]);
 }
+
+// caso novo: a run zera, o Top 10 passa a ser o do caso e o primeiro orgao entra
+void start_case(CaseId c)
+{
+    if (c < CASE_LEO || c >= CASE_COUNT)
+    {
+        return;
+    }
+
+    run_case = c;
+    ranking_select_case(c);
+    reset_match();
+}
+
+CaseId current_case(void)
+{
+    return run_case;
+}
+
+// comeca uma fase da run (o continue usa o mesmo caminho no fim do arquivo)
 
 // quantas fases a partida tem e em qual delas o jogo esta
 int phase_count()
 {
-    return ROUTE_PHASES;
+    return run_length;
 }
 
 int current_phase()
@@ -3651,7 +4108,7 @@ bool phase_has_bacteria()
 // true quando os Resultados devem carregar outra fase (#M4); vale nas duas rotas
 bool has_next_phase()
 {
-    return phase_step + 1 < ROUTE_PHASES;
+    return phase_step + 1 < run_length;
 }
 
 // Resultados (ou a rota) -> proxima fase na ordem: a pontuacao da run continua (#M4)
@@ -3682,7 +4139,7 @@ void start_next_phase()
 // a rota so se escolhe na Fase 1, uma vez por partida (D8c)
 bool route_choice_pending(void)
 {
-    return phase_step == 0 && !route_chosen;
+    return run_case == CASE_LEO && phase_step == 0 && !route_chosen;
 }
 
 // botao 0 da rota: vias aereas (virus); botao 1: pulmao (fungos)
@@ -3719,7 +4176,7 @@ int phase_position(int phase)
 {
     int i;
 
-    for (i = 0; i < ROUTE_PHASES; i++)
+    for (i = 0; i < run_length; i++)
     {
         if (phase_order[i] == phase)
         {
@@ -4952,6 +5409,39 @@ static void update_spore(int index, double dt)
     aim_hypha(index);
 }
 
+// esporo dormente do C. difficile (spec 8.1): enquanto houver aliado vivo ele
+// espera; quando a microbiota cai, germina na mesma vaga e vira ameaca
+static void update_dormant_spore(int index)
+{
+    int i;
+
+    if (agents[index].species != SPECIES_CDIFF_SPORE || agents[index].stage != STAGE_DORMANT)
+    {
+        return;
+    }
+
+    for (i = 0; i < agents_count; i++)
+    {
+        if (agents[i].active && (agents[i].species == SPECIES_MICROBIOTA
+            || agents[i].species == SPECIES_MACROPHAGE))
+        {
+            return;
+        }
+    }
+
+    agents[index].species = SPECIES_CDIFF;
+    agents[index].shape = SHAPE_BACILLUS;
+    reset_agent(index);
+    agents[index].host_cell = -1;
+
+    // a mesma vaga muda de forma: o esporo vira mais uma ameaca na fase
+    phase_threats = phase_threats + 1;
+    run_progress.threats = run_progress.threats + 1;
+
+    emit_sfx_at(SFX_EVENT_HIT, agents[index].x, agents[index].y);
+    set_feedback("a microbiota caiu: o esporo do C. difficile germinou");
+}
+
 // colonia de bolor: nao anda; com a hifa cheia e em alerta solta SPORE_COUNT
 // esporos em leque a cada SPORE_INTERVAL, da ponta da hifa para o nanobo (#229)
 static float mold_ai(int index, float dt)
@@ -5014,6 +5504,13 @@ void update_match(double dt)
     float dir_x = 0.0f;
     float dir_y = 0.0f;
 
+    // a conversa de entrada do orgao entra na fila quando a partida comeca
+    if (entrance_pending)
+    {
+        entrance_pending = false;
+        conversation_request(entrance_id);
+    }
+
     // o aviso dispara mesmo com card na tela; o tempo dele so corre sem card
     update_objective_notice(dt);
 
@@ -5045,6 +5542,7 @@ void update_match(double dt)
         update_division(i, dt);
         update_hypha(i, dt);
         update_spore(i, dt);
+        update_dormant_spore(i);
 
         // o virus de dentro da celula nao anda: acompanha a hospedeira; a celula
         // pode ter rompido neste quadro (#85, #86)
@@ -5055,6 +5553,12 @@ void update_match(double dt)
 
         // a celula do paciente e fixa: o endotelio forra o vaso (#235)
         if (agents[i].species == SPECIES_CELL)
+        {
+            continue;
+        }
+
+        // o esporo dormente tambem fica parado ate germinar (spec 8.1)
+        if (agents[i].stage == STAGE_DORMANT)
         {
             continue;
         }
@@ -5239,6 +5743,9 @@ void update_match(double dt)
     // aberta deixa o centro cruzar a borda, e o level_update dispara o deslize
     push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
 
+    // coletaveis por contato, com o raio do nanobo + 10 (task 6)
+    items_update((float)dt);
+
     repel_touching_agents();
     update_projectiles(dt);
     update_enemy_shots(dt);
@@ -5275,6 +5782,30 @@ void update_match(double dt)
     // a sala em que ele entrou trava ou a contida abre (D8a)
     push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
     level_update((float)dt);
+
+    // falas de estado: vitais baixos e a sala que fecha ou abre (F2c)
+    if (patient_vitals < BARK_LOW_VITALS_AT)
+    {
+        if (!low_vitals_warned)
+        {
+            low_vitals_warned = true;
+            bark_emit(BARK_LOW_VITALS);
+        }
+    }
+    else
+    {
+        low_vitals_warned = false;
+    }
+
+    {
+        bool locked = level_room_locked(level_current_room());
+
+        if (locked != room_lock_warned)
+        {
+            room_lock_warned = locked;
+            bark_emit(locked ? BARK_ROOM_LOCKED : BARK_ROOM_CLEARED);
+        }
+    }
 
     conclude_phase_if_ready();
 }
@@ -5404,27 +5935,215 @@ void debug_short_lysogenic(void)
 #endif
 
 // falas de uma linha e conversas pedidas pelo jogo (contrato do 3.0, 29/11):
-// stubs neutros; a Task 5 faz a fila de 4 com prioridade e o teto de repeticao
+// fila curta com prioridade, teto por orgao e conversas que esperam a transicao
+static BarkId bark_queue[BARK_QUEUE_SIZE];
+static int bark_queued = 0;
+static int bark_repeats[BARK_COUNT];
+
+static char conversation_queue[CONVERSATION_QUEUE_SIZE][CONVERSATION_ID_SIZE];
+static int conversation_queued = 0;
+static char conversation_out[CONVERSATION_ID_SIZE];
+
+bool conversation_ready(bool combat_active, bool in_transition)
+{
+    return !combat_active || in_transition;
+}
+
 void bark_emit(BarkId id)
 {
-    (void)id;
+    int i;
+    int pos;
+
+    if (id <= BARK_NONE || id >= BARK_COUNT)
+    {
+        return;
+    }
+
+    // no maximo 2 falas do mesmo id por orgao
+    if (bark_repeats[id] >= BARK_REPEAT_CAP)
+    {
+        return;
+    }
+
+    if (bark_queued >= BARK_QUEUE_SIZE)
+    {
+        // fila cheia: sai a fala menos importante; a nova so entra se ganhar dela
+        int worst = 0;
+
+        for (i = 1; i < bark_queued; i++)
+        {
+            if (bark_queue[i] > bark_queue[worst])
+            {
+                worst = i;
+            }
+        }
+
+        if (bark_queue[worst] <= id)
+        {
+            return;
+        }
+
+        bark_repeats[bark_queue[worst]] = bark_repeats[bark_queue[worst]] - 1;
+
+        for (i = worst; i + 1 < bark_queued; i++)
+        {
+            bark_queue[i] = bark_queue[i + 1];
+        }
+
+        bark_queued = bark_queued - 1;
+    }
+
+    // ordenada por id: o menor (mais importante) sai primeiro
+    pos = bark_queued;
+
+    while (pos > 0 && bark_queue[pos - 1] > id)
+    {
+        bark_queue[pos] = bark_queue[pos - 1];
+        pos = pos - 1;
+    }
+
+    bark_queue[pos] = id;
+    bark_queued = bark_queued + 1;
+    bark_repeats[id] = bark_repeats[id] + 1;
 }
 
 BarkId bark_take(void)
 {
-    return BARK_NONE;
+    BarkId id;
+    int i;
+
+    if (bark_queued <= 0)
+    {
+        return BARK_NONE;
+    }
+
+    id = bark_queue[0];
+
+    for (i = 1; i < bark_queued; i++)
+    {
+        bark_queue[i - 1] = bark_queue[i];
+    }
+
+    bark_queued = bark_queued - 1;
+
+    // o "bip" da fala sai pelo evento de som unico do gameplay
+    emit_sfx(SFX_EVENT_BARK);
+
+    return id;
 }
 
 void bark_reset_organ(void)
 {
+    int i;
+
+    bark_queued = 0;
+
+    for (i = 0; i < BARK_COUNT; i++)
+    {
+        bark_repeats[i] = 0;
+    }
 }
 
 void conversation_request(const char* id)
 {
-    (void)id;
+    int i;
+
+    if (id == NULL || id[0] == '\0')
+    {
+        return;
+    }
+
+    // o mesmo pedido nao entra duas vezes na fila
+    for (i = 0; i < conversation_queued; i++)
+    {
+        if (strcmp(conversation_queue[i], id) == 0)
+        {
+            return;
+        }
+    }
+
+    if (conversation_queued >= CONVERSATION_QUEUE_SIZE)
+    {
+        // fila cheia: sai a mais antiga, a nova ainda entra (F2c)
+#ifdef _DEBUG
+        printf("conversation queue full: dropping %s\n", conversation_queue[0]);
+#endif
+
+        for (i = 1; i < conversation_queued; i++)
+        {
+            memmove(conversation_queue[i - 1], conversation_queue[i], CONVERSATION_ID_SIZE);
+        }
+
+        conversation_queued = conversation_queued - 1;
+    }
+
+    snprintf(conversation_queue[conversation_queued], CONVERSATION_ID_SIZE, "%s", id);
+    conversation_queued = conversation_queued + 1;
 }
 
 const char* conversation_take(void)
 {
-    return NULL;
+    int i;
+
+    if (conversation_queued <= 0)
+    {
+        return NULL;
+    }
+
+    // em combate a conversa espera a transicao de sala (spec §9.2); a fase
+    // concluida ja nao e combate, mesmo com a sala travada no ultimo quadro
+    if (!conversation_ready(level_room_locked(level_current_room()) && !phase_completed(),
+        level_transition_active()))
+    {
+        return NULL;
+    }
+
+    snprintf(conversation_out, sizeof(conversation_out), "%s", conversation_queue[0]);
+
+    for (i = 1; i < conversation_queued; i++)
+    {
+        memmove(conversation_queue[i - 1], conversation_queue[i], CONVERSATION_ID_SIZE);
+    }
+
+    conversation_queued = conversation_queued - 1;
+
+    return conversation_out;
+}
+
+// run nova: nenhum aviso pendente e nenhum estado de fala ligado
+static void reset_announcements(void)
+{
+    conversation_queued = 0;
+    entrance_pending = false;
+    low_vitals_warned = false;
+    room_lock_warned = false;
+    bark_reset_organ();
+}
+
+// cargas da Reserva postas direto: o items.c enche o orgao e soma no coletavel
+void reserve_set(int charges)
+{
+    reserve_left = charges < 0 ? 0 : charges;
+}
+
+// continue (task 6): recomeca o orgao atual da primeira sala, sem sobra de
+// agente, tiro, chefe, coletavel ou puzzle; os pontos e os vitais ficam
+void restart_organ(void)
+{
+    // a tentativa abandonada nao soma totais na run: volta a foto do comeco do
+    // orgao e o start_phase soma o orgao uma vez so (task 6, fix round 1)
+    run_progress = organ_run_snapshot;
+
+    boss_reset();
+    boss.active = false;
+    boss.defeated = false;
+    puzzle_reset();
+    start_phase(phase_index);
+}
+
+// a tela CONTINUAR (task 4) chama isto; use_continue corta os pontos pela
+// metade, poe os vitais no piso de 60 e recomeca o orgao pelo restart_organ
+void continue_organ(void)
+{
+    use_continue();
 }

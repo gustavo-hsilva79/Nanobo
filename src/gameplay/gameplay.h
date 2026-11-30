@@ -346,6 +346,17 @@ bool seal_achieved(int k);
 bool reserve_available(void);
 int reserve_charges_left(void);
 
+// cargas da Reserva postas direto: o items.c enche no orgao e soma no coletavel
+void reserve_set(int charges);
+
+// continue (Task 6): recomeca o orgao atual da primeira sala, sem sobra de
+// agente, tiro, chefe, coletavel ou puzzle; os pontos e os vitais ficam
+void restart_organ(void);
+
+// continue (Task 6): a tela CONTINUAR chama isto; gasta um continue e recomeca
+// o orgao atual (a nota e o combo do orgao voltam a zero)
+void continue_organ(void);
+
 // contato: index do agente que o nanobo esta encostando, -1 quando nenhum
 int touching_agent();
 
@@ -524,6 +535,8 @@ void diary_load(void);
 bool diary_save(void);
 
 // card fora da faixa (inclusive CARD_NONE) e ignorado
+// id fixo do conceito da anotacao (1..9; 0 nos interludios), o mesmo do import v1
+int card_concept_number(ConceptCard card);
 void diary_unlock(ConceptCard card);
 bool diary_unlocked(ConceptCard card);
 int diary_unlocked_count(void);
@@ -663,11 +676,26 @@ bool progress_save(void);
 void progress_load(void);
 void qa_unlock_all(void);                              // Debug: libera sem gravar
 
+// fichario (Task 4): conversas ouvidas na ordem (aba Conversas) e se ha algo
+// para gravar; caso vencido ao menos uma vez (cartao de CASOS)
+int codex_heard_count(void);
+const char* codex_heard_id(int i);
+bool codex_empty(void);
+bool case_won(CaseId c);
+
+// caso da partida (Task 4): zera a run, troca o Top 10 para o do caso e entra no
+// primeiro orgao; o Leo joga 4 orgaos (rota entre o 2o e o 3o, intestino por
+// ultimo) e os outros casos 1. reset_match repete o ultimo caso escolhido
+void start_case(CaseId c);
+CaseId current_case(void);
+
 // falas de uma linha (barks): o gameplay emite sem Allegro, a ui consome (3.0)
 typedef enum { BARK_NONE, BARK_WRONG_WEAPON, BARK_LOW_VITALS, BARK_ENDOTOXIN, BARK_ROOM_LOCKED,
                BARK_ROOM_CLEARED, BARK_RESISTANT, BARK_BIOFILM, BARK_NO_EFFECT, BARK_ITEM,
                BARK_BOSS_PHASE, BARK_ALLY_HIT, BARK_HYPNOZOITE_LEFT, BARK_CHRONIC, BARK_TB_STOPPED,
                BARK_COMBO, BARK_CARD, BARK_COUNT } BarkId;
+// a conversa espera a saida do combate: toca fora da sala travada ou na transicao
+bool conversation_ready(bool combat_active, bool in_transition);
 void bark_emit(BarkId id);
 BarkId bark_take(void);     // fila de 4; a ui consome
 void bark_reset_organ(void); // no inicio de cada orgao: zera a fila e o teto de repeticao
