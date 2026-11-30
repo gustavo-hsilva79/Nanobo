@@ -163,13 +163,13 @@ const Phase phases[PHASE_COUNT] =
       "assets/sprites/tiles/tb.png", 4 }
 };
 
-// casos (spec §8-9, nomes provisorios): os pacientes 2 a 4 ganham nome na Task 14
+// casos (spec §8-9): os pacientes 2 a 4 tiveram os nomes definidos na Task 14
 const CaseInfo cases[CASE_COUNT] =
 {
     { "leo", "Léo Martins Ferreira", 16, "", 0, 4 },
-    { "malaria", "Paciente 2", 15, "comunidade ribeirinha do Amazonas", 4, 1 },
-    { "chagas", "Paciente 3", 17, "interior do Pará", 5, 1 },
-    { "tb", "Paciente 4", 18, "São Paulo", 6, 1 }
+    { "malaria", "Ana Beatriz Souza", 15, "comunidade ribeirinha do Amazonas", 4, 1 },
+    { "chagas", "João Pedro Almeida", 17, "interior do Pará", 5, 1 },
+    { "tb", "Gabriel Rocha", 18, "São Paulo", 6, 1 }
 };
 
 // o array nasce vazio: start_phase() preenche os slots da fase em cada run

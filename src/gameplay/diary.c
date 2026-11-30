@@ -95,6 +95,8 @@ void diary_load(void)
         return;
     }
 
+    // 3.0: o import v1 (Task 4) usa o id fixo do conceito, nao o numero do
+    // enum: CARD_GRAM..CARD_FUNGUS (2..10) viram anotacao_1..9
     while (fgets(line, sizeof(line), file) != NULL)
     {
         char* rest = NULL;
