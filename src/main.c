@@ -14,11 +14,14 @@
 #include "core/game.h"
 #include "entities/entities.h"
 #include "gameplay/gameplay.h"
+#include "gameplay/level.h"
+#include "core/options.h"
 #include "ui/ui.h"
 
 // volume dos efeitos e da musica, de 0 a 1 (#31, #32)
-#define SFX_GAIN 0.55f
-#define MUSIC_GAIN 0.30f
+// ganho maximo (volume 100 das opcoes); o padrao 80 fica em 0,55 e 0,30
+#define SFX_GAIN 0.6875f
+#define MUSIC_GAIN 0.375f
 
 // atualizacoes no maximo entre dois desenhos, depois de um travamento
 #define MAX_CATCHUP_TICKS 4
@@ -204,11 +207,29 @@ ALLEGRO_SAMPLE* sfx_hit = NULL;
 ALLEGRO_SAMPLE* sfx_neutralized = NULL;
 ALLEGRO_SAMPLE* sfx_penalty = NULL;
 ALLEGRO_SAMPLE* sfx_defense = NULL;
+ALLEGRO_SAMPLE* sfx_door = NULL;
+ALLEGRO_SAMPLE* sfx_transition = NULL;
+ALLEGRO_SAMPLE* sfx_item = NULL;
+ALLEGRO_SAMPLE* sfx_warning = NULL;
+ALLEGRO_SAMPLE* sfx_boss_down = NULL;
+ALLEGRO_SAMPLE* sfx_combo = NULL;
+ALLEGRO_SAMPLE* sfx_stamp = NULL;
+ALLEGRO_SAMPLE* sfx_bark = NULL;
 
-// musica de fundo em loop, parada na pausa (#32)
+// musica em loop, parada na pausa (#32). so a faixa atual fica na memoria:
+// 0 menu, 1 leo, 2 malaria, 3 chagas, 4 tb, 5 chefe (Phase.music)
+#define MUSIC_TRACKS 6
+const char* const music_files[MUSIC_TRACKS] =
+{
+    "assets/audio/music/menu.wav", "assets/audio/music/leo.wav",
+    "assets/audio/music/malaria.wav", "assets/audio/music/chagas.wav",
+    "assets/audio/music/tb.wav", "assets/audio/music/chefe.wav"
+};
 ALLEGRO_SAMPLE* music = NULL;
-ALLEGRO_SAMPLE_ID music_id;
+ALLEGRO_SAMPLE_INSTANCE* music_inst = NULL;
 bool music_playing = false;
+int music_track = -1;
+float music_gain_now = -1.0f;
 
 // id do ultimo evento de audio que ja tocou: um som por evento (#31)
 unsigned int sfx_seen = 0;
@@ -413,6 +434,8 @@ ALLEGRO_BITMAP* make_text_bitmap(const char* text, ALLEGRO_COLOR color)
 // carrega tudo que o jogo precisa antes do loop por frame
 bool load_resources()
 {
+    int i;
+
     font = al_create_builtin_font();
     if (!font)
     {
@@ -571,10 +594,30 @@ bool load_resources()
         sfx_neutralized = al_load_sample("assets/audio/sfx/neutralizacao.wav");
         sfx_penalty = al_load_sample("assets/audio/sfx/penalidade.wav");
         sfx_defense = al_load_sample("assets/audio/sfx/defesa.wav");
-        music = al_load_sample("assets/audio/music/fundo.wav");
+        sfx_door = al_load_sample("assets/audio/sfx/porta.wav");
+        sfx_transition = al_load_sample("assets/audio/sfx/transicao.wav");
+        sfx_item = al_load_sample("assets/audio/sfx/item.wav");
+        sfx_warning = al_load_sample("assets/audio/sfx/aviso.wav");
+        sfx_boss_down = al_load_sample("assets/audio/sfx/chefe_morte.wav");
+        sfx_combo = al_load_sample("assets/audio/sfx/combo.wav");
+        sfx_stamp = al_load_sample("assets/audio/sfx/carimbo.wav");
+        sfx_bark = al_load_sample("assets/audio/sfx/bip.wav");
+
+        // as seis trilhas precisam existir; so a do menu abre agora
+        for (i = 0; i < MUSIC_TRACKS; i++)
+        {
+            if (!al_filename_exists(music_files[i]))
+            {
+                printf("couldn't find %s\n", music_files[i]);
+                return false;
+            }
+        }
+
+        music = al_load_sample(music_files[0]);
+        music_track = 0;
 
         if (!sfx_scan || !sfx_shot || !sfx_hit || !sfx_neutralized
-            || !sfx_penalty || !sfx_defense || !music)
+            || !sfx_penalty || !sfx_defense || !sfx_door || !sfx_transition || !sfx_item || !sfx_warning || !sfx_boss_down || !sfx_combo || !sfx_stamp || !sfx_bark || !music)
         {
             printf("couldn't load sound effects\n");
             return false;
@@ -833,6 +876,54 @@ void free_resources()
         nanobo = NULL;
     }
 
+    if (sfx_door)
+    {
+        al_destroy_sample(sfx_door);
+        sfx_door = NULL;
+    }
+
+    if (sfx_transition)
+    {
+        al_destroy_sample(sfx_transition);
+        sfx_transition = NULL;
+    }
+
+    if (sfx_item)
+    {
+        al_destroy_sample(sfx_item);
+        sfx_item = NULL;
+    }
+
+    if (sfx_warning)
+    {
+        al_destroy_sample(sfx_warning);
+        sfx_warning = NULL;
+    }
+
+    if (sfx_boss_down)
+    {
+        al_destroy_sample(sfx_boss_down);
+        sfx_boss_down = NULL;
+    }
+
+    if (sfx_combo)
+    {
+        al_destroy_sample(sfx_combo);
+        sfx_combo = NULL;
+    }
+
+    if (sfx_stamp)
+    {
+        al_destroy_sample(sfx_stamp);
+        sfx_stamp = NULL;
+    }
+
+    if (sfx_bark)
+    {
+        al_destroy_sample(sfx_bark);
+        sfx_bark = NULL;
+    }
+
     if (sfx_defense)
     {
         al_destroy_sample(sfx_defense);
@@ -867,6 +958,14 @@ void free_resources()
     {
         al_destroy_sample(sfx_scan);
         sfx_scan = NULL;
+    }
+
+    if (music_inst)
+    {
+        al_stop_sample_instance(music_inst);
+        al_detach_sample_instance(music_inst);
+        al_destroy_sample_instance(music_inst);
+        music_inst = NULL;
     }
 
     if (music)
@@ -1487,6 +1586,56 @@ void handle_mouse_click(int button, float x, float y)
     }
 }
 
+// ganho dos efeitos e da musica a partir das opcoes (0 a 100)
+float sfx_gain()
+{
+    return SFX_GAIN * (float)options.sfx_volume / 100.0f;
+}
+
+float music_gain()
+{
+    return MUSIC_GAIN * (float)options.music_volume / 100.0f;
+}
+
+// faixa que deve tocar agora: menu fora da partida, a do orgao dentro dela e
+// a do chefe quando a sala atual e a do chefe (sem salas, o orgao)
+int wanted_music_track()
+{
+    GameScene scene = game_get_scene();
+    int phase = current_phase() - 1;
+    int room;
+    int track;
+
+    if (scene != GAME_SCENE_GAME && scene != GAME_SCENE_PAUSE)
+    {
+        return 0;
+    }
+
+    if (phase < 0 || phase >= PHASE_COUNT)
+    {
+        return 0;
+    }
+
+    track = phases[phase].music;
+
+    if (level_room_count() > 0)
+    {
+        room = level_current_room();
+
+        if (room >= 0 && level_room(room) != NULL && level_room(room)->type == ROOM_BOSS)
+        {
+            track = 5;
+        }
+    }
+
+    if (track < 0 || track >= MUSIC_TRACKS)
+    {
+        return 0;
+    }
+
+    return track;
+}
+
 // toca o som do ultimo evento de gameplay, uma vez por evento (#31)
 void play_pending_sfx()
 {
@@ -1502,27 +1651,59 @@ void play_pending_sfx()
 
     if (kind == SFX_EVENT_SCAN)
     {
-        al_play_sample(sfx_scan, SFX_GAIN, 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+        al_play_sample(sfx_scan, sfx_gain(), 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
     }
     else if (kind == SFX_EVENT_SHOT)
     {
-        al_play_sample(sfx_shot, SFX_GAIN, 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+        al_play_sample(sfx_shot, sfx_gain(), 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
     }
     else if (kind == SFX_EVENT_HIT)
     {
-        al_play_sample(sfx_hit, SFX_GAIN, 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+        al_play_sample(sfx_hit, sfx_gain(), 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
     }
     else if (kind == SFX_EVENT_NEUTRALIZED || kind == SFX_EVENT_PHASE_DONE)
     {
-        al_play_sample(sfx_neutralized, SFX_GAIN, 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+        al_play_sample(sfx_neutralized, sfx_gain(), 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
     }
     else if (kind == SFX_EVENT_WRONG || kind == SFX_EVENT_DAMAGE)
     {
-        al_play_sample(sfx_penalty, SFX_GAIN, 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+        al_play_sample(sfx_penalty, sfx_gain(), 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
     }
     else if (kind == SFX_EVENT_DEFENSE)
     {
-        al_play_sample(sfx_defense, SFX_GAIN, 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+        al_play_sample(sfx_defense, sfx_gain(), 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+    }
+    else if (kind == SFX_EVENT_DOOR)
+    {
+        al_play_sample(sfx_door, sfx_gain(), 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+    }
+    else if (kind == SFX_EVENT_TRANSITION)
+    {
+        al_play_sample(sfx_transition, sfx_gain(), 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+    }
+    else if (kind == SFX_EVENT_ITEM)
+    {
+        al_play_sample(sfx_item, sfx_gain(), 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+    }
+    else if (kind == SFX_EVENT_WARNING)
+    {
+        al_play_sample(sfx_warning, sfx_gain(), 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+    }
+    else if (kind == SFX_EVENT_BOSS_DOWN)
+    {
+        al_play_sample(sfx_boss_down, sfx_gain(), 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+    }
+    else if (kind == SFX_EVENT_COMBO)
+    {
+        al_play_sample(sfx_combo, sfx_gain(), 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+    }
+    else if (kind == SFX_EVENT_STAMP)
+    {
+        al_play_sample(sfx_stamp, sfx_gain(), 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+    }
+    else if (kind == SFX_EVENT_BARK)
+    {
+        al_play_sample(sfx_bark, sfx_gain(), 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
     }
 }
 
@@ -1532,16 +1713,66 @@ void sync_music()
     // o como jogar aberto pela pausa continua sem musica
     bool paused = game_get_scene() == GAME_SCENE_PAUSE
         || (game_get_scene() == GAME_SCENE_HOWTO && game_howto_origin() == GAME_SCENE_PAUSE);
-    bool want = audio_ready && music != NULL && !paused;
+    bool want = audio_ready && !paused;
+    int track;
+
+    if (!audio_ready)
+    {
+        return;
+    }
+
+    // troca de faixa: libera a anterior e le a nova (so uma fica na memoria)
+    track = wanted_music_track();
+
+    if (want && track != music_track)
+    {
+        if (music_inst)
+        {
+            al_stop_sample_instance(music_inst);
+            al_detach_sample_instance(music_inst);
+            al_destroy_sample_instance(music_inst);
+            music_inst = NULL;
+            music_playing = false;
+        }
+
+        if (music)
+        {
+            al_destroy_sample(music);
+            music = NULL;
+        }
+
+        music = al_load_sample(music_files[track]);
+        music_track = track;
+    }
+
+    // a instancia nasce com a faixa; o volume das opcoes vale ao vivo
+    if (want && music != NULL && music_inst == NULL)
+    {
+        music_inst = al_create_sample_instance(music);
+
+        if (music_inst)
+        {
+            al_set_sample_instance_playmode(music_inst, ALLEGRO_PLAYMODE_LOOP);
+            al_attach_sample_instance_to_mixer(music_inst, al_get_default_mixer());
+        }
+    }
+
+    want = want && music_inst != NULL;
+
+    if (want && music_gain() != music_gain_now)
+    {
+        al_set_sample_instance_gain(music_inst, music_gain());
+        music_gain_now = music_gain();
+    }
 
     if (want && !music_playing)
     {
-        al_play_sample(music, MUSIC_GAIN, 0.0f, 1.0f, ALLEGRO_PLAYMODE_LOOP, &music_id);
+        al_play_sample_instance(music_inst);
         music_playing = true;
     }
     else if (!want && music_playing)
     {
-        al_stop_sample(&music_id);
+        al_stop_sample_instance(music_inst);
         music_playing = false;
     }
 }
