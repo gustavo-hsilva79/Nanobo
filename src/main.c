@@ -966,6 +966,7 @@ void free_resources()
         al_detach_sample_instance(music_inst);
         al_destroy_sample_instance(music_inst);
         music_inst = NULL;
+        music_gain_now = -1.0f;
     }
 
     if (music)
@@ -1606,6 +1607,13 @@ int wanted_music_track()
     int room;
     int track;
 
+    // como jogar, resultados e rota mantem a faixa que ja toca
+    if ((scene == GAME_SCENE_HOWTO || scene == GAME_SCENE_RESULTS || scene == GAME_SCENE_ROUTE)
+        && music_track >= 0)
+    {
+        return music_track;
+    }
+
     if (scene != GAME_SCENE_GAME && scene != GAME_SCENE_PAUSE)
     {
         return 0;
@@ -1732,6 +1740,7 @@ void sync_music()
             al_detach_sample_instance(music_inst);
             al_destroy_sample_instance(music_inst);
             music_inst = NULL;
+            music_gain_now = -1.0f;
             music_playing = false;
         }
 
@@ -1743,6 +1752,11 @@ void sync_music()
 
         music = al_load_sample(music_files[track]);
         music_track = track;
+
+        if (!music)
+        {
+            printf("couldn't load %s\n", music_files[track]);
+        }
     }
 
     // a instancia nasce com a faixa; o volume das opcoes vale ao vivo
@@ -1754,6 +1768,8 @@ void sync_music()
         {
             al_set_sample_instance_playmode(music_inst, ALLEGRO_PLAYMODE_LOOP);
             al_attach_sample_instance_to_mixer(music_inst, al_get_default_mixer());
+            al_set_sample_instance_gain(music_inst, music_gain());
+            music_gain_now = music_gain();
         }
     }
 
