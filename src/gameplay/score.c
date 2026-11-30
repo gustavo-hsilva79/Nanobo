@@ -20,6 +20,11 @@ static int organ_start_score = 0;
 static int organ_max_points = 1;
 static float organ_target_time = 1.0f;
 
+// a quebra dos resultados: o que o orgao rendeu em cada fonte (3.0, fix round 1)
+static int organ_room_points = 0;
+static int organ_combo_points = 0;
+static int organ_boss_points = 0;
+
 // combo subindo e o multiplicador do ultimo abate, para o feel.c
 static unsigned int combo_events = 0;
 static int last_multiplier = 1;
@@ -29,6 +34,9 @@ void score_reset_case(void)
     combo_streak = 0;
     continues_used = 0;
     organ_start_score = 0;
+    organ_room_points = 0;
+    organ_combo_points = 0;
+    organ_boss_points = 0;
     last_multiplier = 1;
 }
 
@@ -36,6 +44,9 @@ void score_start_organ(void)
 {
     combo_streak = 0;
     organ_start_score = score;
+    organ_room_points = 0;
+    organ_combo_points = 0;
+    organ_boss_points = 0;
     last_multiplier = 1;
 }
 
@@ -72,10 +83,17 @@ int score_add_kill(int base)
     last_multiplier = combo_multiplier();
     points = base * last_multiplier;
     score = score + points;
+
+    // o que o combo acrescentou sobre o valor base vai para a quebra da nota
+    if (points > base)
+    {
+        organ_combo_points = organ_combo_points + (points - base);
+    }
+
     return points;
 }
 
-// +20 dentro do tempo-alvo, +10 sem dano (secao 1.9)
+// +20 dentro do tempo-alvo, +10 sem dano (secao 1.9); quem chama soma no score
 int room_bonus(float elapsed, float target, bool took_damage)
 {
     int bonus = 0;
@@ -90,7 +108,18 @@ int room_bonus(float elapsed, float target, bool took_damage)
         bonus = bonus + 10;
     }
 
+    organ_room_points = organ_room_points + bonus;
     return bonus;
+}
+
+// bonus de chefe (Task 7 chama quando o chefe cai); soma no score e na quebra
+void score_add_boss_bonus(int points)
+{
+    if (points > 0)
+    {
+        score = score + points;
+        organ_boss_points = organ_boss_points + points;
+    }
 }
 
 void score_set_organ_par(int max_points, float target_time)
@@ -102,6 +131,21 @@ void score_set_organ_par(int max_points, float target_time)
 int organ_points(void)
 {
     return score - organ_start_score;
+}
+
+int organ_room_bonus(void)
+{
+    return organ_room_points;
+}
+
+int organ_combo_bonus(void)
+{
+    return organ_combo_points;
+}
+
+int organ_boss_bonus(void)
+{
+    return organ_boss_points;
 }
 
 // limites iniciais (secao 1.9): S >= 90% do maximo e tempo <= 1,0x o alvo;

@@ -120,6 +120,8 @@ extern bool show_debug;
 // feel.c: tremor, flash, anel, impacto, pop, particulas e hit-stop (#221)
 extern float feel_flash_time;
 extern double feel_hit_stop;
+// 1.0 no tremor normal, menos em "tremor reduzido" (OPCOES, 3.0)
+extern float feel_shake_scale;
 void feel_trigger();
 void feel_update(float dt);
 float feel_offset_x();

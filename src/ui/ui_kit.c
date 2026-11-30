@@ -61,6 +61,24 @@ int ui_text_width(const char* text)
     return al_get_text_width(font, text) * UI_SCALE;
 }
 
+// texto ampliado por scale alem do UI_SCALE: o carimbo da nota e o numero do
+// continuar usam o mesmo glifo sem borrar
+void ui_text_scaled(ALLEGRO_COLOR color, float x, float y, int flags, const char* text, float scale)
+{
+    ALLEGRO_TRANSFORM saved;
+    ALLEGRO_TRANSFORM scaled;
+    float amount = (float)UI_SCALE * scale;
+
+    al_copy_transform(&saved, al_get_current_transform());
+    al_identity_transform(&scaled);
+    al_scale_transform(&scaled, amount, amount);
+    al_translate_transform(&scaled, x, y);
+    al_compose_transform(&scaled, &saved);
+    al_use_transform(&scaled);
+    al_draw_text(font, color, 0.0f, 0.0f, flags, text);
+    al_use_transform(&saved);
+}
+
 int ui_line_height(void)
 {
     return FONT_BOX_ROWS * UI_SCALE;
@@ -164,19 +182,24 @@ int button_hit(const UiButton* button, float x, float y)
 // botoes da tela atual: desenho e clique leem a mesma lista
 const UiButton* screen_buttons(int* count)
 {
+    // 3.0: titulo em coluna unica (JOGAR, FICHARIO, COMO JOGAR, RECORDES,
+    // OPCOES e SAIR)
     static const UiButton menu_items[] = {
-        // duas linhas de duas vagas; a ordem aqui e a do foco
-        { (float)(BUTTON_X - MENU_COL_STEP / 2), (float)MENU_ROW_A_Y, (float)BUTTON_W, (float)BUTTON_H, "INICIAR" },
-        { (float)(BUTTON_X + MENU_COL_STEP / 2), (float)MENU_ROW_A_Y, (float)BUTTON_W, (float)BUTTON_H, "COMO JOGAR" },
-        { (float)(BUTTON_X - MENU_COL_STEP / 2), (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "RECORDES" },
-        { (float)(BUTTON_X + MENU_COL_STEP / 2), (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "DIARIO" }
+        { (float)BUTTON_X, (float)MENU_Y0, (float)BUTTON_W, (float)BUTTON_H, "JOGAR" },
+        { (float)BUTTON_X, (float)(MENU_Y0 + MENU_STEP), (float)BUTTON_W, (float)BUTTON_H, "FICHÁRIO" },
+        { (float)BUTTON_X, (float)(MENU_Y0 + 2 * MENU_STEP), (float)BUTTON_W, (float)BUTTON_H, "COMO JOGAR" },
+        { (float)BUTTON_X, (float)(MENU_Y0 + 3 * MENU_STEP), (float)BUTTON_W, (float)BUTTON_H, "RECORDES" },
+        { (float)BUTTON_X, (float)(MENU_Y0 + 4 * MENU_STEP), (float)BUTTON_W, (float)BUTTON_H, "OPÇÕES" },
+        { (float)BUTTON_X, (float)(MENU_Y0 + 5 * MENU_STEP), (float)BUTTON_W, (float)BUTTON_H, "SAIR" }
     };
     static const UiButton pause_items[] = {
-        { 304.0f, 444.0f, 320.0f, 56.0f, "CONTINUAR" },
-        { 656.0f, 444.0f, 320.0f, 56.0f, "COMO JOGAR" }
+        { 304.0f, 472.0f, 320.0f, 56.0f, "CONTINUAR" },
+        { 656.0f, 472.0f, 320.0f, 56.0f, "COMO JOGAR" },
+        { 304.0f, 536.0f, 320.0f, 56.0f, "FICHÁRIO" },
+        { 656.0f, 536.0f, 320.0f, 56.0f, "VOLTAR AO MENU" }
     };
     static const UiButton results_items[] = {
-        { 480.0f, 618.0f, 320.0f, 56.0f, "CONTINUAR" }
+        { 480.0f, 636.0f, 320.0f, 56.0f, "CONTINUAR" }
     };
     // rota pelo corpo (D8c): o botao k leva a route_option(k)
     static const UiButton route_items[] = {
@@ -184,10 +207,28 @@ const UiButton* screen_buttons(int* count)
         { (float)ROUTE_COL_X - 160.0f, (float)ROUTE_BUTTON_Y1, (float)BUTTON_W, (float)BUTTON_H, "PULMAO" }
     };
     static const UiButton victory_items[] = {
-        { 480.0f, 552.0f, 320.0f, 56.0f, "NOVA PARTIDA" }
+        { 480.0f, 600.0f, 320.0f, 56.0f, "VOLTAR AO MENU" }
     };
     static const UiButton over_items[] = {
-        { 480.0f, 432.0f, 320.0f, 56.0f, "NOVA PARTIDA" }
+        { 304.0f, 520.0f, 320.0f, 56.0f, "ESCOLHER CASO" },
+        { 656.0f, 520.0f, 320.0f, 56.0f, "MENU" }
+    };
+    // cartoes de CASOS: a ordem aqui e a dos cases[]
+    static const UiButton case_items[CASE_COUNT] = {
+        { (float)CASE_CARD_X, (float)CASE_CARD_Y, (float)CASE_CARD_W, (float)CASE_CARD_H, "" },
+        { (float)(CASE_CARD_X + CASE_CARD_STEP), (float)CASE_CARD_Y, (float)CASE_CARD_W, (float)CASE_CARD_H, "" },
+        { (float)(CASE_CARD_X + 2 * CASE_CARD_STEP), (float)CASE_CARD_Y, (float)CASE_CARD_W, (float)CASE_CARD_H, "" },
+        { (float)(CASE_CARD_X + 3 * CASE_CARD_STEP), (float)CASE_CARD_Y, (float)CASE_CARD_W, (float)CASE_CARD_H, "" }
+    };
+    static const UiButton options_items[] = {
+        { 480.0f, 620.0f, 320.0f, 56.0f, "VOLTAR" }
+    };
+    static const UiButton codex_items[] = {
+        { 1040.0f, 28.0f, 192.0f, 44.0f, "VOLTAR" }
+    };
+    static const UiButton continue_items[] = {
+        { 304.0f, 500.0f, 320.0f, 56.0f, "CONTINUAR" },
+        { 656.0f, 500.0f, 320.0f, 56.0f, "RECUSAR" }
     };
 
     *count = 1;
@@ -198,8 +239,22 @@ const UiButton* screen_buttons(int* count)
             *count = 6;
             return menu_items;
 
-        case GAME_SCENE_PAUSE:
+        case GAME_SCENE_CASES:
+            *count = CASE_COUNT;
+            return case_items;
+
+        case GAME_SCENE_OPTIONS:
+            return options_items;
+
+        case GAME_SCENE_CODEX:
+            return codex_items;
+
+        case GAME_SCENE_CONTINUE:
             *count = 2;
+            return continue_items;
+
+        case GAME_SCENE_PAUSE:
+            *count = 4;
             return pause_items;
 
         case GAME_SCENE_RESULTS:
@@ -213,6 +268,7 @@ const UiButton* screen_buttons(int* count)
             return victory_items;
 
         case GAME_SCENE_GAME_OVER:
+            *count = 2;
             return over_items;
 
         default:
@@ -274,7 +330,19 @@ void activate_button(int index)
     switch (game_get_scene())
     {
         case GAME_SCENE_MENU:
-            // a acao vem do rotulo, nao do lugar do botao na grade
+            // a acao vem do rotulo, nao do lugar do botao na coluna
+            if (strcmp(buttons[index].label, "JOGAR") == 0)
+            {
+                game_set_scene(GAME_SCENE_CASES);
+                break;
+            }
+
+            if (strcmp(buttons[index].label, "FICHÁRIO") == 0)
+            {
+                game_set_scene(GAME_SCENE_CODEX);
+                break;
+            }
+
             // COMO JOGAR abre a cena propria, sempre na primeira pagina
             if (strcmp(buttons[index].label, "COMO JOGAR") == 0)
             {
@@ -283,27 +351,51 @@ void activate_button(int index)
                 break;
             }
 
-            // RECORDES abre o painel do Top 10 por cima do menu (#197)
+            // RECORDES abre o painel com as abas dos casos por cima do menu
             if (strcmp(buttons[index].label, "RECORDES") == 0)
             {
-                ranking_panel_open = true;
+                ranking_panel_show();
                 break;
             }
 
-            // DIARIO abre a lista das anotacoes lidas (D8f)
-            if (strcmp(buttons[index].label, "DIARIO") == 0)
+            if (strcmp(buttons[index].label, "OPÇÕES") == 0)
             {
-                diary_panel_show();
+                game_set_scene(GAME_SCENE_OPTIONS);
                 break;
             }
 
-            reset_match();
-            start_opening();
-            game_set_scene(GAME_SCENE_BRIEFING);
+            if (strcmp(buttons[index].label, "SAIR") == 0)
+            {
+                game_set_scene(GAME_SCENE_EXIT);
+            }
+            break;
+
+        case GAME_SCENE_CASES:
+            // o cartao escolhido abre a ficha e a conversa do caso
+            case_open((CaseId)index);
+            break;
+
+        case GAME_SCENE_OPTIONS:
+            options_leave();
+            break;
+
+        case GAME_SCENE_CODEX:
+            codex_back();
+            break;
+
+        case GAME_SCENE_CONTINUE:
+            if (index == 0)
+            {
+                continue_press();
+            }
+            else
+            {
+                continue_decline();
+            }
             break;
 
         case GAME_SCENE_PAUSE:
-            // COMO JOGAR: a partida fica parada e a volta cai na pausa
+            // 0 retoma, 1 como jogar, 2 fichario, 3 volta ao menu (#195)
             if (index == 1)
             {
                 howto_page = 0;
@@ -311,16 +403,28 @@ void activate_button(int index)
                 break;
             }
 
+            if (index == 2)
+            {
+                game_set_scene(GAME_SCENE_CODEX);
+                break;
+            }
+
+            if (index == 3)
+            {
+                game_set_scene(GAME_SCENE_MENU);
+                break;
+            }
+
             game_set_scene(GAME_SCENE_GAME);
             break;
 
         case GAME_SCENE_RESULTS:
-            // depois da Fase 1, continuar abre a rota pelo corpo (D8c)
+            // depois do primeiro orgao do Leo, continuar abre a rota (D8c)
             if (route_choice_pending())
             {
                 game_set_scene(GAME_SCENE_ROUTE);
             }
-            // com duas fases, continuar avança; na última, conclui a run (#M4)
+            // com fases pela frente, continuar avanca; na ultima, conclui o caso
             else if (has_next_phase())
             {
                 start_next_phase();
@@ -328,8 +432,12 @@ void activate_button(int index)
             }
             else
             {
+                // a alta do caso entra no progresso e libera o TB na terceira
+                case_mark_won(current_case());
+                progress_save();
+
                 // so a vitoria grava (#34): o nome e pedido quando a pontuacao
-                // entra no Top 10 (#81)
+                // entra no Top 10 do caso (#81)
                 name_entry_active = ranking_qualifies(score);
                 name_entry[0] = '\0';
                 name_entry_chars = 0;
@@ -347,11 +455,12 @@ void activate_button(int index)
             break;
 
         case GAME_SCENE_VICTORY:
+            game_set_scene(GAME_SCENE_MENU);
+            break;
+
         case GAME_SCENE_GAME_OVER:
-            // briefing antes de toda partida, pulavel com ESC
-            reset_match();
-            start_opening();
-            game_set_scene(GAME_SCENE_BRIEFING);
+            // 0 volta aos casos, 1 ao menu
+            game_set_scene(index == 0 ? GAME_SCENE_CASES : GAME_SCENE_MENU);
             break;
 
         default:

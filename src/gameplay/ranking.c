@@ -17,6 +17,9 @@ static RankingEntry ranking[RANKING_SIZE];
 static int ranking_len = 0;
 static char ranking_path[512] = "nanobo_ranking.txt";
 
+// arquivo por caso (3.0): o recorde antigo do 2.x nao entra nele
+static bool ranking_legacy_import = true;
+
 // maior pontuacao do ranking, mostrada no menu (#34)
 int hi_score()
 {
@@ -222,7 +225,10 @@ void load_hi_score()
 
     if (file == NULL)
     {
-        load_legacy_record();
+        if (ranking_legacy_import)
+        {
+            load_legacy_record();
+        }
         return;
     }
 
@@ -312,9 +318,16 @@ bool ranking_save(void)
     return true;
 }
 
-// ranking por caso do 3.0 (contrato, 29/11): stub; a Task 4 troca o caminho
-// para nanobo_ranking_<caso>.txt e recarrega
+// ranking por caso do 3.0: troca o caminho para nanobo_ranking_<caso>.txt e
+// recarrega; o nanobo_ranking.txt antigo fica no disco e nao e importado (spec §4)
 void ranking_select_case(CaseId c)
 {
-    (void)c;
+    if (c < CASE_LEO || c >= CASE_COUNT)
+    {
+        return;
+    }
+
+    snprintf(ranking_path, sizeof(ranking_path), "nanobo_ranking_%s.txt", cases[c].key);
+    ranking_legacy_import = false;
+    load_hi_score();
 }

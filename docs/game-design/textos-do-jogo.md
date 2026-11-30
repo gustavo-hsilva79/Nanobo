@@ -158,7 +158,7 @@ Caixa de 1180×200 no rodapé, retrato à esquerda e texto com máquina de escre
 | CT-10 | — | `neutralizar as %d bactérias e chegar ao destino` | — | #201; saiu do menu em 28/11 (MN-05): o conteúdo foi para a cena como jogar (HW-01 a HW-04) |
 | CT-11 | — | `identificar os %d agentes vale +%d pontos` | — | #201; saiu do menu em 28/11 (MN-05): o conteúdo foi para a cena como jogar (HW-01 a HW-04) |
 | CT-11b | — | `bônus de vitais` · `+%d` | — | #218; saiu em 28/11: substituída pela RS-04 |
-| RS-04 | resultados, painel dos objetivos secundários | `bônus pelos vitais do Léo` · `+%d` | 25 | redesenho de 28/11; substitui a CT-11b |
+| RS-04 | resultados, painel de pontos; vitória e game over, painel de números | `bônus pelos vitais` · `+%d` | 18 | redesenho de 28/11; em 30/11 o texto passou a valer para qualquer paciente (casos 2 a 4) |
 | CT-11c | HUD, coluna de vida (x 8 a 92) | duas barras de 10 segmentos sem número nem rótulo: linha 0, ícone do Nanobô + bateria da integridade (ciano); linha 1, coração pulsando + ECG dos vitais do paciente (verde ≥ 60, âmbar ≥ 30, vermelho abaixo) | — | #218; #234; redesenho de 28/11 (HD-01) |
 | CT-11d | mundo, acima do agente da dica | `[botão direito]: escanear` (some no primeiro scan; volta no tiro num invasor sem leitura) | 23 | #219 |
 | CT-11e | — | `conceito` / `enter ou clique para continuar` | — | #222; saíram em 25/11: a caixa do diário (§3.1) tem cabeçalho, contador `n/N` e triângulo |
@@ -189,6 +189,7 @@ Caixa de 1180×200 no rodapé, retrato à esquerda e texto com máquina de escre
 | CT-36 | HUD, linha 0, à direita | `<wR:Ruptura> · parede` / `<wD:Dissolução> · membrana` / `<wS:Reserva> %d/%d · resistente` (`Reserva 2/2 · resistente`) | 16 / 21 / 24 | decisão 03/11 (noite); #216; a arma com o alvo dela em 15/11 (#243) |
 | CT-36b | HUD, linha 0, Fase 2 | `<wN:Neutralização> · vírus livre` / `<wT:Ataque T> · célula infectada` | 27 / 27 | #88; #243 |
 | CT-36c | HUD, linha 0, Fase 3 | `<wF:Perfuração> · antifúngico` | 24 | #230 |
+| CT-37 | resultados, título do painel do relatório | `O que anotei` | 12 | #202, build de 04/11; voz do Nanobô desde 26/11; encurtado em 30/11 com o painel novo |
 | CT-36d | HUD, linha 0, item do órgão (sangue) | `<wR:Bisturi> · corta amarras` | 23 | task 6; spec 6.1 |
 | CT-36e | HUD, linha 0, item do órgão (intestino) | `<wN:Espectro estreito> · Gram+` | 25 | task 6; spec 6.1 |
 | CT-36f | HUD, linha 0, arma do caso 2 | `<wS:Esquizonticida> · dentro da hemácia` | 35 | task 6; spec 6.1 |
@@ -197,7 +198,6 @@ Caixa de 1180×200 no rodapé, retrato à esquerda e texto com máquina de escre
 | CT-36i | HUD, linha 0, item do órgão (tuberculose) | `<wS:Tratamento combinado> · bacilo de Koch` | 37 | task 6; spec 6.1 |
 | CT-47 | HUD, linha 0, a partir de x 200, com combo acima de 1 | `combo x%d` (`combo x4`) | 8 | task 6; spec 4.4 |
 | CT-48 | HUD, linha 1, depois do tempo; disco ciano apagado sem carga | `pulso %d` (`pulso 1`) | 7 | task 6; spec 6.2 |
-| CT-37 | resultados, título do painel do relatório | `O que anotei nesta fase` | 23 | #202, build de 04/11; voz do Diário desde 26/11 |
 | CT-38 a CT-41 | — | contadores e frase de revisão do painel de 04/11 | — | saíram com o relatório por objetivo (#210, #223); os textos atuais são as RR-01 a RR-10 da §2.2 |
 | CT-42 | — | `neutralize os vírus e vá ao destino` | — | Fase 2 mínima (04/11); encurtada em 15/11 (#243); saiu do HUD em 28/11 (HD-01): vira uma variante do aviso de objetivo OB-01 |
 | CT-42b | — | `elimine os fungos e vá ao destino` | — | #227; saiu do HUD em 28/11 (HD-01): vira uma variante do aviso de objetivo OB-01 |
@@ -207,9 +207,9 @@ Caixa de 1180×200 no rodapé, retrato à esquerda e texto com máquina de escre
 | SC-13 | scanner, marcador da camada 2, vírus, célula e fungo | `estrutura` | 9 | redesenho de 28/11; aceso `UI_AMBER`, verde com a identificação |
 | CT-44 | scanner, categoria (só sem leitura; a variante `célula infectada` saiu da linha 0 do cartão em 27/11) | `vírus` / `célula` | 5 / 6 | Fase 2 mínima (04/11); #87 |
 | CT-44b | scanner, categoria, fungo (levedura, bolor e esporo pousado) | `fungo` | 5 | #228 |
-| CT-45 | resultados, título | `Fase %d concluída` | 17 | Fase 2 mínima (04/11); desde a rota pelo corpo (D8c, 28/11) o número é o da ordem jogada (`phase_position`), não o do órgão |
+| CT-45 | resultados, título | `Órgão %d concluído · %s` | até 45 | em 30/11 o número é a ordem jogada e o `%s` é o nome curto do órgão; substitui `Fase %d concluída` |
 | CT-46 | vitória / game over | `tempo total` / `recorde` | 11 / 7 | Recorde mínimo (04/11) |
-| CT-47 | menu, rodapé | `recorde %d · %s` (`recorde 1234 · Jogador`) / `nenhum recorde ainda` | até 29 / 20 | Top 10 (#34), 15/11 |
+| CT-47 | — | `recorde %d · %s` / `nenhum recorde ainda` | — | Top 10 (#34), 15/11; a linha do menu saiu em 30/11: o recorde passou para o painel RECORDES, por caso |
 | CT-48 | menu, subtítulo | `DEFENDA O ORGANISMO` | 19 | varredura de 05/11 |
 | CT-49 | — | `interprete as informações do scanner antes de atacar` | — | varredura de 05/11; saiu do menu em 28/11 (MN-05): o conteúdo foi para a cena como jogar (HW-01 a HW-04) |
 | CT-50 | — | `neutralize as bactérias e vá ao destino` | — | varredura de 05/11; encurtada em 15/11 (#243); saiu do HUD em 28/11 (HD-01): vira uma variante do aviso de objetivo OB-01 |
@@ -240,29 +240,29 @@ Caixa de 1180×200 no rodapé, retrato à esquerda e texto com máquina de escre
 | PA-04b | pausa, lembrete de teclas, linha 2 (y 196) | `[X] defesa · [1] [2] [3] ou [roda]: arma` | 30 | redesenho de 28/11 |
 | PA-05 | pausa, segundo botão (x 328, y 222, ao lado do CONTINUAR em x 152) | `COMO JOGAR` | 10 | redesenho de 28/11; o mesmo literal da MN-01; de volta do como jogar, o foco cai nele |
 | PA-06 | pausa, rodapé (y 264) | `[esc] continua` | 12 | redesenho de 28/11; substitui a CT-54 |
-| CT-55 | menu, botão | `INICIAR` | 7 | varredura de 05/11 |
+| CT-55 | — | `INICIAR` | — | varredura de 05/11; saiu em 30/11: o botão virou `JOGAR` e abre CASOS |
 | CT-56 | pausa/resultados, botão | `CONTINUAR` | 9 | varredura de 05/11 |
-| CT-57 | vitória/game over, botão | `NOVA PARTIDA` | 12 | varredura de 05/11 |
+| CT-57 | — | `NOVA PARTIDA` | — | varredura de 05/11; saiu em 30/11: a vitória volta ao menu e o game over escolhe o caso ou o menu |
 | CT-58 | — | `o paciente recebeu alta: missão cumprida` | — | #244; saiu em 28/11: substituída pela VI-02 |
-| VI-02 | vitória, subtítulo centrado (y 38), sobre o quarto de dia (`hospital_vitoria.png` com véu de alfa 150) | `O Léo recebeu alta e vai para casa. Missão cumprida!` | 52 | redesenho de 28/11 (VI-01); substitui a CT-58 |
+| VI-02 | vitória, subtítulo centrado (y 76), sobre o quarto de dia (`hospital_vitoria.png` com véu de alfa 150) | `O %s recebeu alta e vai para casa.` (`O Léo Martins Ferreira recebeu alta e vai para casa.`) | até 60 | em 30/11 a alta usa `cases[current_case()].patient` e vale para os quatro casos |
 | VI-03 | vitória, linha do Nanobô em ciano, centrada (y 54) | `Anotei tudo o que aprendi. Obrigado por me guiar!` | 49 | redesenho de 28/11 (VI-01), voz do Nanobô por decisão do dono; os painéis desceram 16 px (y 58 → 74) e o botão de 268 para 276 |
 | VI-04 | vitória, painel do nome, sob a caixa (y 240), só com a entrada ativa | `até 10 letras · [backspace] apaga` | 31 | redesenho de 28/11 (VI-01); o nome aceita qualquer caractere do Latin-1 |
 | CT-59 | vitória, linha de estatística | `pontuação final` | 15 | varredura de 05/11 |
-| CT-60 | vitória, rodapé | `[enter] também começa de novo` | 27 | varredura de 05/11 |
+| CT-60 | vitória, rodapé depois do nome | `[enter] volta ao menu` | 20 | varredura de 05/11; atualizado em 30/11 para o fluxo VICTORY → MENU |
 | CT-61 | game over, título | `GAME OVER` | 9 | varredura de 05/11 |
 | CT-62 | — | `os sinais vitais caíram demais: a equipe retirou o Nanobô` / `o Nanobô foi danificado: a equipe o retirou do corpo` | — | #218; #234; #244; saiu em 28/11: substituída pelas GO-02a e GO-02b |
-| GO-02a | game over, causa (y 52), vitais em 0, sobre o quarto em luz baixa (`hospital_gameover.png` com véu de alfa 100) | `Os vitais do Léo caíram demais: a equipe retirou o Nanobô.` | 58 | redesenho de 28/11 (GO-01); substitui a CT-62a |
+| GO-02a | game over, causa (y 104), vitais em 0, sobre o quarto em luz baixa (`hospital_gameover.png` com véu de alfa 100) | `Os vitais do paciente caíram demais: a equipe retirou o Nanobô.` | 62 | redesenho de 28/11 (GO-01); em 30/11 deixou de citar o Léo, porque vale para os quatro casos |
 | GO-02b | game over, causa (y 52), integridade do Nanobô em 0 | `O Nanobô foi danificado: a equipe o retirou do corpo.` | 53 | redesenho de 28/11 (GO-01); substitui a CT-62b |
-| GO-03 | game over, linha fixa (y 68) | `O Léo segue no tratamento convencional do hospital.` | 51 | redesenho de 28/11 (GO-01); não há morte |
+| GO-03 | game over, linha fixa (y 136) | `O paciente segue no tratamento convencional do hospital.` | 55 | redesenho de 28/11 (GO-01); em 30/11 deixou de citar o Léo; não há morte |
 | GO-04 | game over, linha do Nanobô em ciano (y 84) | `Anotei os meus erros. Vamos tentar de novo?` | 43 | redesenho de 28/11 (GO-01), voz do Nanobô por decisão do dono; o painel desceu 32 px (y 72 → 104), o botão de 204 para 216 e o rodapé de 248 para 260 |
-| CT-63 | game over, rodapé | `[enter] também reinicia` | 21 | varredura de 05/11 |
+| CT-63 | game over, rodapé | `[enter] também escolhe o caso` | 29 | varredura de 05/11; atualizado em 30/11 para o fluxo GAME OVER → CASES |
 | CT-64 | menu, botão | `RECORDES` | 8 | #197 |
 | MN-01 | menu, botão de cima à direita (ao lado do INICIAR) / pausa, segundo botão | `COMO JOGAR` | 10 | redesenho de 28/11 (linhas do menu: CT-48, CT-55, MN-01, CT-64, MN-04, CT-47, CT-13); abre a cena como jogar. Substitui o antigo MN-03 |
 | CT-65 | painel do Top 10, título | `Top 10` | 6 | #197 |
 | CT-66 | painel do Top 10, vazio | `nenhum recorde ainda` / `vença uma partida` | 20 / 17 | #197; a segunda linha saiu em 28/11: substituída pela MN-07 |
-| MN-07 | painel do Top 10 aberto pelo RECORDES no menu, vazio (segunda linha; na Vitória o painel vazio mostra só a primeira linha) | `dê alta ao Léo para entrar aqui` | 31 | redesenho de 28/11 (MN-06); substitui a CT-66b; liga o recorde à alta do Léo |
+| MN-07 | painel do Top 10 aberto pelo RECORDES no menu, vazio (segunda linha; na Vitória o painel vazio mostra só a primeira linha) | `vença um caso para entrar aqui` | 30 | redesenho de 28/11 (MN-06); em 30/11 deixou de citar o Léo, porque o painel tem aba por caso |
 | CT-67 | painel do Top 10 no menu, rodapé | `[enter] ou [esc] fecha` | 18 | #197; o painel do Diário sem anotação usa o mesmo rodapé (D8f) |
-| DI-01 | menu, botão da linha de baixo à direita (o menu tem 4 botões, 29/11) | `DIARIO` | 6 | D8f, 28/11; abre o painel do diário (caixa alta só ASCII) |
+| DI-01 | — | `DIARIO` | — | D8f, 28/11; saiu em 30/11: o botão virou FICHÁRIO (3.0) |
 | DI-02 | painel do diário, título (âmbar) | `Diário` | 6 | D8f |
 | DI-03 | painel do diário, sem nenhuma anotação lida (cinza, centrado) | `nenhuma anotação ainda` | 22 | D8f; o rodapé é a CT-67 |
 | DI-04 | painel do diário, rodapé com anotações (as teclas em caixinha) | `[setas] escolhem · [enter] abre · [esc] fecha` | 39 | D8f; o clique numa linha também abre e o clique fora do painel fecha |
@@ -289,37 +289,44 @@ Cena própria, aberta pelo botão COMO JOGAR (MN-01) do menu e da pausa; volta p
 
 | ID | Local | Texto | Caracteres | Origem |
 |---|---|---|---|---|
-| HW-00a | painel, contador à direita | `%d/%d` (`1/4`) | 3 | redesenho de 28/11 |
+| HW-00a | painel, contador à direita | `%d/%d` (`1/5`) | 3 | redesenho de 28/11; a cena passou a 5 páginas em 30/11 |
 | HW-00b | rodapé, páginas 1 a 3 | `[enter], [espaço] ou [clique] avança · [setas] trocam · [esc] volta` | 57 | redesenho de 28/11 |
-| HW-00c | rodapé, página 4 | `[enter], [espaço] ou [clique] volta · [setas] trocam · [esc] volta` | 56 | redesenho de 28/11 |
-| HW-01 | página 1, título | `Mover e mirar` | 13 | redesenho de 28/11 |
+| HW-00c | rodapé, última página | `[enter], [espaço] ou [clique] volta · [setas] trocam · [esc] volta` | 56 | redesenho de 28/11; a última página passou a ser a 5 em 30/11 |
+| HW-01 | página 1, título | `Controles` | 9 | redesenho de 28/11; título novo em 30/11 |
 | HW-01a | página 1, linha 1 | `[Setas] ou [WASD]: mover o Nanobô.` | 30 | redesenho de 28/11 |
 | HW-01b | página 1, linha 2 | `[Mouse]: mirar. [Botão esquerdo]: disparar a arma.` | 46 | redesenho de 28/11 |
 | HW-01c | página 1, linha 3 | `[Botão direito]: escanear o alvo sob o cursor.` | 44 | redesenho de 28/11 |
 | HW-01d | página 1, linha 4 | `[X]: defesa por 2 s. Contato não fere; toxinas, vírus e` | 53 | redesenho de 28/11 |
 | HW-01e | página 1, linha 5 | `esporos em voo se desfazem. A hifa passa. Recarga: 3 s.` | 55 | redesenho de 28/11 |
 | HW-01f | página 1, linha 6 | `[Esc]: pausa. [F11]: tela cheia.` | 28 | redesenho de 28/11 |
-| HW-02 | página 2, título | `Ler com o scanner` | 17 | redesenho de 28/11 |
+| HW-02 | página 2, título | `Scanner` | 7 | redesenho de 28/11; título novo em 30/11 |
 | HW-02a | página 2, linha 1 | `[Botão direito] num agente: eu leio uma camada por vez.` | 53 | redesenho de 28/11 |
 | HW-02b | página 2, linha 2 | `Camada 1: a {forma}. Coco, bacilo, levedura, bolor...` | 51 | redesenho de 28/11; `forma` em âmbar |
 | HW-02c | página 2, linha 3 | `Camada 2: a {coloração de Gram} e o nome da espécie.` | 50 | redesenho de 28/11; `coloração de Gram` em âmbar |
 | HW-02d | página 2, linha 4 | `A forma não basta: existe coco <p:Gram+> e coco <r:Gram->.` | 50 | redesenho de 28/11 |
 | HW-02e | página 2, linha 5 | `Com as duas camadas lidas, o agente está identificado.` | 54 | redesenho de 28/11 |
 | HW-02f | página 2, linha 6 | `Identificar todos os agentes da fase vale <g:+15 pontos>.` | 53 | redesenho de 28/11; o 15 é o `IDENTIFICATION_BONUS` |
-| HW-03 | página 3, título | `Armas` | 5 | redesenho de 28/11 |
+| HW-03 | página 3, título | `Armas e itens` | 13 | redesenho de 28/11; título novo em 30/11 |
 | HW-03a | página 3, linha 1 | `[1], [2], [3] ou [roda do mouse]: trocar de arma.` | 41 | redesenho de 28/11 |
 | HW-03b | página 3, linha 2 | `Sangue: [1] <wR:Ruptura> · [2] <wD:Dissolução> · [3] <wS:Reserva>` | 44 | redesenho de 28/11; órgão no lugar do número em 29/11 |
-| HW-03c | página 3, linha 3 | `Cada bactéria pede 2 doses, a segunda em até 6 segundos.` | 56 | redesenho de 28/11 |
-| HW-03d | página 3, linha 4 | `Vias aéreas: [1] <wN:Neutralização> (vírus livre) · [2] <wT:Ataque T>` | 55 | redesenho de 28/11; órgão no lugar do número em 29/11 |
-| HW-03e | página 3, linha 5 | `Pulmão: [1] <wF:Perfuração> · [2] <wR:Ruptura> (não age em fungo)` | 51 | redesenho de 28/11; órgão no lugar do número em 29/11 |
+| HW-03c | página 3, linha 3 | `O item do órgão vem na sala 2 e vale até o fim do caso.` | 54 | 3.0, 30/11 |
+| HW-03d | página 3, linha 4 | `Bisturi corta coágulo; Perfuração vence a quitina do fungo.` | 59 | 3.0, 30/11 |
+| HW-03e | página 3, linha 5 | `Cada bactéria pede 2 doses, a segunda em até 6 segundos.` | 56 | redesenho de 28/11 |
 | HW-03f | página 3, linha 6 | `Regra do jogo: as armas se inspiram em remédios reais.` | 54 | redesenho de 28/11 |
-| HW-04 | página 4, título | `As duas barras` | 14 | redesenho de 28/11 |
-| HW-04a | página 4, linha 1 | `Cabeça de robô: a minha {Integridade}. Ela cai quando` | 51 | redesenho de 28/11; `Integridade` em âmbar |
-| HW-04b | página 4, linha 2 | `um invasor, uma toxina, a hifa ou a nuvem me acertam.` | 53 | redesenho de 28/11 |
-| HW-04c | página 4, linha 3 | `Coração: os {Vitais} do Léo. Caem quando uma célula dele` | 54 | redesenho de 28/11; `Vitais` em âmbar |
-| HW-04d | página 4, linha 4 | `é destruída ou atingida por engano, e no <wT:Ataque T>.` | 50 | redesenho de 28/11 |
-| HW-04e | página 4, linha 5 | `Se uma das barras zera, a equipe me retira do corpo.` | 52 | redesenho de 28/11 |
-| HW-04f | página 4, linha 6 | `Nova fase: Integridade cheia e Vitais de no mínimo 60.` | 54 | redesenho de 28/11 |
+| HW-04 | página 4, título | `Salas e puzzles` | 15 | 3.0, 30/11 |
+| HW-04a | página 4, linha 1 | `Cada sala ocupa uma tela; a porta abre quando a ameaça cai.` | 56 | 3.0, 30/11 |
+| HW-04b | página 4, linha 2 | `Sala de combate trava ao entrar: contenha a infecção.` | 51 | 3.0, 30/11 |
+| HW-04c | página 4, linha 3 | `A sala de puzzle só abre a passagem depois de resolvida.` | 53 | 3.0, 30/11 |
+| HW-04d | página 4, linha 4 | `O item do órgão fica no pedestal da sala 2.` | 41 | 3.0, 30/11 |
+| HW-04e | página 4, linha 5 | `A pausa mostra o minimapa do órgão e as salas visitadas.` | 54 | 3.0, 30/11 |
+| HW-04f | página 4, linha 6 | `Perdeu? O CONTINUAR? recomeça o órgão atual.` | 45 | 3.0, 30/11 |
+| HW-05 | página 5, título | `Chefes` | 6 | 3.0, 30/11 |
+| HW-05a | página 5, linha 1 | `O chefe avisa antes de atacar: veja o clarão e saia.` | 50 | 3.0, 30/11 |
+| HW-05b | página 5, linha 2 | `Leia o chefe: sem a primeira camada, o dano cai pela metade.` | 61 | 3.0, 30/11 |
+| HW-05c | página 5, linha 3 | `Use a arma do órgão e o item do caso na fraqueza.` | 47 | 3.0, 30/11 |
+| HW-05d | página 5, linha 4 | `A barra do chefe fica no alto da tela; ela tem três fases.` | 55 | 3.0, 30/11 |
+| HW-05e | página 5, linha 5 | `Bisturi tira a armadura; Perfuração fura a quitina.` | 52 | 3.0, 30/11 |
+| HW-05f | página 5, linha 6 | `Chefe derrotado: a passagem do órgão se abre.` | 44 | 3.0, 30/11 |
 
 ### Textos do scanner (`src/main.c` + `src/gameplay/gameplay.c`)
 
@@ -357,7 +364,7 @@ Cena própria, aberta pelo botão COMO JOGAR (MN-01) do menu e da pausa; volta p
 
 ### Selos do protocolo (aviso de objetivo e Resultados, D3)
 
-Três selos por fase, na ordem `k = 0, 1, 2` do `seal_achieved(k)` (`src/gameplay/gameplay.c`). Os rótulos moram só no `seal_label(k)` de `src/ui/ui_kit.c`, lido pelo aviso de objetivo (`src/render/world.c`) e pelos Resultados (`src/ui/screens.c`). O aviso das OB-01 a OB-03 ganha a PR-10 como segunda linha em `UI_DIM`; a placa passa de 32 para 56 px e as duas linhas ficam centradas. A mais longa, a da Fase 2, tem 77 caracteres (1232 px), 1264 px com o `UI_PAD` dos dois lados, dentro dos 1280 px. Nos Resultados, o painel PR-11 fica em y 488 a 608, com uma linha por selo a cada 24 px a partir de y 532; a maior linha tem 36 caracteres (576 px) e cabe nos 672 px do painel.
+Três selos por fase, na ordem `k = 0, 1, 2` do `seal_achieved(k)` (`src/gameplay/gameplay.c`). Os rótulos moram só no `seal_label(k)` de `src/ui/ui_kit.c`, lido pelo aviso de objetivo (`src/render/world.c`) e pelos Resultados (`src/ui/screens.c`). O aviso das OB-01 a OB-03 ganha a PR-10 como segunda linha em `UI_DIM`; a placa passa de 32 para 56 px e as duas linhas ficam centradas. A mais longa, a da Fase 2, tem 77 caracteres (1232 px), 1264 px com o `UI_PAD` dos dois lados, dentro dos 1280 px. Nos Resultados, o painel PR-11 fica em x 856 a 1216, y 416 a 620, com uma linha por selo a cada 26 px a partir de y 466; a maior linha tem 36 caracteres (576 px) e cabe nos 336 px do painel. O protocolo opcional saiu no 3.0; os selos ficam.
 
 | ID | Local | Texto | Caracteres | Origem |
 |---|---|---|---|---|
@@ -371,9 +378,9 @@ Três selos por fase, na ordem `k = 0, 1, 2` do `seal_achieved(k)` (`src/gamepla
 | PR-08 | selo 1, fase de fungos | `bolor sem esporos` | 17 | decisão de 27/11 (contenção), D3 |
 | PR-09 | selo 2, fase de fungos | `células intactas` | 16 | decisão de 27/11 (contenção), D3 |
 | PR-10 | aviso de objetivo, segunda linha das OB-01 a OB-03 (`UI_DIM`) | `Protocolo: %s · %s · %s`, com os três rótulos da fase (prefixo `Protocolo: `, 11) | 69 / 77 / 72 (Fases 1, 2 e 3) | decisão de 27/11 (contenção), D3 |
-| PR-11 | Resultados, título do painel (`UI_AMBER`, y 504) | `Protocolo da fase` | 17 | decisão de 27/11 (contenção), D3 |
-| PR-12 | Resultados, selo cumprido | `%s: <g:cumprido>` (rótulo + sufixo `cumprido`, 8) | rótulo + 10 (até 32) | decisão de 27/11 (contenção), D3 |
-| PR-13 | Resultados, selo não cumprido | `%s: <x:não cumprido>` (rótulo + sufixo `não cumprido`, 12) | rótulo + 14 (até 36) | decisão de 27/11 (contenção), D3 |
+| PR-11 | Resultados, título do painel (`UI_AMBER`, y 432) | `Selos da fase` | 13 | decisão de 27/11 (contenção), D3; em 30/11 o protocolo opcional saiu e o painel passou a mostrar só os selos |
+| PR-12 | Resultados, selo cumprido | `%s: <g:cumprido>` | — | decisão de 27/11 (contenção), D3; saiu em 30/11: os Resultados mostram a contagem de selos, e os nomes ficam no aviso de objetivo |
+| PR-13 | Resultados, selo não cumprido | `%s: <x:não cumprido>` | — | decisão de 27/11 (contenção), D3; saiu em 30/11 junto com a PR-12 |
 
 ## 2.1 Regra de tipografia (medida em 03/11/2026)
 
@@ -411,7 +418,7 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | RR-02 | 2, fase com bactéria | `tratei %d até o fim; <x:%d resistiram>` / sem resistência `tratei %d até o fim; %d resistiram` | 33 / 33 | `treatments_completed`, `resistances`; o zero fica sem o coral (não é perda) |
 | RR-03 | 3, fase com bactéria | `não errei nenhum antibiótico` / `<x:errei %d antibióticos> (%d pela forma)` | 28 / 37 | `wrong_decisions`, `shape_guesses` |
 | RR-04 | 4, fase com bactéria | `guardei a <wS:Reserva>: nenhuma carga gasta` / `<wS:Reserva>: %d na resistente, %d na comum` / com isolamento `<wS:Reserva> acabou: <x:isolei %d (-15 vitais cada)>` | 38 / 36 / 42 | `reserve_on_resistant`, `reserve_on_common`, `resistants_isolated`; a variante de isolamento (revisão final de 27/11) ocupa a linha 4 quando `resistants_isolated > 0` e cabe nos cerca de 43 caracteres do painel |
-| RR-05 | 5, fase com bactéria | `acertei %d células do Léo por engano` | 35 | `cell_attacks` |
+| RR-05 | 5, fase com bactéria | `acertei %d células do paciente por engano` | 40 | `cell_attacks`; em 30/11 deixou de citar o Léo |
 | RR-06 | 1, fase de vírus | `prendi %d vírus livres com anticorpos` | 36 | `viruses_neutralized` (#88) |
 | RR-07 | 2, fase de vírus | `<wT:Ataque T>: contive %d células a tempo` | 35 | `cells_lysed` (#88) |
 | RR-08 | 3, fase de vírus | `%d células romperam no ciclo lítico` | 35 | `cells_burst` (#86) |
@@ -420,7 +427,7 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | RR-11 | 1, fase de fungos | `eliminei %d leveduras` | 21 | `yeasts_eliminated` (#232) |
 | RR-12 | 2, fase de fungos | `eliminei %d colônias (com as germinadas)` | 40 | `molds_eliminated`; a colônia que germinou de esporo conta (#232) |
 | RR-13 | 3, fase de fungos | `gastei %d tiros de antibiótico em fungo` | 39 | `antibiotic_on_fungus`: tiro em levedura, colônia, hifa ou esporo (#232) |
-| RR-14 | 4, fase de fungos | `esporos pela defesa fraca do Léo: %d` / com o esporo da espera da rota `esporos: %d pela defesa fraca, +%d da espera` | 36 / 42 | a carga da abertura sem a espera, `spore_load_current() - spore_wait_current()` (#231, #232); a variante sai quando o pulmão ficou por último numa rota escolhida (D8c) e cabe nos cerca de 43 caracteres do painel |
+| RR-14 | 4, fase de fungos | `esporos pela defesa fraca do paciente: %d` / com o esporo da espera da rota `esporos: %d pela defesa fraca, +%d da espera` | 41 / 42 | a carga da abertura sem a espera, `spore_load_current() - spore_wait_current()` (#231, #232); a variante sai quando o pulmão ficou por último numa rota escolhida (D8c); em 30/11 deixou de citar o Léo |
 | RR-15 | 5, fase de fungos | `anotei: fungo tem quitina e ergosterol` | 38 | — (frase fixa) |
 
 **Leitura dos contadores:** um tratamento completo é uma bactéria eliminada com as duas doses do antibiótico certo. A Reserva não conta como tratamento, e o relatório a separa entre a gasta numa resistente e a gasta numa bactéria comum. `shape_guesses` conta o antibiótico errado dado depois de ler só a forma (FB-05).
@@ -595,3 +602,24 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | FB2-14 | Levedura brotou | a levedura brotou: nasceu outra |
 
 **Narrativa** (abertura, interlúdios, final, game over): rascunhos no [`gdd.md`](gdd.md) §"Nanobô 2.0". Eles entram aqui com ID quando forem desenhados.
+
+## 5. Telas do Nanobô 3.0 (30/11/2026, Task 4)
+
+Registro das telas de casos, opções, fichário, continuar e dos textos que passaram a valer para os quatro casos. As teclas aparecem entre colchetes e o script de conferência remove as marcas antes de comparar (`[enter]` vira `enter`, `{termo}` vira `termo`).
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| UI2-01 | cartão de CASOS e ficha, órgãos de cada caso | `sangue · vias aéreas · pulmão · intestino` · `malária` · `doença de Chagas` · `tuberculose` | 43 / 7 / 16 / 11 | 3.0, 30/11; `cases[]` e `case_organ_text` |
+| UI2-02 | fichário, aba Armas: nomes das armas novas | `Bisturi` · `Espectro estreito` · `Esquizonticida` · `Cura radical` · `Tripanocida` · `Combinado` | 7 / 17 / 15 / 12 / 11 / 9 | 3.0, 30/11; `laser_name` |
+| UI2-03 | menu, rodapé | `uma partida é um caso, do começo ao fim` · `[setas] trocam o caso · [enter] ou [esc] fecha` | 39 / 51 | 3.0, 30/11 |
+| UI2-04 | CASOS, cartões e rodapé | `CASOS` · `escolha o paciente` · `%d anos` · `melhor: %d` · `sem recorde ainda` · `vença os 3 casos` · `[setas] escolhem · [enter] abre a ficha · [esc] volta` · `os casos 1 a 3 estão abertos; o 4 abre com os três vencidos` · `abertura_%s` | 5 / 18 / 8 / 11 / 18 / 16 / 55 / 63 / 11 | 3.0, 30/11; `draw_cases` |
+| UI2-05 | OPÇÕES | `OPÇÕES` · `Música` · `Efeitos` · `Tela cheia` · `Tremor de tela` · `Velocidade do texto` · `%d%%` · `ligada` · `desligada` · `reduzido` · `lenta` · `normal` · `rápida` · `setas esquerda e direita ajustam · cima e baixo escolhem · [esc] volta e salva` | 6 / 6 / 7 / 10 / 14 / 19 / 4 / 6 / 9 / 8 / 5 / 6 / 6 / 75 | 3.0, 30/11; `draw_options` |
+| UI2-06 | FICHÁRIO | `FICHÁRIO` · `Agentes` · `Conversas` · `???` · `fichário vazio: leia e elimine ameaças` · `espécie ainda não observada` · `leia a forma com o scanner para abrir a primeira camada` · `sem anotação nesta camada` · `arma ainda não catalogada: a nota entra com o caso` · `nenhuma conversa ouvida ainda` · `a conversa escolhida volta na caixa de diálogo com [enter]` · `[setas] trocam aba e lista · [enter] relê · [esc] volta` · `[setas] trocam aba e lista · [esc] volta` | 8 / 7 / 8 / 3 / 39 / 26 / 57 / 26 / 52 / 29 / 53 / 53 / 40 | 3.0, 30/11; `draw_codex` |
+| UI2-07 | CONTINUAR? | `CONTINUAR?` · `continues restantes: %d` · `continuar recomeça o órgão atual com a pontuação pela metade` · `os vitais do paciente voltam ao piso de 60` · `[enter] continua · [esc] recusa` | 10 / 22 / 62 / 42 / 28 | 3.0, 30/11; `draw_continue` |
+| UI2-08 | abertura dos casos 2 a 4 e conversa do hospital | `hospital_%s` · `Paciente: %s, %d anos.` · `Cidade: %s.` · `não informada` · `Órgão em foco: %s.` · `A equipe prepara o {Nanobô} para examinar o foco da infecção.` · `A conversa de abertura apresenta o caso; [enter] segue para o órgão.` | 11 / 21 / 11 / 13 / 17 / 59 / 61 | 3.0, 30/11; `start_opening` e `results_enter` |
+| UI2-09 | pausa, nome curto do órgão nos casos novos | `bactérias no intestino` · `malária no sangue` · `tuberculose no pulmão` | 21 / 17 / 22 | 3.0, 30/11; `phase_short_name` |
+| UI2-10 | pausa, objetivos genéricos e minimapa | `Elimine as ameaças do órgão e vá ao destino.` · `Leia antes de disparar e use a arma certa.` · `A sala trava ao entrar com ameaça; contenha a infecção.` · `mapa do órgão` · `[X] defesa · [1] [2] [3] ou [roda]: arma · [Q] pulso` | 45 / 43 / 52 / 13 / 49 | 3.0, 30/11; `draw_pause` |
+| UI2-11 | resultados do órgão | `Órgão %d concluído · %s` · `vitais do paciente: %s (%d) · a seguir: %s` · `vitais do paciente: %s (%d)` · `Pontos do órgão` · `pontos do órgão` · `ameaças eliminadas` · `bônus de sala` · `combo` · `bônus de chefe` · `vitais do paciente` · `bônus pelos vitais` · `bônus de identificação` · `não obtido` · `erros de arma` · `Selos da fase: %d/%d` · `NOTA DO ÓRGÃO` · `tempo do órgão: %02d:%02d` · `tempo, vitais e erros` · `LÉO` · `MALÁRIA` · `CHAGAS` · `TB` · `vença um caso para entrar aqui` · `esporos pela defesa fraca do paciente: %d` · `acertei %d células do paciente por engano` | 25 / 39 / 27 / 16 / 16 / 18 / 13 / 5 / 14 / 18 / 18 / 22 / 10 / 13 / 21 / 13 / 26 / 23 / 3 / 7 / 6 / 2 / 30 / 41 / 40 | 3.0, 30/11; `draw_results` |
+| UI2-12 | vitória e game over dos casos | `O %s recebeu alta e vai para casa.` · `[enter] volta ao menu` · `Os vitais do paciente caíram demais: a equipe retirou o Nanobô.` · `O paciente segue no tratamento convencional do hospital.` · `[enter] também escolhe o caso` | 34 / 20 / 62 / 55 / 29 | 3.0, 30/11; `draw_victory` e `draw_game_over` |
+| UI2-13 | botões das telas novas | `JOGAR` · `FICHÁRIO` · `OPÇÕES` · `SAIR` · `VOLTAR AO MENU` · `ESCOLHER CASO` · `VOLTAR` · `RECUSAR` | 5 / 8 / 6 / 4 / 14 / 13 / 6 / 7 | 3.0, 30/11; `screen_buttons` |
+| UI2-14 | arquivos de opções, progresso e fichário | `NANOBO-OPCOES 1` · `musica` · `efeitos` · `tela_cheia` · `tremor_reduzido` · `texto` · `NANOBO-PROGRESSO 1` · `anotacao_%d` | 15 / 6 / 7 / 10 / 15 / 5 / 18 / 12 | 3.0, 30/11; formato dos arquivos, não desenhado |

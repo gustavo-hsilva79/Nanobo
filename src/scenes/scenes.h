@@ -14,7 +14,7 @@ typedef enum GameScene
     GAME_SCENE_HOWTO,
     // rota pelo corpo: depois da Fase 1, escolhe a ordem das Fases 2 e 3 (D8c)
     GAME_SCENE_ROUTE,
-    // 3.0 (contrato, 29/11): o game.c ainda ignora estas; a Task 4 liga as transicoes
+    // 3.0: casos, opcoes, fichario e o "continuar?" (Task 4)
     GAME_SCENE_CASES,
     GAME_SCENE_OPTIONS,
     GAME_SCENE_CODEX,

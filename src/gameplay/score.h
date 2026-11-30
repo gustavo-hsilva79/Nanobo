@@ -22,6 +22,12 @@ bool use_continue(void);                  // false quando acabou; corta a pontua
 void score_set_organ_par(int max_points, float target_time);
 int organ_points(void);                   // pontos feitos no orgao atual
 
+// quebra dos resultados (fix round 1): bonus de sala, combo e chefe no orgao
+int organ_room_bonus(void);
+int organ_combo_bonus(void);
+int organ_boss_bonus(void);
+void score_add_boss_bonus(int points);    // Task 7 chama quando o chefe cai
+
 // combo subindo e o multiplicador do ultimo abate, para o feel.c
 unsigned int combo_event_id(void);
 int last_kill_multiplier(void);

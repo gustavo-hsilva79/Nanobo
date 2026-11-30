@@ -377,6 +377,24 @@ nanobo_ranking.txt.bak
 nanobo_diario.txt
 nanobo_diario.txt.tmp
 nanobo_diario.txt.bak
+nanobo_progresso.txt
+nanobo_progresso.txt.tmp
+nanobo_progresso.txt.bak
+nanobo_opcoes.txt
+nanobo_opcoes.txt.tmp
+nanobo_opcoes.txt.bak
+nanobo_ranking_leo.txt
+nanobo_ranking_leo.txt.tmp
+nanobo_ranking_leo.txt.bak
+nanobo_ranking_malaria.txt
+nanobo_ranking_malaria.txt.tmp
+nanobo_ranking_malaria.txt.bak
+nanobo_ranking_chagas.txt
+nanobo_ranking_chagas.txt.tmp
+nanobo_ranking_chagas.txt.bak
+nanobo_ranking_tb.txt
+nanobo_ranking_tb.txt.tmp
+nanobo_ranking_tb.txt.bak
 
 # distribuicao montada pelo instalador/montar_distribuicao.ps1
 dist/
