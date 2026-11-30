@@ -194,7 +194,7 @@ O scanner é uma mecânica central de investigação.
 - A ativação é o **botão direito** sobre o agente sob o cursor (tolerância de 24 px, alcance de 130 px); o teclado não escaneia no M4.
 - A leitura ocorre em **dois pulsos**: o pulso 1 mostra a amostra de cor, a coloração (**roxo** ou **vermelho**) e o **nome do agente**; o pulso 2 mostra o nome do grupo (`Gram+`/`Gram-`), a pista estrutural e a frase que explica por que aquele grupo se distingue.
 - O painel marca a origem da leitura: ` · alvo sob o cursor` quando há agente sob o cursor, ` · última leitura` quando mostra o último alvo lido; com agente sob o cursor, o painel segue esse agente.
-- **[Proposta para o M5]** durante os pulsos o Nanobô ficaria parado e sem atirar, e dano de contato cancelaria o pulso; no build de 04/11 o scan é instantâneo e não imobiliza o jogador.
+- O scan é instantâneo e não imobiliza o jogador: a ideia de um pulso com o Nanobô parado e sem atirar foi tentada em 28/11 e removida em 29/11 (Nanobô 3.0, Tarefa 0).
 - Cada agente possui identificação única, para evitar que a mesma identificação seja contabilizada repetidamente.
 - As informações obtidas apoiam a interpretação do agente e a decisão do jogador; o scanner não recomenda arma.
 
@@ -234,24 +234,9 @@ Cada faixa de 640 px é uma **sala** (`src/gameplay/dungeon.c`). A geometria é 
 6. **Conclusão da fase:** não mudou (zero ameaças, ou o isolamento das resistentes, e o Nanobô no destino). A tecla F (Debug) elimina as ameaças e põe o Nanobô no destino: a sala travada abre no quadro seguinte.
 7. **Divisão nas salas ainda não visitadas (29/11):** a sala conta como visitada quando o Nanobô entra nela pela mesma regra da trava (ela trava ou fica contida). Até lá, a bactéria com o centro nela divide com o relógio a 1/1,5 da velocidade (`UNVISITED_DIVISION_FACTOR` 1,5, 12 ± 3 s viram 18 ± 4,5 s); depois da entrada, volta ao normal no ponto em que estava. O teto de 16 vivas e o orçamento de 15 divisões não mudam. Calibração em `decisoes.md`, §"Calibração final da Fase 1".
 
-### Protocolos opcionais (D8d, 28/11)
-
-Quatro regras mais duras, ligadas no painel PROTOCOLOS do menu e valendo até o jogo fechar. Cada uma ligada soma **25%** à pontuação final da run (até +100%), aplicada na Vitória antes do Top 10; a Vitória mostra `protocolos: N (+X%)`.
-
-| Protocolo | Efeito | Valor de hoje |
-|---|---|---|
-| Divisão acelerada | bactérias dividem a cada 9 ± 3 s | 12 ± 3 s |
-| Reserva única | 1 carga da Reserva por fase | 2 cargas |
-| Ciclo curto | vírus saem da célula em 7 s (o custo da rota de 3 s continua, piso de 1 s) | 10 s |
-| Hifa veloz | a hifa cresce a cada 3,5 ± 1 s | 5 ± 1 s |
-
 ### Diário no menu (D8f, 28/11)
 
 Toda anotação e todo interlúdio lido (fechado até o fim ou com ESC) fica desbloqueado e é guardado em `nanobo_diario.txt`, na pasta do jogo, junto do ranking. O botão **DIARIO** do menu (linha de baixo, à direita) abre um painel com a lista do que já foi lido: as setas escolhem, **ENTER** (ou o clique) abre as páginas na caixa de diálogo de sempre, **ESC** fecha a caixa e, depois, o painel. Sem nada lido a lista diz `nenhuma anotação ainda`. O diário vale entre partidas e entre execuções; uma partida nova não o apaga.
-
-### Desafio do dia (D8e, 28/11)
-
-O botão **DESAFIO DO DIA** do menu semeia o sorteio com `daily_seed(ano, mês, dia)` da data local, então todo mundo recebe a mesma disposição inicial (encontros, âncoras e sprites) naquele dia; **INICIAR** volta a semear pelo relógio. O briefing e a Vitória mostram `desafio do dia DD/MM`. Cada troca de fase do desafio semeia de novo pela data e pela fase, para a Fase 2 e a Fase 3 também saírem iguais. O Top 10 é o mesmo.
 
 ### Rota pelo corpo (D8c, 28/11)
 
@@ -364,7 +349,7 @@ O MVP foi centrado na Fase 1 para garantir uma partida completa e jogável antes
 ## Pendências de design
 
 - Conteúdo biológico detalhado e validado de cada agente.
-- Duração do pulso do scanner e intervalo entre leituras.
+- Intervalo entre leituras.
 - Calibração dos números já implementados de vida, dano, ataque, defesa e resistência.
 - Regras de progressão entre fases.
 - Demais assets do M5: variação de sprites das bactérias, spritesheet e áudio.

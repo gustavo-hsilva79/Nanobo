@@ -11,7 +11,6 @@
 // menu inicial
 // ---------------------------------------------------------------
 static void draw_ranking_panel(float x, float y, float w, int highlight, bool in_menu);
-static void draw_protocols_panel(void);
 
 
 void draw_menu()
@@ -110,12 +109,6 @@ void draw_menu()
         draw_diary_panel();
     }
 
-    // painel dos protocolos por cima do menu (D8d)
-    if (protocols_panel_open)
-    {
-        draw_protocols_panel();
-    }
-
     // painel do Top 10 por cima do menu, aberto pelo RECORDES (#197)
     if (ranking_panel_open)
     {
@@ -205,20 +198,6 @@ void press_opening()
 }
 
 // fundo escuro, a caixa da entrada atual e o rodape (BR-04)
-// linha do desafio do dia: aparece no briefing e na vitoria (D8e)
-static void draw_daily_line(int y)
-{
-    char line[32];
-
-    if (!daily_challenge())
-    {
-        return;
-    }
-
-    snprintf(line, sizeof(line), "desafio do dia %02d/%02d", daily_day(), daily_month());
-    ui_text(UI_AMBER, SCREEN_W / 2, y, ALLEGRO_ALIGN_CENTRE, line);
-}
-
 void draw_briefing()
 {
     // o quarto do Léo atrás da ficha; o véu de 60% vem do draw_dialog
@@ -230,7 +209,6 @@ void draw_briefing()
 
     draw_marked_text_aligned(SCREEN_W / 2, 48, UI_DIM, ALLEGRO_ALIGN_CENTRE,
         "[enter] ou [clique] avança · [esc] pula");
-    draw_daily_line(16);
 }
 
 // pausa: o jogo fica visivel e congelado atras do painel
@@ -714,47 +692,6 @@ void draw_results()
 #endif
 }
 
-// painel dos protocolos (D8d): quatro regras opcionais e o bonus total
-static void draw_protocols_panel(void)
-{
-    static const char* names[PROTOCOL_COUNT] = {
-        "[1] Divisão acelerada · divide a cada 9 s",
-        "[2] Reserva única · uma carga por fase",
-        "[3] Ciclo curto · vírus em 7 s",
-        "[4] Hifa veloz · cresce a cada 3,5 s"
-    };
-    float x = (float)PROTO_PANEL_X;
-    float w = (float)PROTO_PANEL_W;
-    char bonus[48];
-    int p;
-
-    al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H, UI_VEIL(0.85f));
-    draw_panel(x, (float)PROTO_PANEL_Y, w, (float)PROTO_PANEL_H, UI_INK, UI_FRAME);
-    ui_text(UI_AMBER, x + w / 2.0f, (float)PROTO_PANEL_Y + 16.0f, ALLEGRO_ALIGN_CENTRE, "Protocolos");
-    ui_text(UI_DIM, x + w / 2.0f, (float)PROTO_PANEL_Y + 52.0f, ALLEGRO_ALIGN_CENTRE,
-        "cada protocolo ligado soma 25% à pontuação final");
-
-    for (p = 0; p < PROTOCOL_COUNT; p++)
-    {
-        float top = (float)(PROTO_LINE_Y0 + p * PROTO_LINE_STEP);
-        bool on = protocol_active((Protocol)p);
-
-        al_draw_filled_rectangle(x + 16.0f, top, x + w - 16.0f, top + (float)PROTO_LINE_H, UI_PANEL);
-        al_draw_rectangle(x + 17.0f, top + 1.0f, x + w - 17.0f, top + (float)PROTO_LINE_H - 1.0f,
-            on ? UI_GREEN : UI_FRAME, 2.0f);
-        draw_marked_text(x + 32.0f, top + 14.0f, on ? UI_TEXT : UI_DIM, names[p]);
-        ui_text(on ? UI_GREEN : UI_DIM, x + w - 32.0f, top + 14.0f, ALLEGRO_ALIGN_RIGHT,
-            on ? "ligado" : "desligado");
-    }
-
-    snprintf(bonus, sizeof(bonus), "bônus: +%d%% na pontuação final",
-        (int)(PROTOCOL_SCORE_BONUS * 100.0f) * protocol_count());
-    ui_text(protocol_count() > 0 ? UI_AMBER : UI_DIM, x + w / 2.0f,
-        (float)(PROTO_LINE_Y0 + PROTOCOL_COUNT * PROTO_LINE_STEP + 12), ALLEGRO_ALIGN_CENTRE, bonus);
-    draw_marked_text_aligned(x + w / 2.0f, (float)(PROTO_PANEL_Y + PROTO_PANEL_H - 40), UI_DIM,
-        ALLEGRO_ALIGN_CENTRE, "[1] a [4] ligam · [enter] ou [esc] fecha");
-}
-
 // painel do Top 10 (#197): posicao, nome e pontos; o registro novo em ambar
 static void draw_ranking_panel(float x, float y, float w, int highlight, bool in_menu)
 {
@@ -910,10 +847,9 @@ void draw_victory()
         "O Léo recebeu alta e vai para casa. Missão cumprida!");
     ui_text(UI_CYAN, SCREEN_W / 2, 108, ALLEGRO_ALIGN_CENTRE,
         "Anotei tudo o que aprendi. Obrigado por me guiar!");
-    draw_daily_line(126);
 
-    // o resultado da run, a esquerda; com protocolos ganha uma linha (D8d)
-    draw_panel(48.0f, 148.0f, 580.0f, protocol_count() > 0 ? 192.0f : 184.0f, UI_INK, UI_FRAME);
+    // o resultado da run, a esquerda
+    draw_panel(48.0f, 148.0f, 580.0f, 184.0f, UI_INK, UI_FRAME);
 
     snprintf(value, sizeof(value), "%d", score);
     draw_stat(left, 168.0f, right, "pontuação final", value, UI_AMBER);
@@ -927,13 +863,6 @@ void draw_victory()
     snprintf(timer_text, sizeof(timer_text), "%02d:%02d", total_seconds / 60,
         total_seconds % 60);
     draw_stat(left, 276.0f, right, "tempo total", timer_text, UI_TEXT);
-
-    if (protocol_count() > 0)
-    {
-        snprintf(value, sizeof(value), "%d (+%d%%)", protocol_count(),
-            (int)(PROTOCOL_SCORE_BONUS * 100.0f) * protocol_count());
-        draw_stat(left, 312.0f, right, "protocolos", value, UI_GREEN);
-    }
 
     // o Top 10, a direita, com o registro novo em destaque (#197)
     draw_ranking_panel(660.0f, 148.0f, 572.0f, ranking_highlight, false);

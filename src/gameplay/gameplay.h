@@ -15,9 +15,6 @@ _Static_assert(__STDC_VERSION__ >= 201112L, "compilar com /std:c11 (ver Nanobo.v
 // alcance do scanner em pixels
 #define SCAN_RANGE 130
 
-// o scan custa um pulso: o nanobo fica parado e a camada so abre no fim (#209)
-#define SCAN_PULSE_TIME 0.5f
-
 // tolerancia do scan por clique: distancia do cursor ao centro do agente (#198)
 #define CURSOR_SCAN_TOLERANCE 24.0f
 
@@ -374,11 +371,6 @@ void use_scanner();
 int pick_target_at(float x, float y);
 void scan_at(float x, float y);
 
-// pulso do scanner em andamento: progresso de 0 a 1 e o alvo (-1 sem pulso) (#209)
-bool scan_pulse_active(void);
-float scan_pulse_progress(void);
-int scan_pulse_target(void);
-
 // defesa: ativa, estado pro anel do HUD e empurrao de quem encosta (#17)
 void activate_defense();
 int defense_state();
@@ -405,39 +397,6 @@ bool seal_achieved(int k);
 // Reserva: so existe em fase com bacteria; cargas que restam nesta fase (#216)
 bool reserve_available(void);
 int reserve_charges_left(void);
-
-// protocolos opcionais (D8d): ligados no menu, valem ate o jogo fechar e cada
-// um soma 25% a pontuacao final da run; os valores efetivos vem dos getters
-typedef enum
-{
-    PROTOCOL_FAST_DIVISION,
-    PROTOCOL_SINGLE_RESERVE,
-    PROTOCOL_SHORT_CYCLE,
-    PROTOCOL_FAST_HYPHA,
-    PROTOCOL_COUNT
-} Protocol;
-
-#define PROTOCOL_SCORE_BONUS 0.25f
-#define PROTOCOL_DIVISION_TIME 9.0f
-#define PROTOCOL_LYSOGENIC_TIME 7.0f
-#define PROTOCOL_HYPHA_TIME 3.5f
-
-void protocol_set(Protocol p, bool on);
-bool protocol_active(Protocol p);
-int protocol_count(void);
-float division_time_base(void);
-int reserve_charges_max(void);
-float lysogenic_time_base(void);
-float hypha_time_base(void);
-int protocol_final_score(int base);
-
-// desafio do dia (D8e): a semente vem so da data; mesma data, mesma disposicao
-unsigned int daily_seed(int year, int month, int day);
-void set_daily_challenge(bool on, int day, int month, int year);
-bool daily_challenge(void);
-int daily_day(void);
-int daily_year(void);
-int daily_month(void);
 
 // contato: index do agente que o nanobo esta encostando, -1 quando nenhum
 int touching_agent();

@@ -76,110 +76,6 @@ static double fire_lock_timer = 0.0;
 // cargas de Reserva que restam na fase atual (#216)
 static int reserve_left = RESERVE_CHARGES;
 
-// protocolos ligados no menu; reset_match nao mexe (D8d)
-static bool protocols_on[PROTOCOL_COUNT];
-
-void protocol_set(Protocol p, bool on)
-{
-    if (p < 0 || p >= PROTOCOL_COUNT)
-    {
-        return;
-    }
-
-    protocols_on[p] = on;
-}
-
-bool protocol_active(Protocol p)
-{
-    return p >= 0 && p < PROTOCOL_COUNT && protocols_on[p];
-}
-
-int protocol_count(void)
-{
-    int n = 0;
-    int p;
-
-    for (p = 0; p < PROTOCOL_COUNT; p++)
-    {
-        n = n + (protocols_on[p] ? 1 : 0);
-    }
-
-    return n;
-}
-
-float division_time_base(void)
-{
-    return protocols_on[PROTOCOL_FAST_DIVISION] ? PROTOCOL_DIVISION_TIME : DIVISION_TIME;
-}
-
-int reserve_charges_max(void)
-{
-    return protocols_on[PROTOCOL_SINGLE_RESERVE] ? 1 : RESERVE_CHARGES;
-}
-
-float lysogenic_time_base(void)
-{
-    return protocols_on[PROTOCOL_SHORT_CYCLE] ? PROTOCOL_LYSOGENIC_TIME : LYSOGENIC_TIME;
-}
-
-float hypha_time_base(void)
-{
-    return protocols_on[PROTOCOL_FAST_HYPHA] ? PROTOCOL_HYPHA_TIME : HYPHA_TIME;
-}
-
-// pontuacao da run com 25% por protocolo ligado, arredondada para baixo
-int protocol_final_score(int base)
-{
-    return (int)floorf((float)base * (1.0f + PROTOCOL_SCORE_BONUS * (float)protocol_count()) + 0.001f);
-}
-
-// desafio do dia (D8e): o estado vale ate o proximo INICIAR
-static bool daily_on = false;
-static int daily_day_value = 0;
-static int daily_month_value = 0;
-static int daily_year_value = 0;
-
-// mistura da data em inteiro (estilo splitmix32), sem relogio
-unsigned int daily_seed(int year, int month, int day)
-{
-    unsigned int x = (unsigned int)(year * 10000 + month * 100 + day);
-
-    x = x + 0x9E3779B9u;
-    x = (x ^ (x >> 16)) * 0x85EBCA6Bu;
-    x = (x ^ (x >> 13)) * 0xC2B2AE35u;
-    x = x ^ (x >> 16);
-    return x;
-}
-
-// liga o desafio; a data de hoje vem de fora, o gameplay nao le o relogio
-void set_daily_challenge(bool on, int day, int month, int year)
-{
-    daily_on = on;
-    daily_year_value = on ? year : 0;
-    daily_day_value = on ? day : 0;
-    daily_month_value = on ? month : 0;
-}
-
-bool daily_challenge(void)
-{
-    return daily_on;
-}
-
-int daily_day(void)
-{
-    return daily_day_value;
-}
-
-int daily_month(void)
-{
-    return daily_month_value;
-}
-
-int daily_year(void)
-{
-    return daily_year_value;
-}
-
 // ultimo evento de audio e quantos ja sairam: o main toca um som por id (#31)
 static unsigned int sfx_event_count = 0;
 static SfxEvent sfx_event_last = SFX_EVENT_NONE;
@@ -190,10 +86,6 @@ static float sfx_event_y = 0.0f;
 
 // ultimo alvo lido pelo scanner: o painel do HUD mostra so ele
 static int scan_target = -1;
-
-// pulso do scanner: alvo (-1 sem pulso) e tempo que ja passou (#209)
-static int pulse_target = -1;
-static float pulse_elapsed = 0.0f;
 
 // agente com a dica "botao direito: escanear"; -1 com a dica escondida (#219)
 static int hint_target = -1;
@@ -778,13 +670,6 @@ bool hit_agent(int index)
     return false;
 }
 
-// zera o pulso do scanner sem revelar nada (#209)
-static void cancel_scan_pulse(void)
-{
-    pulse_target = -1;
-    pulse_elapsed = 0.0f;
-}
-
 // dano na integridade do nanobo, respeitando a invulnerabilidade da #11;
 // devolve se o dano aconteceu (#218, #234)
 static bool damage_player(float amount)
@@ -800,9 +685,6 @@ static bool damage_player(float amount)
     }
 
     player.health = player.health - amount;
-
-    // dano na integridade cancela o pulso do scanner (#209)
-    cancel_scan_pulse();
 
     if (player.health < 0.0f)
     {
@@ -1505,19 +1387,6 @@ static void reveal_layer(int index)
     }
 }
 
-// clique valido de scan: comeca o pulso; durante um pulso o clique e ignorado (#209)
-static void begin_scan_pulse(int target)
-{
-    if (pulse_target != -1 || player.health <= 0 || phase_finished
-        || pending_card() != CARD_NONE)
-    {
-        return;
-    }
-
-    pulse_target = target;
-    pulse_elapsed = 0.0f;
-}
-
 // um pulso do scanner a partir do nanobo, revela a proxima camada do alvo
 void use_scanner()
 {
@@ -1528,7 +1397,7 @@ void use_scanner()
         return;
     }
 
-    begin_scan_pulse(target);
+    reveal_layer(target);
 }
 
 // agente sob o cursor: tolerancia de 24 px do clique e alcance de 130 px do nanobo (#198)
@@ -1589,27 +1458,7 @@ void scan_at(float x, float y)
         return;
     }
 
-    begin_scan_pulse(target);
-}
-
-bool scan_pulse_active(void)
-{
-    return pulse_target != -1;
-}
-
-float scan_pulse_progress(void)
-{
-    if (pulse_target == -1)
-    {
-        return 0.0f;
-    }
-
-    return fminf(pulse_elapsed / SCAN_PULSE_TIME, 1.0f);
-}
-
-int scan_pulse_target(void)
-{
-    return pulse_target;
+    reveal_layer(target);
 }
 
 // ultimo alvo lido pelo scanner, -1 antes da primeira leitura
@@ -1713,12 +1562,6 @@ static void fire(float dx, float dy)
 
     // com card na tela nao ha disparo (#222)
     if (pending_card() != CARD_NONE)
-    {
-        return;
-    }
-
-    // durante o pulso do scanner o nanobo nao atira (#209)
-    if (pulse_target != -1)
     {
         return;
     }
@@ -1989,7 +1832,7 @@ bool seal_achieved(int k)
 
     return k == 0 ? progress.resistances == 0
         : k == 1 ? progress.cells_lost == 0
-        : reserve_charges_left() == reserve_charges_max();
+        : reserve_charges_left() == RESERVE_CHARGES;
 }
 
 // ancoras sorteadas das faixas da fase atual; o place_agents preenche (D7)
@@ -2459,7 +2302,7 @@ static float random_division_time(void)
 {
     float unit = (float)rand() / ((float)RAND_MAX + 1.0f);
 
-    return division_time_base() - DIVISION_JITTER + 2.0f * DIVISION_JITTER * unit;
+    return DIVISION_TIME - DIVISION_JITTER + 2.0f * DIVISION_JITTER * unit;
 }
 
 // tempo ate o proximo brotamento: YEAST_BUD_TIME com o sorteio de YEAST_BUD_JITTER (#228)
@@ -2475,7 +2318,7 @@ static float random_hypha_time(void)
 {
     float unit = (float)rand() / ((float)RAND_MAX + 1.0f);
 
-    return hypha_time_base() - HYPHA_JITTER + 2.0f * HYPHA_JITTER * unit;
+    return HYPHA_TIME - HYPHA_JITTER + 2.0f * HYPHA_JITTER * unit;
 }
 
 // devolve o agente ao estado de partida nova: resistencia da especie, ativo de
@@ -2516,7 +2359,7 @@ static void reset_agent(int index)
     agents[index].hypha_len = 0;
     agents[index].hypha_dx = 1.0f;
     agents[index].hypha_dy = 0.0f;
-    agents[index].hypha_timer = hypha_time_base();
+    agents[index].hypha_timer = HYPHA_TIME;
     agents[index].spore_timer = SPORE_INTERVAL;
     agents[index].germinate_timer = GERMINATE_TIME;
 
@@ -2527,7 +2370,7 @@ static void reset_agent(int index)
 
     // virus nasce lisogenico com o tempo cheio; quem nao e virus ignora (#84)
     agents[index].virus_state = VIRUS_LYSOGENIC;
-    agents[index].lysogenic_timer = lysogenic_time_base();
+    agents[index].lysogenic_timer = LYSOGENIC_TIME;
     agents[index].generation = 0;
 
     // cada agente sorteia o sprite quando nasce; o desenho so mostra depois
@@ -2732,7 +2575,7 @@ static void infect_on_touch(int index)
         }
 
         agents[index].virus_state = VIRUS_LYSOGENIC;
-        agents[index].lysogenic_timer = lysogenic_time_base();
+        agents[index].lysogenic_timer = LYSOGENIC_TIME;
         agents[index].host_cell = c;
         agents[index].x = agents[c].x;
         agents[index].y = agents[c].y;
@@ -3196,7 +3039,6 @@ static void conclude_phase_if_ready()
     }
 
     phase_finished = true;
-    cancel_scan_pulse();
     emit_sfx(SFX_EVENT_PHASE_DONE);
 
     // o paciente mais estavel rende mais: vitais x 0,5 no fim da fase (#218)
@@ -3405,7 +3247,7 @@ static void start_phase(int index)
             {
                 agents[i].x = agents[agents[i].host_cell].x;
                 agents[i].y = agents[agents[i].host_cell].y;
-                agents[i].lysogenic_timer = fmaxf(lysogenic_time_base() + (float)n * LYSOGENIC_STAGGER - wait,
+                agents[i].lysogenic_timer = fmaxf(LYSOGENIC_TIME + (float)n * LYSOGENIC_STAGGER - wait,
                     ROUTE_WAIT_LYSOGENIC_FLOOR);
                 n = n + 1;
             }
@@ -3490,7 +3332,6 @@ static void start_phase(int index)
     progress.new_infections = 0;
 
     phase_finished = false;
-    cancel_scan_pulse();
     bonus_awarded = false;
     vitals_bonus = 0;
     feedback = NULL;
@@ -3504,7 +3345,7 @@ static void start_phase(int index)
     fire_lock_timer = 0.0;
 
     // as cargas da Reserva voltam a cada fase; fora da Fase 1 ela nao existe (#216)
-    reserve_left = reserve_charges_max();
+    reserve_left = RESERVE_CHARGES;
 
     // cada fase mostra so as suas ferramentas: a Fase 2 comeca nos anticorpos (#88)
     if (phase_has_fungi())
@@ -3666,13 +3507,6 @@ void start_next_phase()
         if (patient_vitals < VITALS_MIN_BETWEEN)
         {
             patient_vitals = VITALS_MIN_BETWEEN;
-        }
-
-        // no desafio do dia cada fase semeia de novo pela data, senao o que o
-        // jogador fez na fase anterior mudaria o sorteio da proxima (D8e)
-        if (daily_on)
-        {
-            srand(daily_seed(daily_year_value, daily_month_value, daily_day_value) + (unsigned int)next);
         }
 
         phase_step = phase_step + 1;
@@ -4285,7 +4119,6 @@ static void update_hazards(double dt)
     {
         queue_card(CARD_ENDOTOXIN);
         player.health = fmaxf(player.health - ENDOTOXIN_DPS * (float)dt, 0.0f);
-        cancel_scan_pulse();
         endotoxin_feedback_timer -= dt;
 
         if (endotoxin_feedback_timer <= 0.0)
@@ -4958,36 +4791,6 @@ static float mold_ai(int index, float dt)
     return 0.0f;
 }
 
-// conta o pulso do scanner: cancela sem revelar se o alvo sumiu ou saiu do alcance,
-// revela a camada no fim; o dano ja cancelou antes, no mesmo quadro (#209)
-static void update_scan_pulse(double dt)
-{
-    int target = pulse_target;
-
-    if (target == -1)
-    {
-        return;
-    }
-
-    if (!agents[target].active || virus_inside(target)
-        || squared_distance(agents[target].x, agents[target].y, player.x, player.y)
-            > (float)(SCAN_RANGE * SCAN_RANGE))
-    {
-        pulse_target = -1;
-        pulse_elapsed = 0.0f;
-        return;
-    }
-
-    pulse_elapsed += (float)dt;
-
-    if (pulse_elapsed >= SCAN_PULSE_TIME)
-    {
-        pulse_target = -1;
-        pulse_elapsed = 0.0f;
-        reveal_layer(target);
-    }
-}
-
 void update_match(double dt)
 {
     float dir_x = 0.0f;
@@ -5156,35 +4959,26 @@ void update_match(double dt)
     }
 
 
-    // durante o pulso do scanner o nanobo nao anda: sem teclas e sem velocidade (#209)
-    bool pulsing = (pulse_target != -1);
-
-    if (pulsing)
-    {
-        player.vx = 0.0f;
-        player.vy = 0.0f;
-    }
-
     // direcao pedida pelas teclas: a diagonal soma os dois eixos, como antes (#179)
-    if (key_up && !pulsing)
+    if (key_up)
     {
         dir_y -= 1.0f;
         player.facing = PLAYER_FACING_UP;
     }
 
-    if (key_down && !pulsing)
+    if (key_down)
     {
         dir_y += 1.0f;
         player.facing = PLAYER_FACING_DOWN;
     }
 
-    if (key_left && !pulsing)
+    if (key_left)
     {
         dir_x -= 1.0f;
         player.facing = PLAYER_FACING_LEFT;
     }
 
-    if (key_right && !pulsing)
+    if (key_right)
     {
         dir_x += 1.0f;
         player.facing = PLAYER_FACING_RIGHT;
@@ -5236,8 +5030,6 @@ void update_match(double dt)
             set_feedback("hifa: <x:-10 de integridade>");
         }
     }
-
-    update_scan_pulse(dt);
 
     collide_agents();
 

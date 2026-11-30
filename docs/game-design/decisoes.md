@@ -151,7 +151,7 @@ O que está decidido e o código ainda não faz — ou já faz desde o build de 
 | Armas com cor neutra; ícone e projétil por forma | RF-04 | **feito** — ícones neutros próprios (parede/anéis) e projétil por forma | M4 |
 | Disco cinza até a camada 1; sprite + anel depois | RF-03; `decisoes.md` | **feito** — disco cinza, sprite e anel roxo/vermelho depois da leitura | M4 |
 | Variação de sprites por espécie | `decisoes.md` (03/11, noite) | um sprite por espécie — #211 | M5 |
-| Pulso de 0,75 s com imobilização e cancelamento | RF-02; Spec "Dificuldade" | implementado no build da evolução do relatório (28/11), com pulso de 0,5 s — #209 | feito |
+| Pulso de 0,75 s com imobilização e cancelamento | RF-02; Spec "Dificuldade" | implementado em 28/11 (pulso de 0,5 s, #209) e **removido em 29/11** (Nanobô 3.0, Tarefa 0): o scan voltou a ser instantâneo | removido |
 | Trava de 2 s + perseguição após arma errada | RF-06 | **feito** — trava de 2 s e perseguição a 60 px/s, em qualquer distância | M5 (antecipado no build de 04/11) |
 | Identificação condiciona a conclusão | D2.1 + D2.2 | ausente — #206 (trava) e #207 (9/9; 6/6 na Fase 2) no M5 | M5 |
 | Resumo por objetivo na tela de Resultados | RF-07 (#174) | **parcial** — contadores no painel; o texto por OA fica no M5 (#210) | M5 |
@@ -582,7 +582,7 @@ Decisão do dono, depois de uma sessão de perguntas sobre refatorar, otimizar e
 
 ## Pendências
 
-- Duração do pulso do scanner (0,75 s é valor inicial; implementação #209) e configuração de camadas por agente/fase no MVP.
+- Configuração de camadas por agente/fase no MVP (o pulso com duração do scanner foi removido em 29/11).
 - Conteúdo biológico detalhado e validado de cada agente.
 - Relação final entre dados do scanner e escolha da arma — o pulso 2 nomeia o grupo; validar no playtest se isso deixa a decisão trivial.
 - **D2.2 — resolvida em 05/11/2026: opção (a).** O projétil acerta mas não reduz a resistência até o agente ser identificado; a tela avisa e o agente continua escaneável (#206). As opções (b) e (c) foram descartadas.
@@ -601,9 +601,8 @@ Decisão do dono, depois de uma sessão de perguntas sobre refatorar, otimizar e
 
 ### Pulso do scanner (D6, #209)
 
-- Um clique válido de scan começa um pulso de `SCAN_PULSE_TIME` (0,5 s); a camada só é revelada no fim. Durante o pulso o Nanobô não anda pelas teclas nem atira (`fire` recusa); a correnteza ainda o empurra. Cliques durante o pulso são ignorados.
-- Cancelam sem revelar: dano na integridade (`damage_player` que tira vida, também no quadro em que o pulso fecharia, porque o dano vem antes da contagem), alvo morto ou fora de `SCAN_RANGE`, fim ou troca de fase. Perda de vitais do paciente não cancela. Card de conceito congela a contagem. API: `scan_pulse_active()`, `scan_pulse_progress()`, `scan_pulse_target()`; o cartão do scanner desenha a barra.
-- Calibração: o valor de 0,75 s da spec derrubava o leitor da Fase 1 para 0 % (o bot parado era alcançado pelos bacilos). Com o bot adaptado como um jogador (lê de mais longe, recua entre os pulsos e liga a defesa se há invasor a menos de 110 px), 0,75 s dá 20 %, 0,6 s dá 57 % (500 partidas), 0,55 s dá 58 % e 0,5 s dá 62 % (1000 partidas); ficou 0,5 s, o piso permitido, que deixa folga para as tarefas seguintes endurecerem a fase. Fase 1 leitor 62 % / chute 4 %; Fase 2 (77) 100 % / 7 %, (60) 98 % / 0 %; Fase 3 (70) 96 % / 7 %.
+- **Removido em 29/11 (Nanobô 3.0, Tarefa 0).** O clique válido de scan volta a revelar a camada na hora (`scan_at` chama `reveal_layer`); somem `SCAN_PULSE_TIME`, `scan_pulse_active/progress/target`, o cancelamento por dano, a imobilização do Nanobô, a recusa do disparo durante o pulso e a barra do cartão do scanner. O texto abaixo é o histórico de 28/11.
+- Histórico: pulso de `SCAN_PULSE_TIME` (0,5 s), com o Nanobô parado e sem atirar, cancelado por dano na integridade, alvo morto ou fora de `SCAN_RANGE`. A calibração do valor de 0,75 s da spec derrubava o leitor da Fase 1 para 0 %; ficou 0,5 s (leitor 62 % / chute 4 %).
 
 ### Encontros compostos (D7)
 
@@ -632,20 +631,13 @@ Decisão do dono, depois de uma sessão de perguntas sobre refatorar, otimizar e
 
 ### Protocolos (D8d)
 
-- Quatro protocolos opcionais, ligados no painel PROTOCOLOS do menu e valendo até o jogo fechar (`reset_match` não os desliga): divisão acelerada (divisão a cada 9 ± 3 s, em vez de 12 ± 3), reserva única (1 carga por fase, em vez de 2), ciclo curto (lisogênico de 7 s, em vez de 10; o custo da rota de 3 s continua descontando, piso de 1 s) e hifa veloz (segmento a cada 3,5 ± 1 s, em vez de 5 ± 1). Cada um ligado soma 25% à pontuação final da run (até +100%).
-- Em `gameplay.c`: `protocol_set/active/count`, os valores efetivos `division_time_base()`, `reserve_charges_max()`, `lysogenic_time_base()` e `hypha_time_base()` (as constantes `DIVISION_TIME`, `RESERVE_CHARGES`, `LYSOGENIC_TIME` e `HYPHA_TIME` seguem como valor base) e `protocol_final_score(base)` = base × (1 + 0,25 × ativos), arredondado para baixo. O selo "Reserva intacta" compara com `reserve_charges_max()`; o HUD mostra `cargas/máximo`.
-- O bônus entra uma vez, na entrada da Vitória (`activate_button`, `RESULTS` sem fase seguinte), antes do `ranking_qualifies`: a pontuação da tela e do Top 10 é a multiplicada. A Vitória mostra `protocolos: N (+X%)` quando N > 0.
-- Menu em duas linhas de três vagas (colunas `BUTTON_X` ± 360; linha A em `BUTTON_Y - 72`, linha B em `BUTTON_Y`): linha A = INICIAR, DESAFIO DO DIA, PROTOCOLOS; linha B = COMO JOGAR, RECORDES, DIARIO. Nesta tarefa entram INICIAR, PROTOCOLOS, COMO JOGAR e RECORDES (as vagas do desafio e do diário ficam livres); a ordem do array é a do foco e a ação sai do rótulo (`strcmp`), não do índice.
-- Painel: título, subtítulo, quatro linhas com `[1]` a `[4]`, estado ligado (verde) ou desligado (cinza), bônus total e `[enter] ou [esc] fecha`; as teclas 1 a 4 (e o teclado numérico) e o clique numa linha alternam, o clique fora das linhas fecha.
-- Bots (1000 partidas) sem protocolo, iguais aos da Tarefa 7; com os quatro ligados, uma linha de cada fase registrada no relatório da tarefa.
+- **Removido em 29/11 (Nanobô 3.0, Tarefa 0).** Saem o painel PROTOCOLOS, o enum `Protocol`, `protocol_*`, os valores efetivos `division_time_base()`, `reserve_charges_max()`, `lysogenic_time_base()` e `hypha_time_base()` e o bônus de 25 % por protocolo na Vitória. O código passa a usar direto `DIVISION_TIME`, as 2 cargas da Reserva (`RESERVE_CHARGES`), `LYSOGENIC_TIME` e `HYPHA_TIME` (5 s). Ficam os selos (`seal_achieved`, só exibição) e `UNVISITED_DIVISION_FACTOR` (a Tarefa 2 o remove).
+- Histórico (28/11): quatro regras opcionais (divisão a cada 9 ± 3 s, uma carga de Reserva, lisogênico de 7 s, hifa a cada 3,5 ± 1 s), cada uma somando 25 % à pontuação final.
+- Bots depois das três remoções (29/11, 1000 partidas, harness 701 testes): Fase 1 leitor 80 % / chute 4 % (sem o pulso o leitor sobe de 59 % para 80 %; a Tarefa 2 recalibra), Fase 2 (77 vitais) 100 % / 10 %, Fase 3 (70) 97 % / 6 %. O bot leitor lê sem espera e deixou de se cobrir com a defesa durante a leitura, que só fazia sentido com o pulso.
 
 ### Desafio do dia (D8e)
 
-- `daily_seed(ano, mês, dia)` em `gameplay.c`: mistura inteira da data (estilo splitmix32), sem relógio; os 365 dias de 2026 dão sementes diferentes (teste). `set_daily_challenge(on, dia, mês, ano)`, `daily_challenge()`, `daily_day()`, `daily_month()` e `daily_year()` guardam o estado; o gameplay não lê o relógio, quem lê é `ui_kit.c` (`time` + `localtime_s`).
-- O botão DESAFIO DO DIA (linha A, coluna do meio; ordem do foco: INICIAR, DESAFIO DO DIA, PROTOCOLOS, COMO JOGAR, RECORDES) liga o desafio, faz `srand(daily_seed(...))` imediatamente antes do `reset_match()` e segue como INICIAR (abertura, briefing). INICIAR desliga o desafio e semeia pelo relógio como na abertura do jogo, então um desafio não vaza para a partida normal seguinte. NOVA PARTIDA (Vitória e Game Over) repete o modo da partida que acabou, com a mesma data.
-- Para as fases 2 e 3 também serem reproduzíveis, `start_next_phase()` semeia de novo no desafio (`daily_seed(ano, mês, dia) + fase`, com o ano para a data não se repetir no ano seguinte): senão o que o jogador fez na fase anterior mudaria o sorteio da seguinte. A carga de esporos continua dependendo dos vitais, como sempre.
-- Texto: `desafio do dia DD/MM` (DD-02), em âmbar, no alto do briefing (y 16) e abaixo da linha do Nanobô na Vitória (y 126); só aparece no desafio. O Top 10 não mudou.
-- Testes: 6 checagens novas (mesma data, 365 datas sem repetição, estado do desafio, mesma disposição de x, y, espécie e variante na Fase 1 e nas duas rotas mesmo com o sorteio gasto no meio, outra data muda a disposição, desligar zera). Os bots não mudam: nenhuma regra mexeu.
+- **Removido em 29/11 (Nanobô 3.0, Tarefa 0).** Saem `daily_seed`, `set_daily_challenge`, `daily_challenge`, `daily_day/month/year`, o botão DESAFIO DO DIA, a semeadura por data em `begin_match` e em `start_next_phase`, e a linha `desafio do dia DD/MM` do briefing e da Vitória. INICIAR e NOVA PARTIDA voltam a `reset_match()` + abertura + briefing; o sorteio é semeado uma vez, na abertura do jogo (`main.c`).
 
 ### Diário no menu (D8f)
 
@@ -654,7 +646,7 @@ Decisão do dono, depois de uma sessão de perguntas sobre refatorar, otimizar e
 - Arquivo `nanobo_diario.txt` na pasta do jogo (caminho relativo, como o ranking): `NANOBO-DIARIO 1` na primeira linha e um número de card por linha. A carga tolera arquivo ausente, vazio ou de outro formato (diário vazio, com a cópia `.bak` de uma gravação interrompida como segunda chance) e ignora linha com número fora de 0 a `CARD_COUNT - 1`, com lixo depois do número ou em branco; aceita CRLF. A gravação segue o ranking: `.tmp`, o antigo vira `.bak` durante a troca e volta se a troca falhar.
 - Quando grava (`main.c`): ao sair de `GAME` para `RESULTS` ou `GAME_OVER` e ao fechar o jogo, só se há alguma anotação lida (não cria arquivo à toa). Falha de gravação é silenciosa: o diário continua na memória e o próximo ponto tenta de novo. Carrega uma vez no início, depois do ranking.
 - Painel (`draw_diary_panel`, `ui_kit.c`): estado próprio (`diary_panel_open`, linha escolhida, `DialogState` e `DialogEntry` próprios), então nada da fila de cards, da partida ou da pausa muda; a caixa é a mesma `draw_dialog`, com cabeçalho `Nanobô · Diário · tema` nas anotações e o cabeçalho de sempre nos interlúdios. Como os quatro interlúdios têm o mesmo cabeçalho, a lista os distingue por `vírus` ou `fungo` e pela fase em que foram jogados (`fase 2` ou `fase 3`). Linhas na ordem do enum.
-- Menu: com o DIARIO, as seis vagas estão ocupadas (linha A: INICIAR, DESAFIO DO DIA, PROTOCOLOS; linha B: COMO JOGAR, RECORDES, DIARIO). Corrigido de passagem: `screen_buttons` ainda devolvia 4 botões para o menu (desde o D8d), então RECORDES nem era desenhado nem clicável; agora devolve 6.
+- Menu: o DIARIO ocupa a vaga de baixo à direita. Desde 29/11 o menu tem 4 botões em duas linhas de duas vagas (colunas `BUTTON_X` ± 180; linha A em `BUTTON_Y - 72`, linha B em `BUTTON_Y`): INICIAR, COMO JOGAR / RECORDES, DIARIO; as setas cima e baixo andam 2 no foco. Corrigido de passagem em 28/11: `screen_buttons` devolvia a contagem errada de botões.
 - Instalador: `nanobo_diario*` entra na lista de proibidos de `montar_distribuicao.ps1` e o `release.md` registra que o arquivo fica depois da desinstalação, como o ranking.
 - Testes novos (12, harness 733): ausente, fila não desbloqueia, card lido, desbloqueio repetido ou fora da faixa, `reset_match`, gravar, reler, sem `.tmp`/`.bak`, arquivo vazio, cabeçalho errado, número fora da faixa (com CRLF e lixo) e carga que zera a memória. Os bots não mudam: nenhuma regra mexeu.
 
@@ -694,8 +686,8 @@ Decisão do dono, depois de uma sessão de perguntas sobre refatorar, otimizar e
 | sem divisão fora da vista (Tarefa 5) | 1000 | 98 % | 56 % |
 
 - **Leitura:** até 1,45 nada muda (48–51 %, dentro do ruído de ±1,6 ponto); entre 1,45 e 1,5 o leitor sobe 7 pontos, conferido em 2000 partidas, e daí cresce depressa (71 % em 1,75, 84 % em 2,0). Hipótese, não medida: com 1,5 a divisão mais rápida fora da vista (9 s × 1,5 = 13,5 s) passa a cair depois da hora em que o bot costuma entrar na sala 1. A folga de 1,5 sobre o piso da meta é pequena (3–4 pontos); se as partidas da dupla pedirem uma Fase 1 mais leve, 1,6 dá 63 %.
-- **Com os quatro protocolos** (`PROTOCOLS=1`, divisão acelerada 9 ± 3 s): Fase 1 leitor 50 %, chute 1 % (1000 partidas). O protocolo é mais difícil por escolha, e não há meta para ele.
+- (O modo `PROTOCOLS=1` dos bots foi removido em 29/11 com os protocolos.)
 - **Efeito isolado das paredes** (pendência da Tarefa 5): numa cópia do harness com as regras de antes do D8a (sem sólidos, `dungeon_update` sem efeito e sem o fator, porque não há sala visitada), o bot de hoje vence 68 % e o chute 9 % (1000 partidas). Com as salas e sem o fator, 50 % / 3 %: as paredes e a trava custam cerca de 18 pontos ao leitor e 6 ao chute, e o fator 1,5 devolve 9 deles. A medição usa o bot com rota pelas portas, que continua válido sem paredes; não separa parede de trava.
-- **Fases 2 e 3** (não têm bactéria; números finais da branch, 1000 partidas): Fase 2 (77) 100 % / 10 %, (60) 100 % / 0 %; Fase 3 (70) 95 % / 6 %, (50) 87 % / 2 %. Com os quatro protocolos: Fase 2 (77) 100 % / 10 %, (60) 100 % / 0 %; Fase 3 (70) 91 % / 6 %, (50) 82 % / 2 %.
+- **Fases 2 e 3** (não têm bactéria; números finais da branch, 1000 partidas): Fase 2 (77) 100 % / 10 %, (60) 100 % / 0 %; Fase 3 (70) 95 % / 6 %, (50) 87 % / 2 %.
 - **Testes novos** (harness 744): sala de partida visitada e as outras não, relógio mais lento na sala não visitada e normal na visitada, nenhuma divisão no intervalo normal e divisão no intervalo esticado, entrar na sala marca a visita e devolve o ritmo normal, fase nova zera as visitas, orçamento de 15 divisões inalterado na sala não visitada. O caso antigo "em 26 s cada bactéria se dividiu uma vez" virou dois: a sala visitada divide no tempo normal e as outras no tempo esticado.
 

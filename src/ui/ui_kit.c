@@ -6,7 +6,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 
 // ---------------------------------------------------------------
 // kit de interface: conversao, painel, botao, indicadores e linhas
@@ -155,13 +154,11 @@ int button_hit(const UiButton* button, float x, float y)
 const UiButton* screen_buttons(int* count)
 {
     static const UiButton menu_items[] = {
-        // duas linhas de tres vagas; a ordem aqui e a do foco
-        { (float)(BUTTON_X - MENU_COL_STEP), (float)MENU_ROW_A_Y, (float)BUTTON_W, (float)BUTTON_H, "INICIAR" },
-        { (float)BUTTON_X, (float)MENU_ROW_A_Y, (float)BUTTON_W, (float)BUTTON_H, "DESAFIO DO DIA" },
-        { (float)(BUTTON_X + MENU_COL_STEP), (float)MENU_ROW_A_Y, (float)BUTTON_W, (float)BUTTON_H, "PROTOCOLOS" },
-        { (float)(BUTTON_X - MENU_COL_STEP), (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "COMO JOGAR" },
-        { (float)BUTTON_X, (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "RECORDES" },
-        { (float)(BUTTON_X + MENU_COL_STEP), (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "DIARIO" }
+        // duas linhas de duas vagas; a ordem aqui e a do foco
+        { (float)(BUTTON_X - MENU_COL_STEP / 2), (float)MENU_ROW_A_Y, (float)BUTTON_W, (float)BUTTON_H, "INICIAR" },
+        { (float)(BUTTON_X + MENU_COL_STEP / 2), (float)MENU_ROW_A_Y, (float)BUTTON_W, (float)BUTTON_H, "COMO JOGAR" },
+        { (float)(BUTTON_X - MENU_COL_STEP / 2), (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "RECORDES" },
+        { (float)(BUTTON_X + MENU_COL_STEP / 2), (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "DIARIO" }
     };
     static const UiButton pause_items[] = {
         { 304.0f, 444.0f, 320.0f, 56.0f, "CONTINUAR" },
@@ -252,42 +249,6 @@ void ui_move_focus(int step)
     ui_focus = (ui_focus + step + count) % count;
 }
 
-// semente do sorteio pelo relogio, igual a da abertura do jogo (main.c)
-static void seed_from_clock(void)
-{
-    srand((unsigned int)time(NULL) * 1000u + (unsigned int)(al_get_time() * 1000.0));
-}
-
-// ano do desafio em curso: a data inteira entra na semente (D8e)
-
-// comeca a partida: no desafio do dia a semente vem da data, senao do relogio;
-// a semente entra logo antes do reset_match para a disposicao ser reproduzivel
-static void begin_match(bool daily, bool keep_date)
-{
-    if (daily)
-    {
-        if (!keep_date)
-        {
-            time_t now = time(NULL);
-            struct tm local;
-
-            localtime_s(&local, &now);
-            set_daily_challenge(true, local.tm_mday, local.tm_mon + 1, local.tm_year + 1900);
-        }
-
-        srand(daily_seed(daily_year(), daily_month(), daily_day()));
-    }
-    else
-    {
-        set_daily_challenge(false, 0, 0, 0);
-        seed_from_clock();
-    }
-
-    reset_match();
-    start_opening();
-    game_set_scene(GAME_SCENE_BRIEFING);
-}
-
 // aciona o botao da tela atual: o efeito e da cena, nao do botao
 void activate_button(int index)
 {
@@ -325,14 +286,9 @@ void activate_button(int index)
                 break;
             }
 
-            // PROTOCOLOS abre o painel das regras opcionais (D8d)
-            if (strcmp(buttons[index].label, "PROTOCOLOS") == 0)
-            {
-                protocols_panel_open = true;
-                break;
-            }
-
-            begin_match(strcmp(buttons[index].label, "DESAFIO DO DIA") == 0, false);
+            reset_match();
+            start_opening();
+            game_set_scene(GAME_SCENE_BRIEFING);
             break;
 
         case GAME_SCENE_PAUSE:
@@ -361,8 +317,6 @@ void activate_button(int index)
             }
             else
             {
-                // protocolos ligados somam 25% cada a pontuacao final (D8d)
-                score = protocol_final_score(score);
                 // so a vitoria grava (#34): o nome e pedido quando a pontuacao
                 // entra no Top 10 (#81)
                 name_entry_active = ranking_qualifies(score);
@@ -383,9 +337,10 @@ void activate_button(int index)
 
         case GAME_SCENE_VICTORY:
         case GAME_SCENE_GAME_OVER:
-            // briefing antes de toda partida, pulavel com ESC; no desafio do
-            // dia a nova partida repete a mesma data
-            begin_match(daily_challenge(), true);
+            // briefing antes de toda partida, pulavel com ESC
+            reset_match();
+            start_opening();
+            game_set_scene(GAME_SCENE_BRIEFING);
             break;
 
         default:

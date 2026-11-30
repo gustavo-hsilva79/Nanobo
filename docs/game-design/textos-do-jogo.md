@@ -215,25 +215,12 @@ Depois dos Resultados da Fase 1. O corpo do Léo (`corpo.png`, 160×320 em escal
 | GO-04 | game over, linha do Nanobô em ciano (y 84) | `Anotei os meus erros. Vamos tentar de novo?` | 43 | redesenho de 28/11 (GO-01), voz do Nanobô por decisão do dono; o painel desceu 32 px (y 72 → 104), o botão de 204 para 216 e o rodapé de 248 para 260 |
 | CT-63 | game over, rodapé | `[enter] também reinicia` | 21 | varredura de 05/11 |
 | CT-64 | menu, botão | `RECORDES` | 8 | #197 |
-| MN-01 | menu, botão do meio (entre INICIAR e RECORDES) / pausa, segundo botão | `COMO JOGAR` | 10 | redesenho de 28/11 (linhas do menu: CT-48, CT-55, MN-01, CT-64, MN-04, CT-47, CT-13); abre a cena como jogar. Substitui o antigo MN-03 |
+| MN-01 | menu, botão de cima à direita (ao lado do INICIAR) / pausa, segundo botão | `COMO JOGAR` | 10 | redesenho de 28/11 (linhas do menu: CT-48, CT-55, MN-01, CT-64, MN-04, CT-47, CT-13); abre a cena como jogar. Substitui o antigo MN-03 |
 | CT-65 | painel do Top 10, título | `Top 10` | 6 | #197 |
 | CT-66 | painel do Top 10, vazio | `nenhum recorde ainda` / `vença uma partida` | 20 / 17 | #197; a segunda linha saiu em 28/11: substituída pela MN-07 |
 | MN-07 | painel do Top 10 aberto pelo RECORDES no menu, vazio (segunda linha; na Vitória o painel vazio mostra só a primeira linha) | `dê alta ao Léo para entrar aqui` | 31 | redesenho de 28/11 (MN-06); substitui a CT-66b; liga o recorde à alta do Léo |
 | CT-67 | painel do Top 10 no menu, rodapé | `[enter] ou [esc] fecha` | 18 | #197; o painel do Diário sem anotação usa o mesmo rodapé (D8f) |
-| PT-01 | menu, botão da linha de cima à direita | `PROTOCOLOS` | 10 | D8d, 28/11; abre o painel dos protocolos |
-| PT-02 | painel dos protocolos, título (âmbar) | `Protocolos` | 10 | D8d |
-| PT-03 | painel dos protocolos, subtítulo (cinza) | `cada protocolo ligado soma 25% à pontuação final` | 48 | D8d |
-| PT-04 | painel dos protocolos, linha 1 (a tecla `[1]` vai em caixinha) | `[1] Divisão acelerada · divide a cada 9 s` | 39 | D8d |
-| PT-05 | painel dos protocolos, linha 2 | `[2] Reserva única · uma carga por fase` | 36 | D8d |
-| PT-06 | painel dos protocolos, linha 3 | `[3] Ciclo curto · vírus em 7 s` | 28 | D8d |
-| PT-07 | painel dos protocolos, linha 4 | `[4] Hifa veloz · cresce a cada 3,5 s` | 34 | D8d |
-| PT-08 | painel dos protocolos, estado da linha (verde / cinza), à direita | `ligado` / `desligado` | 6 / 9 | D8d |
-| PT-09 | painel dos protocolos, bônus total (âmbar com protocolo ligado) | `bônus: +%d%% na pontuação final` (`bônus: +50% na pontuação final`) | até 31 | D8d; +0% a +100% |
-| PT-10 | painel dos protocolos, rodapé | `[1] a [4] ligam · [enter] ou [esc] fecha` | 32 | D8d; o clique numa linha também liga e desliga |
-| PT-11 | vitória, linha de estatística (só com protocolo ligado) | `protocolos` / `%d (+%d%%)` (`2 (+50%)`) | 10 / até 9 | D8d; a pontuação final mostrada já traz o bônus |
-| DD-01 | menu, botão da linha de cima, no meio | `DESAFIO DO DIA` | 14 | D8e, 28/11; semeia o sorteio pela data de hoje |
-| DD-02 | briefing, linha âmbar no alto (y 16, centrada) e vitória, abaixo da linha do Nanobô (y 126, centrada); só no desafio do dia | `desafio do dia %02d/%02d` (`desafio do dia 02/12`) | 20 | D8e; dia e mês da data do desafio |
-| DI-01 | menu, botão da linha de baixo à direita | `DIARIO` | 6 | D8f, 28/11; abre o painel do diário (caixa alta só ASCII) |
+| DI-01 | menu, botão da linha de baixo à direita (o menu tem 4 botões, 29/11) | `DIARIO` | 6 | D8f, 28/11; abre o painel do diário (caixa alta só ASCII) |
 | DI-02 | painel do diário, título (âmbar) | `Diário` | 6 | D8f |
 | DI-03 | painel do diário, sem nenhuma anotação lida (cinza, centrado) | `nenhuma anotação ainda` | 22 | D8f; o rodapé é a CT-67 |
 | DI-04 | painel do diário, rodapé com anotações (as teclas em caixinha) | `[setas] escolhem · [enter] abre · [esc] fecha` | 39 | D8f; o clique numa linha também abre e o clique fora do painel fecha |

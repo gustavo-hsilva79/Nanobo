@@ -65,12 +65,6 @@ int scan_card_target(bool* from_cursor)
 
     *from_cursor = false;
 
-    // durante o pulso a ficha segue o alvo do pulso, mesmo com o cursor fora (#209)
-    if (scan_pulse_active())
-    {
-        return scan_pulse_target();
-    }
-
     // cursor sobre o painel do HUD nao tem alvo: o clique ali nao escaneia
     if (lx >= 0.0f && lx < (float)SCREEN_W && ly >= 0.0f && ly < (float)PLAY_H)
     {
@@ -169,18 +163,6 @@ void draw_scan_card(int target, bool from_cursor, float card_y)
 
     draw_panel(16.0f, card_y, (float)SCREEN_W - 32.0f, (float)CARD_H, UI_PANEL, UI_FRAME);
     draw_scan_portrait(target, 28.0f, card_y + 10.0f);
-
-    // o pulso do scanner enche uma barra fina no pe do cartao (#209)
-    if (scan_pulse_active() && scan_pulse_target() == target)
-    {
-        float bar_x = 28.0f;
-        float bar_w = (float)SCREEN_W - 56.0f;
-        float bar_y = card_y + (float)CARD_H - 10.0f;
-
-        al_draw_filled_rectangle(bar_x, bar_y, bar_x + bar_w, bar_y + 4.0f, UI_SLOT);
-        al_draw_filled_rectangle(bar_x, bar_y, bar_x + bar_w * scan_pulse_progress(),
-            bar_y + 4.0f, UI_CYAN);
-    }
 
     // de onde vem a leitura: o cursor manda, a ultima leitura e o retorno (#199)
     if (from_cursor)
@@ -442,7 +424,7 @@ void draw_hud()
     if (player.laser == LASER_RESERVE)
     {
         snprintf(reserve_text, sizeof(reserve_text), "<wS:Reserva> %d/%d · resistente",
-            reserve_charges_left(), reserve_charges_max());
+            reserve_charges_left(), RESERVE_CHARGES);
         module_name = reserve_text;
 
         if (reserve_charges_left() <= 0 && defense_state() != 1)

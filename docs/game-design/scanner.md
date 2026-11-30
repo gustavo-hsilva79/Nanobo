@@ -56,12 +56,10 @@ O scanner entrega **dados**. A interpretação e a escolha da ação continuam s
 
 - A ativação é o **botão direito do mouse** sobre o alvo; o teclado não tem tecla de scanner no M4 (#198).
 - O scanner funciona em pulsos: cada ativação válida revela a próxima camada ainda não descoberta; são duas ativações para identificar o agente.
-- A leitura tem **2 pulsos**, um por ativação. Implementado em 28/11 (#209, `SCAN_PULSE_TIME` 0,5 s, calibrado pelos bots; ver `decisoes.md`, "Pulso do scanner"): o clique válido **começa** o pulso e a camada só abre no fim. Durante o pulso o Nanobô não anda pelas teclas (a velocidade vai a zero; a correnteza ainda empurra) e não atira.
-- O pulso é cancelado, sem revelar, quando a integridade do Nanobô leva dano (inclusive no quadro em que ele fecharia), quando o alvo morre ou sai do alcance `SCAN_RANGE`, ou quando a fase acaba. Cliques durante o pulso são ignorados (não enfileiram camadas). Card de conceito congela o pulso, como congela a partida. `reset_match` e `start_phase` zeram o pulso.
-- O cartão do scanner mostra a barra de progresso do pulso (`scan_pulse_progress()`).
+- A leitura tem **2 pulsos**, um por ativação, e cada ativação é **instantânea**: `scan_at` aplica a camada direto (`reveal_layer`). Um pulso com duração, que parava o Nanobô e cancelava com dano, foi implementado em 28/11 (#209) e removido em 29/11 (Nanobô 3.0, Tarefa 0).
 - A ativação só existe no estado `GAME`.
 - Sem candidato sob o cursor e dentro do alcance, a ativação não inicia leitura, não revela camada e não identifica agente.
-- O intervalo entre leituras continua **[PENDÊNCIA]**: o pulso tem tempo, mas não há recarga própria implementada.
+- O intervalo entre leituras continua **[PENDÊNCIA]**: não há recarga própria implementada.
 
 ## 3. Seleção do alvo (#59)
 
@@ -145,7 +143,7 @@ O estado de identificação — identificações registradas, contador e camadas
 
 ## 9. [PENDÊNCIA]
 
-- Intervalo entre leituras (a duração do pulso foi decidida em 28/11: 0,5 s).
+- Intervalo entre leituras.
 - Quantidade e conteúdo das camadas por agente/fase nas fases seguintes (a Fase 1 está decidida: 2 camadas, com os textos acima).
 - Pistas, decisão associada e consequências da Fase 2, que dependem de #83/#87/#88.
 - Apresentação das camadas (amostra de cor no painel e anel no agente): implementada em 04/11 (#199).

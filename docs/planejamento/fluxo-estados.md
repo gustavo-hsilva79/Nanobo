@@ -6,7 +6,7 @@ Este documento define o fluxo geral da máquina de estados previsto em #7/#98. A
 
 | Estado | Entrada | Saída permitida |
 |---|---|---|
-| `MENU` | Inicialização do jogo, retorno por reinício, quando essa opção for integrada, ou volta do `HOWTO` aberto pelo menu | Iniciar uma nova partida → `BRIEFING`; COMO JOGAR → `HOWTO` |
+| `MENU` | Inicialização do jogo, retorno por reinício, quando essa opção for integrada, ou volta do `HOWTO` aberto pelo menu | Iniciar uma nova partida → `BRIEFING`; COMO JOGAR → `HOWTO` (RECORDES e DIARIO abrem painéis sobre o menu, sem trocar de estado) |
 | `BRIEFING` | Início de partida vindo de `MENU`, `VICTORY` ou `GAME OVER` (**M4, #103/#106**) | Pular ou terminar os 3 cartões → `GAME` |
 | `GAME` | Fim do briefing, retomada de `PAUSE` ou avanço vindo de `RESULTS` ou de `ROUTE` | Solicitar pausa → `PAUSE`; concluir fase → `RESULTS`; perder toda a vida → `GAME OVER` |
 | `PAUSE` | Solicitação de pausa durante `GAME` ou volta do `HOWTO` aberto pela pausa | Retomar → `GAME`; COMO JOGAR → `HOWTO` |
@@ -18,7 +18,7 @@ Este documento define o fluxo geral da máquina de estados previsto em #7/#98. A
 
 ## Regras do fluxo
 
-- `MENU` é o estado inicial.
+- `MENU` é o estado inicial. O menu tem 4 botões (INICIAR, COMO JOGAR, RECORDES, DIARIO) desde 29/11; o desafio do dia e os protocolos opcionais saíram (Nanobô 3.0, Tarefa 0).
 - A pausa só pode ser solicitada durante `GAME`; retomar restaura `GAME` sem reiniciar a partida.
 - A conclusão de uma fase leva a `RESULTS`. A tela de resultados escolhe entre iniciar a próxima fase ou concluir a execução em `VICTORY`; depois da Fase 1 ela passa antes pela `ROUTE`, onde o jogador escolhe a ordem das Fases 2 e 3.
 - `GAME OVER` ocorre quando a condição de derrota da fase é atingida.
