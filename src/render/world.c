@@ -3,6 +3,7 @@
 #include "../ui/ui.h"
 
 #include "tiles.h"
+#include "../gameplay/items.h"
 #include "../gameplay/level.h"
 #include "../gameplay/puzzle.h"
 
@@ -15,10 +16,34 @@
 // variante 1 usa o segundo desenho da especie; qualquer outra, o primeiro (#211)
 ALLEGRO_BITMAP* species_sprite(Species species, int variant)
 {
+    int v = variant == 1 ? 1 : 0;
+
+    // casos 2 a 4 (Task 11): cada parasita tem o seu sprite; a micobacteria e
+    // bactéria, mas nao usa o coco cinza nem o tingimento de Gram
+    if (species == SPECIES_MYCOBACTERIUM)
+    {
+        return mycobacterium_sprite[v];
+    }
+
+    if (species == SPECIES_PLASMODIUM)
+    {
+        return plasmodium_sprite[v];
+    }
+
+    if (species == SPECIES_TRYPANOSOMA)
+    {
+        return trypanosoma_sprite[v];
+    }
+
+    if (species == SPECIES_MACROPHAGE)
+    {
+        return macrophage_sprite[v];
+    }
+
     // bacteria: o sprite cinza da forma; quem desenha usa o bacteria_sprite (#214)
     if (species_is_bacterium(species))
     {
-        return coccus_grey[variant == 1 ? 1 : 0];
+        return coccus_grey[v];
     }
 
     if (species == SPECIES_VIRUS)
@@ -394,7 +419,10 @@ void draw_game()
             continue;
         }
 
-        is_bacteria = species_is_bacterium(agents[i].species);
+        // a micobacteria e bactéria para as regras, mas tem sprite e leitura
+        // proprios (BAAR): nao entra no caminho do coco cinza nem no Gram
+        is_bacteria = species_is_bacterium(agents[i].species)
+            && agents[i].species != SPECIES_MYCOBACTERIUM;
 
         // sombra de contato: o agente deixa de parecer colado no fundo (#220);
         // no tamanho de cada especie, do virus de 16 px a celula de 64 (#235)
@@ -482,6 +510,17 @@ void draw_game()
             continue;
         }
 
+        // parasitas dos casos 2 a 4: silhueta ate a primeira leitura, depois o
+        // sprite pela especie (Task 11)
+        if ((agents[i].species == SPECIES_PLASMODIUM
+            || agents[i].species == SPECIES_TRYPANOSOMA
+            || agents[i].species == SPECIES_MYCOBACTERIUM) && agents[i].layers == 0)
+        {
+            draw_fungus_silhouette(i);
+            draw_treatment_marks(i);
+            continue;
+        }
+
         // virus e celula em escala biologica: 16 px o virus e 64 px a celula,
         // e o sprite ja tem esse tamanho (#235, #241)
         {
@@ -490,16 +529,60 @@ void draw_game()
                 + (agents[i].species == SPECIES_CELL ? 8.0f : 2.0f);
             ALLEGRO_COLOR tint = al_map_rgb_f(1.0f, 1.0f, 1.0f);
 
+            // hemacia com esquizonte: a arte propria da celula infectada
+            if (agents[i].species == SPECIES_CELL)
+            {
+                int p = cell_virus(i);
+
+                if (p != -1 && agents[p].species == SPECIES_PLASMODIUM
+                    && agents[i].layers > 0)
+                {
+                    bmp = infected_cell_sprite;
+                }
+            }
+
             al_draw_tinted_scaled_bitmap(bmp, tint, 0.0f, 0.0f,
                 (float)al_get_bitmap_width(bmp), (float)al_get_bitmap_height(bmp),
                 view_x(agents[i].x) - size / 2.0f, view_y(agents[i].y) - size / 2.0f,
                 size, size, 0);
         }
 
+        // ninho de amastigotas dentro da celula do musculo (Task 11): so depois
+        // de a celula ser lida, senao o ninho entregava a resposta
+        if (agents[i].species == SPECIES_CELL && cell_virus(i) != -1
+            && agents[cell_virus(i)].species == SPECIES_TRYPANOSOMA
+            && agents[i].layers > 0)
+        {
+            float nw = (float)al_get_bitmap_width(amastigote_nest_sprite);
+
+            al_draw_bitmap(amastigote_nest_sprite, view_x(agents[i].x) - nw / 2.0f,
+                view_y(agents[i].y) - nw / 2.0f, 0);
+        }
+
+        // bacilo de Koch dentro do macrofago: so aparece depois do Ziehl-Neelsen
+        if (agents[i].species == SPECIES_MACROPHAGE)
+        {
+            int b = cell_virus(i);
+
+            // o item Ziehl-Neelsen e o modulo do scanner: com ele, o BAAR
+            // aparece no macrofago mesmo fora da estacao (Task 11)
+            if (b != -1 && (agents[b].layers > 0 || case_has_item(ITEM_ZIEHL)))
+            {
+                ALLEGRO_BITMAP* mb = species_sprite(SPECIES_MYCOBACTERIUM, agents[b].variant);
+
+                al_draw_scaled_bitmap(mb, 0.0f, 0.0f,
+                    (float)al_get_bitmap_width(mb), (float)al_get_bitmap_height(mb),
+                    view_x(agents[i].x) - 8.0f, view_y(agents[i].y) - 8.0f,
+                    16.0f, 16.0f, 0);
+                draw_treatment_marks(b);
+            }
+        }
+
         // celula infectada (#85, #87): o virus pisca la dentro, no ritmo de
         // LYSOGENIC_BLINK; no eclipse ele ja fez copias e a celula pulsa vermelha,
         // o aviso de que vai romper; depois da leitura, o arco ambar mostra o tempo
-        if (agents[i].species == SPECIES_CELL && cell_virus(i) != -1)
+        if (agents[i].species == SPECIES_CELL && cell_virus(i) != -1
+            && agents[cell_virus(i)].species == SPECIES_VIRUS)
         {
             int v = cell_virus(i);
             float cx = view_x(agents[i].x);

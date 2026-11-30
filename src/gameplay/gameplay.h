@@ -189,6 +189,22 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 #define GERMINATE_TIME 6.0f
 #define MOLD_CAP 4
 
+// arquetipos dos casos 2 a 4 (Task 11, spec §8.3-8.5): o esquizonte da malaria
+// estoura no ciclo de 8 s; o ninho de amastigotas estoura em 10 s em tres
+// tripomastigotas; o bacilo de Koch anda devagar e pede quatro doses espacadas
+#define PLASMODIUM_CYCLE_TIME 8.0f
+#define TRYPANOSOMA_NEST_TIME 10.0f
+#define TRYPANOSOMA_BURST_COUNT 3
+#define PLASMODIUM_DRIFT_SPEED 25
+#define TRYPANOSOMA_BURST_SPEED 110.0f
+#define MYCOBACTERIUM_SPEED 25
+#define MYCOBACTERIUM_DOSES 4
+#define TB_DOSE_INTERVAL 1.5f   // intervalo minimo entre as doses do combinado
+#define TB_DOSE_DEADLINE 6.0f   // sem dose nesse prazo, o bacilo fica resistente
+
+// hipnozoitos dormentes ainda vivos no orgao (a recaida do chefe, Task 8)
+int hypnozoites_left(void);
+
 // duas barras (#234): a integridade do nanobo (player.health) cai com o que
 // o fere; os vitais do paciente caem quando uma celula dele e perdida ou ferida.
 // nao ha drenagem por tempo: a pressao vem dos invasores (revisao de 14/11)
@@ -364,11 +380,13 @@ int touching_agent();
 bool virus_is_lysogenic(int index);
 float virus_lysogenic_left(int index);
 
-// virus dentro de uma celula (lisogenico ou eclipse): nao anda, nao encosta e
-// nao leva tiro; quem o alcanca e a Lise na celula (#85, #88)
+// parasita escondido no hospedeiro (virus lisogenico/eclipse, esquizonte,
+// ninho ou bacilo no macrofago): nao anda, nao encosta e nao leva tiro
+// separado; quem o alcanca e a arma que age no hospedeiro (#85, #88, Task 11)
 bool virus_inside(int index);
 
-// virus dentro da celula; -1 quando ela esta saudavel (#85)
+// parasita escondido dentro da celula (virus, esquizonte ou ninho); -1 quando
+// ela esta saudavel (#85, Task 11)
 int cell_virus(int cell);
 
 // acerto valido no agente: devolve true quando esse acerto o neutralizou (#49)
