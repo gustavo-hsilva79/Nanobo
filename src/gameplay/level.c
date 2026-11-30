@@ -1,20 +1,500 @@
-// salas de texto em tiles (contrato do 3.0, 29/11): stubs neutros, a Task 2
-// implementa. a legenda de level_tile_kind ja e a da spec §5.3
 #include "level.h"
 
-#include <stddef.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "boss.h"
+#include "gameplay.h"
+#include "puzzle.h"
+
+// salas de texto do 3.0 (spec §5): grade de 40x20 tiles de 16 px, uma tela por
+// sala, colisao pela grade, portas e valvulas, trava e transicao de 0,35 s.
+// so a sala atual roda; o estado das outras fica guardado aqui.
+
+typedef struct
+{
+    bool visited;
+    bool contained;
+    bool locked;
+    bool puzzle_solved;
+    bool has_agents;
+    int agent_count;
+    int agent_initial;
+    Agent saved[MAX_AGENTS];
+} RoomState;
+
+static RoomDef rooms[LEVEL_MAX_ROOMS];
+static RoomState room_state[LEVEL_MAX_ROOMS];
+static int room_count = 0;
+static int current_room = -1;
+
+// transicao: a simulacao para e a camera desliza da sala de origem ate a de
+// destino em ROOM_TRANSITION_TIME
+static bool transition_active = false;
+static float transition_time = 0.0f;
+static int transition_from = -1;
+static int transition_to = -1;
+
+static void set_error(char* err, int err_len, const char* text)
+{
+    if (err != NULL && err_len > 0)
+    {
+        snprintf(err, (size_t)err_len, "%s", text);
+    }
+}
+
+// tira os espacos das pontas, no lugar (o texto do arquivo e uma copia nossa)
+static char* trim(char* text)
+{
+    char* end;
+
+    while (*text == ' ' || *text == '\t')
+    {
+        text = text + 1;
+    }
+
+    end = text + strlen(text);
+
+    while (end > text && (end[-1] == ' ' || end[-1] == '\t'))
+    {
+        end[-1] = '\0';
+        end = end - 1;
+    }
+
+    return text;
+}
+
+// uma linha do texto: corta o \r do CRLF e devolve NULL no fim
+static char* next_line(char** cursor)
+{
+    char* line;
+    char* newline;
+    size_t len;
+
+    if (*cursor == NULL || **cursor == '\0')
+    {
+        return NULL;
+    }
+
+    line = *cursor;
+    newline = strchr(line, '\n');
+
+    if (newline != NULL)
+    {
+        *newline = '\0';
+        *cursor = newline + 1;
+    }
+    else
+    {
+        *cursor = NULL;
+    }
+
+    len = strlen(line);
+
+    if (len > 0 && line[len - 1] == '\r')
+    {
+        line[len - 1] = '\0';
+    }
+
+    return line;
+}
+
+// caractere que a legenda conhece; o level_tile_kind devolve chao para qualquer
+// outro, entao o parser precisa da lista explicita para recusar
+static bool legend_char(char c)
+{
+    if (c >= '0' && c <= '9')
+    {
+        return true;
+    }
+
+    switch (c)
+    {
+        case '#':
+        case '.':
+        case 'D':
+        case 'V':
+        case '~':
+        case 'C':
+        case 'm':
+        case 'v':
+        case 'P':
+        case 'H':
+        case 'S':
+        case 'X':
+        case 'c':
+        case 'a':
+        case 'B':
+        case '@':
+            return true;
+        default:
+            return false;
+    }
+}
+
+static bool parse_type(const char* value, RoomType* type)
+{
+    if (strcmp(value, "entrada") == 0)
+    {
+        *type = ROOM_ENTRY;
+    }
+    else if (strcmp(value, "combate") == 0)
+    {
+        *type = ROOM_COMBAT;
+    }
+    else if (strcmp(value, "puzzle") == 0)
+    {
+        *type = ROOM_PUZZLE;
+    }
+    else if (strcmp(value, "item") == 0)
+    {
+        *type = ROOM_ITEM;
+    }
+    else if (strcmp(value, "posto") == 0)
+    {
+        *type = ROOM_REST;
+    }
+    else if (strcmp(value, "recompensa") == 0)
+    {
+        *type = ROOM_REWARD;
+    }
+    else if (strcmp(value, "chefe") == 0)
+    {
+        *type = ROOM_BOSS;
+    }
+    else
+    {
+        return false;
+    }
+
+    return true;
+}
+
+static bool parse_puzzle(const char* value, int* puzzle)
+{
+    if (strcmp(value, "gram") == 0)
+    {
+        *puzzle = PUZZLE_GRAM;
+    }
+    else if (strcmp(value, "zn") == 0)
+    {
+        *puzzle = PUZZLE_ZN;
+    }
+    else if (strcmp(value, "escondidas") == 0)
+    {
+        *puzzle = PUZZLE_HIDDEN;
+    }
+    else if (strcmp(value, "hifa") == 0)
+    {
+        *puzzle = PUZZLE_HYPHA;
+    }
+    else if (strcmp(value, "plasmideo") == 0)
+    {
+        *puzzle = PUZZLE_PLASMID;
+    }
+    else if (strcmp(value, "ciclo") == 0)
+    {
+        *puzzle = PUZZLE_CYCLE;
+    }
+    else if (strcmp(value, "interceptar") == 0)
+    {
+        *puzzle = PUZZLE_INTERCEPT;
+    }
+    else
+    {
+        return false;
+    }
+
+    return true;
+}
+
+// "1=A 2=B": ancora (digito da grade) -> modelo de encontro (A = 0)
+static void parse_encounters(char* value, int encounter_of_anchor[10])
+{
+    char* p = value;
+
+    while (*p != '\0')
+    {
+        int anchor;
+        char* equals;
+
+        while (*p == ' ' || *p == '\t')
+        {
+            p = p + 1;
+        }
+
+        if (*p == '\0')
+        {
+            break;
+        }
+
+        anchor = atoi(p);
+        equals = strchr(p, '=');
+
+        if (equals != NULL && anchor >= 0 && anchor <= 9
+            && equals[1] >= 'A' && equals[1] <= 'Z')
+        {
+            encounter_of_anchor[anchor] = (int)(equals[1] - 'A');
+        }
+
+        while (*p != '\0' && *p != ' ' && *p != '\t')
+        {
+            p = p + 1;
+        }
+    }
+}
 
 bool level_parse_room(const char* text, RoomDef* out, char* err, int err_len)
 {
-    (void)text;
-    (void)out;
+    char* copy;
+    char* cursor;
+    char* line;
+    bool in_grid = false;
+    int rows = 0;
+    int i;
 
-    if (err != NULL && err_len > 0)
+    if (out == NULL || text == NULL)
     {
-        err[0] = '\0';
+        set_error(err, err_len, "couldn't parse: sala vazia");
+        return false;
     }
 
-    return false;
+    memset(out, 0, sizeof(*out));
+
+    for (i = 0; i < 10; i++)
+    {
+        out->encounter_of_anchor[i] = -1;
+    }
+
+    out->type = ROOM_COMBAT;
+    out->puzzle = PUZZLE_NONE;
+
+    copy = (char*)malloc(strlen(text) + 1);
+
+    if (copy == NULL)
+    {
+        set_error(err, err_len, "couldn't parse: sem memoria");
+        return false;
+    }
+
+    memcpy(copy, text, strlen(text) + 1);
+    cursor = copy;
+
+    while ((line = next_line(&cursor)) != NULL)
+    {
+        if (!in_grid)
+        {
+            char* comment = strchr(line, '#');
+            char* colon;
+            char* key;
+            char* value;
+
+            if (comment != NULL)
+            {
+                *comment = '\0';
+            }
+
+            line = trim(line);
+
+            if (*line == '\0')
+            {
+                continue;
+            }
+
+            if (strcmp(line, "---") == 0)
+            {
+                in_grid = true;
+                continue;
+            }
+
+            colon = strchr(line, ':');
+
+            if (colon == NULL)
+            {
+                free(copy);
+                set_error(err, err_len, "couldn't parse: linha do cabecalho sem ':'");
+                return false;
+            }
+
+            *colon = '\0';
+            key = trim(line);
+            value = trim(colon + 1);
+
+            if (strcmp(key, "sala") == 0)
+            {
+                snprintf(out->name, sizeof(out->name), "%s", value);
+            }
+            else if (strcmp(key, "grade") == 0)
+            {
+                int gx;
+                int gy;
+
+                if (sscanf_s(value, "%d%d", &gx, &gy) != 2
+                    || gx < 0 || gx >= LEVEL_GRID_W || gy < 0 || gy >= LEVEL_GRID_H)
+                {
+                    free(copy);
+                    set_error(err, err_len, "couldn't parse: grade fora do orgao");
+                    return false;
+                }
+
+                out->gx = gx;
+                out->gy = gy;
+            }
+            else if (strcmp(key, "tipo") == 0)
+            {
+                if (!parse_type(value, &out->type))
+                {
+                    free(copy);
+                    set_error(err, err_len, "couldn't parse: tipo de sala desconhecido");
+                    return false;
+                }
+            }
+            else if (strcmp(key, "alvo") == 0)
+            {
+                char* end = NULL;
+                double target = strtod(value, &end);
+
+                while (end != NULL && (*end == ' ' || *end == '\t'))
+                {
+                    end = end + 1;
+                }
+
+                if (end == value || end == NULL || *end != '\0' || target < 0.0)
+                {
+                    free(copy);
+                    set_error(err, err_len, "couldn't parse: alvo invalido");
+                    return false;
+                }
+
+                out->target_time = (float)target;
+            }
+            else if (strcmp(key, "encontros") == 0)
+            {
+                parse_encounters(value, out->encounter_of_anchor);
+            }
+            else if (strcmp(key, "corrente") == 0)
+            {
+                char* end = NULL;
+                char direction = value[0];
+                double speed;
+
+                if (direction != '>' && direction != '<' && direction != 'v' && direction != '^')
+                {
+                    free(copy);
+                    set_error(err, err_len, "couldn't parse: sentido da corrente invalido");
+                    return false;
+                }
+
+                speed = strtod(value + 1, &end);
+
+                while (end != NULL && (*end == ' ' || *end == '\t'))
+                {
+                    end = end + 1;
+                }
+
+                if (end == value + 1 || end == NULL || *end != '\0' || speed < 0.0)
+                {
+                    free(copy);
+                    set_error(err, err_len, "couldn't parse: velocidade da corrente invalida");
+                    return false;
+                }
+
+                out->current_vx = 0.0f;
+                out->current_vy = 0.0f;
+
+                if (direction == '>')
+                {
+                    out->current_vx = (float)speed;
+                }
+                else if (direction == '<')
+                {
+                    out->current_vx = -(float)speed;
+                }
+                else if (direction == 'v')
+                {
+                    out->current_vy = (float)speed;
+                }
+                else
+                {
+                    out->current_vy = -(float)speed;
+                }
+            }
+            else if (strcmp(key, "puzzle") == 0)
+            {
+                if (!parse_puzzle(value, &out->puzzle))
+                {
+                    free(copy);
+                    set_error(err, err_len, "couldn't parse: puzzle desconhecido");
+                    return false;
+                }
+            }
+            else
+            {
+                free(copy);
+                set_error(err, err_len, "couldn't parse: chave desconhecida no cabecalho");
+                return false;
+            }
+        }
+        else
+        {
+            int c;
+            size_t len = strlen(line);
+
+            if (len == 0)
+            {
+                free(copy);
+                set_error(err, err_len, "couldn't parse: linha em branco na grade");
+                return false;
+            }
+
+            if (rows >= ROOM_ROWS)
+            {
+                free(copy);
+                set_error(err, err_len, "couldn't parse: a grade tem linhas demais");
+                return false;
+            }
+
+            if (len != ROOM_COLS)
+            {
+                free(copy);
+                set_error(err, err_len, "couldn't parse: a grade precisa de 40 colunas por linha");
+                return false;
+            }
+
+            for (c = 0; c < ROOM_COLS; c++)
+            {
+                if (!legend_char(line[c]))
+                {
+                    free(copy);
+                    set_error(err, err_len, "couldn't parse: caractere desconhecido na grade");
+                    return false;
+                }
+
+                out->grid[rows][c] = line[c];
+            }
+
+            out->grid[rows][ROOM_COLS] = '\0';
+            rows = rows + 1;
+        }
+    }
+
+    free(copy);
+
+    if (!in_grid)
+    {
+        set_error(err, err_len, "couldn't parse: faltou a linha --- antes da grade");
+        return false;
+    }
+
+    if (rows != ROOM_ROWS)
+    {
+        set_error(err, err_len, "couldn't parse: a grade precisa de 20 linhas");
+        return false;
+    }
+
+    return true;
 }
 
 TileKind level_tile_kind(char c)
@@ -47,153 +527,1409 @@ TileKind level_tile_kind(char c)
 
 int level_wall_mask(const RoomDef* r, int row, int col)
 {
-    (void)r;
-    (void)row;
-    (void)col;
-    return 0;
+    int mask = 0;
+
+    if (r == NULL || row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS)
+    {
+        return 0;
+    }
+
+    if (row == 0 || r->grid[row - 1][col] == '#')
+    {
+        mask = mask | 1;
+    }
+
+    if (col == ROOM_COLS - 1 || r->grid[row][col + 1] == '#')
+    {
+        mask = mask | 2;
+    }
+
+    if (row == ROOM_ROWS - 1 || r->grid[row + 1][col] == '#')
+    {
+        mask = mask | 4;
+    }
+
+    if (col == 0 || r->grid[row][col - 1] == '#')
+    {
+        mask = mask | 8;
+    }
+
+    return mask;
 }
 
-bool level_load_organ(int organ)
+static void clear_runtime(void)
 {
-    (void)organ;
-    return false;
+    memset(room_state, 0, sizeof(room_state));
+    current_room = -1;
+    transition_active = false;
+    transition_time = 0.0f;
+    transition_from = -1;
+    transition_to = -1;
 }
 
 void level_unload(void)
 {
+    room_count = 0;
+    clear_runtime();
 }
 
-int level_room_count(void)
+static int room_at_grid(int gx, int gy)
 {
-    return 0;
-}
+    int i;
 
-const RoomDef* level_room(int i)
-{
-    (void)i;
-    return NULL;
-}
+    for (i = 0; i < room_count; i++)
+    {
+        if (rooms[i].gx == gx && rooms[i].gy == gy)
+        {
+            return i;
+        }
+    }
 
-int level_current_room(void)
-{
     return -1;
+}
+
+static int room_index(int room)
+{
+    if (room < 0 || room >= room_count)
+    {
+        return -1;
+    }
+
+    return room;
 }
 
 int level_room_at(float wx, float wy)
 {
-    (void)wx;
-    (void)wy;
-    return -1;
+    int gx;
+    int gy;
+
+    if (!isfinite(wx) || !isfinite(wy))
+    {
+        return -1;
+    }
+
+    gx = (int)floorf(wx / (float)ROOM_PX_W);
+    gy = (int)floorf(wy / (float)ROOM_PX_H);
+
+    if (gx < 0 || gx >= LEVEL_GRID_W || gy < 0 || gy >= LEVEL_GRID_H)
+    {
+        return -1;
+    }
+
+    return room_at_grid(gx, gy);
 }
 
 float level_room_origin_x(int room)
 {
-    (void)room;
-    return 0.0f;
+    if (room_index(room) == -1)
+    {
+        return 0.0f;
+    }
+
+    return (float)rooms[room].gx * (float)ROOM_PX_W;
 }
 
 float level_room_origin_y(int room)
 {
-    (void)room;
-    return 0.0f;
+    if (room_index(room) == -1)
+    {
+        return 0.0f;
+    }
+
+    return (float)rooms[room].gy * (float)ROOM_PX_H;
 }
 
 TileKind level_tile_at(float wx, float wy)
 {
-    (void)wx;
-    (void)wy;
-    return TILE_FLOOR;
+    int room = level_room_at(wx, wy);
+    int row;
+    int col;
+
+    if (room == -1)
+    {
+        return TILE_WALL;
+    }
+
+    col = (int)floorf((wx - level_room_origin_x(room)) / (float)TILE);
+    row = (int)floorf((wy - level_room_origin_y(room)) / (float)TILE);
+
+    if (col < 0 || col >= ROOM_COLS || row < 0 || row >= ROOM_ROWS)
+    {
+        return TILE_WALL;
+    }
+
+    return level_tile_kind(rooms[room].grid[row][col]);
 }
 
-bool level_room_locked(int room)
+static bool room_has_exit(int room)
 {
-    (void)room;
+    int row;
+    int col;
+
+    if (room_index(room) == -1)
+    {
+        return false;
+    }
+
+    for (row = 0; row < ROOM_ROWS; row++)
+    {
+        for (col = 0; col < ROOM_COLS; col++)
+        {
+            if (rooms[room].grid[row][col] == 'X')
+            {
+                return true;
+            }
+        }
+    }
+
     return false;
 }
 
-bool level_room_contained(int room)
+static bool room_exit_open(int room)
 {
-    (void)room;
+    if (room_index(room) == -1 || !room_has_exit(room))
+    {
+        return false;
+    }
+
+    if (room_state[room].contained)
+    {
+        return true;
+    }
+
+    return rooms[room].type == ROOM_BOSS && boss_defeated();
+}
+
+// tile da sala que fecha a passagem; a porta e a valvula so contam fechadas
+static bool tile_solid(int room, int row, int col)
+{
+    if (room_index(room) == -1 || row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS)
+    {
+        return true;
+    }
+
+    switch (rooms[room].grid[row][col])
+    {
+        case '#':
+            return true;
+        case 'D':
+            return !level_door_open(room, row, col);
+        case 'V':
+            return !level_valve_open(room, row, col);
+        case 'C':
+            return true;
+        case 'X':
+            return !room_exit_open(room);
+        default:
+            return false;
+    }
+}
+
+bool point_in_solid(float x, float y)
+{
+    int room = level_room_at(x, y);
+    int row;
+    int col;
+
+    if (room == -1)
+    {
+        return true;
+    }
+
+    col = (int)floorf((x - level_room_origin_x(room)) / (float)TILE);
+    row = (int)floorf((y - level_room_origin_y(room)) / (float)TILE);
+
+    return tile_solid(room, row, col);
+}
+
+// ponto do retangulo mais perto do centro do circulo
+static bool circle_hits_rect(float x, float y, float r, float x0, float y0, float x1, float y1)
+{
+    float nx = fminf(fmaxf(x, x0), x1);
+    float ny = fminf(fmaxf(y, y0), y1);
+
+    return (x - nx) * (x - nx) + (y - ny) * (y - ny) < r * r;
+}
+
+bool circle_hits_solid(float x, float y, float r)
+{
+    int room = level_room_at(x, y);
+    float ox;
+    float oy;
+    int row0;
+    int row1;
+    int col0;
+    int col1;
+    int row;
+    int col;
+
+    if (room == -1)
+    {
+        return true;
+    }
+
+    ox = level_room_origin_x(room);
+    oy = level_room_origin_y(room);
+    col0 = (int)floorf((x - r - ox) / (float)TILE);
+    col1 = (int)floorf((x + r - ox) / (float)TILE);
+    row0 = (int)floorf((y - r - oy) / (float)TILE);
+    row1 = (int)floorf((y + r - oy) / (float)TILE);
+
+    for (row = row0; row <= row1; row++)
+    {
+        for (col = col0; col <= col1; col++)
+        {
+            float tx;
+            float ty;
+
+            if (row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS)
+            {
+                continue;
+            }
+
+            if (!tile_solid(room, row, col))
+            {
+                continue;
+            }
+
+            tx = ox + (float)col * (float)TILE;
+            ty = oy + (float)row * (float)TILE;
+
+            if (circle_hits_rect(x, y, r, tx, ty, tx + (float)TILE, ty + (float)TILE))
+            {
+                return true;
+            }
+        }
+    }
+
     return false;
 }
 
-bool level_room_visited(int room)
+// tira o circulo de dentro de um retangulo pelo caminho mais curto
+static void push_out_of_rect(float* x, float* y, float r, float x0, float y0, float x1, float y1)
 {
-    (void)room;
-    return false;
+    float nx = fminf(fmaxf(*x, x0), x1);
+    float ny = fminf(fmaxf(*y, y0), y1);
+    float dx = *x - nx;
+    float dy = *y - ny;
+    float d2 = dx * dx + dy * dy;
+
+    if (d2 >= r * r)
+    {
+        return;
+    }
+
+    if (d2 > 0.000001f)
+    {
+        float d = sqrtf(d2);
+
+        *x = nx + dx / d * r;
+        *y = ny + dy / d * r;
+    }
+    else
+    {
+        float left = *x - x0;
+        float right = x1 - *x;
+        float top = *y - y0;
+        float bottom = y1 - *y;
+        float best = fminf(fminf(left, right), fminf(top, bottom));
+
+        if (best == left)
+        {
+            *x = x0 - r;
+        }
+        else if (best == right)
+        {
+            *x = x1 + r;
+        }
+        else if (best == top)
+        {
+            *y = y0 - r;
+        }
+        else
+        {
+            *y = y1 + r;
+        }
+    }
 }
 
-void level_set_puzzle_solved(int room)
+void push_out_of_solids(float* x, float* y, float r)
 {
-    (void)room;
+    int pass;
+
+    for (pass = 0; pass < 3; pass++)
+    {
+        int room = level_room_at(*x, *y);
+        float ox;
+        float oy;
+        int row0;
+        int row1;
+        int col0;
+        int col1;
+        int row;
+        int col;
+        bool pushed = false;
+
+        // centro fora de qualquer sala: volta para a sala atual (o mundo nao
+        // tem chao fora da grade)
+        if (room == -1)
+        {
+            if (room_index(current_room) == -1)
+            {
+                return;
+            }
+
+            ox = level_room_origin_x(current_room);
+            oy = level_room_origin_y(current_room);
+            *x = fminf(fmaxf(*x, ox + r), ox + (float)ROOM_PX_W - r);
+            *y = fminf(fmaxf(*y, oy + r), oy + (float)ROOM_PX_H - r);
+            continue;
+        }
+
+        if (!circle_hits_solid(*x, *y, r))
+        {
+            return;
+        }
+
+        ox = level_room_origin_x(room);
+        oy = level_room_origin_y(room);
+        col0 = (int)floorf((*x - r - ox) / (float)TILE);
+        col1 = (int)floorf((*x + r - ox) / (float)TILE);
+        row0 = (int)floorf((*y - r - oy) / (float)TILE);
+        row1 = (int)floorf((*y + r - oy) / (float)TILE);
+
+        for (row = row0; row <= row1; row++)
+        {
+            for (col = col0; col <= col1; col++)
+            {
+                float tx;
+                float ty;
+
+                if (row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS)
+                {
+                    continue;
+                }
+
+                if (!tile_solid(room, row, col))
+                {
+                    continue;
+                }
+
+                tx = ox + (float)col * (float)TILE;
+                ty = oy + (float)row * (float)TILE;
+                push_out_of_rect(x, y, r, tx, ty, tx + (float)TILE, ty + (float)TILE);
+                pushed = true;
+            }
+        }
+
+        // parede de borda: o empurrao mais curto pode apontar para fora da
+        // sala; volta para dentro e a proxima volta termina de separar
+        *x = fminf(fmaxf(*x, ox + r), ox + (float)ROOM_PX_W - r);
+        *y = fminf(fmaxf(*y, oy + r), oy + (float)ROOM_PX_H - r);
+
+        if (!pushed)
+        {
+            return;
+        }
+    }
 }
 
 bool level_door_open(int room, int row, int col)
 {
-    (void)room;
-    (void)row;
-    (void)col;
-    return false;
+    int gx;
+    int gy;
+    int dr = 0;
+    int dc = 0;
+    int neighbour;
+
+    if (room_index(room) == -1 || row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS)
+    {
+        return false;
+    }
+
+    if (rooms[room].grid[row][col] != 'D' || room_state[room].locked)
+    {
+        return false;
+    }
+
+    if (row == 0)
+    {
+        dr = -1;
+    }
+    else if (row == ROOM_ROWS - 1)
+    {
+        dr = 1;
+    }
+
+    if (col == 0)
+    {
+        dc = -1;
+    }
+    else if (col == ROOM_COLS - 1)
+    {
+        dc = 1;
+    }
+
+    // porta no meio da sala nao liga nada: so abre se a sala nao esta travada
+    if (dr == 0 && dc == 0)
+    {
+        return true;
+    }
+
+    gx = rooms[room].gx + dc;
+    gy = rooms[room].gy + dr;
+    neighbour = room_at_grid(gx, gy);
+
+    if (neighbour == -1)
+    {
+        return false;
+    }
+
+    return !room_state[neighbour].locked;
 }
 
 bool level_valve_open(int room, int row, int col)
 {
-    (void)room;
-    (void)row;
-    (void)col;
-    return false;
+    float period;
+
+    if (room_index(room) == -1 || row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS)
+    {
+        return false;
+    }
+
+    if (rooms[room].grid[row][col] != 'V')
+    {
+        return false;
+    }
+
+    period = heart_period(patient_vitals);
+
+    if (period <= 0.0f)
+    {
+        return true;
+    }
+
+    return fmodf((float)match_time, period) < period * 0.5f;
 }
 
 void level_cut(int room, int row, int col)
 {
+    if (room_index(room) == -1 || row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS)
+    {
+        return;
+    }
+
+    if (rooms[room].grid[row][col] == 'C')
+    {
+        rooms[room].grid[row][col] = '.';
+    }
+}
+
+bool level_room_locked(int room)
+{
+    if (room_index(room) == -1)
+    {
+        return false;
+    }
+
+    return room_state[room].locked;
+}
+
+bool level_room_contained(int room)
+{
+    if (room_index(room) == -1)
+    {
+        return false;
+    }
+
+    return room_state[room].contained;
+}
+
+bool level_room_visited(int room)
+{
+    if (room_index(room) == -1)
+    {
+        return false;
+    }
+
+    return room_state[room].visited;
+}
+
+static bool room_only_resistant(int room);
+static void isolate_resistants(int room);
+static void contain_room(int room);
+
+void level_set_puzzle_solved(int room)
+{
+    if (room_index(room) == -1)
+    {
+        return;
+    }
+
+    room_state[room].puzzle_solved = true;
+
+    if (room == current_room && room_state[room].locked)
+    {
+        bool isolated = room_only_resistant(room);
+
+        if (isolated)
+        {
+            isolate_resistants(room);
+        }
+
+        contain_room(room);
+
+        if (isolated)
+        {
+            show_feedback("a equipe isolou as resistentes: <x:-15 vitais cada>");
+        }
+    }
+}
+
+// QA e chefe: a sala cai contida e as portas abrem, sem esperar o relogio
+void level_contain_room(int room)
+{
+    if (room_index(room) == -1)
+    {
+        return;
+    }
+
+    room_state[room].contained = true;
+    room_state[room].locked = false;
+    room_state[room].puzzle_solved = true;
+}
+
+// ameaca que conta para a trava: a escondida com relogio conta, a dormente sem
+// relogio nao (spec §5.1); celula e aliado nunca contam. Devolve se a sala esta
+// limpa e, por referencia, se so sobraram resistentes sem Reserva.
+static bool room_clear_state(int room, bool* only_resistant_out)
+{
+    int found = 0;
+    bool only_resistant = true;
+    int i;
+
+    *only_resistant_out = false;
+
+    if (room_index(room) == -1)
+    {
+        return true;
+    }
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        if (!agents[i].active || agents[i].species == SPECIES_CELL || agents[i].ally
+            || agents[i].stage == STAGE_DORMANT)
+        {
+            continue;
+        }
+
+        found = found + 1;
+
+        if (!species_is_bacterium(agents[i].species) || !agents[i].resistant)
+        {
+            only_resistant = false;
+        }
+    }
+
+    for (i = 0; i < MAX_ENEMY_SHOTS; i++)
+    {
+        if (enemy_shots[i].active
+            && (enemy_shots[i].kind == SHOT_VIRION || enemy_shots[i].kind == SHOT_SPORE)
+            && level_room_at(enemy_shots[i].x, enemy_shots[i].y) == room)
+        {
+            found = found + 1;
+            only_resistant = false;
+        }
+    }
+
+    if (found == 0)
+    {
+        return true;
+    }
+
+    // so resistentes e a Reserva acabou: a equipe isola, como no D1
+    *only_resistant_out = only_resistant && reserve_charges_left() == 0;
+    return *only_resistant_out;
+}
+
+static bool room_clear(int room)
+{
+    bool only_resistant;
+
+    return room_clear_state(room, &only_resistant);
+}
+
+static bool room_only_resistant(int room)
+{
+    bool only_resistant;
+
+    room_clear_state(room, &only_resistant);
+    return only_resistant;
+}
+
+// a equipe isola as resistentes da sala: cada uma sai de cena e custa vitais
+static void isolate_resistants(int room)
+{
+    int i;
+
     (void)room;
-    (void)row;
-    (void)col;
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        if (!agents[i].active || agents[i].species == SPECIES_CELL || agents[i].ally
+            || agents[i].stage == STAGE_DORMANT)
+        {
+            continue;
+        }
+
+        agents[i].active = false;
+        progress.resistants_isolated = progress.resistants_isolated + 1;
+        patient_vitals = fmaxf(patient_vitals - RESISTANT_ISOLATION_VITALS, 0.0f);
+    }
+
 }
 
-void level_update(float dt)
+// a sala cai contida e as portas abrem; a saida X so abre na sala que tem uma
+static void contain_room(int room)
 {
-    (void)dt;
+    bool was_locked = room_state[room].locked;
+
+    room_state[room].locked = false;
+    room_state[room].contained = true;
+
+    if (was_locked)
+    {
+        gameplay_sfx(SFX_EVENT_DOOR);
+    }
+
+    if (room_has_exit(room))
+    {
+        show_feedback("sala contida: a passagem abriu");
+    }
+    else
+    {
+        show_feedback("sala contida: siga para a próxima");
+    }
 }
 
-bool level_transition_active(void)
+// guarda os agentes da sala que o nanobo esta deixando
+static void save_room_agents(void)
 {
-    return false;
+    int count;
+    int i;
+
+    if (room_index(current_room) == -1)
+    {
+        return;
+    }
+
+    count = agents_total();
+
+    if (count > MAX_AGENTS)
+    {
+        count = MAX_AGENTS;
+    }
+
+    for (i = 0; i < count; i++)
+    {
+        room_state[current_room].saved[i] = agents[i];
+    }
+
+    room_state[current_room].agent_count = count;
+    room_state[current_room].agent_initial = agents_initial();
+    room_state[current_room].has_agents = true;
 }
 
-float level_transition_progress(void)
+// tira os tiros e perigos da sala anterior: so a sala atual roda
+static void clear_transients(void)
 {
-    return 0.0f;
+    int i;
+
+    for (i = 0; i < MAX_PROJECTILES; i++)
+    {
+        projectiles[i].active = false;
+    }
+
+    for (i = 0; i < MAX_ENEMY_SHOTS; i++)
+    {
+        enemy_shots[i].active = false;
+    }
+
+    for (i = 0; i < MAX_HAZARDS; i++)
+    {
+        hazards[i].active = false;
+    }
 }
 
-int level_transition_from(void)
+static void enter_room(int room)
 {
+    if (room_index(room) == -1)
+    {
+        return;
+    }
+
+    current_room = room;
+    room_state[room].visited = true;
+    clear_transients();
+
+    if (room_state[room].has_agents)
+    {
+        room_agents_restore(room_state[room].saved, room_state[room].agent_count,
+            room_state[room].agent_initial);
+    }
+    else if (room_state[room].contained)
+    {
+        room_agents_restore(NULL, 0, 0);
+    }
+    else
+    {
+        place_room_agents(room);
+        room_state[room].agent_count = agents_total();
+        room_state[room].agent_initial = agents_initial();
+        room_state[room].has_agents = true;
+    }
+
+    if (room_state[room].contained)
+    {
+        return;
+    }
+
+    if (rooms[room].type == ROOM_COMBAT)
+    {
+        if (room_clear(room))
+        {
+            bool isolated = room_only_resistant(room);
+
+            if (isolated)
+            {
+                isolate_resistants(room);
+            }
+
+            contain_room(room);
+
+            if (isolated)
+            {
+                show_feedback("a equipe isolou as resistentes: <x:-15 vitais cada>");
+            }
+        }
+        else
+        {
+            room_state[room].locked = true;
+            gameplay_sfx(SFX_EVENT_DOOR);
+            show_feedback("a sala se fechou: contenha a infecção");
+        }
+
+        return;
+    }
+
+    if (rooms[room].type == ROOM_PUZZLE)
+    {
+        if (room_state[room].puzzle_solved)
+        {
+            contain_room(room);
+        }
+        else
+        {
+            room_state[room].locked = true;
+            gameplay_sfx(SFX_EVENT_DOOR);
+            show_feedback("resolva o desafio da sala para seguir");
+        }
+
+        return;
+    }
+
+    if (rooms[room].type == ROOM_BOSS)
+    {
+        room_state[room].locked = true;
+        gameplay_sfx(SFX_EVENT_DOOR);
+        show_feedback("a sala se fechou: contenha a infecção");
+        return;
+    }
+
+    // entrada, item, posto e recompensa nunca travam nem contam como contidas
+}
+
+static bool install_rooms(const RoomDef* parsed, int n)
+{
+    int i;
+
+    if (n < 0 || n > LEVEL_MAX_ROOMS)
+    {
+        return false;
+    }
+
+    level_unload();
+    room_count = n;
+
+    for (i = 0; i < n; i++)
+    {
+        rooms[i] = parsed[i];
+    }
+
+    clear_runtime();
+    return true;
+}
+
+static char* read_file(const char* path)
+{
+    FILE* file = NULL;
+    long size;
+    size_t got;
+    char* text;
+
+    if (fopen_s(&file, path, "rb") != 0 || file == NULL)
+    {
+        return NULL;
+    }
+
+    if (fseek(file, 0, SEEK_END) != 0)
+    {
+        fclose(file);
+        return NULL;
+    }
+
+    size = ftell(file);
+
+    if (size < 0)
+    {
+        fclose(file);
+        return NULL;
+    }
+
+    rewind(file);
+    text = (char*)malloc((size_t)size + 1);
+
+    if (text == NULL)
+    {
+        fclose(file);
+        return NULL;
+    }
+
+    got = fread(text, 1, (size_t)size, file);
+    text[got] = '\0';
+    fclose(file);
+
+    return text;
+}
+
+// sala da lista de parse pelo par gx,gy; -1 quando nao existe
+static int find_room_in_list(const RoomDef* list, int n, int gx, int gy)
+{
+    int i;
+
+    for (i = 0; i < n; i++)
+    {
+        if (list[i].gx == gx && list[i].gy == gy)
+        {
+            return i;
+        }
+    }
+
     return -1;
 }
 
-int level_transition_to(void)
+// valida o conjunto antes de instalar: grades repetidas e cada D de borda com
+// a sala vizinha existente e o D espelhado na borda dela (contrato §1.2)
+static bool validate_room_set(const RoomDef* list, int n, char* err, int err_len)
 {
-    return -1;
+    int i;
+    int j;
+
+    for (i = 0; i < n; i++)
+    {
+        for (j = i + 1; j < n; j++)
+        {
+            if (list[i].gx == list[j].gx && list[i].gy == list[j].gy)
+            {
+                snprintf(err, (size_t)err_len, "couldn't parse: sala %s repete a grade %d %d",
+                    list[i].name, list[i].gx, list[i].gy);
+                return false;
+            }
+        }
+    }
+
+    for (i = 0; i < n; i++)
+    {
+        int row;
+        int col;
+
+        for (row = 0; row < ROOM_ROWS; row++)
+        {
+            for (col = 0; col < ROOM_COLS; col++)
+            {
+                bool top;
+                bool bottom;
+                bool left;
+                bool right;
+                int ngx;
+                int ngy;
+                int mr;
+                int mc;
+                int neighbour;
+
+                if (list[i].grid[row][col] != 'D')
+                {
+                    continue;
+                }
+
+                top = row == 0;
+                bottom = row == ROOM_ROWS - 1;
+                left = col == 0;
+                right = col == ROOM_COLS - 1;
+
+                if (!top && !bottom && !left && !right)
+                {
+                    snprintf(err, (size_t)err_len, "couldn't parse: sala %s tem porta D fora da borda",
+                        list[i].name);
+                    return false;
+                }
+
+                if ((top || bottom) && (left || right))
+                {
+                    snprintf(err, (size_t)err_len, "couldn't parse: sala %s tem porta D no canto",
+                        list[i].name);
+                    return false;
+                }
+
+                ngx = list[i].gx;
+                ngy = list[i].gy;
+                mr = row;
+                mc = col;
+
+                if (top)
+                {
+                    ngy = ngy - 1;
+                    mr = ROOM_ROWS - 1;
+                }
+                else if (bottom)
+                {
+                    ngy = ngy + 1;
+                    mr = 0;
+                }
+                else if (left)
+                {
+                    ngx = ngx - 1;
+                    mc = ROOM_COLS - 1;
+                }
+                else
+                {
+                    ngx = ngx + 1;
+                    mc = 0;
+                }
+
+                neighbour = find_room_in_list(list, n, ngx, ngy);
+
+                if (neighbour == -1)
+                {
+                    snprintf(err, (size_t)err_len,
+                        "couldn't parse: sala %s tem porta D sem sala vizinha", list[i].name);
+                    return false;
+                }
+
+                if (list[neighbour].grid[mr][mc] != 'D')
+                {
+                    snprintf(err, (size_t)err_len,
+                        "couldn't parse: sala %s tem porta D sem par na sala %s",
+                        list[i].name, list[neighbour].name);
+                    return false;
+                }
+            }
+        }
+    }
+
+    return true;
 }
 
-bool level_exit_open(void)
+bool level_load_organ(int organ)
 {
-    return false;
-}
+    RoomDef parsed[LEVEL_MAX_ROOMS];
+    char err[128];
+    int n;
+    int i;
 
-bool level_player_on_exit(void)
-{
-    return false;
+    level_unload();
+
+    if (organ < 0 || organ >= PHASE_COUNT)
+    {
+        return false;
+    }
+
+    n = phases[organ].room_count;
+
+    if (phases[organ].room_files == NULL || n <= 0)
+    {
+        printf("organ %d has no rooms\n", organ);
+        return false;
+    }
+
+    if (n > LEVEL_MAX_ROOMS)
+    {
+        printf("organ %d has too many rooms\n", organ);
+        return false;
+    }
+
+    for (i = 0; i < n; i++)
+    {
+        char* text = read_file(phases[organ].room_files[i]);
+
+        if (text == NULL)
+        {
+            printf("couldn't open room %s\n", phases[organ].room_files[i]);
+            level_unload();
+            return false;
+        }
+
+        if (!level_parse_room(text, &parsed[i], err, (int)sizeof(err)))
+        {
+            printf("couldn't parse room %s: %s\n", phases[organ].room_files[i], err);
+            free(text);
+            level_unload();
+            return false;
+        }
+
+        free(text);
+    }
+
+    if (!validate_room_set(parsed, n, err, (int)sizeof(err)))
+    {
+        printf("couldn't load organ %d: %s\n", organ, err);
+        level_unload();
+        return false;
+    }
+
+    return install_rooms(parsed, n);
 }
 
 bool level_load_rooms_from_text(const char* const* texts, int n)
 {
-    (void)texts;
-    (void)n;
-    return false;
+    RoomDef parsed[LEVEL_MAX_ROOMS];
+    char err[128];
+    int i;
+
+    if (texts == NULL || n <= 0 || n > LEVEL_MAX_ROOMS)
+    {
+        return false;
+    }
+
+    for (i = 0; i < n; i++)
+    {
+        if (!level_parse_room(texts[i], &parsed[i], err, (int)sizeof(err)))
+        {
+            printf("couldn't parse room %d: %s\n", i, err);
+            level_unload();
+            return false;
+        }
+    }
+
+    if (!validate_room_set(parsed, n, err, (int)sizeof(err)))
+    {
+        printf("couldn't load rooms: %s\n", err);
+        level_unload();
+        return false;
+    }
+
+    return install_rooms(parsed, n);
 }
 
 void level_set_current_room(int room)
 {
-    (void)room;
+    if (room_index(room) == -1)
+    {
+        return;
+    }
+
+    if (room == current_room)
+    {
+        return;
+    }
+
+    if (room_index(current_room) != -1)
+    {
+        save_room_agents();
+    }
+
+    // o gancho de teste troca a sala sem transicao; se o nanobo ficou na sala
+    // antiga, ele vai para o @ (ou o centro) da nova, para a simulacao nao
+    // confundir a troca com uma porta cruzada
+    if (level_room_at(player.x, player.y) != room)
+    {
+        int row;
+        int col;
+        bool found = false;
+
+        for (row = 0; row < ROOM_ROWS && !found; row++)
+        {
+            for (col = 0; col < ROOM_COLS && !found; col++)
+            {
+                if (rooms[room].grid[row][col] == '@')
+                {
+                    player.x = level_room_origin_x(room)
+                        + (float)col * (float)TILE + (float)TILE / 2.0f;
+                    player.y = level_room_origin_y(room)
+                        + (float)row * (float)TILE + (float)TILE / 2.0f;
+                    found = true;
+                }
+            }
+        }
+
+        if (!found)
+        {
+            player.x = level_room_origin_x(room) + (float)ROOM_PX_W / 2.0f;
+            player.y = level_room_origin_y(room) + (float)ROOM_PX_H / 2.0f;
+        }
+
+        player.vx = 0.0f;
+        player.vy = 0.0f;
+        push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
+    }
+
+    transition_active = false;
+    transition_time = 0.0f;
+    enter_room(room);
+}
+
+int level_room_count(void)
+{
+    return room_count;
+}
+
+const RoomDef* level_room(int i)
+{
+    if (room_index(i) == -1)
+    {
+        return NULL;
+    }
+
+    return &rooms[i];
+}
+
+int level_current_room(void)
+{
+    return current_room;
+}
+
+// a valvula so deixa passar no sentido da corrente da sala
+static void enforce_valve_direction(float dt)
+{
+    int room = current_room;
+    int col;
+    int row;
+    float flow_x;
+    float flow_y;
+    float dot;
+
+    if (room_index(room) == -1)
+    {
+        return;
+    }
+
+    col = (int)floorf((player.x - level_room_origin_x(room)) / (float)TILE);
+    row = (int)floorf((player.y - level_room_origin_y(room)) / (float)TILE);
+
+    if (row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS
+        || rooms[room].grid[row][col] != 'V' || !level_valve_open(room, row, col))
+    {
+        return;
+    }
+
+    flow_x = rooms[room].current_vx;
+    flow_y = rooms[room].current_vy;
+
+    // sala sem corrente: a valvula aponta para a proxima sala na ordem do orgao
+    if (flow_x == 0.0f && flow_y == 0.0f && room + 1 < room_count)
+    {
+        flow_x = (float)(rooms[room + 1].gx - rooms[room].gx);
+        flow_y = (float)(rooms[room + 1].gy - rooms[room].gy);
+    }
+
+    dot = player.vx * flow_x + player.vy * flow_y;
+
+    if (dot < 0.0f)
+    {
+        player.x = player.x - player.vx * dt;
+        player.y = player.y - player.vy * dt;
+    }
+}
+
+static void position_player_at_door(int from, int to)
+{
+    float ox = level_room_origin_x(to);
+    float oy = level_room_origin_y(to);
+    float margin = (float)TILE + (float)PLAYER_RADIUS + 1.0f;
+
+    if (rooms[to].gx > rooms[from].gx)
+    {
+        player.x = ox + margin;
+        player.y = fminf(fmaxf(player.y, oy + margin), oy + (float)ROOM_PX_H - margin);
+    }
+    else if (rooms[to].gx < rooms[from].gx)
+    {
+        player.x = ox + (float)ROOM_PX_W - margin;
+        player.y = fminf(fmaxf(player.y, oy + margin), oy + (float)ROOM_PX_H - margin);
+    }
+    else if (rooms[to].gy > rooms[from].gy)
+    {
+        player.x = fminf(fmaxf(player.x, ox + margin), ox + (float)ROOM_PX_W - margin);
+        player.y = oy + margin;
+    }
+    else
+    {
+        player.x = fminf(fmaxf(player.x, ox + margin), ox + (float)ROOM_PX_W - margin);
+        player.y = oy + (float)ROOM_PX_H - margin;
+    }
+
+    player.vx = 0.0f;
+    player.vy = 0.0f;
+    push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
+}
+
+static void finish_transition(void)
+{
+    int from = transition_from;
+    int to = transition_to;
+
+    if (room_index(from) == -1 || room_index(to) == -1)
+    {
+        transition_active = false;
+        return;
+    }
+
+    save_room_agents();
+    position_player_at_door(from, to);
+    transition_active = false;
+    transition_time = 0.0f;
+    enter_room(to);
+}
+
+void level_update(float dt)
+{
+    int here;
+    int to;
+
+    if (transition_active)
+    {
+        transition_time = transition_time + dt;
+
+        if (transition_time >= ROOM_TRANSITION_TIME)
+        {
+            transition_time = ROOM_TRANSITION_TIME;
+            finish_transition();
+        }
+
+        return;
+    }
+
+    if (room_index(current_room) == -1)
+    {
+        return;
+    }
+
+    enforce_valve_direction(dt);
+
+    // sala de combate travada sem ameaca: contida, as portas abrem e ela nunca
+    // mais trava. puzzle espera level_set_puzzle_solved; chefe, level_contain_room
+    if (room_state[current_room].locked && rooms[current_room].type == ROOM_COMBAT
+        && room_clear(current_room))
+    {
+        bool isolated = room_only_resistant(current_room);
+
+        if (isolated)
+        {
+            isolate_resistants(current_room);
+        }
+
+        contain_room(current_room);
+
+        if (isolated)
+        {
+            show_feedback("a equipe isolou as resistentes: <x:-15 vitais cada>");
+        }
+    }
+
+    // cruzou a borda por uma porta aberta: a tela desliza para a sala vizinha
+    here = level_room_at(player.x, player.y);
+
+    if (here != -1 && here != current_room)
+    {
+        to = here;
+        transition_active = true;
+        transition_time = 0.0f;
+        transition_from = current_room;
+        transition_to = to;
+        gameplay_sfx(SFX_EVENT_TRANSITION);
+    }
+}
+
+bool level_transition_active(void)
+{
+    return transition_active;
+}
+
+float level_transition_progress(void)
+{
+    if (!transition_active)
+    {
+        return 0.0f;
+    }
+
+    return fminf(transition_time / ROOM_TRANSITION_TIME, 1.0f);
+}
+
+int level_transition_from(void)
+{
+    return transition_from;
+}
+
+int level_transition_to(void)
+{
+    return transition_to;
+}
+
+// a saida do orgao abre quando a sala do chefe cai; sem chefe (Task 7), a
+// sala que tem o X abre quando esta contida
+bool level_exit_open(void)
+{
+    return room_exit_open(current_room);
+}
+
+bool level_player_on_exit(void)
+{
+    int room = current_room;
+    int row;
+    int col;
+    float ox;
+    float oy;
+
+    if (room_index(room) == -1 || !level_exit_open())
+    {
+        return false;
+    }
+
+    ox = level_room_origin_x(room);
+    oy = level_room_origin_y(room);
+
+    for (row = 0; row < ROOM_ROWS; row++)
+    {
+        for (col = 0; col < ROOM_COLS; col++)
+        {
+            float tx;
+            float ty;
+
+            if (rooms[room].grid[row][col] != 'X')
+            {
+                continue;
+            }
+
+            tx = ox + (float)col * (float)TILE;
+            ty = oy + (float)row * (float)TILE;
+
+            if (circle_hits_rect(player.x, player.y, (float)PLAYER_RADIUS,
+                tx, ty, tx + (float)TILE, ty + (float)TILE))
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
 }

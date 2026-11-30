@@ -16,6 +16,7 @@
 #include "gameplay/gameplay.h"
 #include "gameplay/level.h"
 #include "core/options.h"
+#include "render/tiles.h"
 #include "ui/ui.h"
 
 // volume dos efeitos e da musica, de 0 a 1 (#31, #32)
@@ -88,10 +89,6 @@ ALLEGRO_BITMAP* bacillus_grey[SPRITE_VARIANTS] = { NULL };
 ALLEGRO_BITMAP* silhouette_sprite = NULL;
 ALLEGRO_BITMAP* toxin_sprite = NULL;
 
-// ladrilho de parede de cada orgao e a porta, dois quadros (D8b)
-ALLEGRO_BITMAP* wall_tile[3] = { NULL, NULL, NULL };
-ALLEGRO_BITMAP* door_sprite = NULL;
-
 // fungos da Fase 3: levedura em 2 variantes (40x40, a b com broto), base do
 // bolor (48x48), segmento da hifa (16x16, aponta para a direita) e esporo (8x8)
 ALLEGRO_BITMAP* yeast_sprite[SPRITE_VARIANTS] = { NULL };
@@ -99,59 +96,12 @@ ALLEGRO_BITMAP* mold_sprite = NULL;
 ALLEGRO_BITMAP* hypha_sprite = NULL;
 ALLEGRO_BITMAP* spore_sprite = NULL;
 
-// mapa do mundo da fase atual (1920x512), sempre atras do resto. So um fica na
-// memoria por vez: cada mapa custa cerca de 15 MB carregado, e os dois juntos
-// levavam o pico a 96 MB, perto do limite de 100 (#89)
+// 3.0: os mapas pintados sairam do carregamento; o ponteiro nulo mantem as
+// telas antigas (Resultados e Rota) compilando ate a Task 4 trocar o fundo
 ALLEGRO_BITMAP* world_map = NULL;
-int world_map_phase = 0;
 
-// arquivo do mapa de cada fase: a Fase 1 no vaso, a Fase 2 no bronquio (#89)
-// e a Fase 3 nos alveolos do pulmao (#233)
-const char* phase_map_path(int phase)
-{
-    if (phase == 3)
-    {
-        return "assets/backgrounds/mapa_fase3.png";
-    }
-
-    if (phase == 2)
-    {
-        return "assets/backgrounds/mapa_fase2.png";
-    }
-
-    return "assets/backgrounds/mapa_fase1.png";
-}
-
-// troca o mapa quando a fase muda: libera o anterior antes de abrir o novo,
-// para o pico ficar em um mapa so (#89)
-bool load_phase_map(int phase)
-{
-    // a mesma fase nao recarrega; se o arquivo falhou, nao tenta a cada quadro
-    if (world_map_phase == phase)
-    {
-        return world_map != NULL;
-    }
-
-    if (world_map)
-    {
-        al_destroy_bitmap(world_map);
-        world_map = NULL;
-    }
-
-    world_map = al_load_bitmap(phase_map_path(phase));
-    world_map_phase = phase;
-
-    if (!world_map)
-    {
-        printf("couldn't load world map\n");
-        return false;
-    }
-
-    return true;
-}
-
-// fundos de tela de 640x360: so o conjunto da cena atual fica na memoria,
-// como o mapa da fase (cada um custa muito mais que a textura bruta)
+// fundos de tela de 640x360: so o conjunto da cena atual fica na memoria
+// (cada um custa muito mais que a textura bruta)
 static const char* const BG_MENU = "assets/backgrounds/fundo_menu.png";
 static const char* const BG_CELLS = "assets/backgrounds/hemacias_deriva.png";
 static const char* const BG_HOWTO = "assets/backgrounds/fundo_como_jogar.png";
@@ -477,16 +427,6 @@ bool load_resources()
         return false;
     }
 
-    wall_tile[0] = al_load_bitmap("assets/sprites/parede_fase1.png");
-    wall_tile[1] = al_load_bitmap("assets/sprites/parede_fase2.png");
-    wall_tile[2] = al_load_bitmap("assets/sprites/parede_fase3.png");
-    door_sprite = al_load_bitmap("assets/sprites/porta.png");
-    if (!wall_tile[0] || !wall_tile[1] || !wall_tile[2] || !door_sprite)
-    {
-        printf("couldn't load walls or door\n");
-        return false;
-    }
-
     silhouette_sprite = al_load_bitmap("assets/sprites/silhueta.png");
     toxin_sprite = al_load_bitmap("assets/sprites/toxina.png");
     if (!silhouette_sprite || !toxin_sprite)
@@ -566,24 +506,18 @@ bool load_resources()
         return false;
     }
 
-    // os mapas das outras fases abrem na troca de fase, mas o arquivo precisa
-    // existir desde ja: asset ausente fecha o jogo na carga, como os outros (#89)
-    if (!al_filename_exists(phase_map_path(2)))
+    // os atlas de tiles dos tres orgaos da rota precisam existir desde ja: asset
+    // ausente fecha o jogo na carga, como os outros; o do orgao atual abre agora
+    for (i = 0; i < 3; i++)
     {
-        printf("couldn't find airway map\n");
-        return false;
+        if (!al_filename_exists(phases[i].tileset))
+        {
+            printf("couldn't find tile atlas %s\n", phases[i].tileset);
+            return false;
+        }
     }
 
-    if (!al_filename_exists(phase_map_path(3)))
-    {
-        printf("couldn't find lung map\n");
-        return false;
-    }
-
-    if (!load_phase_map(1))
-    {
-        return false;
-    }
+    tiles_load(0);
 
     // sons curtos: sem audio instalado os ponteiros ficam nulos (#31)
     if (audio_ready)
@@ -630,29 +564,7 @@ bool load_resources()
 // libera o que foi carregado, na ordem inversa
 void free_resources()
 {
-    int i;
-
-    if (world_map)
-    {
-        al_destroy_bitmap(world_map);
-        world_map = NULL;
-        world_map_phase = 0;
-    }
-
-    for (i = 0; i < 3; i++)
-    {
-        if (wall_tile[i])
-        {
-            al_destroy_bitmap(wall_tile[i]);
-            wall_tile[i] = NULL;
-        }
-    }
-
-    if (door_sprite)
-    {
-        al_destroy_bitmap(door_sprite);
-        door_sprite = NULL;
-    }
+    tiles_free();
 
     if (silhouette_sprite)
     {
@@ -1150,6 +1062,14 @@ void render()
 
     update_screen_fit();
     sync_screen_backgrounds(scene);
+
+    // 3.0: o atlas de tiles segue o orgao; a troca libera o anterior
+    if (scene == GAME_SCENE_GAME || scene == GAME_SCENE_PAUSE
+        || scene == GAME_SCENE_RESULTS || scene == GAME_SCENE_ROUTE)
+    {
+        tiles_load(current_phase() - 1);
+    }
+
     al_set_target_bitmap(canvas);
     al_clear_to_color(al_map_rgb(0, 0, 0));
 
@@ -1902,6 +1822,14 @@ int main()
     // o menu mostra ameaças e agentes da fase: a Fase 1 nasce antes do loop (#M4)
     reset_match();
 
+    // 3.0: sem as salas do orgao nao ha fase; arquivo ausente ou invalido fecha
+    // o jogo com mensagem, como os outros assets (Review Focus 4)
+    if (level_room_count() == 0)
+    {
+        printf("couldn't load the rooms\n");
+        return 1;
+    }
+
     al_start_timer(timer);
     while (1)
     {
@@ -1951,6 +1879,18 @@ int main()
                 // a caixa do diario revela as letras mesmo com update_match parado;
                 // na pausa por perda de foco ela fica na mesma pagina e letra
                 sync_card_dialog();
+
+                // 3.0: se a troca de orgao falhou (arquivo ausente/invalido), sai
+                // como qualquer asset faltando; level_load_organ ja imprimiu
+                if (level_room_count() == 0
+                    && (game_get_scene() == GAME_SCENE_GAME
+                        || game_get_scene() == GAME_SCENE_PAUSE
+                        || game_get_scene() == GAME_SCENE_RESULTS
+                        || game_get_scene() == GAME_SCENE_ROUTE))
+                {
+                    printf("couldn't load the rooms\n");
+                    return 1;
+                }
 
                 if (game_get_scene() == GAME_SCENE_GAME && card_dialog_entry != CARD_NONE)
                 {

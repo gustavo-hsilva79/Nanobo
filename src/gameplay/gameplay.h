@@ -65,21 +65,11 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 #define DIVISION_JITTER 3.0f
 #define BACTERIA_CAP 16
 
-// sala que o nanobo ainda nao visitou: o intervalo da divisao fica
-// multiplicado por isto; visitada e a sala em que ele ja entrou, pela mesma
-// regra da porta que trava (calibracao da Task 11, 29/11)
-#define UNVISITED_DIVISION_FACTOR 1.5f
-
 // cursor a menos disso do nanobo cai na direcao do facing (#198)
 #define AIM_DEAD_ZONE 8.0f
 
 // pontos por ameaca neutralizada, concedidos uma vez por agente (#66)
 #define SCORE_PER_THREAT 10
-
-// destino da Fase 1: canto oposto ao nascimento, visivel desde o inicio (#26)
-#define DESTINATION_X ((float)LEGACY_WORLD_W - 64.0f)
-#define DESTINATION_Y ((float)LEGACY_WORLD_H - 64.0f)
-#define DESTINATION_RADIUS 24
 
 // bonus de identificacao completa ao concluir a fase (#67)
 #define IDENTIFICATION_BONUS 15
@@ -281,55 +271,13 @@ extern bool key_right;
 // dica do tutorial no mundo: o agente onde ela aparece, -1 quando escondida (#219)
 int tutorial_hint_target(void);
 
-// faixa do agente pelo x, de 0 a ROOM_COUNT - 1 (D7)
-int agent_room(int index);
+// 3.0: os agentes da sala atual, colocados pelas ancoras do arquivo da sala
+void place_room_agents(int room);
 
-// ancora sorteada da faixa na fase atual: x = 320 + 640k +-40, y = 296 +-40 (D7)
-float room_anchor_x(int room);
-float room_anchor_y(int room);
-
-// a ancora da faixa k fica em x = 320 + 640k e y = ROOM_ANCHOR_Y, cada eixo com
-// sorteio de ROOM_ANCHOR_JITTER px; todo agente nasce a ROOM_MARGIN das bordas
-// da faixa e do mundo (D7). A spec pedia y 256; 296 tira as bacterias de cima
-// da correnteza de y 140 a 190: no D7 o leitor da Fase 1 foi de ~50 % a 63 %;
-// com as salas (D8a) ele caiu de novo, e quem o devolve a meta e o
-// UNVISITED_DIVISION_FACTOR (bots, 29/11)
-#define ROOM_ANCHOR_Y 296.0f
-#define ROOM_ANCHOR_JITTER 40
-#define ROOM_MARGIN ((float)CELL_RADIUS + 8.0f)
-
-// sorteios de modelos por faixa antes de percorrer as trincas em ordem (D7)
-#define ENCOUNTER_TRIES 64
-
-// salas, paredes e portas (D8a, dungeon.c): a geometria e igual nas tres fases.
-// a fase comeca com as portas abertas e nenhuma sala contida nem travada
-void dungeon_start_phase(void);
-
-// trava a sala em que o nanobo entrou com ameaca dentro e destrava a contida;
-// o update_match chama depois do movimento
-void dungeon_update(void);
-
-// solidos da fase agora, na ordem: paredes, pilares e portas fechadas
-int solid_count(void);
-Wall solid_at(int i);
-
-// portas entre as salas: a porta i fica entre a sala i e a i + 1
-int door_count(void);
-Wall door_rect(int i);
-bool door_closed(int i);
-
-// sala pelo x, de 0 a ROOM_COUNT - 1; travada (portas fechadas) e contida
-int room_of(float x);
-bool room_locked(int room);
-bool room_contained(int room);
-
-// sala em que o nanobo ja entrou nesta fase (travou ou ja estava contida)
-bool room_visited(int room);
-
-// colisao com os solidos: ponto, circulo, e o empurrao do circulo para fora
-bool point_in_solid(float x, float y);
-bool circle_hits_solid(float x, float y, float r);
-void push_out_of_solids(float* x, float* y, float r);
+// volta os agentes guardados de uma sala ja visitada (level.c chama ao entrar);
+// a lista pode ser NULL com count 0, para uma sala contida e vazia. initial e
+// quantos agentes a sala tinha quando nasceu (filhas e brotos ficam de fora)
+void room_agents_restore(const Agent* saved, int count, int initial);
 
 // mensagem educacional vinda de fora do gameplay.c (as salas)
 void show_feedback(const char* text);
@@ -419,8 +367,11 @@ bool hit_agent(int index);
 const char* feedback_text();
 
 // total de ameacas da fase, mesmo depois de neutralizadas (#19); conta as filhas
-// da divisao e os virus que caem da rajada (#217, #86)
+// da divisao e os virus que caem da rajada (#217, #86), so nas salas que travam
 int threats_total();
+
+// abates do orgao, somados em todas as salas; o HUD mostra kills/total
+int threats_neutralized(void);
 
 // meta do bonus de identificacao: os agentes iniciais, menos a celula infectada
 // que saiu de cena sem leitura e o virus dela (fase2-virus.md, 13/11)
@@ -511,6 +462,9 @@ typedef enum
 // identificador do ultimo evento e o tipo dele: o main compara o id (#31)
 unsigned int sfx_event_id(void);
 SfxEvent sfx_event_kind(void);
+
+// 3.0: a sala e os tiles pedem um evento sem tocar em Allegro (porta, transicao)
+void gameplay_sfx(SfxEvent kind);
 
 // cards de conceito: explicam um conteudo na primeira vez que ele acontece (#222)
 typedef enum

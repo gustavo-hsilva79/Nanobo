@@ -56,8 +56,10 @@
 | FB-42 | Eliminar um broto de levedura: ameaça a menos, sem pontos | `broto eliminado: sem pontos` | 27 | decisão do dono de 27/11 (contenção) |
 | FB-43 | chegar ao destino só com resistentes e sem Reserva: a equipe as isola | `a equipe isolou as resistentes: <x:-15 vitais cada>` | 47 | decisão de 27/11 (contenção), D1 |
 | FB-44 | Reserva elimina uma resistente nascida da divisão (filha): sem pontos | `a <wS:Reserva> eliminou a resistente: sem pontos` | 43 | revisão final de 27/11 (contenção); variante da FB-11 |
-| FB-45 | o Nanobô entra numa sala com ameaça: as portas dela fecham (`src/gameplay/dungeon.c`; com outra mensagem na tela, espera ela sair) | `a sala se fechou: contenha a infecção` | 37 | D8a, 28/11 |
-| FB-46 | a sala travada fica sem ameaça (ou só com resistentes e sem Reserva): as portas abrem (espera a mensagem da vez, como a FB-45) | `sala contida: a passagem abriu` | 30 | D8a, 28/11 |
+| FB-45 | o Nanobô entra numa sala com ameaça: as portas dela fecham (`src/gameplay/level.c`; com outra mensagem na tela, espera ela sair) | `a sala se fechou: contenha a infecção` | 37 | D8a, 28/11 |
+| FB-46 | a sala travada fica sem ameaça (ou só com resistentes e sem Reserva): as portas abrem (espera a mensagem da vez, como a FB-45; `src/gameplay/level.c`) | `sala contida: a passagem abriu` | 30 | D8a, 28/11 |
+| FB-47 | sala de combate contida que não é a sala da saída: o caminho segue para a próxima | `sala contida: siga para a próxima` | 33 | Task 2, 30/11 |
+| FB-48 | sala de puzzle trancada até o desafio ser resolvido | `resolva o desafio da sala para seguir` | 37 | Task 2, 30/11 |
 
 **Hífen, não menos tipográfico.** "Gram-" usa hífen ASCII (U+002D). O "−" (U+2212) que a spec traz não existe na fonte embutida (Latin-1): na tela ele saía como `^`, visto no QA de 03/11 e corrigido no commit `5e7cc75`. Ao editar estes textos, não reintroduza U+2212.
 
@@ -553,3 +555,26 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | FB2-14 | Levedura brotou | a levedura brotou: nasceu outra |
 
 **Narrativa** (abertura, interlúdios, final, game over): rascunhos no [`gdd.md`](gdd.md) §"Nanobô 2.0". Eles entram aqui com ID quando forem desenhados.
+
+## 3.1 Formato das salas de texto (motor, 3.0; não desenhado)
+
+As chaves e os valores aceitos pelo parser de `src/gameplay/level.c` (contrato
+§1.2). Não aparecem na tela; entram no registro porque o script de
+conferência varre todo literal de `src/` e o formato é contrato.
+
+| ID | Uso | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| LV-01 | `tipo:` de sala | `combate` | 7 | contrato §1.2 |
+| LV-02 | `tipo:` de sala | `puzzle` | 6 | contrato §1.2 |
+| LV-03 | `tipo:` de sala | `item` | 4 | contrato §1.2 |
+| LV-04 | `tipo:` de sala | `posto` | 5 | contrato §1.2 |
+| LV-05 | `tipo:` de sala | `recompensa` | 10 | contrato §1.2 |
+| LV-06 | `tipo:` de sala | `chefe` | 5 | contrato §1.2 |
+| LV-07 | `puzzle:` | `zn` | 2 | contrato §1.2 |
+| LV-08 | `puzzle:` | `escondidas` | 10 | contrato §1.2 |
+| LV-09 | `puzzle:` | `plasmideo` | 9 | contrato §1.2 |
+| LV-10 | `puzzle:` | `interceptar` | 11 | contrato §1.2 |
+| LV-11 | cabeçalho da sala | `grade` | 5 | contrato §1.2 |
+| LV-12 | cabeçalho da sala | `encontros` | 10 | contrato §1.2 |
+| LV-13 | cabeçalho da sala | `corrente` | 8 | contrato §1.2 |
+| LV-14 | cabeçalho da sala | `puzzle` | 6 | contrato §1.2 |

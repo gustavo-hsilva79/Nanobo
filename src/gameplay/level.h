@@ -46,8 +46,7 @@ int level_room_at(float wx, float wy);               // -1 fora de sala
 float level_room_origin_x(int room);                 // gx * ROOM_PX_W
 float level_room_origin_y(int room);
 TileKind level_tile_at(float wx, float wy);
-// mesmos nomes de hoje: enquanto dungeon.c existe, ele define estes tres (e
-// gameplay.h os declara igual); a Task 2 move a definicao para level.c
+// colisao pela grade da sala: ponto, circulo e o empurrao para fora dos solidos
 bool point_in_solid(float x, float y);
 bool circle_hits_solid(float x, float y, float r);
 void push_out_of_solids(float* x, float* y, float r);
@@ -55,6 +54,7 @@ bool level_room_locked(int room);
 bool level_room_contained(int room);
 bool level_room_visited(int room);
 void level_set_puzzle_solved(int room);
+void level_contain_room(int room);                    // QA: a sala cai contida
 bool level_door_open(int room, int row, int col);
 bool level_valve_open(int room, int row, int col);   // ritmo heart_period(patient_vitals)
 void level_cut(int room, int row, int col);          // TILE_CUTTABLE vira chao (Bisturi)

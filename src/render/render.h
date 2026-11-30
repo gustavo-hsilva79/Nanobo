@@ -78,15 +78,14 @@ extern ALLEGRO_BITMAP* virus_sprite_b;
 extern ALLEGRO_BITMAP* coccus_grey[SPRITE_VARIANTS];
 extern ALLEGRO_BITMAP* bacillus_grey[SPRITE_VARIANTS];
 extern ALLEGRO_BITMAP* silhouette_sprite;
-extern ALLEGRO_BITMAP* wall_tile[3];
-extern ALLEGRO_BITMAP* door_sprite;
 extern ALLEGRO_BITMAP* toxin_sprite;
 extern ALLEGRO_BITMAP* yeast_sprite[SPRITE_VARIANTS];
 extern ALLEGRO_BITMAP* mold_sprite;
 extern ALLEGRO_BITMAP* hypha_sprite;
 extern ALLEGRO_BITMAP* spore_sprite;
+// 3.0: o mapa pintado saiu; o ponteiro fica nulo para as telas antigas que
+// ainda perguntam por ele (a Task 4 troca o fundo dos Resultados)
 extern ALLEGRO_BITMAP* world_map;
-bool load_phase_map(int phase);
 extern ALLEGRO_BITMAP* canvas;
 extern float screen_scale;
 extern float screen_off_x;

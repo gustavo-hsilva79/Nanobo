@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "../entities/entities.h"
+#include "level.h"
 
 // a invulnerabilidade precisa existir para o dano nao virar por quadro
 _Static_assert(INVULNERABILITY_TIME > 0.0, "invulnerabilidade precisa ser positiva");
@@ -32,13 +33,20 @@ float patient_vitals = PATIENT_VITALS_MAX;
 // quantos agentes a fase atual colocou no mundo (#M4)
 static int agents_count = 0;
 
-// ameacas que a fase ja teve: a composicao, as filhas da divisao e os virus
-// que caem da rajada (#19, #217, #86)
+// quantos agentes a sala atual tinha ao nascer: filhas, brotos e colonias
+// germinadas nascem em indices >= ele e nao pontuam
+static int room_initial_agents = 0;
+
+// ameacas colocadas nas salas que travam (combate/chefe): a composicao, as
+// filhas da divisao e os virus que caem da rajada (#19, #217, #86)
 static int phase_threats = 0;
 
-// agentes iniciais que sairam de cena sem leitura: a celula infectada que rompeu
-// ou levou a Lise, e o virus de dentro; saem da meta do bonus (fase2-virus.md, 13/11)
-static int bonus_excluded = 0;
+// ameacas efetivamente neutralizadas no orgao: so sobe no acerto que mata
+static int phase_kills = 0;
+
+// membros do orgao que sairam de cena sem leitura: bitmask pelo indice do
+// membro, para a mesma especie lida em salas diferentes nao contar duas vezes
+static unsigned int bonus_excluded_mask = 0;
 
 // indice da fase corrente: 0 = Fase 1 (#M4)
 static int phase_index = 0;
@@ -228,6 +236,12 @@ static int fire_enemy_shot(EnemyShotKind kind, float x, float y, float dx, float
 // a hifa aponta para a celula mais perto; o start_phase ja a usa (#229)
 static void aim_hypha(int index);
 
+// o place_room_agents devolve a vaga ao estado de nascer antes da definicao
+static void reset_agent(int index);
+
+// a sala atual entra na conta de ameacas (combate ou chefe)
+static bool phase_room_counts_threats(int room);
+
 // centro do segmento k da hifa: a base mais a direcao vezes a distancia dele (#229)
 void hypha_segment(int index, int k, float* x, float* y)
 {
@@ -360,6 +374,12 @@ unsigned int sfx_event_id(void)
 SfxEvent sfx_event_kind(void)
 {
     return sfx_event_last;
+}
+
+// 3.0: a sala e os tiles pedem um evento de audio sem incluir Allegro
+void gameplay_sfx(SfxEvent kind)
+{
+    emit_sfx(kind);
 }
 
 // camada 1: so a forma da bacteria, sem cor nem nome que entreguem o grupo (#214)
@@ -641,6 +661,7 @@ bool hit_agent(int index)
     {
         agents[index].active = false;
         agents[index].dose_timer = 0.0f;
+        phase_kills = phase_kills + 1;
 
         // a Gram- que se rompe solta o LPS da membrana externa: nuvem de endotoxina (#237)
         if (agents[index].species == SPECIES_GRAM_NEGATIVE)
@@ -884,12 +905,37 @@ void dialog_press(DialogState* d)
     }
 }
 
+// indice do membro da fase que originou o agente, pelo id estavel da composicao
+static int agent_member_index(int index)
+{
+    int m;
+
+    for (m = 0; m < phases[phase_index].count; m++)
+    {
+        if (phases[phase_index].members[m].id == agents[index].id)
+        {
+            return m;
+        }
+    }
+
+    return -1;
+}
+
 // agente inicial que sai de cena sem identificacao sai da meta do bonus (#86, #88)
 static void exclude_from_goal(int index)
 {
-    if (index >= 0 && index < agents_initial() && !agents[index].identified)
+    int member;
+
+    if (index < 0 || index >= agents_initial() || agents[index].identified)
     {
-        bonus_excluded = bonus_excluded + 1;
+        return;
+    }
+
+    member = agent_member_index(index);
+
+    if (member >= 0 && member < 32)
+    {
+        bonus_excluded_mask = bonus_excluded_mask | (1u << member);
     }
 }
 
@@ -1298,9 +1344,7 @@ static void update_projectiles(double dt)
         projectiles[i].y += (float)(projectiles[i].dy * PROJECTILE_SPEED * dt);
 
         // a parede, o pilar e a porta fechada seguram o tiro (D8a)
-        if (projectiles[i].x < 0 || projectiles[i].x > (float)LEGACY_WORLD_W
-            || projectiles[i].y < 0 || projectiles[i].y > (float)LEGACY_WORLD_H
-            || point_in_solid(projectiles[i].x, projectiles[i].y))
+        if (point_in_solid(projectiles[i].x, projectiles[i].y))
         {
             projectiles[i].active = false;
         }
@@ -1357,14 +1401,18 @@ static void reveal_layer(int index)
         }
 
         // a filha da divisao fica identificada, mas so os agentes iniciais
-        // contam para o bonus e para o resumo (#217)
+        // contam para o bonus e para o resumo (#217); a meta nao passa do total
+        // do orgao, mesmo lendo de novo os mesmos modelos nas outras salas
         if (index >= agents_initial())
         {
             return;
         }
 
-        identified_count = identified_count + 1;
-        run_progress.identified = run_progress.identified + 1;
+        if (identified_count < identification_goal())
+        {
+            identified_count = identified_count + 1;
+            run_progress.identified = run_progress.identified + 1;
+        }
 
         // a celula infectada lida ate o fim identifica o virus da fase que esta
         // dentro dela: ele nao se le sozinho (#87)
@@ -1375,8 +1423,12 @@ static void reveal_layer(int index)
             if (v != -1 && v < agents_initial() && !agents[v].identified)
             {
                 agents[v].identified = true;
-                identified_count = identified_count + 1;
-                run_progress.identified = run_progress.identified + 1;
+
+                if (identified_count < identification_goal())
+                {
+                    identified_count = identified_count + 1;
+                    run_progress.identified = run_progress.identified + 1;
+                }
             }
         }
 
@@ -1475,6 +1527,12 @@ int last_scan_target()
 // aperta a defesa: so ativa quando ela esta pronta (#17)
 void activate_defense()
 {
+    // a tela deslizando segura a defesa, como segura o tiro (Review Focus 2)
+    if (level_transition_active())
+    {
+        return;
+    }
+
     if (player.health <= 0)
     {
         return;
@@ -1559,6 +1617,12 @@ static void fire(float dx, float dy)
     int i;
     int free_slot = -1;
     float offset = (float)(PLAYER_RADIUS + PROJECTILE_RADIUS);
+
+    // com a tela deslizando a simulacao esta parada: nada de tiro (Review Focus 2)
+    if (level_transition_active())
+    {
+        return;
+    }
 
     if (player.health <= 0)
     {
@@ -1840,51 +1904,6 @@ bool seal_achieved(int k)
         : reserve_charges_left() == RESERVE_CHARGES;
 }
 
-// ancoras sorteadas das faixas da fase atual; o place_agents preenche (D7)
-static float room_anchors[ROOM_COUNT][2];
-
-// as filhas da divisao nascem ao lado da mae, fora dos encontros (#217)
-_Static_assert(BACTERIA_CAP < MAX_AGENTS, "o teto de bacterias precisa caber no array");
-_Static_assert(ROOM_COUNT * ROOM_W == LEGACY_WORLD_W, "as faixas precisam cobrir o mundo");
-_Static_assert(ROLE_MACROPHAGE + 1 == ROLE_COUNT, "ROLE_COUNT precisa contar todos os papeis");
-
-int agent_room(int index)
-{
-    int room = (int)(agents[index].x / (float)ROOM_W);
-
-    if (room < 0)
-    {
-        return 0;
-    }
-
-    if (room >= ROOM_COUNT)
-    {
-        return ROOM_COUNT - 1;
-    }
-
-    return room;
-}
-
-float room_anchor_x(int room)
-{
-    if (room < 0 || room >= ROOM_COUNT)
-    {
-        return 0.0f;
-    }
-
-    return room_anchors[room][0];
-}
-
-float room_anchor_y(int room)
-{
-    if (room < 0 || room >= ROOM_COUNT)
-    {
-        return 0.0f;
-    }
-
-    return room_anchors[room][1];
-}
-
 // sorteio inteiro de -range a +range px
 static float random_offset(int range)
 {
@@ -1892,7 +1911,7 @@ static float random_offset(int range)
 }
 
 // papel do membro m na fase: bacteria pela forma, celula infectada se algum
-// virus a hospeda; -1 no virus, que nasce dentro da hospedeira (D7)
+// virus a hospeda; -1 no virus, que nasce dentro da hospedeira
 static int member_role(const Phase* phase, int m)
 {
     const PhaseAgent* member = &phase->members[m];
@@ -1929,254 +1948,315 @@ static int member_role(const Phase* phase, int m)
     return -1;
 }
 
-// os modelos escolhidos fecham a composicao: cada papel com tantas vagas quantos membros
-static bool encounters_fit(const Phase* phase, const int need[], const int pick[])
+// membro da fase com o papel pedido; usa cada membro uma vez por sala (para a
+// composicao bater com a da fase) e so repete quando a sala pede mais vagas
+static int find_member(const Phase* phase, int role, const bool used[])
 {
-    int have[ROLE_COUNT] = { 0 };
+    int first_unused = -1;
+    int first_any = -1;
     int k;
-    int s;
 
-    for (k = 0; k < ROOM_COUNT; k++)
+    for (k = 0; k < phase->count; k++)
     {
-        const Encounter* e = &phase->encounters[pick[k]];
-
-        for (s = 0; s < e->count; s++)
+        if (member_role(phase, k) != role)
         {
-            have[e->slots[s].role] = have[e->slots[s].role] + 1;
+            continue;
+        }
+
+        if (first_any == -1)
+        {
+            first_any = k;
+        }
+
+        if (used != NULL && used[k])
+        {
+            continue;
+        }
+
+        if (first_unused == -1)
+        {
+            first_unused = k;
+        }
+
+        if (rand() % 2 == 0)
+        {
+            return k;
         }
     }
 
-    for (k = 0; k < ROLE_COUNT; k++)
-    {
-        if (have[k] != need[k])
-        {
-            return false;
-        }
-    }
-
-    return true;
+    return first_unused != -1 ? first_unused : first_any;
 }
 
-// sorteia um modelo por faixa ate fechar a composicao; sem sorte em
-// ENCOUNTER_TRIES, percorre as trincas em ordem e embaralha a primeira que fecha
-static void pick_encounters(const Phase* phase, const int need[], int pick[])
+// preenche a vaga com o membro do modelo e devolve o agente ao estado de nascer
+static void init_room_agent(int index, const Phase* phase, int member)
 {
-    int n = phase->encounter_count;
-    int total = 1;
+    agents[index].name = phase->members[member].name;
+    agents[index].id = phase->members[member].id;
+    agents[index].species = phase->members[member].species;
+    agents[index].shape = phase->members[member].shape;
+    agents[index].stage = STAGE_FREE;
+    agents[index].stage_timer = 0.0f;
+    agents[index].ally = false;
+    agents[index].doses_needed = 0;
+    agents[index].doses_taken = 0;
+    reset_agent(index);
+    agents[index].host_cell = -1;
+}
+
+// posicao livre dentro da sala: a ancora mais o deslocamento do modelo, presa
+// na margem e empurrada para fora de parede, porta fechada ou cortavel
+static void place_agent_at(int index, float x, float y, float ox, float oy)
+{
+    float r = agent_radius(index);
+    float margin = r + 2.0f;
     int tries;
-    int code;
-    int k;
 
-    for (tries = 0; tries < ENCOUNTER_TRIES; tries++)
+    for (tries = 0; tries < 8; tries++)
     {
-        for (k = 0; k < ROOM_COUNT; k++)
+        x = fminf(fmaxf(x, ox + margin), ox + (float)ROOM_PX_W - margin);
+        y = fminf(fmaxf(y, oy + margin), oy + (float)ROOM_PX_H - margin);
+
+        if (!circle_hits_solid(x, y, r))
         {
-            pick[k] = rand() % n;
+            break;
         }
 
-        if (encounters_fit(phase, need, pick))
-        {
-            return;
-        }
+        x = x + random_offset(12);
+        y = y + random_offset(12);
     }
 
-    for (k = 0; k < ROOM_COUNT; k++)
-    {
-        total = total * n;
-    }
-
-    for (code = 0; code < total; code++)
-    {
-        int c = code;
-
-        for (k = 0; k < ROOM_COUNT; k++)
-        {
-            pick[k] = c % n;
-            c = c / n;
-        }
-
-        if (encounters_fit(phase, need, pick))
-        {
-            for (k = ROOM_COUNT - 1; k > 0; k--)
-            {
-                int j = rand() % (k + 1);
-                int keep = pick[k];
-
-                pick[k] = pick[j];
-                pick[j] = keep;
-            }
-
-            return;
-        }
-    }
-
-    // nenhuma trinca fecha: o harness garante que isso nao acontece nas fases
-    for (k = 0; k < ROOM_COUNT; k++)
-    {
-        pick[k] = 0;
-    }
+    push_out_of_solids(&x, &y, r);
+    agents[index].x = x;
+    agents[index].y = y;
 }
 
-// um encontro por faixa: sorteia as ancoras e os modelos, e cada vaga recebe
-// um membro sorteado do papel dela, entao a especie varia dentro do papel (D7)
-static void place_agents()
+// coloca os encontros das ancoras da sala: cada digito da grade aponta para um
+// modelo de phases[organ].encounters (A = 0). A celula infectada traz o virus
+// da hospedeira junto, parado dentro dela. So a sala atual ganha agentes.
+void place_room_agents(int room)
 {
     const Phase* phase = &phases[phase_index];
-    int need[ROLE_COUNT] = { 0 };
-    int pick[ROOM_COUNT] = { 0 };
-    bool placed[MAX_AGENTS] = { false };
-    int first_bacterium = -1; // a primeira vaga de bacteria do modelo da faixa 0
-    int i;
-    int k;
-    int s;
+    const RoomDef* def = level_room(room);
+    float ox;
+    float oy;
+    bool member_used[MAX_AGENTS] = { false };
+    int count = 0;
+    int virus_stagger = 0;
+    int first_bacterium = -1;
+    int row;
+    int col;
 
-    for (k = 0; k < ROOM_COUNT; k++)
+    agents_count = 0;
+
+    if (def == NULL || phase->encounter_count <= 0)
     {
-        room_anchors[k][0] = (float)ROOM_W * ((float)k + 0.5f) + random_offset(ROOM_ANCHOR_JITTER);
-        room_anchors[k][1] = ROOM_ANCHOR_Y + random_offset(ROOM_ANCHOR_JITTER);
+        return;
     }
 
-    for (i = 0; i < agents_count; i++)
+    ox = level_room_origin_x(room);
+    oy = level_room_origin_y(room);
+
+    for (row = 0; row < ROOM_ROWS && count < MAX_AGENTS; row++)
     {
-        int r = member_role(phase, i);
-
-        if (r >= 0)
+        for (col = 0; col < ROOM_COLS && count < MAX_AGENTS; col++)
         {
-            need[r] = need[r] + 1;
-        }
-    }
+            char tile = def->grid[row][col];
+            int anchor;
+            int model;
+            const Encounter* encounter;
+            float ax;
+            float ay;
+            int s;
 
-    if (phase->encounter_count > 0)
-    {
-        pick_encounters(phase, need, pick);
-
-        for (k = 0; k < ROOM_COUNT; k++)
-        {
-            const Encounter* e = &phase->encounters[pick[k]];
-            float min_x = (float)ROOM_W * (float)k + ROOM_MARGIN;
-            float max_x = (float)ROOM_W * (float)(k + 1) - ROOM_MARGIN;
-
-            for (s = 0; s < e->count; s++)
+            if (tile < '0' || tile > '9')
             {
-                int free_count = 0;
-                int choice;
+                continue;
+            }
 
-                for (i = 0; i < agents_count; i++)
-                {
-                    if (!placed[i] && member_role(phase, i) == (int)e->slots[s].role)
-                    {
-                        free_count = free_count + 1;
-                    }
-                }
+            anchor = tile - '0';
+            model = def->encounter_of_anchor[anchor];
 
-                if (free_count == 0)
+            if (model < 0 || model >= phase->encounter_count)
+            {
+                continue;
+            }
+
+            encounter = &phase->encounters[model];
+            ax = ox + (float)col * (float)TILE + (float)TILE / 2.0f;
+            ay = oy + (float)row * (float)TILE + (float)TILE / 2.0f;
+
+            for (s = 0; s < encounter->count && count < MAX_AGENTS; s++)
+            {
+                int role = (int)encounter->slots[s].role;
+                int member = find_member(phase, role, member_used);
+                int cell_index;
+
+                if (member == -1)
                 {
                     continue;
                 }
 
-                choice = rand() % free_count;
+                member_used[member] = true;
+                init_room_agent(count, phase, member);
+                place_agent_at(count, ax + encounter->slots[s].dx,
+                    ay + encounter->slots[s].dy, ox, oy);
 
-                for (i = 0; i < agents_count; i++)
+                if (first_bacterium == -1 && species_is_bacterium(agents[count].species))
                 {
-                    if (placed[i] || member_role(phase, i) != (int)e->slots[s].role)
+                    first_bacterium = count;
+                }
+
+                cell_index = count;
+                count = count + 1;
+
+                // a celula infectada carrega o virus que a composicao liga a ela
+                if (role == ROLE_INFECTED_CELL)
+                {
+                    int v;
+                    int virus_member = -1;
+
+                    for (v = 0; v < phase->count; v++)
+                    {
+                        if (phase->members[v].species == SPECIES_VIRUS
+                            && phase->members[v].host == phase->members[member].id
+                            && !member_used[v])
+                        {
+                            virus_member = v;
+                            break;
+                        }
+                    }
+
+                    if (virus_member == -1)
+                    {
+                        for (v = 0; v < phase->count; v++)
+                        {
+                            if (phase->members[v].species == SPECIES_VIRUS
+                                && phase->members[v].host == phase->members[member].id)
+                            {
+                                virus_member = v;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (virus_member == -1 || count >= MAX_AGENTS)
                     {
                         continue;
                     }
 
-                    if (choice == 0)
-                    {
-                        break;
-                    }
-
-                    choice = choice - 1;
+                    member_used[virus_member] = true;
+                    init_room_agent(count, phase, virus_member);
+                    agents[count].host_cell = cell_index;
+                    agents[count].virus_state = VIRUS_LYSOGENIC;
+                    agents[count].lysogenic_timer = LYSOGENIC_TIME
+                        + (float)virus_stagger * LYSOGENIC_STAGGER;
+                    agents[count].x = agents[cell_index].x;
+                    agents[count].y = agents[cell_index].y;
+                    virus_stagger = virus_stagger + 1;
+                    count = count + 1;
                 }
-
-                if (k == 0 && first_bacterium == -1
-                    && (e->slots[s].role == ROLE_COCCUS || e->slots[s].role == ROLE_BACILLUS))
-                {
-                    first_bacterium = i;
-                }
-
-                // dentro da faixa e do mundo, a ROOM_MARGIN das bordas
-                placed[i] = true;
-                agents[i].x = fminf(fmaxf(room_anchors[k][0] + e->slots[s].dx, min_x), max_x);
-                agents[i].y = fminf(fmaxf(room_anchors[k][1] + e->slots[s].dy, ROOM_MARGIN),
-                    (float)LEGACY_WORLD_H - ROOM_MARGIN);
             }
         }
     }
 
-    // sem vaga (o virus, que o start_phase poe na hospedeira): fica na ancora
-    for (i = 0; i < agents_count; i++)
+    agents_count = count;
+    room_initial_agents = count;
+
+    // cada sala que trava acrescenta as suas ameacas ao total do orgao e do
+    // relatorio; entrada, item, posto e recompensa ficam de fora
+    run_progress.agents = run_progress.agents + count;
+
+    if (phase_room_counts_threats(room))
     {
-        if (!placed[i])
+        phase_threats = phase_threats + threats_left();
+        run_progress.threats = run_progress.threats + threats_left();
+    }
+
+    // a hifa de cada colonia mira a celula mais perto da sala (D6)
+    for (row = 0; row < agents_count; row++)
+    {
+        if (agents[row].active && agents[row].species == SPECIES_MOLD)
         {
-            agents[i].x = room_anchors[i % ROOM_COUNT][0];
-            agents[i].y = room_anchors[i % ROOM_COUNT][1];
+            aim_hypha(row);
         }
     }
 
-    // tutorial: a bacteria da primeira vaga de bacteria do modelo da faixa 0 nasce
-    // perto do nanobo, a vista no primeiro quadro, para o jogador aprender o scan
-    // no proprio mundo (#219); a especie e a que o sorteio pos na vaga (D7)
-    if (phase_index == 0 && first_bacterium != -1)
+    // a dica do tutorial fica na primeira bacteria da sala de entrada (#219)
+    hint_target = -1;
+    tutorial_index = -1;
+
+    if (phase_index == 0 && first_bacterium != -1 && def->type == ROOM_ENTRY)
     {
-        float old_x = agents[first_bacterium].x;
-        float old_y = agents[first_bacterium].y;
-        int j;
-
-        i = first_bacterium;
-        agents[i].x = player.x + TUTORIAL_OFFSET_X;
-        agents[i].y = player.y + TUTORIAL_OFFSET_Y;
-        hint_target = i;
-        tutorial_index = i;
-        agents[i].ai_state = AI_HOLD;
-
-        // quem do encontro ficou embaixo da dica vai para a vaga que ela deixou
-        for (j = 0; j < agents_count; j++)
-        {
-            float reach = agent_radius(i) + agent_radius(j);
-            float gx = agents[j].x - agents[i].x;
-            float gy = agents[j].y - agents[i].y;
-
-            if (j != i && gx * gx + gy * gy < reach * reach)
-            {
-                agents[j].x = old_x;
-                agents[j].y = old_y;
-                break;
-            }
-        }
+        // a bacteria da dica nasce a vista do nanobo, para ensinar o scan (#219)
+        place_agent_at(first_bacterium, player.x + TUTORIAL_OFFSET_X,
+            player.y + TUTORIAL_OFFSET_Y, ox, oy);
+        hint_target = first_bacterium;
+        tutorial_index = first_bacterium;
+        agents[first_bacterium].ai_state = AI_HOLD;
+        agents[first_bacterium].x = fminf(fmaxf(agents[first_bacterium].x,
+            ox + agent_radius(first_bacterium)), ox + (float)ROOM_PX_W - agent_radius(first_bacterium));
+        agents[first_bacterium].y = fminf(fmaxf(agents[first_bacterium].y,
+            oy + agent_radius(first_bacterium)), oy + (float)ROOM_PX_H - agent_radius(first_bacterium));
     }
 }
 
-// a camera segue o nanobo e para nas bordas do mundo
+// volta a sala guardada por level.c ao sair dela; count 0 limpa a sala
+void room_agents_restore(const Agent* saved, int count, int initial)
+{
+    int i;
+
+    if (count < 0)
+    {
+        count = 0;
+    }
+
+    if (count > MAX_AGENTS)
+    {
+        count = MAX_AGENTS;
+    }
+
+    for (i = 0; i < count; i++)
+    {
+        agents[i] = saved[i];
+    }
+
+    agents_count = count;
+    room_initial_agents = initial;
+    scan_target = -1;
+    hint_target = -1;
+    tutorial_index = -1;
+}
+
+// a camera fica na origem da sala atual; na transicao ela desliza da origem da
+// sala de saida ate a da sala de destino (spec §5.2)
 static void update_camera()
 {
-    float max_x = (float)(LEGACY_WORLD_W - VIEW_W);
-    float max_y = (float)(LEGACY_WORLD_H - VIEW_H);
+    int from;
+    int to;
 
-    camera.x = player.x - (float)VIEW_W / 2.0f;
-    camera.y = player.y - (float)VIEW_H / 2.0f;
-
-    if (camera.x < 0.0f)
+    if (level_transition_active())
     {
-        camera.x = 0.0f;
+        float p = level_transition_progress();
+
+        from = level_transition_from();
+        to = level_transition_to();
+        camera.x = level_room_origin_x(from)
+            + (level_room_origin_x(to) - level_room_origin_x(from)) * p;
+        camera.y = level_room_origin_y(from)
+            + (level_room_origin_y(to) - level_room_origin_y(from)) * p;
+        return;
     }
 
-    if (camera.y < 0.0f)
+    if (level_current_room() >= 0)
     {
-        camera.y = 0.0f;
+        camera.x = level_room_origin_x(level_current_room());
+        camera.y = level_room_origin_y(level_current_room());
+        return;
     }
 
-    if (camera.x > max_x)
-    {
-        camera.x = max_x;
-    }
-
-    if (camera.y > max_y)
-    {
-        camera.y = max_y;
-    }
+    // sem salas (so em teste), a camera volta a seguir o nanobo no mundo
+    camera.x = fminf(fmaxf(player.x - (float)VIEW_W / 2.0f, 0.0f), (float)(WORLD_W - VIEW_W));
+    camera.y = fminf(fmaxf(player.y - (float)VIEW_H / 2.0f, 0.0f), (float)(WORLD_H - VIEW_H));
 }
 
 // sorteia uma direcao unitaria nova e conta o tempo ate a proxima troca do agente
@@ -2449,6 +2529,78 @@ int spawn_agent_slot(void)
     return slot;
 }
 
+// prende um agente dentro da sala atual (so ela existe no 3.0)
+static void clamp_agent_to_room(float* x, float* y, float r)
+{
+    int room = level_room_at(*x, *y);
+
+    if (room == -1)
+    {
+        room = level_current_room();
+    }
+
+    if (room == -1)
+    {
+        *x = fminf(fmaxf(*x, r), (float)WORLD_W - r);
+        *y = fminf(fmaxf(*y, r), (float)WORLD_H - r);
+        return;
+    }
+
+    *x = fminf(fmaxf(*x, level_room_origin_x(room) + r),
+        level_room_origin_x(room) + (float)ROOM_PX_W - r);
+    *y = fminf(fmaxf(*y, level_room_origin_y(room) + r),
+        level_room_origin_y(room) + (float)ROOM_PX_H - r);
+}
+
+// valvula aberta: so deixa passar no sentido da corrente da sala; sem corrente,
+// no sentido da proxima sala na ordem do orgao (spec §5.1)
+static bool valve_blocks(float x, float y, float vx, float vy)
+{
+    int room = level_room_at(x, y);
+    const RoomDef* def;
+    int col;
+    int row;
+    float flow_x;
+    float flow_y;
+
+    if (room == -1)
+    {
+        return false;
+    }
+
+    def = level_room(room);
+
+    if (def == NULL)
+    {
+        return false;
+    }
+
+    col = (int)floorf((x - level_room_origin_x(room)) / (float)TILE);
+    row = (int)floorf((y - level_room_origin_y(room)) / (float)TILE);
+
+    if (row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS
+        || def->grid[row][col] != 'V' || !level_valve_open(room, row, col))
+    {
+        return false;
+    }
+
+    flow_x = def->current_vx;
+    flow_y = def->current_vy;
+
+    if (flow_x == 0.0f && flow_y == 0.0f)
+    {
+        const RoomDef* next = level_room(room + 1);
+
+        if (next != NULL)
+        {
+            flow_x = (float)(next->gx - def->gx);
+            flow_y = (float)(next->gy - def->gy);
+        }
+    }
+
+    return vx * flow_x + vy * flow_y < 0.0f;
+}
+
 // virus que caiu da rajada: entra livre no muco numa vaga de fora da composicao,
 // ate o teto de virus da fase; acima do teto ele se perde (#86)
 static void spawn_free_virus(float x, float y)
@@ -2486,8 +2638,9 @@ static void spawn_free_virus(float x, float y)
     agents[slot].lysogenic_timer = 0.0f;
     agents[slot].host_cell = -1;
     agents[slot].generation = 1;
-    agents[slot].x = fminf(fmaxf(x, (float)VIRUS_RADIUS), (float)LEGACY_WORLD_W - (float)VIRUS_RADIUS);
-    agents[slot].y = fminf(fmaxf(y, (float)VIRUS_RADIUS), (float)LEGACY_WORLD_H - (float)VIRUS_RADIUS);
+    agents[slot].x = x;
+    agents[slot].y = y;
+    clamp_agent_to_room(&agents[slot].x, &agents[slot].y, (float)VIRUS_RADIUS);
 
     // a vaga reaproveitada nao pode herdar a ultima leitura do painel
     if (scan_target == slot)
@@ -2496,8 +2649,11 @@ static void spawn_free_virus(float x, float y)
     }
 
     // cada virus que cai e uma ameaca a mais na fase e na run
-    phase_threats = phase_threats + 1;
-    run_progress.threats = run_progress.threats + 1;
+    if (phase_room_counts_threats(level_current_room()))
+    {
+        phase_threats = phase_threats + 1;
+        run_progress.threats = run_progress.threats + 1;
+    }
 }
 
 // nome do bolor da fase, para o esporo e a colonia que nasce dele (#229)
@@ -2522,6 +2678,9 @@ int spawn_ground_spore(float x, float y)
 {
     int slot;
 
+    // o ponto vem preso na sala atual antes de testar parede e porta
+    clamp_agent_to_room(&x, &y, (float)SPORE_RADIUS);
+
     // esporo que pousaria numa parede ou pilar nao pousa (D8a)
     if (circle_hits_solid(x, y, (float)SPORE_RADIUS))
     {
@@ -2541,8 +2700,9 @@ int spawn_ground_spore(float x, float y)
     agents[slot].shape = SHAPE_NONE;
     reset_agent(slot);
     agents[slot].host_cell = -1;
-    agents[slot].x = fminf(fmaxf(x, (float)SPORE_RADIUS), (float)LEGACY_WORLD_W - (float)SPORE_RADIUS);
-    agents[slot].y = fminf(fmaxf(y, (float)SPORE_RADIUS), (float)LEGACY_WORLD_H - (float)SPORE_RADIUS);
+    agents[slot].x = x;
+    agents[slot].y = y;
+    clamp_agent_to_room(&agents[slot].x, &agents[slot].y, (float)SPORE_RADIUS);
 
     // a vaga reaproveitada nao pode herdar a ultima leitura do painel
     if (scan_target == slot)
@@ -2551,8 +2711,11 @@ int spawn_ground_spore(float x, float y)
     }
 
     // cada esporo que pousa e uma ameaca a mais na fase e na run
-    phase_threats = phase_threats + 1;
-    run_progress.threats = run_progress.threats + 1;
+    if (phase_room_counts_threats(level_current_room()))
+    {
+        phase_threats = phase_threats + 1;
+        run_progress.threats = run_progress.threats + 1;
+    }
 
     return slot;
 }
@@ -2614,8 +2777,11 @@ static void burst_cell(int index)
     exclude_from_goal(index);
     agents[index].active = false;
     agents[index].host_cell = -1;
-    phase_threats = phase_threats - 1;
-    run_progress.threats = run_progress.threats - 1;
+    if (phase_room_counts_threats(level_current_room()))
+    {
+        phase_threats = phase_threats - 1;
+        run_progress.threats = run_progress.threats - 1;
+    }
     progress.cells_burst = progress.cells_burst + 1;
     lose_patient_cell(cell);
 
@@ -2756,7 +2922,9 @@ int threats_left()
 
     for (i = 0; i < agents_count; i++)
     {
-        if (agents[i].active && agents[i].species != SPECIES_CELL)
+        // a dormente sem relogio nao segura a sala nem a conclusao (spec §5.1)
+        if (agents[i].active && agents[i].species != SPECIES_CELL && !agents[i].ally
+            && agents[i].stage != STAGE_DORMANT)
         {
             total = total + 1;
         }
@@ -2765,17 +2933,49 @@ int threats_left()
     return total;
 }
 
-// total de ameacas da fase: celula saudavel nao conta (#19); filhas e virus da
+// a sala atual entra na conta de ameacas? entrada, item, posto e recompensa
+// nunca travam, entao o que sobrar nelas nao pesa no total nem na conclusao
+static bool phase_room_counts_threats(int room)
+{
+    const RoomDef* def = level_room(room);
+
+    return def != NULL && (def->type == ROOM_COMBAT || def->type == ROOM_BOSS);
+}
+
+// total de ameacas colocadas nas salas que travam (#19); filhas, virus da
 // rajada e esporos somam quando aparecem (#217, #86, #229)
 int threats_total()
 {
+    if (!phase_room_counts_threats(level_current_room()))
+    {
+        return phase_threats;
+    }
+
     return phase_threats + threats_in_flight();
 }
 
-// meta do bonus: os iniciais menos quem saiu de cena sem leitura (#86, #88)
+// abates do orgao, somados em todas as salas
+int threats_neutralized(void)
+{
+    return phase_kills;
+}
+
+// meta do bonus: os iniciais do orgao menos quem saiu de cena sem leitura (#86,
+// #88); a sala atual entra com os seus e o total atravessa as salas
 int identification_goal(void)
 {
-    return agents_initial() - bonus_excluded;
+    unsigned int mask = bonus_excluded_mask;
+    int excluded = 0;
+    int goal;
+
+    while (mask != 0)
+    {
+        excluded = excluded + (int)(mask & 1u);
+        mask = mask >> 1;
+    }
+
+    goal = phases[phase_index].count - excluded;
+    return goal < 0 ? 0 : goal;
 }
 
 // o bonus de +15 foi pago nesta conclusao? a tela de resultados le isso (#67)
@@ -2999,48 +3199,20 @@ static void update_objective_notice(double dt)
     }
 }
 
-// conclusao: sem ameacas e com o nanobo no destino, uma vez por partida (#26)
+// conclusao: sem ameacas e com o nanobo na saida do orgao, uma vez por partida (#26)
 static void conclude_phase_if_ready()
 {
-    float reach = (float)(PLAYER_RADIUS + DESTINATION_RADIUS);
-
     if (phase_finished || player.health <= 0 || patient_vitals <= 0.0f)
     {
         return;
     }
 
-    if (threats_left() > 0 && !resistant_isolation_pending())
+    // a passagem desenhada (X) so abre na sala contida ou depois do chefe; nela
+    // as ameacas ja foram resolvidas (o isolamento das resistentes corre na
+    // contencao da propria sala, em level_update)
+    if (threats_left() > 0 || !level_exit_open() || !level_player_on_exit())
     {
         return;
-    }
-
-    if (squared_distance(player.x, player.y, DESTINATION_X, DESTINATION_Y) > reach * reach)
-    {
-        return;
-    }
-
-    // a equipe isola as resistentes antes do bonus; sem vitais a fase nao conclui (D1)
-    if (threats_left() > 0)
-    {
-        int i;
-
-        // resistant_isolation_pending() garante: todo ativo que nao e celula e resistente
-        for (i = 0; i < agents_count; i++)
-        {
-            if (agents[i].active && agents[i].species != SPECIES_CELL)
-            {
-                agents[i].active = false;
-                progress.resistants_isolated = progress.resistants_isolated + 1;
-                patient_vitals = fmaxf(patient_vitals - RESISTANT_ISOLATION_VITALS, 0.0f);
-            }
-        }
-
-        if (patient_vitals <= 0.0f)
-        {
-            return;
-        }
-
-        set_feedback("a equipe isolou as resistentes: <x:-15 vitais cada>");
     }
 
     phase_finished = true;
@@ -3092,21 +3264,6 @@ int spore_wait_current(void)
     return spore_wait_applied;
 }
 
-// pontos de pouso dos esporos, a partir da ancora de cada faixa: o centro e o
-// ponto 130 px abaixo ficam livres nos dois modelos da Fase 3 (D7)
-#define SPORE_OFFSETS 2
-
-static const float spore_offsets[][2] =
-{
-    { 0.0f, 0.0f }, { 0.0f, 130.0f }
-};
-
-#define NUM_SPORE_POINTS (ROOM_COUNT * SPORE_OFFSETS)
-
-_Static_assert(sizeof(spore_offsets) / sizeof(spore_offsets[0]) == SPORE_OFFSETS,
-    "spore_offsets precisa ter SPORE_OFFSETS linhas");
-_Static_assert(NUM_SPORE_POINTS >= SPORE_LOAD_MAX, "faltam pontos para a carga maxima de esporos");
-
 // pousa um esporo no ponto se ele estiver livre: longe de todo agente vivo e do nanobo
 static bool seed_spore_at(float px, float py)
 {
@@ -3130,27 +3287,74 @@ static bool seed_spore_at(float px, float py)
     return spawn_ground_spore(px, py) != -1;
 }
 
-// poe n esporos no chao, alternando as faixas a partir de um ponto sorteado (#231, D7)
+// poe n esporos no chao da sala atual, a partir de um tile de chao sorteado (#231)
 static void spore_seed_ground(int n)
 {
+    const RoomDef* def = level_room(level_current_room());
+    float ox;
+    float oy;
+    int total = ROOM_ROWS * ROOM_COLS;
+    int start;
     int placed = 0;
-    int start = rand() % NUM_SPORE_POINTS;
     int k;
 
-    for (k = 0; k < NUM_SPORE_POINTS && placed < n; k++)
+    if (def == NULL)
     {
-        int p = (start + k) % NUM_SPORE_POINTS;
-        int room = p % ROOM_COUNT;
-        int o = p / ROOM_COUNT;
+        spore_load_applied = 0;
+        return;
+    }
 
-        if (seed_spore_at(room_anchors[room][0] + spore_offsets[o][0],
-            room_anchors[room][1] + spore_offsets[o][1]))
+    ox = level_room_origin_x(level_current_room());
+    oy = level_room_origin_y(level_current_room());
+    start = rand() % total;
+
+    for (k = 0; k < total && placed < n; k++)
+    {
+        int p = (start + k) % total;
+        int row = p / ROOM_COLS;
+        int col = p % ROOM_COLS;
+
+        if (def->grid[row][col] != '.')
+        {
+            continue;
+        }
+
+        if (seed_spore_at(ox + (float)col * (float)TILE + (float)TILE / 2.0f,
+            oy + (float)row * (float)TILE + (float)TILE / 2.0f))
         {
             placed = placed + 1;
         }
     }
 
     spore_load_applied = placed;
+}
+
+// sala e tile do @ da fase carregada; -1 quando nenhuma sala tem partida
+static int find_start_tile(int* row, int* col)
+{
+    int r;
+    int y;
+    int x;
+
+    for (r = 0; r < level_room_count(); r++)
+    {
+        const RoomDef* def = level_room(r);
+
+        for (y = 0; y < ROOM_ROWS; y++)
+        {
+            for (x = 0; x < ROOM_COLS; x++)
+            {
+                if (def->grid[y][x] == '@')
+                {
+                    *row = y;
+                    *col = x;
+                    return r;
+                }
+            }
+        }
+    }
+
+    return -1;
 }
 
 // comeca partida nova: o encontro e o nanobo voltam ao estado inicial
@@ -3160,41 +3364,8 @@ static void start_phase(int index)
     int i;
 
     phase_index = index;
-    agents_count = phases[index].count;
-
-    for (i = 0; i < MAX_AGENTS; i++)
-    {
-        if (i < agents_count)
-        {
-            agents[i].name = phases[index].members[i].name;
-            agents[i].id = phases[index].members[i].id;
-            agents[i].species = phases[index].members[i].species;
-            agents[i].shape = phases[index].members[i].shape;
-            reset_agent(i);
-        }
-        else
-        {
-            agents[i].active = false;
-        }
-    }
-
-    // liga cada virus a celula hospedeira pelo id da composicao (#89)
-    for (i = 0; i < agents_count; i++)
-    {
-        int j;
-
-        agents[i].host_cell = -1;
-
-        for (j = 0; j < agents_count; j++)
-        {
-            if (phases[index].members[i].host != 0
-                && agents[j].species == SPECIES_CELL
-                && agents[j].id == phases[index].members[i].host)
-            {
-                agents[i].host_cell = j;
-            }
-        }
-    }
+    agents_count = 0;
+    room_agents_restore(NULL, 0, 0);
 
     // os tiros inimigos da run anterior saem antes da conta: esporo ou virus
     // ainda no ar nao pode somar ameaca na fase nova (#236, #229)
@@ -3203,24 +3374,12 @@ static void start_phase(int index)
         enemy_shots[i].active = false;
     }
 
-    // ameacas da fase: os invasores da composicao; filhas e virus da rajada
-    // somam depois (#217, #86)
+    // ameacas da fase: cada sala soma as suas quando e colocada (place_room_agents)
     phase_threats = 0;
-    bonus_excluded = 0;
+    phase_kills = 0;
+    bonus_excluded_mask = 0;
 
-    for (i = 0; i < agents_count; i++)
-    {
-        if (agents[i].species != SPECIES_CELL)
-        {
-            phase_threats = phase_threats + 1;
-        }
-    }
-
-    // a run soma o que cada fase acrescenta (#M4)
-    run_progress.threats = run_progress.threats + threats_total();
-    run_progress.agents = run_progress.agents + agents_count;
-
-    // o nanobo nasce na faixa 0 e anda para a direita ate o destino (D7)
+    // o orgao carrega as salas de texto; o nanobo nasce no @ da sala de entrada
     player.x = PLAYER_START_X;
     player.y = PLAYER_START_Y;
     player.facing = PLAYER_FACING_DOWN;
@@ -3230,41 +3389,37 @@ static void start_phase(int index)
     // a integridade do nanobo enche em cada fase; os vitais do paciente nao (#234)
     player.health = PLAYER_MAX_HEALTH;
 
-    // so a Fase 1 nasce com a dica; o place_agents liga ela na bacteria do tutorial
     hint_target = -1;
     tutorial_index = -1;
 
-    // portas abertas e nenhuma sala contida; os esporos do chao ja veem os pilares (D8a)
-    dungeon_start_phase();
-
-    place_agents();
-
-    // os virus da fase nascem dentro da celula hospedeira, com os tempos
-    // escalonados: o jogador tem como chegar a cada um (#89); deixados por
-    // ultimo na rota, comecam ROUTE_WAIT_LYSOGENIC mais curtos (D8c)
+    if (level_load_organ(index))
     {
-        int n = 0;
-        float wait = phase_position(index) == 3 ? ROUTE_WAIT_LYSOGENIC : 0.0f;
+        int start_row = 0;
+        int start_col = 0;
+        int start_room = find_start_tile(&start_row, &start_col);
 
+        if (start_room != -1)
+        {
+            player.x = level_room_origin_x(start_room)
+                + (float)start_col * (float)TILE + (float)TILE / 2.0f;
+            player.y = level_room_origin_y(start_room)
+                + (float)start_row * (float)TILE + (float)TILE / 2.0f;
+            level_set_current_room(start_room);
+        }
+    }
+
+    // deixados por ultimo na rota, os virus comecam ROUTE_WAIT_LYSOGENIC mais
+    // curtos (D8c)
+    if (phase_position(index) == 3)
+    {
         for (i = 0; i < agents_count; i++)
         {
             if (agents[i].species == SPECIES_VIRUS && agents[i].host_cell != -1)
             {
-                agents[i].x = agents[agents[i].host_cell].x;
-                agents[i].y = agents[agents[i].host_cell].y;
-                agents[i].lysogenic_timer = fmaxf(LYSOGENIC_TIME + (float)n * LYSOGENIC_STAGGER - wait,
+                agents[i].lysogenic_timer = fmaxf(
+                    agents[i].lysogenic_timer - ROUTE_WAIT_LYSOGENIC,
                     ROUTE_WAIT_LYSOGENIC_FLOOR);
-                n = n + 1;
             }
-        }
-    }
-
-    // com todos no lugar, a hifa de cada colonia mira a celula mais perto (D6)
-    for (i = 0; i < agents_count; i++)
-    {
-        if (agents[i].species == SPECIES_MOLD)
-        {
-            aim_hypha(i);
         }
     }
 
@@ -3455,9 +3610,14 @@ int last_kill_points(void)
     return last_kill_pts;
 }
 
-// a composicao da fase, sem as filhas da divisao (#217)
+// a composicao da sala atual, sem as filhas da divisao (#217)
 int agents_initial(void)
 {
+    if (level_room_count() > 0)
+    {
+        return room_initial_agents;
+    }
+
     return phases[phase_index].count;
 }
 
@@ -3570,20 +3730,30 @@ int phase_position(int phase)
     return 0;
 }
 
-// mantem um valor dentro do mundo, respeitando o raio do nanobo
-static float clamp_to_world(float value, float limit)
-{
-    return fminf(fmaxf(value, (float)PLAYER_RADIUS), limit - (float)PLAYER_RADIUS);
-}
-
-// mantem o agente dentro do mundo e inverte o sentido quando ele bate
+// mantem o agente dentro da sala e inverte o sentido quando ele bate
 static void bounce_agent_off_bounds(int index)
 {
     float r = agent_radius(index);
-    float min_x = r;
-    float max_x = (float)LEGACY_WORLD_W - r;
-    float min_y = r;
-    float max_y = (float)LEGACY_WORLD_H - r;
+    int room = level_room_at(agents[index].x, agents[index].y);
+    float min_x;
+    float max_x;
+    float min_y;
+    float max_y;
+
+    if (room == -1)
+    {
+        room = level_current_room();
+    }
+
+    if (room == -1)
+    {
+        return;
+    }
+
+    min_x = level_room_origin_x(room) + r;
+    max_x = level_room_origin_x(room) + (float)ROOM_PX_W - r;
+    min_y = level_room_origin_y(room) + r;
+    max_y = level_room_origin_y(room) + (float)ROOM_PX_H - r;
 
     if (agents[index].x < min_x)
     {
@@ -3676,9 +3846,6 @@ static void push_player_off_hypha(void)
         }
     }
 
-    // o empurrao nao tira o nanobo do mundo
-    player.x = clamp_to_world(player.x, (float)LEGACY_WORLD_W);
-    player.y = clamp_to_world(player.y, (float)LEGACY_WORLD_H);
 }
 
 // separa agentes sobrepostos entre si e do nanobo
@@ -3859,6 +4026,8 @@ void lose_patient_cell(int index)
         return;
     }
 
+    // a celula que sai de cena sem leitura tambem deixa de contar no bonus
+    exclude_from_goal(index);
     agents[index].active = false;
 
     // conta tambem o rompimento, que passa por aqui (burst_cell)
@@ -3873,7 +4042,8 @@ void lose_patient_cell(int index)
 static void keep_beside_mother(int slot, int index)
 {
     if (circle_hits_solid(agents[slot].x, agents[slot].y, agent_radius(slot))
-        || room_of(agents[slot].x) != room_of(agents[index].x))
+        || level_room_at(agents[slot].x, agents[slot].y)
+            != level_room_at(agents[index].x, agents[index].y))
     {
         agents[slot].x = agents[index].x;
         agents[slot].y = agents[index].y;
@@ -3926,16 +4096,20 @@ static void divide_bacteria(int index)
     agents[slot].biofilm_extra = false;
 
     angle = ((float)rand() / ((float)RAND_MAX + 1.0f)) * 2.0f * (float)M_PI;
-    agents[slot].x = clamp_to_world(agents[index].x + cosf(angle) * offset, (float)LEGACY_WORLD_W);
-    agents[slot].y = clamp_to_world(agents[index].y + sinf(angle) * offset, (float)LEGACY_WORLD_H);
+    agents[slot].x = agents[index].x + cosf(angle) * offset;
+    agents[slot].y = agents[index].y + sinf(angle) * offset;
+    clamp_agent_to_room(&agents[slot].x, &agents[slot].y, agent_radius(slot));
     keep_beside_mother(slot, index);
     pick_new_direction(slot);
 
     agents_count = agents_count + 1;
 
     // a filha e uma ameaca a mais na fase e na run (#M4)
-    phase_threats = phase_threats + 1;
-    run_progress.threats = run_progress.threats + 1;
+    if (phase_room_counts_threats(level_current_room()))
+    {
+        phase_threats = phase_threats + 1;
+        run_progress.threats = run_progress.threats + 1;
+    }
 
     set_feedback("uma bactéria se dividiu em duas");
 }
@@ -3980,8 +4154,9 @@ static void bud_yeast(int index)
     agents[slot].host_cell = -1;
 
     angle = ((float)rand() / ((float)RAND_MAX + 1.0f)) * 2.0f * (float)M_PI;
-    agents[slot].x = clamp_to_world(agents[index].x + cosf(angle) * offset, (float)LEGACY_WORLD_W);
-    agents[slot].y = clamp_to_world(agents[index].y + sinf(angle) * offset, (float)LEGACY_WORLD_H);
+    agents[slot].x = agents[index].x + cosf(angle) * offset;
+    agents[slot].y = agents[index].y + sinf(angle) * offset;
+    clamp_agent_to_room(&agents[slot].x, &agents[slot].y, agent_radius(slot));
     keep_beside_mother(slot, index);
 
     // a vaga reaproveitada nao pode herdar a ultima leitura do painel
@@ -3991,8 +4166,11 @@ static void bud_yeast(int index)
     }
 
     // o broto e uma ameaca a mais na fase e na run
-    phase_threats = phase_threats + 1;
-    run_progress.threats = run_progress.threats + 1;
+    if (phase_room_counts_threats(level_current_room()))
+    {
+        phase_threats = phase_threats + 1;
+        run_progress.threats = run_progress.threats + 1;
+    }
 
     // so avisa se nada mais importante estiver no quadro
     if (feedback == NULL)
@@ -4022,15 +4200,8 @@ static void update_division(int index, double dt)
         return;
     }
 
-    // sala que o nanobo ainda nao visitou: o relogio da divisao anda mais devagar
-    if (room_visited(room_of(agents[index].x)))
-    {
-        agents[index].division_timer -= (float)dt;
-    }
-    else
-    {
-        agents[index].division_timer -= (float)dt / UNVISITED_DIVISION_FACTOR;
-    }
+    // so a sala atual roda (spec §5.2): a divisao sempre corre no tempo normal
+    agents[index].division_timer -= (float)dt;
 
     if (agents[index].division_timer <= 0.0f)
     {
@@ -4139,49 +4310,76 @@ static void update_hazards(double dt)
     }
 }
 
-// correnteza da fase: empurra o nanobo, os cocos soltos, os virus livres e os
-// projeteis inimigos (#237, #89)
+// correnteza da sala: as celulas ~ empurram o nanobo, os cocos soltos, os virus
+// livres e os projeteis inimigos na direcao do cabecalho (spec §5.3, #237)
 static void apply_currents(double dt)
 {
-    int c;
+    const RoomDef* def = level_room(level_current_room());
+    float ox;
+    float oy;
+    int row;
+    int col;
     int i;
-    const Current* list = phases[phase_index].currents;
 
-    for (c = 0; c < phases[phase_index].current_count; c++)
+    if (def == NULL || (def->current_vx == 0.0f && def->current_vy == 0.0f))
     {
-        const Current* k = &list[c];
+        return;
+    }
 
-        if (player.x >= k->x0 && player.x <= k->x1 && player.y >= k->y0 && player.y <= k->y1)
+    ox = level_room_origin_x(level_current_room());
+    oy = level_room_origin_y(level_current_room());
+
+    for (row = 0; row < ROOM_ROWS; row++)
+    {
+        for (col = 0; col < ROOM_COLS; col++)
         {
-            player.x += k->vx * (float)dt;
-            player.y += k->vy * (float)dt;
-        }
+            float x0;
+            float x1;
+            float y0;
+            float y1;
 
-        for (i = 0; i < agents_count; i++)
-        {
-            bool carried = agents[i].shape == SHAPE_COCCUS
-                || (agents[i].species == SPECIES_VIRUS && agents[i].virus_state == VIRUS_FREE);
-
-            if (!agents[i].active || !carried || agents[i].colonizing
-                || agents[i].ai_state == AI_HOLD)
+            if (def->grid[row][col] != '~')
             {
                 continue;
             }
 
-            if (agents[i].x >= k->x0 && agents[i].x <= k->x1 && agents[i].y >= k->y0 && agents[i].y <= k->y1)
-            {
-                agents[i].x += k->vx * (float)dt;
-                agents[i].y += k->vy * (float)dt;
-            }
-        }
+            x0 = ox + (float)col * (float)TILE;
+            x1 = x0 + (float)TILE;
+            y0 = oy + (float)row * (float)TILE;
+            y1 = y0 + (float)TILE;
 
-        for (i = 0; i < MAX_ENEMY_SHOTS; i++)
-        {
-            if (enemy_shots[i].active && enemy_shots[i].x >= k->x0 && enemy_shots[i].x <= k->x1
-                && enemy_shots[i].y >= k->y0 && enemy_shots[i].y <= k->y1)
+            if (player.x >= x0 && player.x < x1 && player.y >= y0 && player.y < y1)
             {
-                enemy_shots[i].x += k->vx * (float)dt;
-                enemy_shots[i].y += k->vy * (float)dt;
+                player.x += def->current_vx * (float)dt;
+                player.y += def->current_vy * (float)dt;
+            }
+
+            for (i = 0; i < agents_count; i++)
+            {
+                bool carried = agents[i].shape == SHAPE_COCCUS
+                    || (agents[i].species == SPECIES_VIRUS && agents[i].virus_state == VIRUS_FREE);
+
+                if (!agents[i].active || !carried || agents[i].colonizing
+                    || agents[i].ai_state == AI_HOLD)
+                {
+                    continue;
+                }
+
+                if (agents[i].x >= x0 && agents[i].x < x1 && agents[i].y >= y0 && agents[i].y < y1)
+                {
+                    agents[i].x += def->current_vx * (float)dt;
+                    agents[i].y += def->current_vy * (float)dt;
+                }
+            }
+
+            for (i = 0; i < MAX_ENEMY_SHOTS; i++)
+            {
+                if (enemy_shots[i].active && enemy_shots[i].x >= x0 && enemy_shots[i].x < x1
+                    && enemy_shots[i].y >= y0 && enemy_shots[i].y < y1)
+                {
+                    enemy_shots[i].x += def->current_vx * (float)dt;
+                    enemy_shots[i].y += def->current_vy * (float)dt;
+                }
             }
         }
     }
@@ -4481,8 +4679,24 @@ static void update_enemy_shots(double dt)
             continue;
         }
 
-        enemy_shots[i].x += enemy_shots[i].dx * enemy_shots[i].speed * (float)dt;
-        enemy_shots[i].y += enemy_shots[i].dy * enemy_shots[i].speed * (float)dt;
+        {
+            float step_x = enemy_shots[i].dx * enemy_shots[i].speed * (float)dt;
+            float step_y = enemy_shots[i].dy * enemy_shots[i].speed * (float)dt;
+
+            enemy_shots[i].x += step_x;
+            enemy_shots[i].y += step_y;
+
+            // valvula aberta: contra a corrente o tiro para ali
+            if (valve_blocks(enemy_shots[i].x, enemy_shots[i].y,
+                enemy_shots[i].dx, enemy_shots[i].dy))
+            {
+                enemy_shots[i].x -= step_x;
+                enemy_shots[i].y -= step_y;
+                enemy_shots[i].active = false;
+                continue;
+            }
+        }
+
         enemy_shots[i].life -= (float)dt;
 
         // tiro que entra na parede some ali: o virus nao cai livre e o esporo
@@ -4493,8 +4707,7 @@ static void update_enemy_shots(double dt)
             continue;
         }
 
-        if (enemy_shots[i].life <= 0.0f || enemy_shots[i].x < 0.0f || enemy_shots[i].y < 0.0f
-            || enemy_shots[i].x > (float)LEGACY_WORLD_W || enemy_shots[i].y > (float)LEGACY_WORLD_H)
+        if (enemy_shots[i].life <= 0.0f)
         {
             // o virus da rajada termina o voo e cai livre no muco (#86)
             if (enemy_shots[i].kind == SHOT_VIRION)
@@ -4810,6 +5023,15 @@ void update_match(double dt)
         return;
     }
 
+    // a transicao roda sozinha: a simulacao fica parada, a camera desliza e os
+    // agentes da sala nova nascem no fim (spec §5.2, Review Focus 2)
+    if (level_transition_active())
+    {
+        level_update((float)dt);
+        update_camera();
+        return;
+    }
+
     for (int i = 0; i < agents_count; i++)
     {
         float speed_factor = 1.0f;
@@ -4882,8 +5104,20 @@ void update_match(double dt)
             move_speed = (float)agents[i].speed;
         }
 
-        agents[i].x += (float)(agents[i].dx * move_speed * speed_factor * dt);
-        agents[i].y += (float)(agents[i].dy * move_speed * speed_factor * dt);
+        {
+            float step_x = (float)(agents[i].dx * move_speed * speed_factor * dt);
+            float step_y = (float)(agents[i].dy * move_speed * speed_factor * dt);
+
+            agents[i].x += step_x;
+            agents[i].y += step_y;
+
+            // valvula aberta: contra a corrente o agente nao avanca
+            if (valve_blocks(agents[i].x, agents[i].y, agents[i].dx, agents[i].dy))
+            {
+                agents[i].x -= step_x;
+                agents[i].y -= step_y;
+            }
+        }
 
         bounce_agent_off_bounds(i);
     }
@@ -5001,9 +5235,8 @@ void update_match(double dt)
 
     apply_currents(dt);
 
-    // o nanobo nao sai do mundo nem entra em parede, pilar ou porta fechada (D8a)
-    player.x = clamp_to_world(player.x, (float)LEGACY_WORLD_W);
-    player.y = clamp_to_world(player.y, (float)LEGACY_WORLD_H);
+    // o nanobo nao entra em parede, pilar ou porta fechada (D8a); a porta
+    // aberta deixa o centro cruzar a borda, e o level_update dispara o deslize
     push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
 
     repel_touching_agents();
@@ -5041,15 +5274,54 @@ void update_match(double dt)
     // a celula e a hifa empurram o nanobo: ele continua fora dos solidos; depois
     // a sala em que ele entrou trava ou a contida abre (D8a)
     push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
-    dungeon_update();
+    level_update((float)dt);
 
     conclude_phase_if_ready();
 }
 
 #ifdef _DEBUG
+// sala e tile da saida do orgao; false quando o orgao nao tem X
+static bool find_exit_tile(int* room, int* row, int* col)
+{
+    int r;
+
+    for (r = 0; r < level_room_count(); r++)
+    {
+        const RoomDef* def = level_room(r);
+        int y;
+        int x;
+
+        for (y = 0; y < ROOM_ROWS; y++)
+        {
+            for (x = 0; x < ROOM_COLS; x++)
+            {
+                if (def->grid[y][x] == 'X')
+                {
+                    *room = r;
+                    *row = y;
+                    *col = x;
+                    return true;
+                }
+            }
+        }
+    }
+
+    return false;
+}
+
 void debug_complete_phase(bool identify)
 {
+    int exit_room = -1;
+    int exit_row = 0;
+    int exit_col = 0;
     int i;
+
+    // a tecla F leva a sala da saida quando ela nao e a atual
+    if (find_exit_tile(&exit_room, &exit_row, &exit_col)
+        && exit_room != level_current_room())
+    {
+        level_set_current_room(exit_room);
+    }
 
     if (identify)
     {
@@ -5082,8 +5354,15 @@ void debug_complete_phase(bool identify)
         enemy_shots[i].active = false;
     }
 
-    player.x = DESTINATION_X;
-    player.y = DESTINATION_Y;
+    level_contain_room(level_current_room());
+
+    if (exit_room != -1)
+    {
+        player.x = level_room_origin_x(exit_room)
+            + (float)exit_col * (float)TILE + (float)TILE / 2.0f;
+        player.y = level_room_origin_y(exit_room)
+            + (float)exit_row * (float)TILE + (float)TILE / 2.0f;
+    }
 }
 
 void debug_add_layer(void)
@@ -5101,7 +5380,7 @@ void debug_add_layer(void)
                 agents[i].identified = true;
 
                 // so os agentes iniciais contam, como no scan real (#217)
-                if (i < agents_initial())
+                if (i < agents_initial() && identified_count < identification_goal())
                 {
                     identified_count = identified_count + 1;
                 }

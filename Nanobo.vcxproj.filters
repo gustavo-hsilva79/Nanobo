@@ -51,9 +51,6 @@
     <ClCompile Include="src\gameplay\ranking.c">
       <Filter>Gameplay</Filter>
     </ClCompile>
-    <ClCompile Include="src\gameplay\dungeon.c">
-      <Filter>Gameplay</Filter>
-    </ClCompile>
     <ClCompile Include="src\gameplay\diary.c">
       <Filter>Gameplay</Filter>
     </ClCompile>

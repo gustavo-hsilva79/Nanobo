@@ -126,7 +126,7 @@ Nanobo/
 ├── src/                    # Código-fonte
 │   ├── core/               # Máquina de estados das cenas
 │   ├── entities/           # Entidades do jogo
-│   ├── gameplay/           # Regras (gameplay.c), Top 10 (ranking.c), salas (dungeon.c) e diário (diary.c)
+│   ├── gameplay/           # Regras (gameplay.c), salas (level.c), Top 10 (ranking.c) e diário (diary.c)
 │   ├── render/             # Desenho do mundo (world.c) e efeitos de impacto (feel.c)
 │   ├── scenes/             # Enum das cenas
 │   └── ui/                 # Kit de interface, HUD e telas (ui_kit.c, hud.c, screens.c)
@@ -149,7 +149,7 @@ Nanobo/
 └── Nanobo.vcxproj          # Projeto do Visual Studio
 ```
 
-> **Atenção:** entram na compilação os doze `<ClCompile>` de `Nanobo.vcxproj`: `src/main.c`, `src/core/game.c`, `src/entities/entities.c`, `src/gameplay/gameplay.c`, `src/gameplay/ranking.c`, `src/gameplay/dungeon.c`, `src/gameplay/diary.c`, `src/render/world.c`, `src/render/feel.c`, `src/ui/ui_kit.c`, `src/ui/hud.c` e `src/ui/screens.c`. O `src/scenes/scenes.h` também é compilado, porque `src/core/game.h` o inclui.
+> **Atenção:** entram na compilação os `<ClCompile>` listados em `Nanobo.vcxproj` (vinte e um em 30/11; a lista do projeto é a fonte de verdade). O `src/scenes/scenes.h` também é compilado, porque `src/core/game.h` o inclui.
 
 ## Planejamento acadêmico
 

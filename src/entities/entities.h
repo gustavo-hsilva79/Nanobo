@@ -19,12 +19,6 @@
 #define WORLD_W 2560   // grade de ate 4x3 salas de 640x320
 #define WORLD_H 960
 
-// mundo de faixas do 2.x: 3 faixas de 640 de largura, 512 de altura. as regras
-// de hoje (dungeon.c, faixas, camera, destino) usam este ate a Task 2 trocar
-// pelas salas de level.c
-#define LEGACY_WORLD_W 1920
-#define LEGACY_WORLD_H 512
-
 // raio de desenho e de colisao dos agentes em pixels (metade do sprite de 32x32)
 #define AGENT_RADIUS 16
 
@@ -208,41 +202,9 @@ typedef struct
     Shape shape; // forma da bacteria; SHAPE_NONE fora das bacterias (#214)
 } PhaseAgent;
 
-// faixa de correnteza: retangulo do mundo e o empurrao em px/s (#237)
-typedef struct
-{
-    float x0;
-    float y0;
-    float x1;
-    float y1;
-    float vx;
-    float vy;
-} Current;
-
-// faixas do mundo: tres telas de 640 px, cada uma com um encontro (D7)
-#define ROOM_COUNT 3
-#define ROOM_W 640
-
 // o nanobo nasce na faixa 0 e anda para a direita ate o destino (D7)
 #define PLAYER_START_X 96.0f
 #define PLAYER_START_Y 256.0f
-
-// retangulo solido do mundo: parede, pilar ou porta fechada (D8a)
-typedef struct
-{
-    float x0;
-    float y0;
-    float x1;
-    float y1;
-} Wall;
-
-// cada faixa e uma sala: parede de 32 px entre as salas, com uma porta de
-// DOOR_Y0 a DOOR_Y1; a sala trava quando o nanobo passa ROOM_ENTER_MARGIN
-// das paredes laterais dela (D8a)
-#define WALL_THICK 32
-#define DOOR_Y0 192.0f
-#define DOOR_Y1 320.0f
-#define ROOM_ENTER_MARGIN 48.0f
 
 // papel de um membro no encontro; a especie e sorteada dentro do papel (D7)
 typedef enum
@@ -287,8 +249,6 @@ typedef struct
     const char* title;
     const PhaseAgent* members;
     int count;
-    const Current* currents;
-    int current_count;
     const Encounter* encounters;
     int encounter_count;
     // 3.0 (contrato, 29/11): o orgao que a fase e dentro do caso
