@@ -113,7 +113,10 @@ static const Encounter placeholder_encounters[] =
 
 // a ordem das fases e a ordem dos orgaos (0 sangue ... 6 tb); a rota de hoje
 // joga so as tres primeiras (phase_count() em gameplay.c). room_files fica
-// vazio ate a Task 2 escrever as salas
+// vazio ate a Task 2 escrever as salas; o nome do arquivo usa o nome curto do
+// orgao (assets/salas/leo/sangue_<n>.txt, vias, pulmao, intestino;
+// assets/salas/malaria/malaria_<n>.txt, chagas/chagas_<n>.txt, tb/tb_<n>.txt),
+// e os ids das conversas usam a key
 const Phase phases[PHASE_COUNT] =
 {
     { "Fase 1", phase_one_agents, NUM_AGENTES, phase_one_currents, 2,

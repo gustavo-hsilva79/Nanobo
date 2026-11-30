@@ -5136,6 +5136,10 @@ BarkId bark_take(void)
     return BARK_NONE;
 }
 
+void bark_reset_organ(void)
+{
+}
+
 void conversation_request(const char* id)
 {
     (void)id;

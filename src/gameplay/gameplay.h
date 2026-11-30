@@ -707,6 +707,7 @@ typedef enum { BARK_NONE, BARK_WRONG_WEAPON, BARK_LOW_VITALS, BARK_ENDOTOXIN, BA
                BARK_COMBO, BARK_CARD, BARK_COUNT } BarkId;
 void bark_emit(BarkId id);
 BarkId bark_take(void);     // fila de 4; a ui consome
+void bark_reset_organ(void); // no inicio de cada orgao: zera a fila e o teto de repeticao
 void conversation_request(const char* id);   // pedida pelo jogo; a ui toca na proxima transicao
 const char* conversation_take(void);
 

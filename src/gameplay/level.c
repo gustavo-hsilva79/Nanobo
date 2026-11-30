@@ -185,3 +185,15 @@ bool level_player_on_exit(void)
 {
     return false;
 }
+
+bool level_load_rooms_from_text(const char* const* texts, int n)
+{
+    (void)texts;
+    (void)n;
+    return false;
+}
+
+void level_set_current_room(int room)
+{
+    (void)room;
+}

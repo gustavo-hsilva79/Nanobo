@@ -66,4 +66,10 @@ int level_transition_to(void);
 bool level_exit_open(void);                          // TILE_EXIT abre quando o chefe cai
 bool level_player_on_exit(void);
 
+// ganchos de teste (contrato): instala n salas a partir do texto, como o orgao
+// atual, sem ler arquivo; false se alguma nao passa no parse. e troca a sala
+// atual sem transicao
+bool level_load_rooms_from_text(const char* const* texts, int n);
+void level_set_current_room(int room);
+
 #endif

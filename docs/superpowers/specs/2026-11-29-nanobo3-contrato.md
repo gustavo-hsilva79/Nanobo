@@ -14,7 +14,8 @@ Every later task codes against this file. A signature changes only through the c
 | `WORLD_W/H` | 2560×960 as specified; the 2.x strip world lives on as `LEGACY_WORLD_W` 1920 / `LEGACY_WORLD_H` 512 (`entities.h`), used by `gameplay.c` (clamps, camera, projectile bounds, spawn clamps), `DESTINATION_X/Y` in `gameplay.h` and `dungeon.c` | Task 2 (switches to the rooms of `level.c` and removes `LEGACY_*`) |
 | `point_in_solid`, `circle_hits_solid`, `push_out_of_solids` | declared in both `gameplay.h` and `level.h` (compatible duplicate declarations), **defined in `dungeon.c`**; `level.c` does not define them | Task 2 moves the definitions to `level.c`, deletes `dungeon.c` and the `gameplay.h` copies |
 | new scenes | `GAME_SCENE_CASES/OPTIONS/CODEX/CONTINUE` exist in `scenes.h` (after `ROUTE`, before `EXIT`); `game_set_scene` still ignores anything after `ROUTE` | Task 4 |
-| barks | `bark_emit`, `bark_take`, `conversation_request`, `conversation_take` are stubs at the end of `gameplay.c` | Task 5 |
+| barks | `bark_emit`, `bark_take`, `bark_reset_organ`, `conversation_request`, `conversation_take` are stubs at the end of `gameplay.c` | Task 5 |
+| `phases[1].tools` | only `{ LASER_NEUTRALIZE }`: `LASER_LYSE` is the organ item (`item_laser`), per spec §6.1. **Task 6 must keep `item_laser` usable while `level_room_count() == 0`** (the legacy strip world has no pedestal), or phase 2 (infected cells need Lyse) can't be won. Same for every organ whose item is the only cure | Task 6 |
 
 ## 1.1 `entities.h` (additions)
 
@@ -149,11 +150,18 @@ bool level_exit_open(void);                          // TILE_EXIT abre quando o 
 bool level_player_on_exit(void);
 ```
 
+Test hooks (contract, no file I/O):
+
+```c
+bool level_load_rooms_from_text(const char* const* texts, int n); // parse + instala n salas como o orgao atual; false se alguma falha
+void level_set_current_room(int room);                            // troca a sala atual sem transicao
+```
+
 `level.h` includes `entities.h`, not `gameplay.h`. Note `level_wall_mask` returns 0..15 and is the atlas column of row 0.
 
 ### Room file grammar
 
-- One UTF-8 file per room, `assets/salas/<caso>/<orgao>_<n>.txt`.
+- One UTF-8 file per room, `assets/salas/<caso>/<orgao>_<n>.txt`. **File names use the short organ name**, not `phases[].key`: `assets/salas/leo/sangue_<n>.txt`, `leo/vias_<n>.txt`, `leo/pulmao_<n>.txt`, `leo/intestino_<n>.txt`, `assets/salas/malaria/malaria_<n>.txt`, `assets/salas/chagas/chagas_<n>.txt`, `assets/salas/tb/tb_<n>.txt`. `phases[].room_files` lists these paths (filled by Tasks 2/10/11). Conversation ids and the atlas use `phases[].key` (`leo_sangue`, …).
 - Header lines `chave: valor`. Keys: `sala`, `grade`, `tipo`, `alvo`, `encontros`, `corrente`, `puzzle`. `#` starts a comment in the header.
   - `sala: leo_sangue_2` (≤ 31 chars, goes to `RoomDef.name`)
   - `grade: 1 0` (gx gy, inside 4×3)
@@ -287,6 +295,7 @@ typedef enum { BARK_NONE, BARK_WRONG_WEAPON, BARK_LOW_VITALS, BARK_ENDOTOXIN, BA
                BARK_COMBO, BARK_CARD, BARK_COUNT } BarkId;
 void bark_emit(BarkId id);
 BarkId bark_take(void);     // fila de 4; a ui consome
+void bark_reset_organ(void); // no inicio de cada orgao: zera a fila e o teto de repeticao (2 por id)
 void conversation_request(const char* id);   // pedida pelo jogo; a ui toca na proxima transicao
 const char* conversation_take(void);
 ```
@@ -420,6 +429,8 @@ Outside the repository, `../Nanobo-testes/t3/`:
 NANOBO_SRC=/c/nanobo-wt/t2 bash "/c/Users/GIGABYTE/OneDrive - SENAC - SP/SENAC/Projetos/2° Semestre/Projeto Integrador/Nanobo-testes/t3/build_tests.sh" level
 ```
 
-- Areas: `contrato` (Task 1 values, in `harness_main.c`), `level`, `items`, `score`, `boss`, `puzzle`, `progress`; no area = all. Each task edits only its own `t_<area>.c` (`void run_<area>_tests(void)`), with `CHECK(cond)` or `CHECK_NAMED("nome", cond)` from `t3.h`.
+- Areas: `contrato` (Task 1 values, in `harness_main.c`), `level` (T2), `items`/`score` (T6), `boss` (T7), `puzzle` (T9), `progress` (T4), `barks` (T5); no area = all.
+- The `contrato` area enforces, for all 7 phases, `phases[i].boss == i`, `count >= 1` and `encounter_count >= 1` (Task 11 must keep it).
+- `build_tests.sh` also copies `<tree>/assets/salas` (when it exists) next to `t3.exe`, so `level_load_organ` reads rooms by the same relative path as the game; `ui/` and `render/` are not compiled, so dialogue/codex texts are not tested there. Each task edits only its own `t_<area>.c` (`void run_<area>_tests(void)`), with `CHECK(cond)` or `CHECK_NAMED("nome", cond)` from `t3.h`.
 - The build compiles every `.c` in `src/gameplay`, `src/entities` and `src/core` of the given tree (no `ui/`, no `render/`), so a new gameplay file is picked up without editing the script.
-- The old harness: `NANOBO_SRC=<tree> TMPDIR="$TEMP" bash ../Nanobo-testes/build_harness.sh` (same globbing; 701 tests on 30/11).
+- The old harness: `NANOBO_SRC=<tree> TMPDIR="$TEMP" bash ../Nanobo-testes/build_harness.sh` (same globbing; builds in `$TMPDIR/nanobo-harness-<tree name>` so parallel worktrees don't collide; 701 tests on 30/11).
