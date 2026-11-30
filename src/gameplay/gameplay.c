@@ -28,6 +28,10 @@ static bool entrance_pending = false;
 static bool low_vitals_warned = false;
 static bool room_lock_warned = false;
 
+// posto da sala 2: uma recarga por visita (a visita acaba ao trocar de sala)
+static int rest_station_room = -2;
+static bool rest_station_used = false;
+
 // a invulnerabilidade precisa existir para o dano nao virar por quadro
 _Static_assert(INVULNERABILITY_TIME > 0.0, "invulnerabilidade precisa ser positiva");
 
@@ -74,6 +78,10 @@ static unsigned int bonus_excluded_mask = 0;
 
 // indice da fase corrente: 0 = Fase 1 (#M4)
 static int phase_index = 0;
+
+// tiros errados dos orgaos anteriores do caso: a microbiota inicial do
+// intestino desconta o uso de antibiotico da partida inteira (spec §8.2.5)
+static int case_wrong_before = 0;
 
 // orgao ainda sem salas (Tasks 10/11): a fase conclui como no 2.x, sem mapa
 static bool legacy_placeholder = false;
@@ -2820,6 +2828,72 @@ void place_room_agents(int room)
         }
     }
 
+    // cada 'c' e uma celula saudavel do paciente: o puzzle das escondidas conta
+    // as celulas da sala e tres delas vem infectadas pelas ancoras de encontro
+    for (row = 0; row < ROOM_ROWS && count < MAX_AGENTS; row++)
+    {
+        for (col = 0; col < ROOM_COLS && count < MAX_AGENTS; col++)
+        {
+            int member;
+
+            if (def->grid[row][col] != 'c')
+            {
+                continue;
+            }
+
+            member = find_member(phase, ROLE_CELL, member_used);
+
+            if (member == -1)
+            {
+                continue;
+            }
+
+            member_used[member] = true;
+            init_room_agent(count, phase, member);
+            place_agent_at(count, ox + (float)col * (float)TILE + (float)TILE / 2.0f,
+                oy + (float)row * (float)TILE + (float)TILE / 2.0f, ox, oy);
+            count = count + 1;
+        }
+    }
+
+    {
+        int allies = 0;
+        int ally_limit = MAX_AGENTS;
+
+        // a sala 1 do intestino nasce com a microbiota que sobrou do caso
+        if (def->type == ROOM_ENTRY && phase_index == PHASE_INTESTINE)
+        {
+            ally_limit = microbiota_start(run_progress.reserve_spent, case_wrong_before);
+        }
+
+        for (row = 0; row < ROOM_ROWS && count < MAX_AGENTS; row++)
+        {
+            for (col = 0; col < ROOM_COLS && count < MAX_AGENTS; col++)
+            {
+                int member;
+
+                if (def->grid[row][col] != 'a' || allies >= ally_limit)
+                {
+                    continue;
+                }
+
+                member = find_member(phase, ROLE_ALLY, member_used);
+
+                if (member == -1)
+                {
+                    continue;
+                }
+
+                member_used[member] = true;
+                init_room_agent(count, phase, member);
+                place_agent_at(count, ox + (float)col * (float)TILE + (float)TILE / 2.0f,
+                    oy + (float)row * (float)TILE + (float)TILE / 2.0f, ox, oy);
+                allies = allies + 1;
+                count = count + 1;
+            }
+        }
+    }
+
     agents_count = count;
     room_initial_agents = count;
 
@@ -3962,6 +4036,32 @@ int spore_wait_current(void)
     return spore_wait_applied;
 }
 
+// microbiota inicial do intestino (spec §8.2.5): seis aliados menos uma carga
+// de Reserva gasta no caso e um a cada tres tiros errados, com piso de 2
+int microbiota_start(int reserve_spent, int wrong_shots)
+{
+    int count;
+
+    if (reserve_spent < 0)
+    {
+        reserve_spent = 0;
+    }
+
+    if (wrong_shots < 0)
+    {
+        wrong_shots = 0;
+    }
+
+    count = MICROBIOTA_START_MAX - (reserve_spent + wrong_shots / 3);
+
+    if (count < MICROBIOTA_START_MIN)
+    {
+        count = MICROBIOTA_START_MIN;
+    }
+
+    return count;
+}
+
 // pousa um esporo no ponto se ele estiver livre: longe de todo agente vivo e do nanobo
 static bool seed_spore_at(float px, float py)
 {
@@ -4060,6 +4160,13 @@ static int find_start_tile(int* row, int* col)
 static void start_phase(int index)
 {
     int i;
+
+    // ao trocar de orgao, os tiros errados do anterior entram na conta do caso
+    // (a microbiota do intestino desconta esse total, spec §8.2.5)
+    if (phase_index >= 0 && index != phase_index)
+    {
+        case_wrong_before = case_wrong_before + progress.wrong_decisions;
+    }
 
     // a foto dos totais no comeco do orgao: o continue restaura e recomeca o
     // orgao sem contar duas vezes o que a tentativa abandonada somou (task 6)
@@ -4337,6 +4444,8 @@ void reset_match()
     // os outros casos tem um orgao so
     phase_step = 0;
     route_chosen = false;
+    case_wrong_before = 0;
+    phase_index = -1;
 
     if (run_case == CASE_LEO)
     {
@@ -5843,6 +5952,42 @@ static float mold_ai(int index, float dt)
     return 0.0f;
 }
 
+// posto da sala 2: tocar no H uma vez por visita enche a Reserva, o Pulso e
+// repara 30 de integridade (spec §5.1); a visita acaba ao trocar de sala
+static void update_rest_station(void)
+{
+    int room = level_current_room();
+
+    if (room != rest_station_room)
+    {
+        rest_station_room = room;
+        rest_station_used = false;
+    }
+
+    if (rest_station_used || room < 0
+        || level_tile_at(player.x, player.y) != TILE_REST)
+    {
+        return;
+    }
+
+    rest_station_used = true;
+    player.health = fminf(player.health + REPAIR_AMOUNT, PLAYER_MAX_HEALTH);
+
+    if (reserve_charges_left() < RESERVE_CHARGES)
+    {
+        reserve_set(RESERVE_CHARGES);
+    }
+
+    // o Pulso volta por um coletavel no chao: a coleta ja toca o som e o feel
+    if (pulse_charges() < PULSE_CHARGES)
+    {
+        spawn_pickup(PICKUP_PULSE, player.x, player.y);
+    }
+
+    gameplay_sfx(SFX_EVENT_ITEM);
+    set_feedback("posto: integridade, Reserva e Pulso recarregados");
+}
+
 void update_match(double dt)
 {
     float dir_x = 0.0f;
@@ -6099,6 +6244,9 @@ void update_match(double dt)
     // o nanobo nao entra em parede, pilar ou porta fechada (D8a); a porta
     // aberta deixa o centro cruzar a borda, e o level_update dispara o deslize
     push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
+
+    // o posto da sala 2 responde ao toque antes dos coletaveis do quadro
+    update_rest_station();
 
     // coletaveis por contato, com o raio do nanobo + 10 (task 6)
     items_update((float)dt);

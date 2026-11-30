@@ -592,6 +592,12 @@ int spore_load_current(void);
 // defesa fraca do paciente; o relatorio mostra as duas partes separadas
 int spore_wait_current(void);
 
+// microbiota inicial do intestino (spec §8.2.5, Task 10): 6 menos as cargas de
+// Reserva gastas no caso e um a cada 3 tiros errados, com piso de 2
+#define MICROBIOTA_START_MAX 6
+#define MICROBIOTA_START_MIN 2
+int microbiota_start(int reserve_spent, int wrong_shots);
+
 // centro do segmento k (1 a hypha_len) da hifa do bolor (#229)
 void hypha_segment(int index, int k, float* x, float* y);
 bool phase_has_bacteria();
