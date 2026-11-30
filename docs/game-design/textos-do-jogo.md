@@ -335,15 +335,15 @@ Três selos por fase, na ordem `k = 0, 1, 2` do `seal_achieved(k)` (`src/gamepla
 
 ## 2.1 Regra de tipografia (medida em 03/11/2026)
 
-**Maiúscula acentuada não desenha.** A fonte embutida devolve glifo errado para `Í`, `Ç`, `Ã`, `Ó` maiúsculos — `FASE 1 CONCLUÍDA` saía `CONCLU f DA`, `MOVIMENTAÇÃO` saía `MOVIMENTAÇ%Ø` — enquanto as **minúsculas acentuadas saem com o glifo certo** (`ç`, `ã`, `ó`, `ê`, `ô`, `í`).
+**Maiúscula acentuada desenha (fonte própria, 30/11, Nanobô 3.0).** A fonte embutida do Allegro devolvia glifo errado para `Í`, `Ç`, `Ã`, `Ó` maiúsculos (`FASE 1 CONCLUÍDA` saía `CONCLU f DA`). Desde 30/11 a interface usa a fonte de bitmap `assets/fonts/nanobo_fonte.png`, feita à mão por `../Nanobo-testes/gerar_fonte.py`: os glifos de `32` a `126` e de `160` a `255` (Latin-1 inteiro, `À` a `Ý` e `à` a `ÿ` incluídos), 12 linhas de altura (maiúscula na 3 a 9, acento nas linhas 0 a 2, cedilha e descendentes nas 10 e 11), **largura proporcional** e 1 px de espaçamento, desenhada em 2×. `ê` e `ô` deixaram de ficar apertados: o circunflexo tem 3 px de largura e uma linha livre antes da letra. A fonte embutida só sobrou na leitura do F1 e no bitmap do título `NANOBÔ`.
 
-**`ê` e `ô` ficam apertados na fonte pequena (25/11).** Os textos com `ê` e `ô` (`Lisogênico`, `você`, `colônia`, `Nanobô`, `bônus`) estão **corretos**, decisão do dono de 25/11. O problema é o tamanho da fonte embutida: no glifo de 8 px, o circunflexo encosta na letra, e numa captura reduzida o `ê` lembra `@` e o `ô` lembra `8`. É uma questão de legibilidade da fonte, não do texto nem do código, e fica para o redesenho da interface que vem a seguir.
+**Largura em pixels, não em caracteres (30/11).** Cada glifo tem a sua largura (de 1 a 6 px na fonte, de 2 a 12 px na tela), então **o orçamento de uma linha é medido em pixels com `ui_text_width`**, nunca por contagem de caracteres. As colunas «Caracteres» das tabelas continuam como referência de tamanho; os limites antigos de «8 px por caractere» (16 px na tela) são teto conservador: a média da fonte nova é de 5 a 6 px por caractere (10 a 12 na tela). A caixa de texto do jogo continua de 8 linhas (`ui_line_height()` = 16 px na tela): `ui_text` sobe o desenho 3 linhas, para a maiúscula cair onde caía com a fonte embutida, e o acento das maiúsculas invade a linha de cima.
 
 Regras que valem para todo texto novo:
 
 - Títulos e rótulos em **caixa de frase** (`Fase 1 concluída`, `Objetivo da missão`, `Identificação concluída`).
-- Caixa alta só em texto **sem acento** (`INICIAR`, `CONTINUAR`, `COMO JOGAR` quando não houver acento).
-- Nenhum texto desenhado pode ter maiúscula acentuada. `NANOBÔ` é exceção registrada: é o nome do jogo, desenhado em bitmap ampliado 3×, onde o glifo é legível mas não correto.
+- Caixa alta pode ter acento (`PULMÃO`, `VIAS AÉREAS`, `DIÁRIO`), desde que o glifo conste do Latin-1 (30/11). Prefira a caixa de frase para títulos e rótulos longos.
+- Maiúscula acentuada é permitida em todo texto novo. `NANOBÔ` continua desenhado em bitmap ampliado 3×, a partir da fonte embutida.
 - **Tecla em caixinha (27/11, decisão do dono):** o nome de tecla ou botão vem entre colchetes (`[enter]`, `[botão direito]`) e é desenhado como tampa de tecla: nome em `UI_KEY` numa caixa de 14 px de altura com borda `UI_KEY` e fundo `UI_INK`, 3 px de folga de cada lado. Os colchetes não aparecem nem contam nos caracteres (como as chaves do `{termo}`), mas cada tecla soma **+6 px** à largura da linha (`marked_text_width`). Só nomes de tecla/botão levam colchetes, nunca verbos.
 - **Cor por marca (27/11, decisão do dono):** `<c:texto>` pinta só o trecho entre `<c:` e `>` com a cor do código, no alfa da cor base (como o `{termo}`); as marcas não aparecem nem contam nos caracteres nem na largura, e não se aninham (nada de marca dentro de `{termo}` ou de outra marca). Mesmo parser do `{termo}` e da `[tecla]` (`draw_dialog_line`, `draw_marked_text`, `draw_marked_text_aligned`, `marked_text_width`, `dialog_visible_chars`). Códigos:
 
@@ -383,7 +383,7 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 
 **Leitura dos contadores:** um tratamento completo é uma bactéria eliminada com as duas doses do antibiótico certo. A Reserva não conta como tratamento, e o relatório a separa entre a gasta numa resistente e a gasta numa bactéria comum. `shape_guesses` conta o antibiótico errado dado depois de ler só a forma (FB-05).
 
-**Regra de tipografia:** seguir a seção 2.1. Utilizar hífen ASCII em `Gram-` e evitar maiúsculas acentuadas.
+**Regra de tipografia:** seguir a seção 2.1. Utilizar hífen ASCII em `Gram-`; maiúsculas acentuadas são permitidas desde 30/11.
 
 **Fonte:** Issue #210 — Resumo por objetivo na tela de Resultados (RF-07).
 
