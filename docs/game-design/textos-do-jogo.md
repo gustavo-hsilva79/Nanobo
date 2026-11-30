@@ -128,6 +128,19 @@ Feedback da fase e leituras do scanner que a task 6 acrescenta. As falas curtas 
 | FB3-06 | Bisturi num agente que não é bolor (não corta nada) | `o <wR:Bisturi> só corta hifa e fibrina` | 34 | task 6, fix round 1; item do órgão do sangue |
 | FB3-07 | Bisturi num TILE_CUTTABLE (fibrina/coágulo) | `o <wR:Bisturi> cortou a fibrina` | 29 | task 6, fix round 1; `level_cut` (task 2) |
 
+## 1.4 Conversas e falas (F2c, 29/11)
+
+Caixa de 1180×200 no rodapé, retrato à esquerda e texto com máquina de escrever; a fala de uma linha fica 2,5 s no alto da faixa do mundo. Os textos de cada conversa e de cada fala são provisórios até a Task 14 (contrato §1.7); os ids são montados pelo jogo (`anotacao_<n>`, `entrada_<orgao>`), não desenhados.
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| CV-01 | nome da médica na conversa | `Dra. Helena Prado` | 16 | spec §9.1 |
+| CV-02 | rodapé da conversa | `ENTER avança · ESC pula` | 21 | F2c |
+| CV-03 | texto provisório de cada conversa (a Task 14 troca) | `texto provisório da conversa` | 27 | F2c, provisório |
+| CV-04 | texto provisório de cada fala (a Task 14 troca) | `fala provisória` | 14 | F2c, provisório |
+| CV-05 | id da anotação pedida pelo card | `anotacao_%d` | 12 | contrato §1.7 |
+| CV-06 | id da conversa de entrada do órgão | `entrada_%s` | 10 | contrato §1.7 |
+
 ## 2. Controles, HUD e dicas (`src/main.c`)
 
 | ID | Local | Texto | Caracteres | Origem |

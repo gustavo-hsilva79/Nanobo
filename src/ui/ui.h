@@ -83,6 +83,9 @@ float scan_card_y(int target);
 void draw_scan_card(int target, bool from_cursor, float card_y);
 void draw_hud();
 
+// dialogue.c (3.0): zera a fala corrente ao trocar de orgao ou sair da fase
+void barks_reset(void);
+
 // screens.c
 void draw_menu();
 extern DialogState opening_dialog;

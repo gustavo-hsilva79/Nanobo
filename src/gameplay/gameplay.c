@@ -13,6 +13,21 @@
 #include "puzzle.h"
 #include "score.h"
 
+// anuncios do 3.0: fila curta de falas, teto por orgao e conversas na transicao
+#define BARK_QUEUE_SIZE 4
+#define BARK_REPEAT_CAP 2
+#define CONVERSATION_QUEUE_SIZE 16
+#define CONVERSATION_ID_SIZE 32
+#define BARK_LOW_VITALS_AT 30.0f
+
+// a entrada do orgao so e pedida no primeiro quadro do GAME, nao no menu
+static char entrance_id[CONVERSATION_ID_SIZE];
+static bool entrance_pending = false;
+
+// avisos de estado que so disparam na borda (F2c)
+static bool low_vitals_warned = false;
+static bool room_lock_warned = false;
+
 // a invulnerabilidade precisa existir para o dano nao virar por quadro
 _Static_assert(INVULNERABILITY_TIME > 0.0, "invulnerabilidade precisa ser positiva");
 
@@ -243,6 +258,9 @@ static bool agent_untouched(int index)
     return agents[index].dose_timer <= 0.0f && !agents[index].resistant
         && agents[index].resistance == species_resistance(agents[index].species);
 }
+
+// zera as falas e as conversas de uma run nova (F2c)
+static void reset_announcements(void);
 
 // a rajada do virus usa o mesmo array dos projeteis inimigos (#86)
 static int fire_enemy_shot(EnemyShotKind kind, float x, float y, float dx, float dy,
@@ -667,6 +685,7 @@ bool hit_agent(int index)
         agents[index].resistance = agents[index].resistance + 1;
         agents[index].biofilm_extra = true;
         set_feedback("o biofilme protege a bactéria: ela pede mais uma dose");
+        bark_emit(BARK_BIOFILM);
     }
 
     agents[index].resistance = agents[index].resistance - 1;
@@ -681,6 +700,7 @@ bool hit_agent(int index)
         {
             spawn_hazard(HAZARD_ENDOTOXIN, agents[index].x, agents[index].y,
                 ENDOTOXIN_RADIUS, ENDOTOXIN_TIME, -1);
+            bark_emit(BARK_ENDOTOXIN);
         }
 
         // o acerto que neutralizou e o unico evento que pontua (#66); o esporo
@@ -781,13 +801,27 @@ static bool card_is_interlude(int card)
 
 static void queue_card(ConceptCard card)
 {
+    char id[CONVERSATION_ID_SIZE];
+
     if (card_shown[card])
     {
         return;
     }
 
     card_shown[card] = true;
-    card_waiting[card] = true;
+
+    // a anotacao nao pausa mais o combate: vira conversa na proxima transicao
+    // e a fala avisa na hora (F2c); o fichario registra a pagina pelo contrato
+    if (!card_is_interlude(card))
+    {
+        card_notes_given = card_notes_given + 1;
+        card_note[card] = card_notes_given;
+        snprintf(id, sizeof(id), "anotacao_%d", card_note[card]);
+        conversation_request(id);
+        codex_hear(id);
+    }
+
+    bark_emit(BARK_CARD);
 }
 
 ConceptCard pending_card(void)
@@ -968,6 +1002,7 @@ static void virus_tool_hit(Laser laser, int j)
             combo_register(false);
             emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
             set_feedback("o vírus está dentro da célula: use o <wT:Ataque T>");
+            bark_emit(BARK_WRONG_WEAPON);
         }
         else
         {
@@ -975,6 +1010,7 @@ static void virus_tool_hit(Laser laser, int j)
             combo_register(false);
             emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
             set_feedback("anticorpos não se prendem à célula do paciente");
+            bark_emit(BARK_WRONG_WEAPON);
         }
 
         return;
@@ -989,6 +1025,7 @@ static void virus_tool_hit(Laser laser, int j)
 
     combo_register(false);
     emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
+    bark_emit(BARK_WRONG_WEAPON);
 
     if (v != -1)
     {
@@ -1047,6 +1084,7 @@ static void hit_hypha(int p)
     fire_lock_timer = FIRE_LOCK_TIME;
     emit_sfx_at(SFX_EVENT_WRONG, sx, sy);
     set_feedback("a parede do fungo é de quitina: antibiótico não age");
+    bark_emit(BARK_NO_EFFECT);
 }
 
 // Bisturi num TILE_CUTTABLE: a fibrina/coagulo vira chao (contrato level_cut,
@@ -1196,6 +1234,8 @@ static void hit_projectiles()
                 {
                     set_feedback("você <x:feriu> uma célula do Léo: ela tem núcleo, não é bactéria");
                 }
+
+                bark_emit(BARK_WRONG_WEAPON);
             }
             // aliado: nao e alvo, mas o tiro nele custa como o tiro numa celula
             // (-15 vitais); o Espectro estreito atravessa, que e a vantagem dele
@@ -1264,6 +1304,7 @@ static void hit_projectiles()
                 else
                 {
                     set_feedback("<wS:Reserva> numa bactéria comum: guarde para a resistente");
+                    bark_emit(BARK_NO_EFFECT);
                 }
             }
             else if (agents[j].resistant && species_is_bacterium(agents[j].species)
@@ -1283,6 +1324,8 @@ static void hit_projectiles()
                 {
                     set_feedback("<x:resistente> à <wD:Dissolução>: use a <wS:Reserva>");
                 }
+
+                bark_emit(BARK_RESISTANT);
             }
             // Bisturi no bolor: corta um segmento da hifa, sem a trava do
             // antibiotico errado e sem subir o combo (spec 6.1, fix 1)
@@ -1409,6 +1452,7 @@ static void hit_projectiles()
                 {
                     queue_card(CARD_VIRUS);
                     set_feedback("antibiótico não age em vírus");
+                    bark_emit(BARK_NO_EFFECT);
                 }
                 // esporo dormente do C. difficile: o antibiotico nao o acorda (spec 8.1)
                 else if (agents[j].species == SPECIES_CDIFF_SPORE
@@ -1422,20 +1466,24 @@ static void hit_projectiles()
                     progress.antibiotic_on_fungus = progress.antibiotic_on_fungus + 1;
                     queue_card(CARD_FUNGUS);
                     set_feedback("a parede do fungo é de quitina: antibiótico não age");
+                    bark_emit(BARK_NO_EFFECT);
                 }
                 // quem leu so a forma chutou o grupo: o feedback aponta a coloracao (#215)
                 else if (agents[j].layers == 1)
                 {
                     progress.shape_guesses = progress.shape_guesses + 1;
                     set_feedback("a forma não define o grupo: veja a coloração");
+                    bark_emit(BARK_WRONG_WEAPON);
                 }
                 else if (agents[j].species == SPECIES_GRAM_NEGATIVE)
                 {
                     set_feedback("a membrana externa barrou a <wR:Ruptura>");
+                    bark_emit(BARK_WRONG_WEAPON);
                 }
                 else
                 {
                     set_feedback("a <p:Gram+> não tem membrana externa para a <wD:Dissolução>");
+                    bark_emit(BARK_WRONG_WEAPON);
                 }
             }
 
@@ -2948,6 +2996,8 @@ static void update_dose(int index, double dt)
     {
         set_feedback("tratamento incompleto: <x:resistente> à <wD:Dissolução>");
     }
+
+    bark_emit(BARK_RESISTANT);
 }
 
 // virus da rajada e esporos do bolor ainda no ar: ja sao ameacas, e caem no
@@ -3390,6 +3440,14 @@ static void start_phase(int index)
     phase_index = index;
     agents_count = phases[index].count;
 
+    // cada orgao zera o teto das falas e guarda a conversa de entrada (F2c);
+    // ela entra na fila no primeiro quadro do GAME, ja com a partida valendo
+    bark_reset_organ();
+    low_vitals_warned = false;
+    room_lock_warned = false;
+    snprintf(entrance_id, sizeof(entrance_id), "entrada_%s", phases[index].key);
+    entrance_pending = true;
+
     for (i = 0; i < MAX_AGENTS; i++)
     {
         if (i < agents_count)
@@ -3661,6 +3719,9 @@ void reset_match()
     }
 
     card_notes_given = 0;
+
+    // falas e conversas de uma run nova comecam limpas (F2c)
+    reset_announcements();
 
     // a rota volta para a ordem de hoje e fica pendente ate o fim da Fase 1 (D8c)
     phase_order[0] = 0;
@@ -5074,6 +5135,13 @@ void update_match(double dt)
     float dir_x = 0.0f;
     float dir_y = 0.0f;
 
+    // a conversa de entrada do orgao entra na fila quando a partida comeca
+    if (entrance_pending)
+    {
+        entrance_pending = false;
+        conversation_request(entrance_id);
+    }
+
     // o aviso dispara mesmo com card na tela; o tempo dele so corre sem card
     update_objective_notice(dt);
 
@@ -5326,6 +5394,30 @@ void update_match(double dt)
     push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
     dungeon_update();
 
+    // falas de estado: vitais baixos e a sala que fecha ou abre (F2c)
+    if (patient_vitals < BARK_LOW_VITALS_AT)
+    {
+        if (!low_vitals_warned)
+        {
+            low_vitals_warned = true;
+            bark_emit(BARK_LOW_VITALS);
+        }
+    }
+    else
+    {
+        low_vitals_warned = false;
+    }
+
+    {
+        bool locked = level_room_locked(level_current_room());
+
+        if (locked != room_lock_warned)
+        {
+            room_lock_warned = locked;
+            bark_emit(locked ? BARK_ROOM_LOCKED : BARK_ROOM_CLEARED);
+        }
+    }
+
     conclude_phase_if_ready();
 }
 
@@ -5408,29 +5500,189 @@ void debug_short_lysogenic(void)
 #endif
 
 // falas de uma linha e conversas pedidas pelo jogo (contrato do 3.0, 29/11):
-// stubs neutros; a Task 5 faz a fila de 4 com prioridade e o teto de repeticao
+// fila curta com prioridade, teto por orgao e conversas que esperam a transicao
+static BarkId bark_queue[BARK_QUEUE_SIZE];
+static int bark_queued = 0;
+static int bark_repeats[BARK_COUNT];
+
+static char conversation_queue[CONVERSATION_QUEUE_SIZE][CONVERSATION_ID_SIZE];
+static int conversation_queued = 0;
+static char conversation_out[CONVERSATION_ID_SIZE];
+
+bool conversation_ready(bool combat_active, bool in_transition)
+{
+    return !combat_active || in_transition;
+}
+
 void bark_emit(BarkId id)
 {
-    (void)id;
+    int i;
+    int pos;
+
+    if (id <= BARK_NONE || id >= BARK_COUNT)
+    {
+        return;
+    }
+
+    // no maximo 2 falas do mesmo id por orgao
+    if (bark_repeats[id] >= BARK_REPEAT_CAP)
+    {
+        return;
+    }
+
+    if (bark_queued >= BARK_QUEUE_SIZE)
+    {
+        // fila cheia: sai a fala menos importante; a nova so entra se ganhar dela
+        int worst = 0;
+
+        for (i = 1; i < bark_queued; i++)
+        {
+            if (bark_queue[i] > bark_queue[worst])
+            {
+                worst = i;
+            }
+        }
+
+        if (bark_queue[worst] <= id)
+        {
+            return;
+        }
+
+        bark_repeats[bark_queue[worst]] = bark_repeats[bark_queue[worst]] - 1;
+
+        for (i = worst; i + 1 < bark_queued; i++)
+        {
+            bark_queue[i] = bark_queue[i + 1];
+        }
+
+        bark_queued = bark_queued - 1;
+    }
+
+    // ordenada por id: o menor (mais importante) sai primeiro
+    pos = bark_queued;
+
+    while (pos > 0 && bark_queue[pos - 1] > id)
+    {
+        bark_queue[pos] = bark_queue[pos - 1];
+        pos = pos - 1;
+    }
+
+    bark_queue[pos] = id;
+    bark_queued = bark_queued + 1;
+    bark_repeats[id] = bark_repeats[id] + 1;
 }
 
 BarkId bark_take(void)
 {
-    return BARK_NONE;
+    BarkId id;
+    int i;
+
+    if (bark_queued <= 0)
+    {
+        return BARK_NONE;
+    }
+
+    id = bark_queue[0];
+
+    for (i = 1; i < bark_queued; i++)
+    {
+        bark_queue[i - 1] = bark_queue[i];
+    }
+
+    bark_queued = bark_queued - 1;
+
+    // o "bip" da fala sai pelo evento de som unico do gameplay
+    emit_sfx(SFX_EVENT_BARK);
+
+    return id;
 }
 
 void bark_reset_organ(void)
 {
+    int i;
+
+    bark_queued = 0;
+
+    for (i = 0; i < BARK_COUNT; i++)
+    {
+        bark_repeats[i] = 0;
+    }
 }
 
 void conversation_request(const char* id)
 {
-    (void)id;
+    int i;
+
+    if (id == NULL || id[0] == '\0')
+    {
+        return;
+    }
+
+    // o mesmo pedido nao entra duas vezes na fila
+    for (i = 0; i < conversation_queued; i++)
+    {
+        if (strcmp(conversation_queue[i], id) == 0)
+        {
+            return;
+        }
+    }
+
+    if (conversation_queued >= CONVERSATION_QUEUE_SIZE)
+    {
+        // fila cheia: sai a mais antiga, a nova ainda entra (F2c)
+#ifdef _DEBUG
+        printf("conversation queue full: dropping %s\n", conversation_queue[0]);
+#endif
+
+        for (i = 1; i < conversation_queued; i++)
+        {
+            memmove(conversation_queue[i - 1], conversation_queue[i], CONVERSATION_ID_SIZE);
+        }
+
+        conversation_queued = conversation_queued - 1;
+    }
+
+    snprintf(conversation_queue[conversation_queued], CONVERSATION_ID_SIZE, "%s", id);
+    conversation_queued = conversation_queued + 1;
 }
 
 const char* conversation_take(void)
 {
-    return NULL;
+    int i;
+
+    if (conversation_queued <= 0)
+    {
+        return NULL;
+    }
+
+    // em combate a conversa espera a transicao de sala (spec §9.2); a fase
+    // concluida ja nao e combate, mesmo com a sala travada no ultimo quadro
+    if (!conversation_ready(level_room_locked(level_current_room()) && !phase_completed(),
+        level_transition_active()))
+    {
+        return NULL;
+    }
+
+    snprintf(conversation_out, sizeof(conversation_out), "%s", conversation_queue[0]);
+
+    for (i = 1; i < conversation_queued; i++)
+    {
+        memmove(conversation_queue[i - 1], conversation_queue[i], CONVERSATION_ID_SIZE);
+    }
+
+    conversation_queued = conversation_queued - 1;
+
+    return conversation_out;
+}
+
+// run nova: nenhum aviso pendente e nenhum estado de fala ligado
+static void reset_announcements(void)
+{
+    conversation_queued = 0;
+    entrance_pending = false;
+    low_vitals_warned = false;
+    room_lock_warned = false;
+    bark_reset_organ();
 }
 
 // cargas da Reserva postas direto: o items.c enche o orgao e soma no coletavel

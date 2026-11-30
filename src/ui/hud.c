@@ -1,6 +1,7 @@
 // HUD do rodape e ficha do scanner que flutua na faixa do mundo
 #define _USE_MATH_DEFINES
 #include "ui.h"
+#include "dialogue.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -373,6 +374,9 @@ void draw_hud()
     char combo_text[24];
     char pulse_text[24];
     ALLEGRO_BITMAP* laser_icon;
+
+    // a fala do momento fica no alto da faixa do mundo, antes do painel
+    draw_barks();
 
     al_draw_filled_rectangle(0.0f, (float)SCAN_PANEL_Y, (float)SCREEN_W, (float)SCREEN_H, UI_INK);
     al_draw_line(0.0f, (float)SCAN_PANEL_Y - 1.0f, (float)SCREEN_W,

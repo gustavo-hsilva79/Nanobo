@@ -19,6 +19,7 @@
 #include "gameplay/items.h"
 #include "gameplay/score.h"
 #include "ui/ui.h"
+#include "ui/dialogue.h"
 
 // volume dos efeitos e da musica, de 0 a 1 (#31, #32)
 // ganho maximo (volume 100 das opcoes); o padrao 80 fica em 0,55 e 0,30
@@ -72,6 +73,14 @@ ALLEGRO_BITMAP* hospital_game_over = NULL;
 
 // corpo do Leo na rota (D8c): 160x320, os tres orgaos das fases a mostra
 ALLEGRO_BITMAP* body_chart = NULL;
+
+// retratos das conversas (64x64): medica, nanobo e os quatro pacientes
+ALLEGRO_BITMAP* portrait_medica = NULL;
+ALLEGRO_BITMAP* portrait_nanobo = NULL;
+ALLEGRO_BITMAP* portrait_leo = NULL;
+ALLEGRO_BITMAP* portrait_paciente2 = NULL;
+ALLEGRO_BITMAP* portrait_paciente3 = NULL;
+ALLEGRO_BITMAP* portrait_paciente4 = NULL;
 
 // tiros: uma linha por ferramenta, na ordem do Laser, x 2 quadros de 12x12;
 // impactos: 3 linhas (dose certa, sem efeito, eliminado) x 4 quadros de 24x24 (#242)
@@ -282,6 +291,9 @@ int perf_frames = 0;
 int perf_fps = 0;
 float perf_frame_ms = 0.0f;
 GameScene ui_last_scene = GAME_SCENE_MENU;
+
+// fase vista pelo desenho: trocar de orgao zera a fala corrente (F2c)
+static int barks_phase = 0;
 
 // rele a posicao do cursor na janela: resize e fullscreen mudam o referencial
 void refresh_mouse()
@@ -596,6 +608,20 @@ bool load_resources()
         return false;
     }
 
+    // retratos das conversas (F2c)
+    portrait_medica = al_load_bitmap("assets/sprites/retratos/medica.png");
+    portrait_nanobo = al_load_bitmap("assets/sprites/retratos/nanobo.png");
+    portrait_leo = al_load_bitmap("assets/sprites/retratos/leo.png");
+    portrait_paciente2 = al_load_bitmap("assets/sprites/retratos/paciente2.png");
+    portrait_paciente3 = al_load_bitmap("assets/sprites/retratos/paciente3.png");
+    portrait_paciente4 = al_load_bitmap("assets/sprites/retratos/paciente4.png");
+    if (!portrait_medica || !portrait_nanobo || !portrait_leo
+        || !portrait_paciente2 || !portrait_paciente3 || !portrait_paciente4)
+    {
+        printf("couldn't load portraits\n");
+        return false;
+    }
+
     title_bitmap = make_text_bitmap("NANOBÔ", al_map_rgb(255, 255, 255));
     if (!title_bitmap)
     {
@@ -881,6 +907,42 @@ void free_resources()
     {
         al_destroy_bitmap(body_chart);
         body_chart = NULL;
+    }
+
+    if (portrait_medica)
+    {
+        al_destroy_bitmap(portrait_medica);
+        portrait_medica = NULL;
+    }
+
+    if (portrait_nanobo)
+    {
+        al_destroy_bitmap(portrait_nanobo);
+        portrait_nanobo = NULL;
+    }
+
+    if (portrait_leo)
+    {
+        al_destroy_bitmap(portrait_leo);
+        portrait_leo = NULL;
+    }
+
+    if (portrait_paciente2)
+    {
+        al_destroy_bitmap(portrait_paciente2);
+        portrait_paciente2 = NULL;
+    }
+
+    if (portrait_paciente3)
+    {
+        al_destroy_bitmap(portrait_paciente3);
+        portrait_paciente3 = NULL;
+    }
+
+    if (portrait_paciente4)
+    {
+        al_destroy_bitmap(portrait_paciente4);
+        portrait_paciente4 = NULL;
     }
 
     if (aim_sprite)
@@ -1210,6 +1272,8 @@ static int menu_howto_index(void)
 void render()
 {
     GameScene scene = game_get_scene();
+    GameScene previous_scene = ui_last_scene;
+    bool organ_started = false;
     double draw_start = al_get_time();
 
     // trocou de tela, o foco volta para o primeiro botao
@@ -1220,6 +1284,19 @@ void render()
             ? (scene == GAME_SCENE_MENU ? menu_howto_index() : 1) : 0;
         ui_last_scene = scene;
 
+        // conversa nao atravessa o fim da partida: fecha no menu, na vitoria e no game over
+        if (scene == GAME_SCENE_MENU || scene == GAME_SCENE_VICTORY || scene == GAME_SCENE_GAME_OVER)
+        {
+            conversation_skip();
+            barks_reset();
+        }
+        else if (scene == GAME_SCENE_GAME
+            && previous_scene != GAME_SCENE_PAUSE && previous_scene != GAME_SCENE_HOWTO)
+        {
+            // entrou na fase por briefing, resultados ou rota: orgao novo
+            organ_started = true;
+        }
+
         // na fase o cursor do sistema vira mira; nas outras telas ele volta (#198)
         if (scene == GAME_SCENE_GAME)
         {
@@ -1229,6 +1306,18 @@ void render()
         {
             al_show_mouse_cursor(display);
         }
+    }
+
+    // a fase pode trocar sem sair do GAME (Task 4): o numero tambem zera a fala
+    if (scene == GAME_SCENE_GAME && current_phase() != barks_phase)
+    {
+        barks_phase = current_phase();
+        organ_started = true;
+    }
+
+    if (organ_started)
+    {
+        barks_reset();
     }
 
     update_screen_fit();
@@ -1243,11 +1332,12 @@ void render()
     else if (scene == GAME_SCENE_BRIEFING)
     {
         draw_briefing();
+        draw_conversation();
     }
     else if (scene == GAME_SCENE_GAME)
     {
         draw_game();
-        draw_concept_card();
+        draw_conversation();
     }
     else if (scene == GAME_SCENE_PAUSE)
     {
@@ -1258,6 +1348,7 @@ void render()
     else if (scene == GAME_SCENE_RESULTS)
     {
         draw_results();
+        draw_conversation();
     }
     else if (scene == GAME_SCENE_ROUTE)
     {
@@ -1309,6 +1400,29 @@ void handle_key_down(int key)
     {
         show_debug = !show_debug;
         return;
+    }
+
+    // conversa aberta: ENTER avanca e ESC pula, nas cenas em que ela aparece (F2c)
+    if (conversation_open_now()
+        && (scene == GAME_SCENE_GAME || scene == GAME_SCENE_BRIEFING || scene == GAME_SCENE_RESULTS))
+    {
+        if (key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_PAD_ENTER)
+        {
+            conversation_press();
+            return;
+        }
+
+        if (key == ALLEGRO_KEY_ESCAPE)
+        {
+            conversation_skip();
+            return;
+        }
+
+        // espaco nao atravessa a caixa e nao avanca a tela de baixo (F2c)
+        if (key == ALLEGRO_KEY_SPACE)
+        {
+            return;
+        }
     }
 
     // fora do jogo quem responde e a interface: foco e confirmacao
@@ -1614,6 +1728,15 @@ void handle_mouse_click(int button, float x, float y)
     int count;
     const UiButton* buttons;
     int i;
+
+    // conversa aberta: o clique nao atira nem confirma a tela de baixo (F2c)
+    if (conversation_open_now()
+        && (game_get_scene() == GAME_SCENE_GAME
+            || game_get_scene() == GAME_SCENE_BRIEFING
+            || game_get_scene() == GAME_SCENE_RESULTS))
+    {
+        return;
+    }
 
     // na fase o clique e acao de jogo, nao botao de tela (#198)
     if (game_get_scene() == GAME_SCENE_GAME)
@@ -2023,35 +2146,62 @@ int main()
                 }
                 else if (game_get_scene() == GAME_SCENE_GAME)
                 {
-                    update_match(deltaTime);
-
-                    if (player.health <= 0.0f || patient_vitals <= 0.0f)
+                    if (conversation_open_now())
                     {
-                        // a tela diz qual barra zerou (#234)
-                        game_over_patient = patient_vitals <= 0.0f;
-
-                        // com continue sobrando, a tela CONTINUAR decide (task 4);
-                        // enquanto ela nao existe, a transicao e ignorada e o
-                        // caminho cai no game over de sempre (task 6)
-                        if (continues_left() > 0)
+                        // spec §9.2: a conversa congela o mundo; so a transicao
+                        // de sala continua andando (F2c)
+                        if (level_transition_active())
                         {
-                            game_set_scene(GAME_SCENE_CONTINUE);
+                            level_update((float)deltaTime);
                         }
+                    }
+                    else
+                    {
+                        update_match(deltaTime);
 
-                        if (game_get_scene() == GAME_SCENE_GAME)
+                        if (player.health <= 0.0f || patient_vitals <= 0.0f)
                         {
-                            // game over nao grava recorde: so a vitoria entra (#34/#82)
-                            game_set_scene(GAME_SCENE_GAME_OVER);
+                            // a tela diz qual barra zerou (#234)
+                            game_over_patient = patient_vitals <= 0.0f;
+
+                            // com continue sobrando, a tela CONTINUAR decide (task 4);
+                            // enquanto ela nao existe, a transicao e ignorada e o
+                            // caminho cai no game over de sempre (task 6)
+                            if (continues_left() > 0)
+                            {
+                                game_set_scene(GAME_SCENE_CONTINUE);
+                            }
+
+                            if (game_get_scene() == GAME_SCENE_GAME)
+                            {
+                                // game over nao grava recorde: so a vitoria entra (#34/#82)
+                                game_set_scene(GAME_SCENE_GAME_OVER);
+                                save_diary();
+                            }
+                        }
+                        // fase cumprida entra em Resultados sozinha (#70)
+                        else if (phase_completed())
+                        {
+                            game_set_scene(GAME_SCENE_RESULTS);
                             save_diary();
                         }
                     }
-                    // fase cumprida entra em Resultados sozinha (#70)
-                    else if (phase_completed())
-                    {
-                        game_set_scene(GAME_SCENE_RESULTS);
-                        save_diary();
-                    }
                 }
+
+                // falas e conversas do 3.0: a fala espera os 2,5 s e a conversa
+                // avanca so quando o gameplay libera a fila (F2c)
+                if (game_get_scene() == GAME_SCENE_GAME)
+                {
+                    barks_tick((float)deltaTime);
+                }
+
+                if (game_get_scene() == GAME_SCENE_GAME
+                    || game_get_scene() == GAME_SCENE_BRIEFING
+                    || game_get_scene() == GAME_SCENE_RESULTS)
+                {
+                    conversation_tick((float)deltaTime);
+                }
+
                 // a caixa do diario revela as letras mesmo com update_match parado;
                 // na pausa por perda de foco ela fica na mesma pagina e letra
                 sync_card_dialog();
@@ -2108,8 +2258,10 @@ int main()
                 mouse_x = event.mouse.x;
                 mouse_y = event.mouse.y;
 
-                // roda do mouse troca o modulo dentro da fase (#198)
-                if (event.mouse.dz != 0 && game_get_scene() == GAME_SCENE_GAME && pending_card() == CARD_NONE)
+                // roda do mouse troca o modulo dentro da fase (#198); com a
+                // conversa aberta ela nao atravessa a caixa (F2c)
+                if (event.mouse.dz != 0 && game_get_scene() == GAME_SCENE_GAME
+                    && pending_card() == CARD_NONE && !conversation_open_now())
                 {
                     toggle_module();
                 }
