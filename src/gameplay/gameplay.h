@@ -398,6 +398,17 @@ bool seal_achieved(int k);
 bool reserve_available(void);
 int reserve_charges_left(void);
 
+// cargas da Reserva postas direto: o items.c enche no orgao e soma no coletavel
+void reserve_set(int charges);
+
+// continue (Task 6): recomeca o orgao atual da primeira sala, sem sobra de
+// agente, tiro, chefe, coletavel ou puzzle; os pontos e os vitais ficam
+void restart_organ(void);
+
+// continue (Task 6): a tela CONTINUAR chama isto; gasta um continue e recomeca
+// o orgao atual (a nota e o combo do orgao voltam a zero)
+void continue_organ(void);
+
 // contato: index do agente que o nanobo esta encostando, -1 quando nenhum
 int touching_agent();
 

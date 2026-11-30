@@ -107,6 +107,27 @@ Depois dos Resultados da Fase 1. O corpo do Léo (`corpo.png`, 160×320 em escal
 | RO-11 | rodapé (y 648) | `[setas] escolhem · [enter] ou [clique] confirma` | 41 | D8c; teclas em caixinha |
 | RO-12 | embaixo do corpo (`UI_GREEN`), com o anel verde no coração | `sangue: tratado` | 15 | D8c |
 
+## 1.3 Combate, aliados e itens (3.0, task 6)
+
+Feedback da fase e leituras do scanner que a task 6 acrescenta. As falas curtas (barks) da task 5 têm registro próprio; o pulo do coletável e o do combo são números sobre o mundo (`feel.c`).
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| FB3-01 | tiro que acerta um aliado (custa 15 vitais, como a célula) | `você <x:feriu> um aliado: <x:-15 vitais>` | 32 | task 6; spec 8.1 (aliado não é alvo) |
+| FB3-02 | tiro de antibiótico num esporo dormente do C. difficile | `o esporo dormente resiste: elimine a microbiota primeiro` | 56 | task 6; spec 8.1 |
+| FB3-03 | a microbiota caiu e o esporo do C. difficile germinou | `a microbiota caiu: o esporo do C. difficile germinou` | 52 | task 6; spec 8.1 |
+| SC-14 | scanner, camada 1, microbiota | `aliado: microbiota do intestino` | 31 | task 6; spec 8.1 |
+| SC-15 | scanner, camada 1, macrófago | `aliado: macrófago do sistema imune` | 34 | task 6; spec 8.1 |
+| SC-16 | scanner, camada 2, aliado | `aliado: não é alvo · o tiro nele custa vitais` | 45 | task 6; spec 8.1 |
+| SC-17 | scanner, camada 1, esporo dormente do C. difficile | `esporo dormente · resiste ao antibiótico` | 40 | task 6; spec 8.1 |
+| SC-18 | scanner, camada 2, C. difficile | `<p:Gram+> · bacilo formador de esporo · %s` | 37 + nome | task 6; spec 8.1 |
+| SC-19 | scanner, linha da explicação, microbiota | `procarionte · membro da microbiota: não atacar` | 45 | task 6; spec 8.1 |
+| SC-20 | scanner, linha da explicação, macrófago | `eucarionte · célula de defesa do corpo: não atacar` | 51 | task 6; spec 8.1 |
+| FB3-04 | pulo do abate e do combo sobre o mundo | `+%d` / `+%d x%d` (`+10 x2`) | 3 a 6 | task 6; spec 4.4 |
+| FB3-05 | pulo do coletável (reparo, soro, carga, item do órgão) | `+%d` / `+1` / `item` | 2 a 4 | task 6; spec 6.2 |
+| FB3-06 | Bisturi num agente que não é bolor (não corta nada) | `o <wR:Bisturi> só corta hifa e fibrina` | 34 | task 6, fix round 1; item do órgão do sangue |
+| FB3-07 | Bisturi num TILE_CUTTABLE (fibrina/coágulo) | `o <wR:Bisturi> cortou a fibrina` | 29 | task 6, fix round 1; `level_cut` (task 2) |
+
 ## 2. Controles, HUD e dicas (`src/main.c`)
 
 | ID | Local | Texto | Caracteres | Origem |
@@ -155,6 +176,14 @@ Depois dos Resultados da Fase 1. O corpo do Léo (`corpo.png`, 160×320 em escal
 | CT-36 | HUD, linha 0, à direita | `<wR:Ruptura> · parede` / `<wD:Dissolução> · membrana` / `<wS:Reserva> %d/%d · resistente` (`Reserva 2/2 · resistente`) | 16 / 21 / 24 | decisão 03/11 (noite); #216; a arma com o alvo dela em 15/11 (#243) |
 | CT-36b | HUD, linha 0, Fase 2 | `<wN:Neutralização> · vírus livre` / `<wT:Ataque T> · célula infectada` | 27 / 27 | #88; #243 |
 | CT-36c | HUD, linha 0, Fase 3 | `<wF:Perfuração> · antifúngico` | 24 | #230 |
+| CT-36d | HUD, linha 0, item do órgão (sangue) | `<wR:Bisturi> · corta amarras` | 23 | task 6; spec 6.1 |
+| CT-36e | HUD, linha 0, item do órgão (intestino) | `<wN:Espectro estreito> · Gram+` | 25 | task 6; spec 6.1 |
+| CT-36f | HUD, linha 0, arma do caso 2 | `<wS:Esquizonticida> · dentro da hemácia` | 35 | task 6; spec 6.1 |
+| CT-36g | HUD, linha 0, item do órgão (malária) | `<wS:Cura radical> · hipnozoíto` | 25 | task 6; spec 6.1 |
+| CT-36h | HUD, linha 0, arma do caso 3 | `<wS:Tripanocida> · tripomastigota` | 29 | task 6; spec 6.1 |
+| CT-36i | HUD, linha 0, item do órgão (tuberculose) | `<wS:Tratamento combinado> · bacilo de Koch` | 37 | task 6; spec 6.1 |
+| CT-47 | HUD, linha 0, a partir de x 200, com combo acima de 1 | `combo x%d` (`combo x4`) | 8 | task 6; spec 4.4 |
+| CT-48 | HUD, linha 1, depois do tempo; disco ciano apagado sem carga | `pulso %d` (`pulso 1`) | 7 | task 6; spec 6.2 |
 | CT-37 | resultados, título do painel do relatório | `O que anotei nesta fase` | 23 | #202, build de 04/11; voz do Diário desde 26/11 |
 | CT-38 a CT-41 | — | contadores e frase de revisão do painel de 04/11 | — | saíram com o relatório por objetivo (#210, #223); os textos atuais são as RR-01 a RR-10 da §2.2 |
 | CT-42 | — | `neutralize os vírus e vá ao destino` | — | Fase 2 mínima (04/11); encurtada em 15/11 (#243); saiu do HUD em 28/11 (HD-01): vira uma variante do aviso de objetivo OB-01 |

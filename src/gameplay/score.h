@@ -18,4 +18,12 @@ Rank organ_rank(int organ_score, float organ_time, float vitals, int errors); //
 int continues_left(void);
 bool use_continue(void);                  // false quando acabou; corta a pontuacao pela metade
 
+// Task 6: o maximo de pontos e a soma dos tempos-alvo do orgao (a nota usa)
+void score_set_organ_par(int max_points, float target_time);
+int organ_points(void);                   // pontos feitos no orgao atual
+
+// combo subindo e o multiplicador do ultimo abate, para o feel.c
+unsigned int combo_event_id(void);
+int last_kill_multiplier(void);
+
 #endif
