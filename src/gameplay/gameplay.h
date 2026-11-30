@@ -384,6 +384,10 @@ const char* feedback_text();
 // da divisao e os virus que caem da rajada (#217, #86), so nas salas que travam
 int threats_total();
 
+// hipnozoitos ainda vivos (Task 11): dormentes no figado, sem relogio; a
+// recaida do esquizonte soma um merozoito por dormente (Task 8)
+int hypnozoites_left(void);
+
 // abates do orgao, somados em todas as salas; o HUD mostra kills/total
 int threats_neutralized(void);
 

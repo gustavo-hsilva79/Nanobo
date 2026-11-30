@@ -149,6 +149,86 @@ static void draw_moorings(void)
     }
 }
 
+// termometro da febre do esquizonte (Task 8): o ciclo de 8 s no canto
+// superior direito, como o CICLO do puzzle; vermelho durante o aviso
+static void draw_fever_thermometer(void)
+{
+    ALLEGRO_TRANSFORM saved;
+    ALLEGRO_TRANSFORM screen;
+    float fill = boss_fever_progress();
+    float tx = (float)SCREEN_W - 96.0f;
+    float ty = 18.0f;
+    float th = 88.0f;
+    float fh;
+    ALLEGRO_COLOR color = boss.windup > 0.0f ? UI_RED : UI_AMBER;
+
+    al_copy_transform(&saved, al_get_current_transform());
+    al_identity_transform(&screen);
+    al_use_transform(&screen);
+
+    ui_text(UI_DIM, tx - 8.0f, ty - 2.0f, 0, "CICLO");
+    al_draw_filled_rectangle(tx, ty + 16.0f, tx + 12.0f, ty + th, UI_INK);
+    al_draw_rectangle(tx, ty + 16.0f, tx + 12.0f, ty + th, UI_FRAME, 1.0f);
+
+    fh = (th - 20.0f) * fill;
+    al_draw_filled_rectangle(tx + 2.0f, ty + th - 2.0f - fh, tx + 10.0f,
+        ty + th - 2.0f, color);
+
+    al_draw_filled_circle(tx + 6.0f, ty + th + 8.0f, 9.0f, color);
+    al_draw_circle(tx + 6.0f, ty + th + 8.0f, 9.0f, UI_FRAME, 1.0f);
+
+    al_use_transform(&saved);
+}
+
+// o ninho de amastigotas pulsa no ritmo do coracao (Task 8)
+static void draw_heartbeat(void)
+{
+    float period = heart_period(patient_vitals);
+    float phase;
+    float radius;
+    ALLEGRO_COLOR color;
+
+    if (period < 0.2f)
+    {
+        period = 0.2f;
+    }
+
+    phase = fmodf(boss.timer, period) / period;
+    radius = boss.radius + 6.0f + 10.0f * (1.0f - phase);
+    color = al_map_rgba_f(0.9f, 0.25f, 0.3f, 0.25f + 0.35f * phase);
+
+    al_draw_circle(view_x(boss.x), view_y(boss.y), radius, color, 2.0f);
+}
+
+// macrofagos com bacilo da muralha: o bastao vermelho so aparece depois da
+// leitura do granuloma (Task 8); os saudaveis ficam sem marca
+static void draw_carrier_marks(void)
+{
+    int i;
+
+    if (boss.scanned_layers <= 0)
+    {
+        return;
+    }
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        float x;
+        float y;
+
+        if (!agents[i].active || !boss_macrophage_carrier(i))
+        {
+            continue;
+        }
+
+        x = view_x(agents[i].x);
+        y = view_y(agents[i].y) - agent_radius(i) - 9.0f;
+
+        al_draw_circle(x, y, 7.0f, UI_RED, 1.0f);
+        al_draw_line(x - 4.0f, y, x + 4.0f, y, UI_RED, 3.0f);
+    }
+}
+
 void draw_boss(void)
 {
     bool active = boss_active();
@@ -228,6 +308,20 @@ void draw_boss(void)
                     0.25f + 0.15f * pulse));
             al_draw_circle(view_x(boss.x), view_y(boss.y), ring,
                 al_map_rgba_f(1.0f, 0.35f, 0.35f, 0.55f + 0.35f * pulse), 2.0f);
+        }
+
+        // marcas proprias dos chefes dos casos 2 a 4 (Task 8)
+        if (boss.kind == BOSS_SCHIZONT)
+        {
+            draw_fever_thermometer();
+        }
+        else if (boss.kind == BOSS_AMASTIGOTE_NEST)
+        {
+            draw_heartbeat();
+        }
+        else if (boss.kind == BOSS_GRANULOMA)
+        {
+            draw_carrier_marks();
         }
     }
 }

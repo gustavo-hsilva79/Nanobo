@@ -538,6 +538,11 @@ const char* layer_two_text(int index)
     }
 
     // 3.0: aliados e C. difficile (o esporo dormente e o bacilo que germina)
+    if (species == SPECIES_MACROPHAGE && boss_macrophage_carrier(index))
+    {
+        return "aliado · carrega bacilo da TB";
+    }
+
     if (species == SPECIES_MICROBIOTA || species == SPECIES_MACROPHAGE)
     {
         return "aliado: não é alvo · o tiro nele custa vitais";
@@ -1352,6 +1357,15 @@ static void hit_projectiles()
             if (squared_distance(projectiles[i].x, projectiles[i].y, agents[j].x, agents[j].y) > reach * reach)
             {
                 continue;
+            }
+
+            // a muralha do granuloma (Task 8): o Ataque T no macrofago com
+            // bacilo e consumido pelo chefe; o macrofago saudavel segue a
+            // regra de aliado e cobra os vitais
+            if (boss_agent_hit(j, projectiles[i].laser))
+            {
+                projectiles[i].active = false;
+                break;
             }
 
             // o ninho do interceptar fica no centro da celula: o tiro nele tem
@@ -3641,6 +3655,26 @@ int threats_total()
     }
 
     return phase_threats + threats_in_flight() + boss_threats;
+}
+
+// hipnozoitos vivos (Task 11): dormentes no figado, sem relogio; cada um volta
+// como um merozoito na recaida do esquizonte (Task 8). A Task 11 implementa a
+// mesma contagem e o coordenador deduplica no merge
+int hypnozoites_left(void)
+{
+    int i;
+    int n = 0;
+
+    for (i = 0; i < agents_count; i++)
+    {
+        if (agents[i].active && agents[i].species == SPECIES_PLASMODIUM
+            && agents[i].stage == STAGE_DORMANT)
+        {
+            n = n + 1;
+        }
+    }
+
+    return n;
 }
 
 // abates do orgao, somados em todas as salas

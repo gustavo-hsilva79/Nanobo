@@ -51,9 +51,6 @@
 // Sincicio: so funde uma celula vizinha, a ate 160 px do corpo
 #define SYNC_FUSE_RANGE 160.0f
 
-// quantos agentes o chefe pode soltar por luta: cocos, embolos, aliada e esporos
-#define BOSS_AGENTS MAX_AGENTS
-
 // Pseudomembrana do C. difficile: manchas de toxina e esporos dormentes
 #define PSEUDO_CORE_HP 6.0f
 #define PSEUDO_TOXIN_TIME 6.0f
@@ -61,6 +58,36 @@
 #define PSEUDO_TOXIN_RADIUS 36.0f
 #define PSEUDO_TOXIN_LIFE 8.0f
 #define PSEUDO_SPORES 3
+
+// Esquizonte da malaria: ondas de merozoitos a cada 8 s e a recaida dos
+// hipnozoitos esquecidos no figado (Task 8)
+#define SCHIZ_CORE_HP 4.0f
+#define SCHIZ_RELAPSE_HP 4.0f
+#define SCHIZ_CYCLE 8.0f
+#define SCHIZ_WARNING 2.0f
+#define SCHIZ_WAVE_CELLS 2
+#define SCHIZ_HIDDEN_TIME 8.0f
+#define MEROZOITE_SPEED 25.0f
+
+// Ninho de amastigotas: bate no ritmo do coracao e solta 3 tripomastigotas
+// quando perde um terco do hp; depois de 90 s o Tripanocida vale metade
+#define NEST_HP 6.0f
+#define NEST_BEAT_WINDUP 0.6f
+#define NEST_RELEASE_COUNT 3
+#define NEST_CHRONIC_TIME 90.0f
+#define TRYPOMASTIGOTE_SPEED 90.0f
+
+// Granuloma da tuberculose: muralha de macrofagos, centro caseoso e a serie
+// do Tratamento combinado (4 doses com pelo menos 1,5 s entre elas)
+#define GRAN_MACROPHAGES 6
+#define GRAN_CARRIERS 2
+#define GRAN_RING_RADIUS 104.0f
+#define GRAN_OPEN_WINDUP 2.0f
+#define GRAN_CORE_HP 4.0f
+#define GRAN_BACILLI 4
+#define GRAN_DOSE_GAP 1.5f
+#define GRAN_STOP_TIME 6.0f
+#define MYCOBACTERIUM_SPEED 25.0f
 
 // ataque em preparo, por chefe (campo boss.attack)
 enum
@@ -71,7 +98,10 @@ enum
     BOSS_ATTACK_BURST,
     BOSS_ATTACK_SPORES,
     BOSS_ATTACK_TOXIN,
-    BOSS_ATTACK_VESSEL
+    BOSS_ATTACK_VESSEL,
+    BOSS_ATTACK_WAVE,
+    BOSS_ATTACK_BEAT,
+    BOSS_ATTACK_OPEN
 };
 
 // identificador das conversas de chefe (chefe_<orgao>_inicio e _fim)
@@ -83,8 +113,7 @@ Boss boss;
 static float boss_fight_time;
 
 // agentes que o chefe soltou nesta luta: saem de cena quando ele cai
-static int boss_agents[BOSS_AGENTS];
-static int boss_agent_count;
+static bool boss_agents[MAX_AGENTS];
 // cocos e embolos contam como ameacas no total da fase
 static int boss_threat_spawned;
 
@@ -113,6 +142,22 @@ static float asp_tip_x[ASP_MOORINGS];
 static float asp_tip_y[ASP_MOORINGS];
 
 static float pseudo_toxin_timer;
+
+// Task 8: esquizonte, ninho e granuloma
+static float schiz_wave_timer;
+
+static float nest_beat_timer;
+static int nest_released; // tercos de hp ja cobrados (0, 1, 2)
+static int nest_pending;  // ondas de 3 tripomastigotas esperando a batida
+static bool nest_chronic;
+
+static int gran_macrophages[GRAN_MACROPHAGES];
+static int gran_macrophage_count;
+static int gran_carriers[GRAN_CARRIERS];
+static int gran_carrier_count;
+static int gran_doses;
+static float gran_last_dose;
+static bool gran_resistant;
 
 // orgao da fase cujo chefe e este; -1 num tipo ainda sem orgao
 static int organ_of_kind(BossKind kind)
@@ -232,8 +277,10 @@ static void spawn_toxin_patch(float x, float y)
     }
 }
 
-// agente que o chefe solta: coco, embolo, esporo ou aliado
-static int spawn_boss_agent(Species species, float x, float y, int stage, bool ally)
+// agente que o chefe solta: coco, embolo, esporo ou aliado; os minions dos
+// casos 2 a 4 passam nome, velocidade e resistencia proprios (Task 8)
+static int spawn_boss_agent_named(Species species, const char* name, float x, float y,
+    int stage, bool ally, int speed, int resistance)
 {
     int slot = spawn_agent_slot();
     Agent* agent;
@@ -245,17 +292,19 @@ static int spawn_boss_agent(Species species, float x, float y, int stage, bool a
 
     agent = &agents[slot];
     memset(agent, 0, sizeof(*agent));
-    agent->name = species == SPECIES_MICROBIOTA ? "microbiota"
-        : species == SPECIES_CDIFF_SPORE ? "C. difficile" : "coco";
+    agent->name = name;
     agent->id = 200 + slot;
     agent->species = species;
-    agent->shape = species == SPECIES_MICROBIOTA ? SHAPE_NONE : SHAPE_COCCUS;
-    agent->resistance = species == SPECIES_MICROBIOTA ? 1 : BACTERIA_RESISTANCE;
+    agent->shape = species == SPECIES_MICROBIOTA || species == SPECIES_PLASMODIUM
+        || species == SPECIES_TRYPANOSOMA || species == SPECIES_MACROPHAGE
+        ? SHAPE_NONE
+        : (species == SPECIES_MYCOBACTERIUM ? SHAPE_BACILLUS : SHAPE_COCCUS);
+    agent->resistance = resistance;
     agent->x = x;
     agent->y = y;
     agent->dx = 0.0f;
     agent->dy = 0.0f;
-    agent->speed = AGENT_SPEED;
+    agent->speed = speed;
     agent->active = true;
     agent->virus_state = VIRUS_FREE;
     agent->host_cell = -1;
@@ -269,16 +318,28 @@ static int spawn_boss_agent(Species species, float x, float y, int stage, bool a
     agent->division_timer = 9999.0f;
     agent->dose_timer = 0.0f;
     agent->impulse_timer = 0.0f;
-    push_out_of_solids(&agent->x, &agent->y, BACTERIA_RADIUS);
 
-    // o chefe guarda a vaga para limpar tudo o que soltou quando cair
-    if (boss_agent_count < BOSS_AGENTS)
+    // o parasita escondido fica no centro da hemacia, sem empurrao
+    if (stage != STAGE_HIDDEN)
     {
-        boss_agents[boss_agent_count] = slot;
-        boss_agent_count = boss_agent_count + 1;
+        push_out_of_solids(&agent->x, &agent->y, BACTERIA_RADIUS);
     }
 
+    // o chefe guarda a vaga para limpar tudo o que soltou quando cair
+    boss_agents[slot] = true;
+
     return slot;
+}
+
+// agente que o chefe solta: coco, embolo, esporo ou aliado
+static int spawn_boss_agent(Species species, float x, float y, int stage, bool ally)
+{
+    const char* name = species == SPECIES_MICROBIOTA ? "microbiota"
+        : species == SPECIES_CDIFF_SPORE ? "C. difficile" : "coco";
+    int resistance = species == SPECIES_MICROBIOTA ? 1 : BACTERIA_RESISTANCE;
+
+    return spawn_boss_agent_named(species, name, x, y, stage, ally,
+        AGENT_SPEED, resistance);
 }
 
 // tira de cena tudo o que o chefe soltou: a luta acaba sem embolo voando
@@ -286,17 +347,18 @@ static void clear_boss_agents(void)
 {
     int i;
 
-    for (i = 0; i < boss_agent_count; i++)
+    for (i = 0; i < MAX_AGENTS; i++)
     {
-        int slot = boss_agents[i];
-
-        if (slot >= 0 && slot < agents_total())
+        if (boss_agents[i])
         {
-            agents[slot].active = false;
+            if (i < agents_total())
+            {
+                agents[i].active = false;
+            }
+
+            boss_agents[i] = false;
         }
     }
-
-    boss_agent_count = 0;
 }
 
 // centro do primeiro tile com o caractere, na sala atual
@@ -433,6 +495,74 @@ static void boss_after_damage(void)
         bark_emit(BARK_BOSS_PHASE);
         gameplay_sfx(SFX_EVENT_WARNING);
         show_feedback("a casca caiu: agora o núcleo em biofilme");
+        return;
+    }
+
+    // esquizonte: cada hipnozoito deixado no figado volta como um merozoito
+    if (boss.kind == BOSS_SCHIZONT && boss.phase == 0)
+    {
+        int left = hypnozoites_left();
+
+        if (left > 0)
+        {
+            int k;
+
+            boss.phase = 1;
+            boss.hp_max = SCHIZ_RELAPSE_HP;
+            boss.hp = SCHIZ_RELAPSE_HP;
+            boss.hurt_flash = BOSS_HURT_FLASH;
+            boss.windup = 0.0f;
+            boss.attack = BOSS_ATTACK_NONE;
+            schiz_wave_timer = 0.0f;
+
+            for (k = 0; k < left; k++)
+            {
+                int slot = spawn_boss_agent_named(SPECIES_PLASMODIUM, "Merozoíto",
+                    boss.x + boss_offset(44), boss.y + 64.0f + boss_offset(12),
+                    STAGE_FREE, false, (int)MEROZOITE_SPEED, 1);
+
+                if (slot >= 0)
+                {
+                    boss_threat_spawned = boss_threat_spawned + 1;
+                }
+            }
+
+            progress.correct_decisions = progress.correct_decisions + 1;
+            bark_emit(BARK_BOSS_PHASE);
+            gameplay_sfx(SFX_EVENT_WARNING);
+            show_feedback("recaída: os hipnozoítos esquecidos voltaram");
+            return;
+        }
+    }
+
+    // granuloma: a muralha cai e o centro caseoso abre com aviso de 2 s
+    if (boss.kind == BOSS_GRANULOMA && boss.phase == 0)
+    {
+        int i;
+
+        // os macrofagos saudaveis saem de cena; a muralha se abriu
+        for (i = 0; i < gran_macrophage_count; i++)
+        {
+            int slot = gran_macrophages[i];
+
+            if (slot >= 0 && slot < agents_total())
+            {
+                agents[slot].active = false;
+            }
+        }
+
+        gran_macrophage_count = 0;
+        boss.phase = 1;
+        boss.hp_max = GRAN_CORE_HP;
+        boss.hp = GRAN_CORE_HP;
+        gran_doses = 0;
+        gran_resistant = false;
+        gran_last_dose = boss_fight_time;
+        boss.hurt_flash = BOSS_HURT_FLASH;
+        boss_begin_windup(BOSS_ATTACK_OPEN, GRAN_OPEN_WINDUP);
+        progress.correct_decisions = progress.correct_decisions + 1;
+        bark_emit(BARK_BOSS_PHASE);
+        show_feedback("a muralha abriu: o centro caseoso vai soltar bacilos");
         return;
     }
 
@@ -1204,6 +1334,518 @@ static void pseudo_hit(Laser laser, float x, float y)
 }
 
 // ---------------------------------------------------------------
+// Esquizonte da malaria
+// ---------------------------------------------------------------
+
+// a hemacia ja abriga um merozoito escondido da onda
+static bool cell_has_hidden_plasmodium(int cell)
+{
+    int i;
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        if (agents[i].active && agents[i].species == SPECIES_PLASMODIUM
+            && agents[i].stage == STAGE_HIDDEN && agents[i].host_cell == cell)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// hemacia saudavel e sem parasita, para a onda infectar
+static int healthy_cell_for_wave(void)
+{
+    int i;
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        if (agents[i].active && agents[i].species == SPECIES_CELL
+            && agents[i].stage == STAGE_FREE && !cell_has_hidden_plasmodium(i))
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+// onda de merozoitos: infecta ate 2 hemacias; sem hemacia, eles derivam
+static void schiz_spawn_wave(void)
+{
+    int k;
+
+    for (k = 0; k < SCHIZ_WAVE_CELLS; k++)
+    {
+        int cell = healthy_cell_for_wave();
+        int slot;
+
+        if (cell != -1)
+        {
+            slot = spawn_boss_agent_named(SPECIES_PLASMODIUM, "Merozoíto",
+                agents[cell].x, agents[cell].y, STAGE_HIDDEN, false, 0, 1);
+
+            if (slot >= 0)
+            {
+                agents[slot].host_cell = cell;
+                agents[slot].stage_timer = SCHIZ_HIDDEN_TIME;
+            }
+        }
+        else
+        {
+            slot = spawn_boss_agent_named(SPECIES_PLASMODIUM, "Merozoíto",
+                boss.x + boss_offset(28), boss.y + 64.0f + boss_offset(12),
+                STAGE_FREE, false, (int)MEROZOITE_SPEED, 1);
+        }
+
+        if (slot >= 0)
+        {
+            boss_threat_spawned = boss_threat_spawned + 1;
+        }
+    }
+
+    show_feedback("uma onda de merozoítos: proteja as hemácias");
+}
+
+// o termometro da febre avisa os ultimos 2 s do ciclo de 8 s
+static void schiz_update(float dt)
+{
+    if (boss.windup > 0.0f)
+    {
+        if (boss_windup_tick(dt))
+        {
+            schiz_spawn_wave();
+            boss.attack = BOSS_ATTACK_NONE;
+            schiz_wave_timer = 0.0f;
+        }
+
+        return;
+    }
+
+    schiz_wave_timer = schiz_wave_timer + dt;
+
+    if (schiz_wave_timer >= SCHIZ_CYCLE - SCHIZ_WARNING)
+    {
+        boss_begin_windup(BOSS_ATTACK_WAVE, SCHIZ_WARNING);
+    }
+}
+
+// o esquizonte e o parasita dentro da hemacia: so o Esquizonticida doseia
+static void schiz_hit(Laser laser, float x, float y)
+{
+    ShotEffect effect = laser_effect(laser, SPECIES_PLASMODIUM, STAGE_FREE, false);
+
+    (void)x;
+    (void)y;
+
+    if (effect == EFFECT_DOSE || effect == EFFECT_KILL)
+    {
+        boss_damage(1.0f);
+        boss_after_damage();
+        return;
+    }
+
+    progress.wrong_decisions = progress.wrong_decisions + 1;
+    show_feedback("o esquizonte pede o <wS:Esquizonticida>");
+}
+
+// ciclo de 0 a 1 para o termometro do desenho (boss_draw.c)
+float boss_fever_progress(void)
+{
+    float t;
+
+    if (!boss.active || boss.kind != BOSS_SCHIZONT)
+    {
+        return 0.0f;
+    }
+
+    if (boss.windup > 0.0f)
+    {
+        t = SCHIZ_CYCLE - boss.windup;
+    }
+    else
+    {
+        t = schiz_wave_timer;
+    }
+
+    t = t / SCHIZ_CYCLE;
+
+    if (t < 0.0f)
+    {
+        t = 0.0f;
+    }
+
+    if (t > 1.0f)
+    {
+        t = 1.0f;
+    }
+
+    return t;
+}
+
+// ---------------------------------------------------------------
+// Ninho de amastigotas
+// ---------------------------------------------------------------
+
+// tres tripomastigotas por batida; na fase cronica o remedio vale metade
+static void nest_spawn_release(void)
+{
+    int k;
+
+    for (k = 0; k < NEST_RELEASE_COUNT; k++)
+    {
+        float angle = (float)k * 2.0f * 3.14159265f / (float)NEST_RELEASE_COUNT + 0.5f;
+        int slot = spawn_boss_agent_named(SPECIES_TRYPANOSOMA, "Trypanosoma cruzi",
+            boss.x + cosf(angle) * 64.0f, boss.y + sinf(angle) * 64.0f,
+            STAGE_FREE, false, (int)TRYPOMASTIGOTE_SPEED, nest_chronic ? 2 : 1);
+
+        if (slot >= 0)
+        {
+            boss_threat_spawned = boss_threat_spawned + 1;
+        }
+    }
+}
+
+// cada terco de hp perdido pede uma onda de 3 na proxima batida
+static void nest_queue_thirds(void)
+{
+    int thirds = 0;
+
+    if (boss.hp <= boss.hp_max * 2.0f / 3.0f)
+    {
+        thirds = 1;
+    }
+
+    if (boss.hp <= boss.hp_max / 3.0f)
+    {
+        thirds = 2;
+    }
+
+    while (nest_released < thirds)
+    {
+        nest_released = nest_released + 1;
+        nest_pending = nest_pending + 1;
+    }
+}
+
+static void nest_update(float dt)
+{
+    float period;
+
+    // a luta longa vira fase cronica: o Tripanocida passa a valer metade
+    if (!nest_chronic && boss_fight_time >= NEST_CHRONIC_TIME)
+    {
+        int i;
+
+        nest_chronic = true;
+        boss.phase = 1;
+
+        for (i = 0; i < agents_total(); i++)
+        {
+            if (agents[i].active && agents[i].species == SPECIES_TRYPANOSOMA
+                && agents[i].stage == STAGE_FREE && agents[i].resistance < 2)
+            {
+                agents[i].resistance = 2;
+            }
+        }
+
+        bark_emit(BARK_CHRONIC);
+    }
+
+    if (boss.windup > 0.0f)
+    {
+        if (boss_windup_tick(dt))
+        {
+            if (boss.attack == BOSS_ATTACK_BEAT)
+            {
+                nest_spawn_release();
+
+                if (nest_pending > 0)
+                {
+                    nest_pending = nest_pending - 1;
+                }
+            }
+
+            boss.attack = BOSS_ATTACK_NONE;
+        }
+
+        return;
+    }
+
+    // a batida segue o ritmo do coracao; com onda pendente, ela avisa 0,6 s
+    period = heart_period(patient_vitals);
+
+    if (period < 0.2f)
+    {
+        period = 0.2f;
+    }
+
+    nest_beat_timer = nest_beat_timer + dt;
+
+    if (nest_beat_timer >= period)
+    {
+        nest_beat_timer = nest_beat_timer - period;
+
+        if (nest_pending > 0)
+        {
+            boss_begin_windup(BOSS_ATTACK_BEAT, NEST_BEAT_WINDUP);
+        }
+    }
+}
+
+// o ninho fica dentro da celula do musculo: so o Ataque T o atinge
+static void nest_hit(Laser laser, float x, float y)
+{
+    ShotEffect effect = laser_effect(laser, SPECIES_CELL, STAGE_FREE, false);
+
+    (void)x;
+    (void)y;
+
+    if (effect == EFFECT_KILL)
+    {
+        boss_damage(1.0f);
+
+        if (boss.active)
+        {
+            nest_queue_thirds();
+        }
+
+        boss_after_damage();
+        return;
+    }
+
+    progress.wrong_decisions = progress.wrong_decisions + 1;
+    show_feedback("o ninho pede o <wT:Ataque T>; o <wS:Tripanocida> age no sangue");
+}
+
+// ---------------------------------------------------------------
+// Granuloma da tuberculose
+// ---------------------------------------------------------------
+
+// muralha de 6 macrofagos; 2 carregam bacilo (posicoes 1 e 4)
+static void gran_spawn_wall(void)
+{
+    int i;
+
+    gran_macrophage_count = 0;
+    gran_carrier_count = 0;
+
+    for (i = 0; i < GRAN_MACROPHAGES; i++)
+    {
+        float angle = -3.14159265f / 2.0f
+            + 2.0f * 3.14159265f * (float)i / (float)GRAN_MACROPHAGES;
+        int slot = spawn_boss_agent_named(SPECIES_MACROPHAGE, "Macrófago",
+            boss.x + cosf(angle) * GRAN_RING_RADIUS,
+            boss.y + sinf(angle) * GRAN_RING_RADIUS,
+            STAGE_FREE, true, 0, 1);
+
+        if (slot < 0)
+        {
+            continue;
+        }
+
+        gran_macrophages[gran_macrophage_count] = slot;
+        gran_macrophage_count = gran_macrophage_count + 1;
+
+        if ((i == 1 || i == 4) && gran_carrier_count < GRAN_CARRIERS)
+        {
+            gran_carriers[gran_carrier_count] = slot;
+            gran_carrier_count = gran_carrier_count + 1;
+        }
+    }
+}
+
+// o centro caseoso abriu: 4 bacilos escapam e o nucleo fica exposto
+static void gran_open_core(void)
+{
+    int i;
+
+    for (i = 0; i < GRAN_BACILLI; i++)
+    {
+        float angle = 2.0f * 3.14159265f * (float)i / (float)GRAN_BACILLI + 0.35f;
+        int slot = spawn_boss_agent_named(SPECIES_MYCOBACTERIUM,
+            "Mycobacterium tuberculosis",
+            boss.x + cosf(angle) * 80.0f, boss.y + sinf(angle) * 80.0f,
+            STAGE_FREE, false, (int)MYCOBACTERIUM_SPEED, 1);
+
+        if (slot >= 0)
+        {
+            agents[slot].doses_needed = 4;
+            agents[slot].doses_taken = 0;
+            boss_threat_spawned = boss_threat_spawned + 1;
+        }
+    }
+
+    boss.phase = 2;
+    boss.hp_max = GRAN_CORE_HP;
+    boss.hp = GRAN_CORE_HP;
+    boss.attack = BOSS_ATTACK_NONE;
+    gran_doses = 0;
+    gran_resistant = false;
+    gran_last_dose = boss_fight_time;
+    boss.hurt_flash = BOSS_HURT_FLASH;
+    bark_emit(BARK_BOSS_PHASE);
+    gameplay_sfx(SFX_EVENT_WARNING);
+    show_feedback("4 bacilos escaparam: o núcleo está exposto");
+}
+
+static void gran_update(float dt)
+{
+    if (boss.windup > 0.0f)
+    {
+        if (boss_windup_tick(dt))
+        {
+            if (boss.attack == BOSS_ATTACK_OPEN)
+            {
+                gran_open_core();
+            }
+
+            boss.attack = BOSS_ATTACK_NONE;
+        }
+
+        return;
+    }
+
+    // parar a serie por mais de 6 s torna o nucleo resistente (TB resistente)
+    if (boss.phase == 2 && !gran_resistant
+        && boss_fight_time - gran_last_dose >= GRAN_STOP_TIME)
+    {
+        gran_resistant = true;
+        bark_emit(BARK_TB_STOPPED);
+        show_feedback("o núcleo ficou <x:resistente>: só a <wS:Reserva>");
+    }
+}
+
+static void gran_hit(Laser laser, float x, float y)
+{
+    (void)x;
+    (void)y;
+
+    // fase 0: a muralha protege; o alvo sao os macrofagos com bacilo
+    if (boss.phase == 0)
+    {
+        show_feedback("a muralha de macrófagos protege o núcleo");
+        return;
+    }
+
+    // fase 1: o centro caseoso ainda esta abrindo
+    if (boss.phase == 1)
+    {
+        show_feedback("espere o centro caseoso abrir");
+        return;
+    }
+
+    if (gran_resistant)
+    {
+        if (laser == LASER_RESERVE)
+        {
+            gran_resistant = false;
+            boss.hp = 0.0f;
+            boss.hurt_flash = BOSS_HURT_FLASH;
+            gameplay_sfx(SFX_EVENT_HIT);
+            boss_after_damage();
+            show_feedback("a <wS:Reserva> eliminou o núcleo resistente");
+        }
+        else
+        {
+            show_feedback("o núcleo ficou <x:resistente>: só a <wS:Reserva>");
+        }
+
+        return;
+    }
+
+    if (laser == LASER_RESERVE)
+    {
+        show_feedback("guarde a <wS:Reserva> para a resistência");
+        return;
+    }
+
+    if (laser_effect(laser, SPECIES_MYCOBACTERIUM, STAGE_FREE, false) != EFFECT_DOSE)
+    {
+        progress.wrong_decisions = progress.wrong_decisions + 1;
+        show_feedback("o núcleo do granuloma pede o <wS:Tratamento combinado>");
+        return;
+    }
+
+    // a serie pede 4 doses com pelo menos 1,5 s entre elas
+    if (gran_doses > 0 && boss_fight_time - gran_last_dose < GRAN_DOSE_GAP)
+    {
+        show_feedback("espace as doses: pelo menos 1,5 s");
+        return;
+    }
+
+    gran_last_dose = boss_fight_time;
+    gran_doses = gran_doses + 1;
+    boss_damage(1.0f);
+    boss_after_damage();
+}
+
+// tiro num macrofago da muralha: o Ataque T (ou o Tratamento combinado, o item
+// do caso, que tambem alcanca o bacilo) no macrofago com bacilo e a jogada
+// certa e nao cobra os vitais de um aliado; o saudavel segue a regra de aliado
+bool boss_agent_hit(int index, Laser laser)
+{
+    int i;
+
+    if (!boss.active || boss.kind != BOSS_GRANULOMA || boss.phase != 0)
+    {
+        return false;
+    }
+
+    for (i = 0; i < gran_carrier_count; i++)
+    {
+        if (gran_carriers[i] == index)
+        {
+            break;
+        }
+    }
+
+    if (i >= gran_carrier_count
+        || (laser != LASER_LYSE && laser != LASER_COMBINED))
+    {
+        return false;
+    }
+
+    if (boss.scanned_layers <= 0)
+    {
+        show_feedback("leia a muralha antes de atirar nos macrófagos");
+        return true;
+    }
+
+    if (index >= 0 && index < agents_total() && agents[index].active)
+    {
+        agents[index].active = false;
+    }
+
+    boss_damage(1.0f);
+    boss_after_damage();
+    show_feedback("um macrófago com bacilo caiu");
+    return true;
+}
+
+// quais macrofagos da muralha carregam bacilo (o desenho e o scanner)
+bool boss_macrophage_carrier(int index)
+{
+    int i;
+
+    if (!boss.active || boss.kind != BOSS_GRANULOMA || boss.phase != 0)
+    {
+        return false;
+    }
+
+    for (i = 0; i < gran_carrier_count; i++)
+    {
+        if (gran_carriers[i] == index)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// ---------------------------------------------------------------
 // interface do contrato
 // ---------------------------------------------------------------
 
@@ -1279,6 +1921,28 @@ void boss_start(BossKind kind, float x, float y)
 
             break;
 
+        case BOSS_SCHIZONT:
+            boss.hp_max = SCHIZ_CORE_HP;
+            boss.hp = SCHIZ_CORE_HP;
+            schiz_wave_timer = 0.0f;
+            break;
+
+        case BOSS_AMASTIGOTE_NEST:
+            boss.hp_max = NEST_HP;
+            boss.hp = NEST_HP;
+            nest_beat_timer = 0.0f;
+            nest_released = 0;
+            nest_pending = 0;
+            nest_chronic = false;
+            break;
+
+        case BOSS_GRANULOMA:
+            // fase 0: a muralha de 6 macrofagos; 2 carregam bacilo
+            boss.hp_max = (float)GRAN_CARRIERS;
+            boss.hp = (float)GRAN_CARRIERS;
+            gran_spawn_wall();
+            break;
+
         default:
             // os chefes dos casos 2 a 4 entram na Task 8
             break;
@@ -1326,6 +1990,18 @@ void boss_update(float dt)
             pseudo_update(dt);
             break;
 
+        case BOSS_SCHIZONT:
+            schiz_update(dt);
+            break;
+
+        case BOSS_AMASTIGOTE_NEST:
+            nest_update(dt);
+            break;
+
+        case BOSS_GRANULOMA:
+            gran_update(dt);
+            break;
+
         default:
             break;
     }
@@ -1369,6 +2045,18 @@ bool boss_hit(Laser laser, float x, float y)
 
         case BOSS_PSEUDOMEMBRANE:
             pseudo_hit(laser, x, y);
+            break;
+
+        case BOSS_SCHIZONT:
+            schiz_hit(laser, x, y);
+            break;
+
+        case BOSS_AMASTIGOTE_NEST:
+            nest_hit(laser, x, y);
+            break;
+
+        case BOSS_GRANULOMA:
+            gran_hit(laser, x, y);
             break;
 
         default:
@@ -1460,6 +2148,15 @@ const char* boss_name(BossKind kind)
         case BOSS_PSEUDOMEMBRANE:
             return "Pseudomembrana do C. difficile";
 
+        case BOSS_SCHIZONT:
+            return "Esquizonte da malária";
+
+        case BOSS_AMASTIGOTE_NEST:
+            return "Ninho de amastigotas";
+
+        case BOSS_GRANULOMA:
+            return "Granuloma da tuberculose";
+
         default:
             // os chefes dos casos 2 a 4 entram na Task 8
             return "";
@@ -1535,7 +2232,7 @@ void boss_reset(void)
     boss.kind = BOSS_VEGETATION;
     boss_fight_time = 0.0f;
 
-    boss_agent_count = 0;
+    memset(boss_agents, 0, sizeof(boss_agents));
     boss_threat_spawned = 0;
 
     for (i = 0; i < VEG_COCCUS_CAP; i++)
@@ -1576,4 +2273,29 @@ void boss_reset(void)
     asp_spore_timer = 0.0f;
 
     pseudo_toxin_timer = 0.0f;
+
+    // Task 8
+    schiz_wave_timer = 0.0f;
+
+    nest_beat_timer = 0.0f;
+    nest_released = 0;
+    nest_pending = 0;
+    nest_chronic = false;
+
+    for (i = 0; i < GRAN_MACROPHAGES; i++)
+    {
+        gran_macrophages[i] = -1;
+    }
+
+    gran_macrophage_count = 0;
+
+    for (i = 0; i < GRAN_CARRIERS; i++)
+    {
+        gran_carriers[i] = -1;
+    }
+
+    gran_carrier_count = 0;
+    gran_doses = 0;
+    gran_last_dose = 0.0f;
+    gran_resistant = false;
 }
