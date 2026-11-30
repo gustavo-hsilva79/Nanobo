@@ -28,4 +28,12 @@ int pulse_charges(void);
 bool use_pulse(void);                     // tecla Q: destroi enemy_shots e empurra agentes da sala
 void items_room_cleared(int room);        // drop com piedade: 15% + 15% por sala sem drop, teto 80%
 
+// Task 6: o sorteio puro do drop e a chance de agora (testes e HUD)
+int drop_chance(void);                    // em %: 15 + 15 por sala sem drop, teto 80
+bool items_drop_roll(int roll);           // roll de 0 a 99 ja sorteado; true se caiu
+
+// evento da ultima coleta, para o feel.c (pulo da escala) sem Allegro aqui
+unsigned int pickup_event_id(void);
+void pickup_event_info(float* x, float* y, PickupKind* kind);
+
 #endif

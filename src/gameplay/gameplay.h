@@ -398,6 +398,17 @@ bool seal_achieved(int k);
 bool reserve_available(void);
 int reserve_charges_left(void);
 
+// cargas da Reserva postas direto: o items.c enche no orgao e soma no coletavel
+void reserve_set(int charges);
+
+// continue (Task 6): recomeca o orgao atual da primeira sala, sem sobra de
+// agente, tiro, chefe, coletavel ou puzzle; os pontos e os vitais ficam
+void restart_organ(void);
+
+// continue (Task 6): a tela CONTINUAR chama isto; gasta um continue e recomeca
+// o orgao atual (a nota e o combo do orgao voltam a zero)
+void continue_organ(void);
+
 // contato: index do agente que o nanobo esta encostando, -1 quando nenhum
 int touching_agent();
 
@@ -496,7 +507,16 @@ typedef enum
     SFX_EVENT_WRONG,
     SFX_EVENT_DAMAGE,
     SFX_EVENT_DEFENSE,
-    SFX_EVENT_PHASE_DONE
+    SFX_EVENT_PHASE_DONE,
+    // 3.0 (Task 15): quem emite sao as outras tasks
+    SFX_EVENT_DOOR,
+    SFX_EVENT_TRANSITION,
+    SFX_EVENT_ITEM,
+    SFX_EVENT_WARNING,
+    SFX_EVENT_BOSS_DOWN,
+    SFX_EVENT_COMBO,
+    SFX_EVENT_STAMP,
+    SFX_EVENT_BARK
 } SfxEvent;
 
 // identificador do ultimo evento e o tipo dele: o main compara o id (#31)
@@ -713,15 +733,13 @@ bool case_won(CaseId c);
 void start_case(CaseId c);
 CaseId current_case(void);
 
-// continue (Task 6 chama da tela CONTINUAR?): recomeca o orgao atual sem zerar
-// a run, a pontuacao ou o tempo; a vida do Nanobo enche de novo
-void restart_organ(void);
-
 // falas de uma linha (barks): o gameplay emite sem Allegro, a ui consome (3.0)
 typedef enum { BARK_NONE, BARK_WRONG_WEAPON, BARK_LOW_VITALS, BARK_ENDOTOXIN, BARK_ROOM_LOCKED,
                BARK_ROOM_CLEARED, BARK_RESISTANT, BARK_BIOFILM, BARK_NO_EFFECT, BARK_ITEM,
                BARK_BOSS_PHASE, BARK_ALLY_HIT, BARK_HYPNOZOITE_LEFT, BARK_CHRONIC, BARK_TB_STOPPED,
                BARK_COMBO, BARK_CARD, BARK_COUNT } BarkId;
+// a conversa espera a saida do combate: toca fora da sala travada ou na transicao
+bool conversation_ready(bool combat_active, bool in_transition);
 void bark_emit(BarkId id);
 BarkId bark_take(void);     // fila de 4; a ui consome
 void bark_reset_organ(void); // no inicio de cada orgao: zera a fila e o teto de repeticao

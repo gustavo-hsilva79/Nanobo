@@ -34,34 +34,35 @@ static const char* case_organ_text(CaseId c)
     }
 }
 
-// retrato do paciente de cada caso no array portraits[]; a medica e o nanobo
-// ficam nos dois primeiros lugares
-static int case_portrait_index(CaseId c)
+// retrato do paciente de cada caso; os quatro retratos sao assets obrigatorios
+static ALLEGRO_BITMAP* portrait_for_case(CaseId c)
 {
-    if (c < CASE_LEO || c >= CASE_COUNT)
+    switch (c)
     {
-        return PORTRAIT_MEDICA;
+        case CASE_LEO:
+            return portrait_leo;
+        case CASE_MALARIA:
+            return portrait_paciente2;
+        case CASE_CHAGAS:
+            return portrait_paciente3;
+        case CASE_TB:
+            return portrait_paciente4;
+        default:
+            return portrait_medica;
     }
-
-    return PORTRAIT_LEO + (int)c;
 }
 
-// desenha o retrato 64x64 em size x size; sem arquivo, um lugar colorido com
-// cabeca e ombros (as telas nunca falham por falta de retrato)
-static void draw_portrait(ALLEGRO_BITMAP* bitmap, float x, float y, float size, ALLEGRO_COLOR color)
+// desenha o retrato 64x64 em size x size
+static void draw_portrait(ALLEGRO_BITMAP* bitmap, float x, float y, float size)
 {
-    if (bitmap != NULL)
+    if (bitmap == NULL)
     {
-        al_draw_scaled_bitmap(bitmap, 0.0f, 0.0f,
-            (float)al_get_bitmap_width(bitmap), (float)al_get_bitmap_height(bitmap),
-            x, y, size, size, 0);
         return;
     }
 
-    al_draw_filled_rectangle(x, y, x + size, y + size, color);
-    al_draw_filled_circle(x + size / 2.0f, y + size * 0.34f, size * 0.16f, UI_INK);
-    al_draw_filled_rectangle(x + size * 0.24f, y + size * 0.55f,
-        x + size * 0.76f, y + size * 0.86f, UI_INK);
+    al_draw_scaled_bitmap(bitmap, 0.0f, 0.0f,
+        (float)al_get_bitmap_width(bitmap), (float)al_get_bitmap_height(bitmap),
+        x, y, size, size, 0);
 }
 
 // texto centrado em cx, quebrado por palavra na largura max_w; devolve o y
@@ -367,8 +368,7 @@ static void draw_case_card(int index, const UiButton* button, bool focused)
 
     draw_panel(x, y, button->w, button->h, UI_INK, border);
 
-    draw_portrait(portraits[case_portrait_index(c)], x + 76.0f, y + 16.0f, 128.0f,
-        locked ? UI_SLOT : accent);
+    draw_portrait(portrait_for_case(c), x + 76.0f, y + 16.0f, 128.0f);
 
     // nome quebrado em ate duas linhas e a idade logo abaixo
     ty = draw_wrapped_centered(cx, y + 156.0f, 240.0f, 24.0f, UI_TEXT, info->patient);
@@ -388,7 +388,7 @@ static void draw_case_card(int index, const UiButton* button, bool focused)
     {
         al_draw_filled_rectangle(x + 2.0f, y + 2.0f, x + button->w - 2.0f,
             y + button->h - 2.0f, UI_VEIL(0.55f));
-        draw_lock(cx - 20.0f, y + 24.0f, UI_DIM);
+        draw_lock(x + button->w - 56.0f, y + 16.0f, UI_DIM);
         draw_wrapped_centered(cx, y + 354.0f, 240.0f, 22.0f, UI_TEXT,
             "vença os 3 casos");
     }
@@ -592,7 +592,8 @@ void draw_options(void)
 
         if (options_focus == row)
         {
-            ui_text(UI_AMBER, rx - 8.0f, ry + 16.0f, ALLEGRO_ALIGN_RIGHT, ">");
+            al_draw_filled_rectangle(rx - 12.0f, ry + 16.0f, rx - 4.0f, ry + 32.0f,
+                UI_AMBER);
         }
 
         ui_text(color, rx + 16.0f, ry + 16.0f, 0, labels[row]);
@@ -630,7 +631,7 @@ void draw_options(void)
     }
 
     draw_marked_text_aligned(SCREEN_W / 2, 584, UI_DIM, ALLEGRO_ALIGN_CENTRE,
-        "[< >] ajustam · [cima] e [baixo] escolhem · [esc] volta e salva");
+        "setas esquerda e direita ajustam · cima e baixo escolhem · [esc] volta e salva");
 
     draw_buttons(buttons, count);
 }
@@ -890,7 +891,7 @@ static void draw_codex_agents(void)
     tier = codex_tier(name);
 
     draw_portrait(silhouette_sprite, right_x + 24.0f, (float)CODEX_PANEL_Y + 28.0f,
-        128.0f, UI_SLOT);
+        128.0f);
 
     if (tier > 0)
     {
@@ -1056,7 +1057,9 @@ void draw_codex(void)
     }
 
     draw_marked_text_aligned(SCREEN_W / 2, 672, UI_DIM, ALLEGRO_ALIGN_CENTRE,
-        "[setas] trocam aba e lista · [enter] relê · [esc] volta");
+        codex_tab_index == 2
+            ? "[setas] trocam aba e lista · [enter] relê · [esc] volta"
+            : "[setas] trocam aba e lista · [esc] volta");
 
     draw_buttons(buttons, count);
 
@@ -1100,9 +1103,9 @@ void continue_tick(float dt)
 
 void continue_press(void)
 {
-    if (use_continue())
+    if (continues_left() > 0)
     {
-        restart_organ();
+        continue_organ();
         game_set_scene(GAME_SCENE_GAME);
         return;
     }
@@ -1485,7 +1488,7 @@ void draw_pause()
     draw_marked_text(192.0f, 438.0f, UI_DIM, "[X] defesa · [1] [2] [3] ou [roda]: arma · [Q] pulso");
 
     draw_buttons(buttons, count);
-    draw_marked_text_aligned(SCREEN_W / 2, 612, UI_DIM, ALLEGRO_ALIGN_CENTRE, "[esc] continua");
+    draw_marked_text_aligned(SCREEN_W / 2, 640, UI_DIM, ALLEGRO_ALIGN_CENTRE, "[esc] continua");
 }
 
 // ---------------------------------------------------------------
@@ -1857,20 +1860,29 @@ void draw_results()
     draw_panel(64.0f, 100.0f, 760.0f, 300.0f, UI_INK, UI_FRAME);
     ui_text(UI_AMBER, left, 116.0f, 0, "Pontos do órgão");
 
-    snprintf(value, sizeof(value), "%d", score);
-    draw_stat(left, 148.0f, right, "pontos da partida", value, UI_AMBER);
+    snprintf(value, sizeof(value), "%d", organ_points());
+    draw_stat(left, 144.0f, right, "pontos do órgão", value, UI_AMBER);
 
     snprintf(value, sizeof(value), "%d/%d", neutralized, threats_total());
-    draw_stat(left, 178.0f, right, "ameaças eliminadas", value, UI_TEXT);
+    draw_stat(left, 170.0f, right, "ameaças eliminadas", value, UI_TEXT);
 
-    snprintf(value, sizeof(value), "%02d:%02d", (int)match_time / 60, (int)match_time % 60);
-    draw_stat(left, 208.0f, right, "tempo do órgão", value, UI_TEXT);
+    snprintf(value, sizeof(value), "+%d", organ_room_bonus());
+    draw_stat(left, 196.0f, right, "bônus de sala", value,
+        organ_room_bonus() > 0 ? UI_GREEN : UI_DIM);
+
+    snprintf(value, sizeof(value), "+%d", organ_combo_bonus());
+    draw_stat(left, 222.0f, right, "combo", value,
+        organ_combo_bonus() > 0 ? UI_GREEN : UI_DIM);
+
+    snprintf(value, sizeof(value), "+%d", organ_boss_bonus());
+    draw_stat(left, 248.0f, right, "bônus de chefe", value,
+        organ_boss_bonus() > 0 ? UI_GREEN : UI_DIM);
 
     snprintf(value, sizeof(value), "%d", (int)fmaxf(patient_vitals, 0.0f));
-    draw_stat(left, 238.0f, right, "vitais do paciente", value, UI_TEXT);
+    draw_stat(left, 274.0f, right, "vitais do paciente", value, UI_TEXT);
 
     snprintf(value, sizeof(value), "+%d", vitals_bonus_awarded());
-    draw_stat(left, 268.0f, right, "bônus pelos vitais", value,
+    draw_stat(left, 300.0f, right, "bônus pelos vitais", value,
         vitals_bonus_awarded() > 0 ? UI_GREEN : UI_DIM);
 
     if (identification_bonus_awarded())
@@ -1884,10 +1896,10 @@ void draw_results()
         snprintf(value, sizeof(value), "não obtido");
     }
 
-    draw_stat(left, 298.0f, right, "bônus de identificação", value, bonus_color);
+    draw_stat(left, 326.0f, right, "bônus de identificação", value, bonus_color);
 
     snprintf(value, sizeof(value), "%d", progress.wrong_decisions);
-    draw_stat(left, 328.0f, right, "erros de arma", value,
+    draw_stat(left, 352.0f, right, "erros de arma", value,
         progress.wrong_decisions > 0 ? UI_RED : UI_DIM);
 
     for (seal = 0; seal < SEAL_COUNT; seal++)
@@ -1899,17 +1911,21 @@ void draw_results()
     }
 
     snprintf(line, sizeof(line), "Selos da fase: %d/%d", seals_done, SEAL_COUNT);
-    ui_text(seals_done == SEAL_COUNT ? UI_GREEN : UI_DIM, left, 362.0f, 0, line);
+    ui_text(seals_done == SEAL_COUNT ? UI_GREEN : UI_DIM, left, 380.0f, 0, line);
 
     // carimbo da nota: S, A, B ou C em letra grande
-    rank = organ_rank(score, (float)match_time, patient_vitals, progress.wrong_decisions);
+    rank = organ_rank(organ_points(), (float)match_time, patient_vitals,
+        progress.wrong_decisions);
     stamp = rank_color(rank);
 
     draw_panel(856.0f, 100.0f, 360.0f, 300.0f, UI_INK, UI_FRAME);
     ui_text(UI_AMBER, 1036.0f, 116.0f, ALLEGRO_ALIGN_CENTRE, "NOTA DO ÓRGÃO");
     al_draw_rectangle(900.0f, 152.0f, 1172.0f, 324.0f, stamp, 4.0f);
     ui_text_scaled(stamp, 1036.0f, 166.0f, ALLEGRO_ALIGN_CENTRE, rank_letter(rank), 8.0f);
-    ui_text(UI_DIM, 1036.0f, 352.0f, ALLEGRO_ALIGN_CENTRE,
+    snprintf(line, sizeof(line), "tempo do órgão: %02d:%02d",
+        (int)match_time / 60, (int)match_time % 60);
+    ui_text(UI_DIM, 1036.0f, 340.0f, ALLEGRO_ALIGN_CENTRE, line);
+    ui_text(UI_DIM, 1036.0f, 366.0f, ALLEGRO_ALIGN_CENTRE,
         "tempo, vitais e erros");
 
     // o resumo educativo do orgao (#174, #202): "O que anotei"

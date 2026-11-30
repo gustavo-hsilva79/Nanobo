@@ -1,11 +1,15 @@
 // HUD do rodape e ficha do scanner que flutua na faixa do mundo
 #define _USE_MATH_DEFINES
 #include "ui.h"
+#include "dialogue.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "../gameplay/items.h"
+#include "../gameplay/score.h"
 
 // y de cada linha do HUD, contando de cima para baixo dentro do painel
 static int hud_y(int line)
@@ -295,6 +299,19 @@ static ALLEGRO_BITMAP* weapon_icon(Laser laser)
         return lyse_icon;
     case LASER_PERFORATE:
         return perforate_icon;
+    // itens e armas do 3.0 (icones da Task 12)
+    case LASER_SCALPEL:
+        return scalpel_icon;
+    case LASER_NARROW:
+        return narrow_icon;
+    case LASER_SCHIZONTICIDE:
+        return schizonticide_icon;
+    case LASER_RADICAL:
+        return radical_icon;
+    case LASER_TRYPANOCIDE:
+        return trypanocide_icon;
+    case LASER_COMBINED:
+        return combined_icon;
     case LASER_GRAM_NEGATIVE:
     default:
         return dissolution_icon;
@@ -315,6 +332,19 @@ static const char* weapon_label(Laser laser)
         return "<wT:Ataque T> · célula infectada";
     case LASER_PERFORATE:
         return "<wF:Perfuração> · antifúngico";
+    // armas dos itens do orgao (task 6); o nome segue a spec 6.1
+    case LASER_SCALPEL:
+        return "<wR:Bisturi> · corta amarras";
+    case LASER_NARROW:
+        return "<wN:Espectro estreito> · Gram+";
+    case LASER_SCHIZONTICIDE:
+        return "<wS:Esquizonticida> · dentro da hemácia";
+    case LASER_RADICAL:
+        return "<wS:Cura radical> · hipnozoíto";
+    case LASER_TRYPANOCIDE:
+        return "<wS:Tripanocida> · tripomastigota";
+    case LASER_COMBINED:
+        return "<wS:Tratamento combinado> · bacilo de Koch";
     case LASER_GRAM_NEGATIVE:
     case LASER_RESERVE:
     default:
@@ -334,13 +364,19 @@ void draw_hud()
     int x_icon;
     int x_bar;
     int x_word;
+    int right_x;
     char line[96];
     char score_text[32];
     char timer_text[16];
     const char* state_text;
     const char* module_name;
     char reserve_text[40];
+    char combo_text[24];
+    char pulse_text[24];
     ALLEGRO_BITMAP* laser_icon;
+
+    // a fala do momento fica no alto da faixa do mundo, antes do painel
+    draw_barks();
 
     al_draw_filled_rectangle(0.0f, (float)SCAN_PANEL_Y, (float)SCREEN_W, (float)SCREEN_H, UI_INK);
     al_draw_line(0.0f, (float)SCAN_PANEL_Y - 1.0f, (float)SCREEN_W,
@@ -354,6 +390,13 @@ void draw_hud()
     ui_bitmap(nanobo_icon, (float)HUD_MARGIN, (float)(hud_y(0) - 8), 0);
     draw_life_bar(battery_bar, 56.0f, (float)hud_y(0),
         life_segments(player.health, PLAYER_MAX_HEALTH), UI_CYAN);
+
+    // combo do 3.0: decisoes certas seguidas, ate x4 (task 6)
+    if (combo_multiplier() > 1)
+    {
+        snprintf(combo_text, sizeof(combo_text), "combo x%d", combo_multiplier());
+        ui_text(UI_AMBER, 200.0f, (float)hud_y(0), 0, combo_text);
+    }
 
     // linha 1: vitais do paciente no ECG, na cor da faixa
     if (patient_vitals >= VITALS_MIN_BETWEEN)
@@ -396,6 +439,39 @@ void draw_hud()
     ui_text(UI_DIM, (float)x, (float)hud_y(1), 0, "·");
     x += ui_text_width("·") + 8;
     ui_text(UI_DIM, (float)x, (float)hud_y(1), 0, timer_text);
+    x += ui_text_width(timer_text) + 12;
+
+    // a linha da direita entra na medida antes do Pulso: com 3 digitos nos dois
+    // contadores ela comeca cedo, e o pulso nao pode invadir (task 6, fix 1)
+    snprintf(line, sizeof(line), "ameaças %d/%d · identificados %d/%d",
+        threats_total() - threats_left(), threats_total(),
+        identified_count, identification_goal());
+    right_x = SCREEN_W - HUD_MARGIN - ui_text_width(line);
+
+    // o Pulso magnetico do 3.0: 1 carga por orgao, [Q] para soltar (task 6);
+    // o icone fica apagado quando nao ha carga
+    {
+        ALLEGRO_COLOR pulse_color = pulse_charges() > 0 ? UI_CYAN : UI_SLOT;
+        int pulse_w;
+
+        snprintf(pulse_text, sizeof(pulse_text), "pulso %d", pulse_charges());
+        pulse_w = 16 + ui_text_width(pulse_text);
+
+        // sem espaco para a palavra, fica o disco e o numero; sem espaco nem
+        // para isso, o contador sai da linha 1 (a carga segue na linha 0)
+        if (x + pulse_w > right_x - 8)
+        {
+            snprintf(pulse_text, sizeof(pulse_text), "%d", pulse_charges());
+            pulse_w = 16 + ui_text_width(pulse_text);
+        }
+
+        if (x + pulse_w <= right_x - 8)
+        {
+            ui_tinted_bitmap(pulse_icon, pulse_charges() > 0 ? al_map_rgb(255, 255, 255) : UI_SLOT,
+                (float)(x - 2), (float)(hud_y(1) - 1), 0);
+            ui_text(pulse_color, (float)(x + 16), (float)hud_y(1), 0, pulse_text);
+        }
+    }
 
     // linha 0, a direita: a ferramenta com o alvo dela, o icone e a recarga,
     // tudo medido da borda
@@ -448,9 +524,6 @@ void draw_hud()
 
     // linha 1, a direita: o objetivo saiu do HUD (vira o aviso de objetivo)
     // ameacas com contador e identificados, que e o progresso do bonus
-    snprintf(line, sizeof(line), "ameaças %d/%d · identificados %d/%d",
-        threats_total() - threats_left(), threats_total(),
-        identified_count, identification_goal());
     ui_text(UI_DIM, (float)(SCREEN_W - HUD_MARGIN), (float)hud_y(1),
         ALLEGRO_ALIGN_RIGHT, line);
 

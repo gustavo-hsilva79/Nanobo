@@ -129,10 +129,14 @@ void options_load(void)
 bool options_save(void)
 {
     FILE* file = NULL;
+    FILE* old = NULL;
     char temp[sizeof(options_path) + 8];
+    char backup[sizeof(options_path) + 8];
     bool ok;
+    bool had_old = false;
 
     snprintf(temp, sizeof(temp), "%s.tmp", options_path);
+    snprintf(backup, sizeof(backup), "%s.bak", options_path);
 
     if (fopen_s(&file, temp, "w") != 0 || file == NULL)
     {
@@ -150,14 +154,25 @@ bool options_save(void)
         return false;
     }
 
-    // opcoes sao baratas de perder: troca direta, sem a copia .bak do ranking
-    remove(options_path);
+    // o antigo vira .bak durante a troca e volta se ela falhar, como no ranking
+    if (fopen_s(&old, options_path, "r") == 0 && old != NULL)
+    {
+        fclose(old);
+        remove(backup);
+        had_old = rename(options_path, backup) == 0;
+    }
 
     if (rename(temp, options_path) != 0)
     {
+        if (had_old)
+        {
+            rename(backup, options_path);
+        }
+
         remove(temp);
         return false;
     }
 
+    remove(backup);
     return true;
 }

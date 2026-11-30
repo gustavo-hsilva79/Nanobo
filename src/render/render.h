@@ -55,6 +55,13 @@ extern ALLEGRO_BITMAP* reserve_icon;
 extern ALLEGRO_BITMAP* antibody_icon;
 extern ALLEGRO_BITMAP* lyse_icon;
 extern ALLEGRO_BITMAP* perforate_icon;
+extern ALLEGRO_BITMAP* scalpel_icon;
+extern ALLEGRO_BITMAP* narrow_icon;
+extern ALLEGRO_BITMAP* schizonticide_icon;
+extern ALLEGRO_BITMAP* radical_icon;
+extern ALLEGRO_BITMAP* trypanocide_icon;
+extern ALLEGRO_BITMAP* combined_icon;
+extern ALLEGRO_BITMAP* pulse_icon;
 extern ALLEGRO_BITMAP* nanobo_icon;
 extern ALLEGRO_BITMAP* heart_pulse;
 extern ALLEGRO_BITMAP* battery_bar;
@@ -71,13 +78,13 @@ extern ALLEGRO_BITMAP* body_chart;
 extern ALLEGRO_BITMAP* shots_sheet;
 extern ALLEGRO_BITMAP* impacts_sheet;
 extern ALLEGRO_BITMAP* title_bitmap;
-// retratos opcionais (3.0): 0 medica, 1 nanobo, 2 leo, 3..5 pacientes 2..4;
-// arquivo ausente fica NULL e as telas desenham o lugar colorido
-#define PORTRAIT_MEDICA 0
-#define PORTRAIT_NANOBO 1
-#define PORTRAIT_LEO 2
-#define PORTRAIT_COUNT 6
-extern ALLEGRO_BITMAP* portraits[PORTRAIT_COUNT];
+// retratos das conversas (64x64, desenhados em 2x)
+extern ALLEGRO_BITMAP* portrait_medica;
+extern ALLEGRO_BITMAP* portrait_nanobo;
+extern ALLEGRO_BITMAP* portrait_leo;
+extern ALLEGRO_BITMAP* portrait_paciente2;
+extern ALLEGRO_BITMAP* portrait_paciente3;
+extern ALLEGRO_BITMAP* portrait_paciente4;
 extern ALLEGRO_BITMAP* cell_sprite;
 extern ALLEGRO_BITMAP* virus_sprite;
 extern ALLEGRO_BITMAP* cell_sprite_b;

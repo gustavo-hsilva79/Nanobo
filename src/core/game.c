@@ -2,6 +2,7 @@
 
 // a rota so existe enquanto a escolha esta pendente (D8c)
 #include "../gameplay/gameplay.h"
+#include "../gameplay/score.h"
 
 static GameScene current_scene = GAME_SCENE_MENU;
 // origem do "como jogar" e do fichario, gravada ao entrar: a volta so vale para ela
@@ -57,9 +58,10 @@ void game_set_scene(GameScene scene)
             break;
 
         case GAME_SCENE_GAME:
-            // integridade ou vitais zerados passam pelo continuar antes do game over
+            // dano com continue vai ao CONTINUAR?; sem continue, direto ao Game Over
             allowed = scene == GAME_SCENE_PAUSE || scene == GAME_SCENE_RESULTS
-                || scene == GAME_SCENE_CONTINUE;
+                || scene == GAME_SCENE_CONTINUE
+                || (scene == GAME_SCENE_GAME_OVER && continues_left() <= 0);
             break;
 
         case GAME_SCENE_CONTINUE:

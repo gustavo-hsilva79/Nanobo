@@ -107,6 +107,40 @@ Depois dos Resultados da Fase 1. O corpo do Léo (`corpo.png`, 160×320 em escal
 | RO-11 | rodapé (y 648) | `[setas] escolhem · [enter] ou [clique] confirma` | 41 | D8c; teclas em caixinha |
 | RO-12 | embaixo do corpo (`UI_GREEN`), com o anel verde no coração | `sangue: tratado` | 15 | D8c |
 
+## 1.3 Combate, aliados e itens (3.0, task 6)
+
+Feedback da fase e leituras do scanner que a task 6 acrescenta. As falas curtas (barks) da task 5 têm registro próprio; o pulo do coletável e o do combo são números sobre o mundo (`feel.c`).
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| FB3-01 | tiro que acerta um aliado (custa 15 vitais, como a célula) | `você <x:feriu> um aliado: <x:-15 vitais>` | 32 | task 6; spec 8.1 (aliado não é alvo) |
+| FB3-02 | tiro de antibiótico num esporo dormente do C. difficile | `o esporo dormente resiste: elimine a microbiota primeiro` | 56 | task 6; spec 8.1 |
+| FB3-03 | a microbiota caiu e o esporo do C. difficile germinou | `a microbiota caiu: o esporo do C. difficile germinou` | 52 | task 6; spec 8.1 |
+| SC-14 | scanner, camada 1, microbiota | `aliado: microbiota do intestino` | 31 | task 6; spec 8.1 |
+| SC-15 | scanner, camada 1, macrófago | `aliado: macrófago do sistema imune` | 34 | task 6; spec 8.1 |
+| SC-16 | scanner, camada 2, aliado | `aliado: não é alvo · o tiro nele custa vitais` | 45 | task 6; spec 8.1 |
+| SC-17 | scanner, camada 1, esporo dormente do C. difficile | `esporo dormente · resiste ao antibiótico` | 40 | task 6; spec 8.1 |
+| SC-18 | scanner, camada 2, C. difficile | `<p:Gram+> · bacilo formador de esporo · %s` | 37 + nome | task 6; spec 8.1 |
+| SC-19 | scanner, linha da explicação, microbiota | `procarionte · membro da microbiota: não atacar` | 45 | task 6; spec 8.1 |
+| SC-20 | scanner, linha da explicação, macrófago | `eucarionte · célula de defesa do corpo: não atacar` | 51 | task 6; spec 8.1 |
+| FB3-04 | pulo do abate e do combo sobre o mundo | `+%d` / `+%d x%d` (`+10 x2`) | 3 a 6 | task 6; spec 4.4 |
+| FB3-05 | pulo do coletável (reparo, soro, carga, item do órgão) | `+%d` / `+1` / `item` | 2 a 4 | task 6; spec 6.2 |
+| FB3-06 | Bisturi num agente que não é bolor (não corta nada) | `o <wR:Bisturi> só corta hifa e fibrina` | 34 | task 6, fix round 1; item do órgão do sangue |
+| FB3-07 | Bisturi num TILE_CUTTABLE (fibrina/coágulo) | `o <wR:Bisturi> cortou a fibrina` | 29 | task 6, fix round 1; `level_cut` (task 2) |
+
+## 1.4 Conversas e falas (F2c, 29/11)
+
+Caixa de 1180×200 no rodapé, retrato à esquerda e texto com máquina de escrever; a fala de uma linha fica 2,5 s no alto da faixa do mundo. Os textos de cada conversa e de cada fala são provisórios até a Task 14 (contrato §1.7); os ids são montados pelo jogo (`anotacao_<n>`, `entrada_<orgao>`), não desenhados.
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| CV-01 | nome da médica na conversa | `Dra. Helena Prado` | 16 | spec §9.1 |
+| CV-02 | rodapé da conversa | `ENTER avança · ESC pula` | 21 | F2c |
+| CV-03 | texto provisório de cada conversa (a Task 14 troca) | `texto provisório da conversa` | 27 | F2c, provisório |
+| CV-04 | texto provisório de cada fala (a Task 14 troca) | `fala provisória` | 14 | F2c, provisório |
+| CV-05 | id da anotação pedida pelo card | `anotacao_%d` | 12 | contrato §1.7 |
+| CV-06 | id da conversa de entrada do órgão | `entrada_%s` | 10 | contrato §1.7 |
+
 ## 2. Controles, HUD e dicas (`src/main.c`)
 
 | ID | Local | Texto | Caracteres | Origem |
@@ -156,6 +190,14 @@ Depois dos Resultados da Fase 1. O corpo do Léo (`corpo.png`, 160×320 em escal
 | CT-36b | HUD, linha 0, Fase 2 | `<wN:Neutralização> · vírus livre` / `<wT:Ataque T> · célula infectada` | 27 / 27 | #88; #243 |
 | CT-36c | HUD, linha 0, Fase 3 | `<wF:Perfuração> · antifúngico` | 24 | #230 |
 | CT-37 | resultados, título do painel do relatório | `O que anotei` | 12 | #202, build de 04/11; voz do Nanobô desde 26/11; encurtado em 30/11 com o painel novo |
+| CT-36d | HUD, linha 0, item do órgão (sangue) | `<wR:Bisturi> · corta amarras` | 23 | task 6; spec 6.1 |
+| CT-36e | HUD, linha 0, item do órgão (intestino) | `<wN:Espectro estreito> · Gram+` | 25 | task 6; spec 6.1 |
+| CT-36f | HUD, linha 0, arma do caso 2 | `<wS:Esquizonticida> · dentro da hemácia` | 35 | task 6; spec 6.1 |
+| CT-36g | HUD, linha 0, item do órgão (malária) | `<wS:Cura radical> · hipnozoíto` | 25 | task 6; spec 6.1 |
+| CT-36h | HUD, linha 0, arma do caso 3 | `<wS:Tripanocida> · tripomastigota` | 29 | task 6; spec 6.1 |
+| CT-36i | HUD, linha 0, item do órgão (tuberculose) | `<wS:Tratamento combinado> · bacilo de Koch` | 37 | task 6; spec 6.1 |
+| CT-47 | HUD, linha 0, a partir de x 200, com combo acima de 1 | `combo x%d` (`combo x4`) | 8 | task 6; spec 4.4 |
+| CT-48 | HUD, linha 1, depois do tempo; disco ciano apagado sem carga | `pulso %d` (`pulso 1`) | 7 | task 6; spec 6.2 |
 | CT-38 a CT-41 | — | contadores e frase de revisão do painel de 04/11 | — | saíram com o relatório por objetivo (#210, #223); os textos atuais são as RR-01 a RR-10 da §2.2 |
 | CT-42 | — | `neutralize os vírus e vá ao destino` | — | Fase 2 mínima (04/11); encurtada em 15/11 (#243); saiu do HUD em 28/11 (HD-01): vira uma variante do aviso de objetivo OB-01 |
 | CT-42b | — | `elimine os fungos e vá ao destino` | — | #227; saiu do HUD em 28/11 (HD-01): vira uma variante do aviso de objetivo OB-01 |
@@ -220,7 +262,7 @@ Depois dos Resultados da Fase 1. O corpo do Léo (`corpo.png`, 160×320 em escal
 | CT-66 | painel do Top 10, vazio | `nenhum recorde ainda` / `vença uma partida` | 20 / 17 | #197; a segunda linha saiu em 28/11: substituída pela MN-07 |
 | MN-07 | painel do Top 10 aberto pelo RECORDES no menu, vazio (segunda linha; na Vitória o painel vazio mostra só a primeira linha) | `vença um caso para entrar aqui` | 30 | redesenho de 28/11 (MN-06); em 30/11 deixou de citar o Léo, porque o painel tem aba por caso |
 | CT-67 | painel do Top 10 no menu, rodapé | `[enter] ou [esc] fecha` | 18 | #197; o painel do Diário sem anotação usa o mesmo rodapé (D8f) |
-| DI-01 | menu, botão da linha de baixo à direita (o menu tem 4 botões, 29/11) | `DIARIO` | 6 | D8f, 28/11; abre o painel do diário (caixa alta só ASCII) |
+| DI-01 | — | `DIARIO` | — | D8f, 28/11; saiu em 30/11: o botão virou FICHÁRIO (3.0) |
 | DI-02 | painel do diário, título (âmbar) | `Diário` | 6 | D8f |
 | DI-03 | painel do diário, sem nenhuma anotação lida (cinza, centrado) | `nenhuma anotação ainda` | 22 | D8f; o rodapé é a CT-67 |
 | DI-04 | painel do diário, rodapé com anotações (as teclas em caixinha) | `[setas] escolhem · [enter] abre · [esc] fecha` | 39 | D8f; o clique numa linha também abre e o clique fora do painel fecha |
@@ -247,7 +289,7 @@ Cena própria, aberta pelo botão COMO JOGAR (MN-01) do menu e da pausa; volta p
 
 | ID | Local | Texto | Caracteres | Origem |
 |---|---|---|---|---|
-| HW-00a | painel, contador à direita | `%d/%d` (`1/4`) | 3 | redesenho de 28/11 |
+| HW-00a | painel, contador à direita | `%d/%d` (`1/5`) | 3 | redesenho de 28/11; a cena passou a 5 páginas em 30/11 |
 | HW-00b | rodapé, páginas 1 a 3 | `[enter], [espaço] ou [clique] avança · [setas] trocam · [esc] volta` | 57 | redesenho de 28/11 |
 | HW-00c | rodapé, última página | `[enter], [espaço] ou [clique] volta · [setas] trocam · [esc] volta` | 56 | redesenho de 28/11; a última página passou a ser a 5 em 30/11 |
 | HW-01 | página 1, título | `Controles` | 9 | redesenho de 28/11; título novo em 30/11 |
@@ -342,15 +384,15 @@ Três selos por fase, na ordem `k = 0, 1, 2` do `seal_achieved(k)` (`src/gamepla
 
 ## 2.1 Regra de tipografia (medida em 03/11/2026)
 
-**Maiúscula acentuada não desenha.** A fonte embutida devolve glifo errado para `Í`, `Ç`, `Ã`, `Ó` maiúsculos — `FASE 1 CONCLUÍDA` saía `CONCLU f DA`, `MOVIMENTAÇÃO` saía `MOVIMENTAÇ%Ø` — enquanto as **minúsculas acentuadas saem com o glifo certo** (`ç`, `ã`, `ó`, `ê`, `ô`, `í`).
+**Maiúscula acentuada desenha (fonte própria, 30/11, Nanobô 3.0).** A fonte embutida do Allegro devolvia glifo errado para `Í`, `Ç`, `Ã`, `Ó` maiúsculos (`FASE 1 CONCLUÍDA` saía `CONCLU f DA`). Desde 30/11 a interface usa a fonte de bitmap `assets/fonts/nanobo_fonte.png`, feita à mão por `../Nanobo-testes/gerar_fonte.py`: os glifos de `32` a `126` e de `160` a `255` (Latin-1 inteiro, `À` a `Ý` e `à` a `ÿ` incluídos), 12 linhas de altura (maiúscula na 3 a 9, acento nas linhas 0 a 2, cedilha e descendentes nas 10 e 11), **largura proporcional** e 1 px de espaçamento, desenhada em 2×. `ê` e `ô` deixaram de ficar apertados: o circunflexo tem 3 px de largura e uma linha livre antes da letra. A fonte embutida só sobrou na leitura do F1 e no bitmap do título `NANOBÔ`.
 
-**`ê` e `ô` ficam apertados na fonte pequena (25/11).** Os textos com `ê` e `ô` (`Lisogênico`, `você`, `colônia`, `Nanobô`, `bônus`) estão **corretos**, decisão do dono de 25/11. O problema é o tamanho da fonte embutida: no glifo de 8 px, o circunflexo encosta na letra, e numa captura reduzida o `ê` lembra `@` e o `ô` lembra `8`. É uma questão de legibilidade da fonte, não do texto nem do código, e fica para o redesenho da interface que vem a seguir.
+**Largura em pixels, não em caracteres (30/11).** Cada glifo tem a sua largura (de 1 a 6 px na fonte, de 2 a 12 px na tela), então **o orçamento de uma linha é medido em pixels com `ui_text_width`**, nunca por contagem de caracteres. As colunas «Caracteres» das tabelas continuam como referência de tamanho; os limites antigos de «8 px por caractere» (16 px na tela) são teto conservador: a média da fonte nova é de 5 a 6 px por caractere (10 a 12 na tela). A caixa de texto do jogo continua de 8 linhas (`ui_line_height()` = 16 px na tela): `ui_text` sobe o desenho 3 linhas, para a maiúscula cair onde caía com a fonte embutida, e o acento das maiúsculas invade a linha de cima.
 
 Regras que valem para todo texto novo:
 
 - Títulos e rótulos em **caixa de frase** (`Fase 1 concluída`, `Objetivo da missão`, `Identificação concluída`).
-- Caixa alta só em texto **sem acento** (`INICIAR`, `CONTINUAR`, `COMO JOGAR` quando não houver acento).
-- Nenhum texto desenhado pode ter maiúscula acentuada. `NANOBÔ` é exceção registrada: é o nome do jogo, desenhado em bitmap ampliado 3×, onde o glifo é legível mas não correto.
+- Caixa alta pode ter acento (`PULMÃO`, `VIAS AÉREAS`, `DIÁRIO`), desde que o glifo conste do Latin-1 (30/11). Prefira a caixa de frase para títulos e rótulos longos.
+- Maiúscula acentuada é permitida em todo texto novo. `NANOBÔ` continua desenhado em bitmap ampliado 3×, a partir da fonte embutida.
 - **Tecla em caixinha (27/11, decisão do dono):** o nome de tecla ou botão vem entre colchetes (`[enter]`, `[botão direito]`) e é desenhado como tampa de tecla: nome em `UI_KEY` numa caixa de 14 px de altura com borda `UI_KEY` e fundo `UI_INK`, 3 px de folga de cada lado. Os colchetes não aparecem nem contam nos caracteres (como as chaves do `{termo}`), mas cada tecla soma **+6 px** à largura da linha (`marked_text_width`). Só nomes de tecla/botão levam colchetes, nunca verbos.
 - **Cor por marca (27/11, decisão do dono):** `<c:texto>` pinta só o trecho entre `<c:` e `>` com a cor do código, no alfa da cor base (como o `{termo}`); as marcas não aparecem nem contam nos caracteres nem na largura, e não se aninham (nada de marca dentro de `{termo}` ou de outra marca). Mesmo parser do `{termo}` e da `[tecla]` (`draw_dialog_line`, `draw_marked_text`, `draw_marked_text_aligned`, `marked_text_width`, `dialog_visible_chars`). Códigos:
 
@@ -390,7 +432,7 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 
 **Leitura dos contadores:** um tratamento completo é uma bactéria eliminada com as duas doses do antibiótico certo. A Reserva não conta como tratamento, e o relatório a separa entre a gasta numa resistente e a gasta numa bactéria comum. `shape_guesses` conta o antibiótico errado dado depois de ler só a forma (FB-05).
 
-**Regra de tipografia:** seguir a seção 2.1. Utilizar hífen ASCII em `Gram-` e evitar maiúsculas acentuadas.
+**Regra de tipografia:** seguir a seção 2.1. Utilizar hífen ASCII em `Gram-`; maiúsculas acentuadas são permitidas desde 30/11.
 
 **Fonte:** Issue #210 — Resumo por objetivo na tela de Resultados (RF-07).
 
@@ -571,13 +613,13 @@ Registro das telas de casos, opções, fichário, continuar e dos textos que pas
 | UI2-02 | fichário, aba Armas: nomes das armas novas | `Bisturi` · `Espectro estreito` · `Esquizonticida` · `Cura radical` · `Tripanocida` · `Combinado` | 7 / 17 / 15 / 12 / 11 / 9 | 3.0, 30/11; `laser_name` |
 | UI2-03 | menu, rodapé | `uma partida é um caso, do começo ao fim` · `[setas] trocam o caso · [enter] ou [esc] fecha` | 39 / 51 | 3.0, 30/11 |
 | UI2-04 | CASOS, cartões e rodapé | `CASOS` · `escolha o paciente` · `%d anos` · `melhor: %d` · `sem recorde ainda` · `vença os 3 casos` · `[setas] escolhem · [enter] abre a ficha · [esc] volta` · `os casos 1 a 3 estão abertos; o 4 abre com os três vencidos` · `abertura_%s` | 5 / 18 / 8 / 11 / 18 / 16 / 55 / 63 / 11 | 3.0, 30/11; `draw_cases` |
-| UI2-05 | OPÇÕES | `OPÇÕES` · `Música` · `Efeitos` · `Tela cheia` · `Tremor de tela` · `Velocidade do texto` · `%d%%` · `ligada` · `desligada` · `reduzido` · `lenta` · `normal` · `rápida` · `[< >] ajustam · [cima] e [baixo] escolhem · [esc] volta e salva` | 6 / 6 / 7 / 10 / 14 / 19 / 4 / 6 / 9 / 8 / 5 / 6 / 6 / 67 | 3.0, 30/11; `draw_options` |
-| UI2-06 | FICHÁRIO | `FICHÁRIO` · `Agentes` · `Conversas` · `???` · `fichário vazio: leia e elimine ameaças` · `espécie ainda não observada` · `leia a forma com o scanner para abrir a primeira camada` · `sem anotação nesta camada` · `arma ainda não catalogada: a nota entra com o caso` · `nenhuma conversa ouvida ainda` · `a conversa escolhida volta na caixa de diálogo com [enter]` · `[setas] trocam aba e lista · [enter] relê · [esc] volta` | 8 / 7 / 8 / 3 / 39 / 26 / 57 / 26 / 52 / 29 / 53 / 53 | 3.0, 30/11; `draw_codex` |
+| UI2-05 | OPÇÕES | `OPÇÕES` · `Música` · `Efeitos` · `Tela cheia` · `Tremor de tela` · `Velocidade do texto` · `%d%%` · `ligada` · `desligada` · `reduzido` · `lenta` · `normal` · `rápida` · `setas esquerda e direita ajustam · cima e baixo escolhem · [esc] volta e salva` | 6 / 6 / 7 / 10 / 14 / 19 / 4 / 6 / 9 / 8 / 5 / 6 / 6 / 75 | 3.0, 30/11; `draw_options` |
+| UI2-06 | FICHÁRIO | `FICHÁRIO` · `Agentes` · `Conversas` · `???` · `fichário vazio: leia e elimine ameaças` · `espécie ainda não observada` · `leia a forma com o scanner para abrir a primeira camada` · `sem anotação nesta camada` · `arma ainda não catalogada: a nota entra com o caso` · `nenhuma conversa ouvida ainda` · `a conversa escolhida volta na caixa de diálogo com [enter]` · `[setas] trocam aba e lista · [enter] relê · [esc] volta` · `[setas] trocam aba e lista · [esc] volta` | 8 / 7 / 8 / 3 / 39 / 26 / 57 / 26 / 52 / 29 / 53 / 53 / 40 | 3.0, 30/11; `draw_codex` |
 | UI2-07 | CONTINUAR? | `CONTINUAR?` · `continues restantes: %d` · `continuar recomeça o órgão atual com a pontuação pela metade` · `os vitais do paciente voltam ao piso de 60` · `[enter] continua · [esc] recusa` | 10 / 22 / 62 / 42 / 28 | 3.0, 30/11; `draw_continue` |
 | UI2-08 | abertura dos casos 2 a 4 e conversa do hospital | `hospital_%s` · `Paciente: %s, %d anos.` · `Cidade: %s.` · `não informada` · `Órgão em foco: %s.` · `A equipe prepara o {Nanobô} para examinar o foco da infecção.` · `A conversa de abertura apresenta o caso; [enter] segue para o órgão.` | 11 / 21 / 11 / 13 / 17 / 59 / 61 | 3.0, 30/11; `start_opening` e `results_enter` |
 | UI2-09 | pausa, nome curto do órgão nos casos novos | `bactérias no intestino` · `malária no sangue` · `tuberculose no pulmão` | 21 / 17 / 22 | 3.0, 30/11; `phase_short_name` |
 | UI2-10 | pausa, objetivos genéricos e minimapa | `Elimine as ameaças do órgão e vá ao destino.` · `Leia antes de disparar e use a arma certa.` · `A sala trava ao entrar com ameaça; contenha a infecção.` · `mapa do órgão` · `[X] defesa · [1] [2] [3] ou [roda]: arma · [Q] pulso` | 45 / 43 / 52 / 13 / 49 | 3.0, 30/11; `draw_pause` |
-| UI2-11 | resultados do órgão | `Órgão %d concluído · %s` · `vitais do paciente: %s (%d) · a seguir: %s` · `vitais do paciente: %s (%d)` · `Pontos do órgão` · `pontos da partida` · `tempo do órgão` · `erros de arma` · `NOTA DO ÓRGÃO` · `tempo, vitais e erros` · `Selos da fase: %d/%d` · `LÉO` · `MALÁRIA` · `CHAGAS` · `TB` · `vença um caso para entrar aqui` · `esporos pela defesa fraca do paciente: %d` · `acertei %d células do paciente por engano` | 25 / 39 / 27 / 16 / 17 / 14 / 13 / 13 / 23 / 21 / 3 / 7 / 6 / 2 / 30 / 41 / 40 | 3.0, 30/11; `draw_results` |
+| UI2-11 | resultados do órgão | `Órgão %d concluído · %s` · `vitais do paciente: %s (%d) · a seguir: %s` · `vitais do paciente: %s (%d)` · `Pontos do órgão` · `pontos do órgão` · `ameaças eliminadas` · `bônus de sala` · `combo` · `bônus de chefe` · `vitais do paciente` · `bônus pelos vitais` · `bônus de identificação` · `não obtido` · `erros de arma` · `Selos da fase: %d/%d` · `NOTA DO ÓRGÃO` · `tempo do órgão: %02d:%02d` · `tempo, vitais e erros` · `LÉO` · `MALÁRIA` · `CHAGAS` · `TB` · `vença um caso para entrar aqui` · `esporos pela defesa fraca do paciente: %d` · `acertei %d células do paciente por engano` | 25 / 39 / 27 / 16 / 16 / 18 / 13 / 5 / 14 / 18 / 18 / 22 / 10 / 13 / 21 / 13 / 26 / 23 / 3 / 7 / 6 / 2 / 30 / 41 / 40 | 3.0, 30/11; `draw_results` |
 | UI2-12 | vitória e game over dos casos | `O %s recebeu alta e vai para casa.` · `[enter] volta ao menu` · `Os vitais do paciente caíram demais: a equipe retirou o Nanobô.` · `O paciente segue no tratamento convencional do hospital.` · `[enter] também escolhe o caso` | 34 / 20 / 62 / 55 / 29 | 3.0, 30/11; `draw_victory` e `draw_game_over` |
 | UI2-13 | botões das telas novas | `JOGAR` · `FICHÁRIO` · `OPÇÕES` · `SAIR` · `VOLTAR AO MENU` · `ESCOLHER CASO` · `VOLTAR` · `RECUSAR` | 5 / 8 / 6 / 4 / 14 / 13 / 6 / 7 | 3.0, 30/11; `screen_buttons` |
 | UI2-14 | arquivos de opções, progresso e fichário | `NANOBO-OPCOES 1` · `musica` · `efeitos` · `tela_cheia` · `tremor_reduzido` · `texto` · `NANOBO-PROGRESSO 1` · `anotacao_%d` | 15 / 6 / 7 / 10 / 15 / 5 / 18 / 12 | 3.0, 30/11; formato dos arquivos, não desenhado |
