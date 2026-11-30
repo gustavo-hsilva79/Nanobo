@@ -496,7 +496,16 @@ typedef enum
     SFX_EVENT_WRONG,
     SFX_EVENT_DAMAGE,
     SFX_EVENT_DEFENSE,
-    SFX_EVENT_PHASE_DONE
+    SFX_EVENT_PHASE_DONE,
+    // 3.0 (Task 15): quem emite sao as outras tasks
+    SFX_EVENT_DOOR,
+    SFX_EVENT_TRANSITION,
+    SFX_EVENT_ITEM,
+    SFX_EVENT_WARNING,
+    SFX_EVENT_BOSS_DOWN,
+    SFX_EVENT_COMBO,
+    SFX_EVENT_STAMP,
+    SFX_EVENT_BARK
 } SfxEvent;
 
 // identificador do ultimo evento e o tipo dele: o main compara o id (#31)
