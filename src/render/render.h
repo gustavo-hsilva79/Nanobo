@@ -27,6 +27,8 @@
 #define FEEL_PARTICLE_TIME 0.45f
 #define FEEL_PARTICLES 12
 #define FEEL_HIT_STOP 0.05
+// o chefe cai com uma parada maior (Task 7, spec 11.1)
+#define FEEL_BOSS_HIT_STOP 0.15
 
 typedef enum
 {
@@ -101,6 +103,8 @@ extern ALLEGRO_BITMAP* spore_sprite;
 // ainda perguntam por ele (a Task 4 troca o fundo dos Resultados)
 extern ALLEGRO_BITMAP* world_map;
 extern ALLEGRO_BITMAP* canvas;
+// Task 7: o chefe do orgao, 2 quadros lado a lado (96x96 cada; 128 no granuloma)
+extern ALLEGRO_BITMAP* boss_sprites[BOSS_COUNT];
 extern float screen_scale;
 extern float screen_off_x;
 extern float screen_off_y;
@@ -126,6 +130,10 @@ void feel_update(float dt);
 float feel_offset_x();
 float feel_offset_y();
 void draw_feel_world();
+// Task 7: entrada, golpe forte e morte do chefe, o nivel grande do feel
+void feel_boss_intro(void);
+void feel_boss_hit(float x, float y);
+void feel_boss_down(float x, float y);
 
 // world.c: mapa, correntes, perigos, agentes, projeteis, destino e mira
 ALLEGRO_BITMAP* species_sprite(Species species, int variant);
@@ -139,5 +147,9 @@ void draw_game();
 
 // boss_draw.c (Task 7): o chefe da sala, por cima dos agentes
 void draw_boss(void);
+// cartao de entrada: fica na tela ate BOSS_CARD_TIME e e desenhado por ultimo;
+// boss_card_visible diz ao aviso e as falas para descerem dele
+void draw_boss_card(void);
+bool boss_card_visible(void);
 
 #endif

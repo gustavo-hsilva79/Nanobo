@@ -115,6 +115,9 @@ ALLEGRO_BITMAP* mold_sprite = NULL;
 ALLEGRO_BITMAP* hypha_sprite = NULL;
 ALLEGRO_BITMAP* spore_sprite = NULL;
 
+// chefes do 3.0 (Task 12): 2 quadros lado a lado, 96x96 cada (128 no granuloma)
+ALLEGRO_BITMAP* boss_sprites[BOSS_COUNT] = { NULL };
+
 // 3.0: os mapas pintados sairam do carregamento; o ponteiro nulo mantem as
 // telas antigas (Resultados e Rota) compilando ate a Task 4 trocar o fundo
 ALLEGRO_BITMAP* world_map = NULL;
@@ -603,6 +606,30 @@ bool load_resources()
         return false;
     }
 
+    // chefes do 3.0: a arte da Task 12, dois quadros por chefe
+    {
+        static const char* const boss_files[BOSS_COUNT] = {
+            "assets/sprites/chefes/vegetacao.png",
+            "assets/sprites/chefes/sincicio.png",
+            "assets/sprites/chefes/aspergillus.png",
+            "assets/sprites/chefes/pseudomembrana.png",
+            "assets/sprites/chefes/esquizonte.png",
+            "assets/sprites/chefes/ninho_amastigota.png",
+            "assets/sprites/chefes/granuloma.png"
+        };
+
+        for (i = 0; i < BOSS_COUNT; i++)
+        {
+            boss_sprites[i] = al_load_bitmap(boss_files[i]);
+
+            if (!boss_sprites[i])
+            {
+                printf("couldn't load boss\n");
+                return false;
+            }
+        }
+    }
+
     title_bitmap = make_text_bitmap("NANOBÔ", al_map_rgb(255, 255, 255));
     if (!title_bitmap)
     {
@@ -669,6 +696,15 @@ bool load_resources()
 void free_resources()
 {
     tiles_free();
+
+    for (int v = 0; v < BOSS_COUNT; v++)
+    {
+        if (boss_sprites[v])
+        {
+            al_destroy_bitmap(boss_sprites[v]);
+            boss_sprites[v] = NULL;
+        }
+    }
 
     if (silhouette_sprite)
     {
@@ -1746,6 +1782,11 @@ void handle_key_down(int key)
     else if (key == ALLEGRO_KEY_L)
     {
         debug_short_lysogenic();
+    }
+    // B pula para a sala do chefe do orgao atual (Task 7)
+    else if (key == ALLEGRO_KEY_B)
+    {
+        debug_jump_to_boss();
     }
     // K poe um biofilme e uma nuvem de endotoxina perto do nanobo (#237)
     else if (key == ALLEGRO_KEY_K)

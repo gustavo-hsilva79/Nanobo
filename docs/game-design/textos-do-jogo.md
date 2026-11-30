@@ -269,6 +269,38 @@ Caixa de 1180×200 no rodapé, retrato à esquerda e texto com máquina de escre
 | CH-14b | `chefe_tb_fim` · fala 2 | `O tratamento combinado venceu, mas não pode parar.` | 50 | Início e fim do chefe (spec §8.2–8.5) |
 | CH-14c | `chefe_tb_fim` · fala 3 | `Seis meses no mínimo. Parar no meio seleciona resistentes.` | 58 | Início e fim do chefe (spec §8.2–8.5) |
 
+#### Barra do chefe e avisos do combate (Task 7)
+
+A barra fica no alto da faixa do mundo (`src/ui/hud.c`); o cartão de entrada, o aviso do ataque e o desenho do corpo são de `src/render/boss_draw.c`. O nome só entra na barra depois da 1ª camada lida (`boss.scanned_layers > 0`); antes, a barra mostra `?`. Os avisos abaixo são o feedback curto de `src/gameplay/boss.c`, na mesma fonte e no mesmo medidor dos FB.
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| CH-15a | barra do chefe, antes da 1a camada | `?` | 1 | Task 7 |
+| CH-15b | cartão de entrada do chefe, assinatura | `chefe` | 5 | Task 7 |
+| CH-15c | nome na barra do chefe: `BOSS_VEGETATION` | `Vegetação da endocardite` | 24 | Task 7; spec §8.2 |
+| CH-15d | nome na barra do chefe: `BOSS_SYNCYTIUM` | `Sincício do VSR` | 15 | Task 7; spec §8.2 |
+| CH-15e | nome na barra do chefe: `BOSS_ASPERGILLUS` | `Colônia de Aspergillus` | 22 | Task 7; spec §8.2 |
+| CH-15f | nome na barra do chefe: `BOSS_PSEUDOMEMBRANE` | `Pseudomembrana do C. difficile` | 30 | Task 7; spec §8.2 |
+| CH-16a | vegetação, tiro fora do Bisturi na casca | `a armadura de fibrina resiste: corte com o <wR:Bisturi>` | 50 | Task 7 |
+| CH-16b | vegetação, a casca cai e abre o núcleo | `a casca caiu: agora o núcleo em biofilme` | 40 | Task 7 |
+| CH-16c | vegetação, o êmbolo chega à saída | `um êmbolo chegou à saída: <x:-8 vitais>` | 35 | Task 7 |
+| CH-16d | vegetação, o prazo da 2a dose venceu | `o núcleo ficou <x:resistente>: use a <wS:Reserva>` | 40 | Task 7 |
+| CH-16e | vegetação, a Reserva tira a resistência | `a <wS:Reserva> tirou a resistência do núcleo` | 39 | Task 7 |
+| CH-16f | vegetação, Reserva no núcleo sem resistência | `<wS:Reserva> no núcleo: guarde para a resistente` | 43 | Task 7 |
+| CH-16g | vegetação, antibiótico no núcleo resistente | `o núcleo está <x:resistente>: use a <wS:Reserva>` | 39 | Task 7 |
+| CH-16h | vegetação, arma errada no núcleo em biofilme | `o núcleo em biofilme pede <wR:Ruptura>` | 33 | Task 7 |
+| CH-17b | sincício, arma errada nos núcleos | `os núcleos pedem o <wT:Ataque T>` | 27 | Task 7 |
+| CH-17c | sincício, Ataque T num núcleo sem leitura | `leia o núcleo antes do <wT:Ataque T>` | 31 | Task 7 |
+| CH-18a | Aspergillus, a hifa alcança o vaso | `a hifa alcançou o vaso: <x:-15 vitais>` | 34 | Task 7 |
+| CH-18b | Aspergillus, uma amarra cortada | `amarra cortada: ainda faltam as outras` | 38 | Task 7 |
+| CH-18c | Aspergillus, a última amarra cortada | `as amarras caíram: agora a <wF:Perfuração>` | 37 | Task 7 |
+| CH-18d | Aspergillus, Bisturi sem amarras | `as amarras já caíram: use a <wF:Perfuração>` | 38 | Task 7 |
+| CH-18e | Aspergillus, Perfuração com amarras de pé | `corte as amarras do <wR:Bisturi> antes de furar o núcleo` | 51 | Task 7 |
+| CH-18f | Aspergillus, arma errada no núcleo | `o fungo pede a <wF:Perfuração> no núcleo` | 35 | Task 7 |
+| CH-19a | pseudomembrana, arma errada no núcleo | `o núcleo pede <wN:Espectro estreito> ou <wR:Ruptura>` | 42 | Task 7 |
+| CH-20a | aviso de objetivo na sala do chefe, enquanto ele vive | `Objetivo: derrote o chefe` | 25 | Task 7; revisão round 1 |
+| CH-20b | aviso de objetivo depois do abate, com a saída aberta | `saída aberta: siga para a saída` | 30 | Task 7; revisão round 1 |
+
 ### Cenas no hospital (`hospital_<orgao>`)
 
 | ID | Local | Texto | Caracteres | Origem |

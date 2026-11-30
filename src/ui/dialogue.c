@@ -5,6 +5,7 @@
 
 #include "ui.h"
 #include "../core/options.h"
+#include "../gameplay/boss.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -592,6 +593,18 @@ void draw_barks(void)
     if (card_target != -1 && scan_card_y(card_target) < (float)PLAY_H / 2.0f)
     {
         y = scan_card_y(card_target) + (float)CARD_H + 16.0f;
+    }
+
+    // a barra do chefe ocupa 12 a 60: a fala desce para baixo dela e, com o
+    // cartao de entrada na tela (72 a 160), para baixo do cartao (Task 7)
+    if (boss_active())
+    {
+        float floor_y = boss_card_visible() ? 208.0f : 72.0f;
+
+        if (y < floor_y)
+        {
+            y = floor_y;
+        }
     }
 
     if (objective_notice_left() > 0.0f)

@@ -56,6 +56,11 @@ static int agents_count = 0;
 // germinadas nascem em indices >= ele e nao pontuam
 static int room_initial_agents = 0;
 
+// aviso de objetivo: re-arma na entrada do chefe (Task 7)
+static bool objective_armed = true;
+static float objective_left = 0.0f;
+static float objective_since = 0.0f;
+
 // ameacas colocadas nas salas que travam (combate/chefe): a composicao, as
 // filhas da divisao e os virus que caem da rajada (#19, #217, #86)
 static int phase_threats = 0;
@@ -1281,6 +1286,13 @@ static void hit_projectiles()
             continue;
         }
 
+        // o chefe da sala leva o tiro antes dos agentes (Task 7)
+        if (boss_hit(projectiles[i].laser, projectiles[i].x, projectiles[i].y))
+        {
+            projectiles[i].active = false;
+            continue;
+        }
+
         for (j = 0; j < agents_count; j++)
         {
             // o virus de dentro da celula nao leva tiro: quem leva e a celula (#88)
@@ -1797,7 +1809,15 @@ int pick_target_at(float x, float y)
 // escaneia o agente sob o ponto do mundo, nao o mais perto do nanobo (#198)
 void scan_at(float x, float y)
 {
-    int target = pick_target_at(x, y);
+    int target;
+
+    // o chefe e lido primeiro: o corpo grande cobre os agentes do fundo (Task 7)
+    if (boss_scan(x, y))
+    {
+        return;
+    }
+
+    target = pick_target_at(x, y);
 
     if (target == -1)
     {
@@ -2374,6 +2394,49 @@ static void place_agent_at(int index, float x, float y, float ox, float oy)
     agents[index].y = y;
 }
 
+// sala do chefe (Task 7): acorda o chefe do orgao no ponto B da grade
+static void start_room_boss(int room, const RoomDef* def)
+{
+    float ox;
+    float oy;
+    int row;
+    int col;
+
+    if (def == NULL || def->type != ROOM_BOSS || boss.active || boss.defeated)
+    {
+        return;
+    }
+
+    ox = level_room_origin_x(room);
+    oy = level_room_origin_y(room);
+
+    for (row = 0; row < ROOM_ROWS; row++)
+    {
+        for (col = 0; col < ROOM_COLS; col++)
+        {
+            if (def->grid[row][col] == 'B')
+            {
+                boss_start(phases[phase_index].boss,
+                    ox + (float)col * (float)TILE + (float)TILE / 2.0f,
+                    oy + (float)row * (float)TILE + (float)TILE / 2.0f);
+
+                // o aviso da fase ja pode ter expirado: re-arma para mostrar
+                // "derrote o chefe" na entrada da sala (Task 7)
+                objective_armed = true;
+                objective_left = 0.0f;
+                objective_since = 0.0f;
+                return;
+            }
+        }
+    }
+
+    boss_start(phases[phase_index].boss, ox + (float)ROOM_PX_W / 2.0f,
+        oy + (float)ROOM_PX_H / 2.0f);
+    objective_armed = true;
+    objective_left = 0.0f;
+    objective_since = 0.0f;
+}
+
 // coloca os encontros das ancoras da sala: cada digito da grade aponta para um
 // modelo de phases[organ].encounters (A = 0). A celula infectada traz o virus
 // da hospedeira junto, parado dentro dela. So a sala atual ganha agentes.
@@ -2392,8 +2455,14 @@ void place_room_agents(int room)
 
     agents_count = 0;
 
-    if (def == NULL || phase->encounter_count <= 0)
+    if (def == NULL)
     {
+        return;
+    }
+
+    if (phase->encounter_count <= 0)
+    {
+        start_room_boss(room, def);
         return;
     }
 
@@ -2542,6 +2611,8 @@ void place_room_agents(int room)
         agents[first_bacterium].y = fminf(fmaxf(agents[first_bacterium].y,
             oy + agent_radius(first_bacterium)), oy + (float)ROOM_PX_H - agent_radius(first_bacterium));
     }
+
+    start_room_boss(room, def);
 }
 
 // volta a sala guardada por level.c ao sair dela; count 0 limpa a sala
@@ -3313,12 +3384,14 @@ static bool phase_room_counts_threats(int room)
 // rajada e esporos somam quando aparecem (#217, #86, #229)
 int threats_total()
 {
+    int boss_threats = boss_threats_spawned();
+
     if (!phase_room_counts_threats(level_current_room()))
     {
-        return phase_threats;
+        return phase_threats + boss_threats;
     }
 
-    return phase_threats + threats_in_flight();
+    return phase_threats + threats_in_flight() + boss_threats;
 }
 
 // abates do orgao, somados em todas as salas
@@ -3474,9 +3547,6 @@ AimFrame aim_frame(void)
 }
 
 // aviso de objetivo: a fase rearma o disparo e o update_match o conduz
-static bool objective_armed = true;
-static float objective_left = 0.0f;
-static float objective_since = 0.0f;
 static ObjectiveGoal objective_last = GOAL_PHASE;
 static ObjectiveGoal objective_shown = GOAL_PHASE;
 
@@ -3512,6 +3582,18 @@ bool resistant_isolation_pending(void)
 
 ObjectiveGoal objective_goal(void)
 {
+    // sala do chefe: enquanto ele vive, a meta e derrubá-lo; a saida so vale
+    // depois do abate (Task 7)
+    if (boss_active() && !boss_defeated())
+    {
+        return GOAL_PHASE;
+    }
+
+    if (boss_defeated())
+    {
+        return GOAL_DESTINATION;
+    }
+
     return (threats_left() == 0 || resistant_isolation_pending()) ? GOAL_DESTINATION : GOAL_PHASE;
 }
 
@@ -5747,6 +5829,7 @@ void update_match(double dt)
     items_update((float)dt);
 
     repel_touching_agents();
+    boss_update((float)dt);
     update_projectiles(dt);
     update_enemy_shots(dt);
     update_hazards(dt);
@@ -5893,6 +5976,64 @@ void debug_complete_phase(bool identify)
             + (float)exit_col * (float)TILE + (float)TILE / 2.0f;
         player.y = level_room_origin_y(exit_room)
             + (float)exit_row * (float)TILE + (float)TILE / 2.0f;
+    }
+}
+
+// sala de chefe de QA (Task 7): quando o orgao ainda nao tem a sala de chefe
+// da Task 10, o B monta uma arena de uma sala com B, v e X
+static const char* qa_boss_room_text =
+    "sala: qa_chefe\n"
+    "grade: 0 0\n"
+    "tipo: chefe\n"
+    "alvo: 90\n"
+    "---\n"
+    "########################################\n"
+    "#......................................#\n"
+    "#......................................#\n"
+    "#........v.............................#\n"
+    "#......................................#\n"
+    "#......................................#\n"
+    "#.............B........................#\n"
+    "#......................................#\n"
+    "#...................V..................#\n"
+    "#...................V..................#\n"
+    "#...................V..................#\n"
+    "#...................V..................#\n"
+    "#.......@P.............................#\n"
+    "#......................................#\n"
+    "#......................................#\n"
+    "#......................................#\n"
+    "#......................................#\n"
+    "#......................................#\n"
+    "#......................................#\n"
+    "##################XXXX##################\n";
+
+// tecla de QA B: pula para a sala do chefe do orgao atual; sem sala de chefe
+// (Task 10 ainda pendente), instala a arena de uma sala acima
+void debug_jump_to_boss(void)
+{
+    int r;
+    const char* texts[1];
+
+    for (r = 0; r < level_room_count(); r++)
+    {
+        const RoomDef* def = level_room(r);
+
+        if (def != NULL && def->type == ROOM_BOSS)
+        {
+            level_set_current_room(r);
+            return;
+        }
+    }
+
+    texts[0] = qa_boss_room_text;
+
+    if (level_load_rooms_from_text(texts, 1))
+    {
+        // o orgao legado concluiria sozinho no primeiro quadro; com a sala de
+        // QA, a fase espera o chefe como um orgao de verdade
+        legacy_placeholder = false;
+        level_set_current_room(0);
     }
 }
 

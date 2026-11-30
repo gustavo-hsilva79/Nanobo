@@ -1,6 +1,7 @@
 // HUD do rodape e ficha do scanner que flutua na faixa do mundo
 #define _USE_MATH_DEFINES
 #include "ui.h"
+#include "../gameplay/boss.h"
 #include "../gameplay/level.h"
 #include "dialogue.h"
 
@@ -104,6 +105,12 @@ int scan_card_target(bool* from_cursor)
 // de baixo, para nunca cobrir o agente que ela descreve (#243)
 float scan_card_y(int target)
 {
+    // com a barra do chefe no alto, a ficha fica sempre embaixo (Task 7)
+    if (boss_active())
+    {
+        return (float)(PLAY_H - CARD_MARGIN - CARD_H);
+    }
+
     if (view_y(agents[target].y) * WORLD_SCALE > (float)PLAY_H / 2.0f)
     {
         return (float)CARD_MARGIN;
@@ -413,6 +420,50 @@ static void draw_minimap(void)
     }
 }
 
+// barra do chefe no alto da faixa do mundo (Task 7, spec secao 10): o nome so
+// aparece depois da 1a camada lida; antes dela, "?"
+static void draw_boss_bar(void)
+{
+    const char* name;
+    float x;
+    float y;
+    float w = 560.0f;
+    float h = 48.0f;
+    float fraction;
+    int filled;
+    int i;
+
+    if (!boss_active())
+    {
+        return;
+    }
+
+    name = boss.scanned_layers > 0 ? boss_name(boss.kind) : "?";
+
+    if (name == NULL || name[0] == '\0')
+    {
+        name = "?";
+    }
+
+    x = ((float)SCREEN_W - w) / 2.0f;
+    y = 12.0f;
+
+    draw_panel(x, y, w, h, UI_INK, UI_RED);
+    ui_text(UI_WARM, x + 16.0f, y + 6.0f, 0, name);
+
+    // vida em 10 segmentos, ambar ate a metade e vermelho depois
+    fraction = boss_hp_fraction();
+    filled = (int)ceilf(fraction * (float)LIFE_SEGMENTS);
+
+    for (i = 0; i < LIFE_SEGMENTS; i++)
+    {
+        float sx = x + 16.0f + (float)i * 52.0f;
+
+        al_draw_filled_rectangle(sx, y + 28.0f, sx + 48.0f, y + 38.0f,
+            i < filled ? (fraction > 0.5f ? UI_AMBER : UI_RED) : UI_SLOT);
+    }
+}
+
 void draw_hud()
 {
     int x;
@@ -437,6 +488,7 @@ void draw_hud()
     ALLEGRO_BITMAP* laser_icon;
 
     // a fala do momento fica no alto da faixa do mundo, antes do painel
+    draw_boss_bar();
     draw_barks();
 
     al_draw_filled_rectangle(0.0f, (float)SCAN_PANEL_Y, (float)SCREEN_W, (float)SCREEN_H, UI_INK);
@@ -595,4 +647,8 @@ void draw_hud()
 
     // o quadro seguinte desenha o mundo no mesmo canvas: sem isso ele sai cortado
     al_reset_clipping_rectangle();
+
+    // o cartao de entrada e a ultima camada: por cima da barra, dos avisos e
+    // das falas (Task 7)
+    draw_boss_card();
 }

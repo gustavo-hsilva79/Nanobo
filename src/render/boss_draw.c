@@ -1,0 +1,233 @@
+// chefe na faixa do mundo (Task 7): sprite de dois quadros, amarras do
+// Aspergillus, aviso do ataque e clarão do golpe. o cartao de entrada e
+// desenhado por ultimo, por cima dos avisos e das falas
+#define _USE_MATH_DEFINES
+#include "../ui/ui.h"
+#include "../gameplay/boss.h"
+
+#include <math.h>
+#include <stdio.h>
+
+// tempo do cartao de entrada e a esmaecida das duas pontas
+#define BOSS_CARD_TIME 2.2f
+#define BOSS_CARD_FADE 0.35f
+#define BOSS_CARD_W 800.0f
+#define BOSS_CARD_H 88.0f
+// abaixo da barra do chefe (12 a 60) e acima do aviso (164) durante o cartao
+#define BOSS_CARD_Y 72.0f
+
+// o quadro do sprite troca a cada BOSS_FRAME_TIME
+#define BOSS_FRAME_TIME 0.35f
+
+// estado do cartao e das transicoes de entrada, golpe e morte
+static bool boss_seen_active = false;
+static float boss_seen_hurt = 0.0f;
+static float boss_card_start = -100.0f;
+static BossKind boss_card_kind = BOSS_COUNT;
+
+static float boss_card_age(void)
+{
+    return (float)match_time - boss_card_start;
+}
+
+bool boss_card_visible(void)
+{
+    float age;
+
+    if (!boss_active() || boss_card_kind != boss.kind)
+    {
+        return false;
+    }
+
+    age = boss_card_age();
+    return age >= 0.0f && age <= BOSS_CARD_TIME;
+}
+
+// o cartao de nome e da interface: desenhado na tela, com o tremor do mundo
+void draw_boss_card(void)
+{
+    ALLEGRO_TRANSFORM saved;
+    ALLEGRO_TRANSFORM screen;
+    float alpha = 1.0f;
+    float age;
+    float x = ((float)SCREEN_W - BOSS_CARD_W) / 2.0f;
+    int name_w;
+    int text_x;
+    const char* name = boss_name(boss_card_kind);
+
+    if (!boss_card_visible())
+    {
+        return;
+    }
+
+    age = boss_card_age();
+
+    if (name == NULL || name[0] == '\0')
+    {
+        name = "?";
+    }
+
+    if (age < BOSS_CARD_FADE)
+    {
+        alpha = age / BOSS_CARD_FADE;
+    }
+    else if (age > BOSS_CARD_TIME - BOSS_CARD_FADE)
+    {
+        alpha = (BOSS_CARD_TIME - age) / BOSS_CARD_FADE;
+    }
+
+    if (alpha < 0.0f)
+    {
+        alpha = 0.0f;
+    }
+
+    // a mesma transformacao de tela do mundo: so o tremor, sem a escala 2
+    al_copy_transform(&saved, al_get_current_transform());
+    al_identity_transform(&screen);
+    al_translate_transform(&screen, feel_offset_x() * (float)WORLD_SCALE,
+        feel_offset_y() * (float)WORLD_SCALE);
+    al_use_transform(&screen);
+
+    draw_panel(x, BOSS_CARD_Y, BOSS_CARD_W, BOSS_CARD_H,
+        faded_color(UI_INK, alpha), faded_color(UI_AMBER, alpha));
+
+    name_w = (int)((float)ui_text_width(name) * 1.5f);
+    text_x = (SCREEN_W - name_w) / 2;
+    ui_text_scaled(faded_color(UI_WARM, alpha), (float)text_x,
+        BOSS_CARD_Y + 16.0f, 0, name, 1.5f);
+
+    ui_text(faded_color(UI_DIM, alpha), (float)(SCREEN_W / 2),
+        BOSS_CARD_Y + 56.0f, ALLEGRO_ALIGN_CENTRE, "chefe");
+
+    al_use_transform(&saved);
+}
+
+// amarras do Aspergillus: hastes claras do chefe ate o vaso, com a ponta
+// piscando quando ela esta no aviso dos -15 vitais
+static void draw_moorings(void)
+{
+    int count = boss_mooring_count();
+    int warning = boss_mooring_warning();
+    int i;
+
+    for (i = 0; i < count; i++)
+    {
+        int segments = boss_mooring_segments(i);
+        float last_x = boss.x;
+        float last_y = boss.y;
+        int step;
+
+        if (segments < 0)
+        {
+            continue;
+        }
+
+        for (step = 0; step < segments; step++)
+        {
+            float x;
+            float y;
+            ALLEGRO_COLOR color = al_map_rgb_f(0.92f, 0.88f, 0.70f);
+            float width = 2.0f;
+
+            boss_mooring_point(i, step, &x, &y);
+
+            if (warning == i && step == segments - 1)
+            {
+                float pulse = 0.5f + 0.5f * sinf((float)match_time * 18.0f);
+
+                color = al_map_rgba_f(1.0f, 0.25f + 0.35f * pulse, 0.25f,
+                    0.55f + 0.45f * pulse);
+                width = 3.0f;
+            }
+
+            al_draw_line(view_x(last_x), view_y(last_y), view_x(x), view_y(y), color, width);
+            al_draw_filled_circle(view_x(x), view_y(y), 2.0f, color);
+
+            last_x = x;
+            last_y = y;
+        }
+    }
+}
+
+void draw_boss(void)
+{
+    bool active = boss_active();
+    ALLEGRO_BITMAP* bmp;
+    int frame;
+
+    // nivel grande do feel: entrada, golpe forte e morte (spec 11.1)
+    if (active)
+    {
+        if (!boss_seen_active || boss_card_kind != boss.kind)
+        {
+            boss_card_kind = boss.kind;
+            boss_card_start = (float)match_time;
+            feel_boss_intro();
+        }
+
+        if (boss.hurt_flash > boss_seen_hurt + 0.005f)
+        {
+            feel_boss_hit(boss.x, boss.y);
+        }
+    }
+    else if (boss_seen_active && boss_defeated())
+    {
+        feel_boss_down(boss.x, boss.y);
+    }
+
+    boss_seen_active = active;
+    boss_seen_hurt = boss.hurt_flash;
+
+    if (active)
+    {
+        // as amarras ficam atras do corpo do chefe
+        if (boss.kind == BOSS_ASPERGILLUS)
+        {
+            draw_moorings();
+        }
+
+        bmp = boss_sprites[boss.kind];
+
+        // sombra de contato: o chefe nao parece colado no fundo
+        al_draw_filled_ellipse(view_x(boss.x), view_y(boss.y) + boss.radius * 0.9f,
+            boss.radius * 0.95f, boss.radius * 0.3f, CONTACT_SHADOW);
+
+        if (bmp != NULL)
+        {
+            float frame_w = (float)al_get_bitmap_width(bmp) / 2.0f;
+            float frame_h = (float)al_get_bitmap_height(bmp);
+            ALLEGRO_COLOR tint = al_map_rgb_f(1.0f, 1.0f, 1.0f);
+            float half;
+
+            frame = (int)((float)match_time / BOSS_FRAME_TIME) % 2;
+            half = frame_h / 2.0f;
+
+            if (boss.hurt_flash > 0.0f)
+            {
+                tint = al_map_rgb_f(1.0f, 0.58f, 0.58f);
+            }
+
+            al_draw_tinted_bitmap_region(bmp, tint, (float)frame * frame_w, 0.0f,
+                frame_w, frame_h, view_x(boss.x) - half, view_y(boss.y) - half, 0);
+        }
+        else
+        {
+            // arte ainda nao carregada: o circulo do placeholder
+            al_draw_filled_circle(view_x(boss.x), view_y(boss.y), boss.radius,
+                al_map_rgba_f(0.7f, 0.2f, 0.25f, 0.85f));
+        }
+
+        // aviso do ataque: anel vermelho pulsando enquanto o windup corre
+        if (boss.windup > 0.0f)
+        {
+            float pulse = 0.5f + 0.5f * sinf((float)match_time * 18.0f);
+            float ring = boss.radius + 8.0f + 6.0f * pulse;
+
+            al_draw_filled_circle(view_x(boss.x), view_y(boss.y), boss.radius + 14.0f,
+                al_map_rgba_f(0.55f * (0.25f + 0.15f * pulse), 0.08f, 0.08f,
+                    0.25f + 0.15f * pulse));
+            al_draw_circle(view_x(boss.x), view_y(boss.y), ring,
+                al_map_rgba_f(1.0f, 0.35f, 0.35f, 0.55f + 0.35f * pulse), 2.0f);
+        }
+    }
+}

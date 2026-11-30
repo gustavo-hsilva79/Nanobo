@@ -132,6 +132,7 @@
     <ClCompile Include="src\gameplay\diary.c" />
     <ClCompile Include="src\render\world.c" />
     <ClCompile Include="src\render\feel.c" />
+    <ClCompile Include="src\render\boss_draw.c" />
     <ClCompile Include="src\ui\ui_kit.c" />
     <ClCompile Include="src\ui\hud.c" />
     <ClCompile Include="src\ui\screens.c" />
