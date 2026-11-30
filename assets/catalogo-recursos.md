@@ -206,3 +206,18 @@ Gerados por `../Nanobo-testes/gerar_interface.lua` (Aseprite 1.3.18, modo batch;
 ## Verificação
 
 O roteiro reproduzível do carregamento e da liberação está em `docs/planejamento/qa-recursos.md`.
+
+## Arte do caso Léo (Nanobô 3.0, Tarefa 12, 30/11)
+
+Ainda não carregada pelo código: as tarefas de interface e de fase leem estes arquivos pelos nomes do contrato (§1.10). Todos saem de scripts Lua do Aseprite em `../Nanobo-testes/` (`gerar_util_leo.lua` é a base comum), no estilo de #225: contorno escuro de 1 px, luz no alto à esquerda, especular.
+
+| Recurso | Tamanho | Local | Script |
+|---|---|---|---|
+| Atlas de tiles de 4 órgãos: sangue/coração (vermelho-escuro, paredes quentes), vias aéreas (rosa e verde-azulado), pulmão (rosa-arroxeado), intestino (bege e verde). Linha 0: 16 paredes pela máscara N=1 E=2 S=4 O=8 (bit apagado = lado exposto, cantos arredondados, o fora do canto é transparente: o piso deve ser desenhado antes). Linha 1: 8 pisos. Linha 2: porta fechada/aberta, válvula fechada/aberta, cortável, muco, vaso, pedestal, descanso, laboratório, saída fechada/aberta. Linha 3: setas de corrente (direita 0-1, esquerda 2-3, baixo 4-5, cima 6-7) | 256×256, ladrilhos de 16×16 | `assets/sprites/tiles/leo_sangue.png`, `leo_vias.png`, `leo_pulmao.png`, `leo_intestino.png` | `gerar_tiles_leo.lua` |
+| Chefes do Léo, 2 quadros lado a lado: vegetação da endocardite (massa de *S. aureus* numa válvula, casca de fibrina e plaquetas), sincício (célula gigante com 4 núcleos), colônia de *Aspergillus* (esteira, cabeças de conídios, hifas radiais, 4 amarras com nó laranja), pseudomembrana do *C. difficile* (placa amarelo-esbranquiçada com bacilos) | 192×96 | `assets/sprites/chefes/vegetacao.png`, `sincicio.png`, `aspergillus.png`, `pseudomembrana.png` | `gerar_chefes_leo.lua` |
+| Espécies do intestino: microbiota aliada (verde-azulada), *C. difficile* (bacilo oliva com esporo subterminal) e o esporo em dormência | 32×32 | `assets/sprites/microbiota_a.png`, `microbiota_b.png`, `cdiff_a.png`, `cdiff_b.png`, `esporo_cdiff.png` | `gerar_chefes_leo.lua` |
+| Retratos: Dra. Helena Prado (médica), Nanobô (de frente, mesmas cores da prancha) e Léo (camisola de hospital) | 64×64 | `assets/sprites/retratos/medica.png`, `nanobo.png`, `leo.png` | `gerar_retratos.lua` |
+| Dez ícones de arma e item no traço branco de 1 px: bisturi, pulso, espectro, esquizonticida, cura radical, tripanocida, combinado, Ziehl, reparo, soro | 16×16 | `assets/sprites/icone_bisturi.png`, `icone_pulso.png`, `icone_espectro.png`, `icone_esquizonticida.png`, `icone_cura_radical.png`, `icone_tripanocida.png`, `icone_combinado.png`, `icone_ziehl.png`, `icone_reparo.png`, `icone_soro.png` | `gerar_icones3.lua` |
+| Adereços grandes, 2 por órgão: valva cardíaca e hemácias (sangue), tufo de cílios e glândula de muco (vias), cacho de alvéolos e capilar ramificado (pulmão), vilosidade e criptas (intestino) | 48×96 a 96×96 | `assets/sprites/aderecos/leo_sangue_1.png`, `leo_sangue_2.png`, `leo_vias_1.png`, `leo_vias_2.png`, `leo_pulmao_1.png`, `leo_pulmao_2.png`, `leo_intestino_1.png`, `leo_intestino_2.png` | `gerar_aderecos_leo.lua` |
+
+Os tiles dos casos de malária, Chagas e tuberculose, os outros chefes, as demais espécies, os retratos dos outros pacientes e os ícones restantes são da Tarefa 13.
