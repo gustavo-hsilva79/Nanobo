@@ -298,21 +298,19 @@ static ALLEGRO_BITMAP* weapon_icon(Laser laser)
         return lyse_icon;
     case LASER_PERFORATE:
         return perforate_icon;
-    // itens do orgao do 3.0: ate a Task 12 desenhar os icones proprios, os do
-    // traco atual fazem o papel (bisturi, espectro, esquizonticida, cura,
-    // tripanocida e combinado)
+    // itens e armas do 3.0 (icones da Task 12)
     case LASER_SCALPEL:
-        return lyse_icon;
+        return scalpel_icon;
     case LASER_NARROW:
-        return antibody_icon;
+        return narrow_icon;
     case LASER_SCHIZONTICIDE:
-        return antibody_icon;
+        return schizonticide_icon;
     case LASER_RADICAL:
-        return lyse_icon;
+        return radical_icon;
     case LASER_TRYPANOCIDE:
-        return antibody_icon;
+        return trypanocide_icon;
     case LASER_COMBINED:
-        return perforate_icon;
+        return combined_icon;
     case LASER_GRAM_NEGATIVE:
     default:
         return dissolution_icon;
@@ -447,7 +445,7 @@ void draw_hud()
     right_x = SCREEN_W - HUD_MARGIN - ui_text_width(line);
 
     // o Pulso magnetico do 3.0: 1 carga por orgao, [Q] para soltar (task 6);
-    // o icone e o disco cheio, apagado quando nao ha carga
+    // o icone fica apagado quando nao ha carga
     {
         ALLEGRO_COLOR pulse_color = pulse_charges() > 0 ? UI_CYAN : UI_SLOT;
         int pulse_w;
@@ -465,7 +463,8 @@ void draw_hud()
 
         if (x + pulse_w <= right_x - 8)
         {
-            al_draw_filled_circle((float)x + 5.0f, (float)hud_y(1) + 7.0f, 5.0f, pulse_color);
+            ui_tinted_bitmap(pulse_icon, pulse_charges() > 0 ? al_map_rgb(255, 255, 255) : UI_SLOT,
+                (float)(x - 2), (float)(hud_y(1) - 1), 0);
             ui_text(pulse_color, (float)(x + 16), (float)hud_y(1), 0, pulse_text);
         }
     }

@@ -48,6 +48,13 @@ ALLEGRO_BITMAP* lyse_icon = NULL;
 
 // icone da Perfuracao: o anel do antifungico na membrana (Fase 3)
 ALLEGRO_BITMAP* perforate_icon = NULL;
+ALLEGRO_BITMAP* scalpel_icon = NULL;
+ALLEGRO_BITMAP* narrow_icon = NULL;
+ALLEGRO_BITMAP* schizonticide_icon = NULL;
+ALLEGRO_BITMAP* radical_icon = NULL;
+ALLEGRO_BITMAP* trypanocide_icon = NULL;
+ALLEGRO_BITMAP* combined_icon = NULL;
+ALLEGRO_BITMAP* pulse_icon = NULL;
 
 // arte nova da interface (redesenho): hud, mira, menu, como jogar e telas do hospital
 ALLEGRO_BITMAP* nanobo_icon = NULL;
@@ -553,6 +560,20 @@ bool load_resources()
         return false;
     }
 
+    // icones das armas e do pulso do 3.0 (Task 12)
+    scalpel_icon = al_load_bitmap("assets/sprites/icone_bisturi.png");
+    narrow_icon = al_load_bitmap("assets/sprites/icone_espectro.png");
+    schizonticide_icon = al_load_bitmap("assets/sprites/icone_esquizonticida.png");
+    radical_icon = al_load_bitmap("assets/sprites/icone_cura_radical.png");
+    trypanocide_icon = al_load_bitmap("assets/sprites/icone_tripanocida.png");
+    combined_icon = al_load_bitmap("assets/sprites/icone_combinado.png");
+    pulse_icon = al_load_bitmap("assets/sprites/icone_pulso.png");
+    if (!scalpel_icon || !narrow_icon || !schizonticide_icon || !radical_icon || !trypanocide_icon || !combined_icon || !pulse_icon)
+    {
+        printf("couldn't load 3.0 tool icons\n");
+        return false;
+    }
+
     shots_sheet = al_load_bitmap("assets/sprites/tiros.png");
     impacts_sheet = al_load_bitmap("assets/sprites/impactos.png");
     if (!shots_sheet || !impacts_sheet)
@@ -770,6 +791,48 @@ void free_resources()
     {
         al_destroy_bitmap(perforate_icon);
         perforate_icon = NULL;
+    }
+
+    if (scalpel_icon)
+    {
+        al_destroy_bitmap(scalpel_icon);
+        scalpel_icon = NULL;
+    }
+
+    if (narrow_icon)
+    {
+        al_destroy_bitmap(narrow_icon);
+        narrow_icon = NULL;
+    }
+
+    if (schizonticide_icon)
+    {
+        al_destroy_bitmap(schizonticide_icon);
+        schizonticide_icon = NULL;
+    }
+
+    if (radical_icon)
+    {
+        al_destroy_bitmap(radical_icon);
+        radical_icon = NULL;
+    }
+
+    if (trypanocide_icon)
+    {
+        al_destroy_bitmap(trypanocide_icon);
+        trypanocide_icon = NULL;
+    }
+
+    if (combined_icon)
+    {
+        al_destroy_bitmap(combined_icon);
+        combined_icon = NULL;
+    }
+
+    if (pulse_icon)
+    {
+        al_destroy_bitmap(pulse_icon);
+        pulse_icon = NULL;
     }
 
     if (shots_sheet)
