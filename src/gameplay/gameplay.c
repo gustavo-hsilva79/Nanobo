@@ -803,9 +803,62 @@ static bool card_is_interlude(int card)
         || card == CARD_INTERLUDE_2_LATE || card == CARD_INTERLUDE_3_EARLY;
 }
 
+// id fixo do conceito no fichario: o numero da anotacao nao depende da ordem
+// de descoberta (o import v1 do diario usa a mesma tabela: enum 2..10 -> 1..9)
+static int card_concept_number(ConceptCard card)
+{
+    if (card == CARD_GRAM)
+    {
+        return 1;
+    }
+
+    if (card == CARD_RESISTANCE)
+    {
+        return 2;
+    }
+
+    if (card == CARD_FLAGELLUM)
+    {
+        return 3;
+    }
+
+    if (card == CARD_BIOFILM)
+    {
+        return 4;
+    }
+
+    if (card == CARD_ENDOTOXIN)
+    {
+        return 5;
+    }
+
+    if (card == CARD_VIRUS)
+    {
+        return 6;
+    }
+
+    if (card == CARD_CYCLE)
+    {
+        return 7;
+    }
+
+    if (card == CARD_WEAKENED)
+    {
+        return 8;
+    }
+
+    if (card == CARD_FUNGUS)
+    {
+        return 9;
+    }
+
+    return 0;
+}
+
 static void queue_card(ConceptCard card)
 {
     char id[CONVERSATION_ID_SIZE];
+    int concept;
 
     if (card_shown[card])
     {
@@ -820,9 +873,16 @@ static void queue_card(ConceptCard card)
     {
         card_notes_given = card_notes_given + 1;
         card_note[card] = card_notes_given;
-        snprintf(id, sizeof(id), "anotacao_%d", card_note[card]);
-        conversation_request(id);
-        codex_hear(id);
+
+        // o cabecalho usa a ordem de descoberta, mas o id e o do conceito
+        concept = card_concept_number(card);
+
+        if (concept > 0)
+        {
+            snprintf(id, sizeof(id), "anotacao_%d", concept);
+            conversation_request(id);
+            codex_hear(id);
+        }
     }
 
     bark_emit(BARK_CARD);
