@@ -1,0 +1,21 @@
+#ifndef NANOBO_SCORE_H
+#define NANOBO_SCORE_H
+
+// pontuacao arcade do 3.0 (contrato, 29/11): combo, bonus de sala, nota do
+// orgao e continues
+#include <stdbool.h>
+
+#define COMBO_MAX 4
+#define CONTINUES_MAX 3
+typedef enum { RANK_C, RANK_B, RANK_A, RANK_S } Rank;
+void score_reset_case(void);
+void score_start_organ(void);
+void combo_register(bool correct);        // arma certa no primeiro tiro sobe; erro zera
+int combo_multiplier(void);               // 1..COMBO_MAX
+int score_add_kill(int base);             // aplica o multiplicador e soma; devolve o que somou
+int room_bonus(float elapsed, float target, bool took_damage); // 20 se elapsed<=target, +10 sem dano
+Rank organ_rank(int organ_score, float organ_time, float vitals, int errors); // limites: secao 1.9
+int continues_left(void);
+bool use_continue(void);                  // false quando acabou; corta a pontuacao pela metade
+
+#endif

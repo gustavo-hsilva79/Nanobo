@@ -136,6 +136,16 @@
     <ClCompile Include="src\ui\ui_kit.c" />
     <ClCompile Include="src\ui\hud.c" />
     <ClCompile Include="src\ui\screens.c" />
+    <ClCompile Include="src\gameplay\level.c" />
+    <ClCompile Include="src\gameplay\items.c" />
+    <ClCompile Include="src\gameplay\score.c" />
+    <ClCompile Include="src\gameplay\boss.c" />
+    <ClCompile Include="src\gameplay\puzzle.c" />
+    <ClCompile Include="src\core\options.c" />
+    <ClCompile Include="src\render\tiles.c" />
+    <ClCompile Include="src\ui\dialogue.c" />
+    <ClCompile Include="src\ui\dialogue_texts.c" />
+    <ClCompile Include="src\ui\codex.c" />
     <ClInclude Include="src\core\game.h" />
     <ClInclude Include="src\entities\entities.h" />
     <ClInclude Include="src\gameplay\gameplay.h" />
@@ -143,6 +153,14 @@
     <ClInclude Include="src\ui\ui.h" />
     <ClInclude Include="src\render\render.h" />
     <ClInclude Include="src\ui\layout.h" />
+    <ClInclude Include="src\gameplay\level.h" />
+    <ClInclude Include="src\gameplay\items.h" />
+    <ClInclude Include="src\gameplay\score.h" />
+    <ClInclude Include="src\gameplay\boss.h" />
+    <ClInclude Include="src\gameplay\puzzle.h" />
+    <ClInclude Include="src\core\options.h" />
+    <ClInclude Include="src\render\tiles.h" />
+    <ClInclude Include="src\ui\dialogue.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

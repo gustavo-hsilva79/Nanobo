@@ -99,15 +99,74 @@ static const Encounter phase_three_encounters[] =
 // quantas linhas a tabela tem, sem contar a mao
 #define ENCOUNTERS_OF(table) ((int)(sizeof(table) / sizeof(table[0])))
 
-// a ordem das fases e a ordem do jogo: a run comeca na primeira
+// orgaos 3 a 6 ainda sem conteudo (contrato, 29/11): uma celula do paciente
+// para o build passar; a Task 11 preenche membros e encontros
+static const PhaseAgent placeholder_agents[] =
+{
+    { SPECIES_CELL, "Célula do paciente", 1, 0, SHAPE_NONE }
+};
+
+static const Encounter placeholder_encounters[] =
+{
+    { 1, { { ROLE_CELL, 0.0f, 0.0f } } }
+};
+
+// a ordem das fases e a ordem dos orgaos (0 sangue ... 6 tb); a rota de hoje
+// joga so as tres primeiras (phase_count() em gameplay.c). room_files fica
+// vazio ate a Task 2 escrever as salas
 const Phase phases[PHASE_COUNT] =
 {
     { "Fase 1", phase_one_agents, NUM_AGENTES, phase_one_currents, 2,
-      phase_one_encounters, ENCOUNTERS_OF(phase_one_encounters) },
+      phase_one_encounters, ENCOUNTERS_OF(phase_one_encounters),
+      "leo_sangue", CASE_LEO, NULL, 0,
+      { LASER_GRAM_POSITIVE, LASER_GRAM_NEGATIVE, LASER_RESERVE }, 3,
+      ITEM_SCALPEL, LASER_SCALPEL, BOSS_VEGETATION,
+      "assets/sprites/tiles/leo_sangue.png", 1 },
     { "Fase 2", phase_two_agents, 8, phase_two_currents, 2,
-      phase_two_encounters, ENCOUNTERS_OF(phase_two_encounters) },
+      phase_two_encounters, ENCOUNTERS_OF(phase_two_encounters),
+      "leo_vias", CASE_LEO, NULL, 0,
+      { LASER_NEUTRALIZE }, 1,
+      ITEM_T_ATTACK, LASER_LYSE, BOSS_SYNCYTIUM,
+      "assets/sprites/tiles/leo_vias.png", 1 },
     { "Fase 3", phase_three_agents, 9, NULL, 0,
-      phase_three_encounters, ENCOUNTERS_OF(phase_three_encounters) }
+      phase_three_encounters, ENCOUNTERS_OF(phase_three_encounters),
+      "leo_pulmao", CASE_LEO, NULL, 0,
+      { LASER_GRAM_POSITIVE }, 1,
+      ITEM_PERFORATE, LASER_PERFORATE, BOSS_ASPERGILLUS,
+      "assets/sprites/tiles/leo_pulmao.png", 1 },
+    { "Fase 4", placeholder_agents, 1, NULL, 0,
+      placeholder_encounters, ENCOUNTERS_OF(placeholder_encounters),
+      "leo_intestino", CASE_LEO, NULL, 0,
+      { LASER_GRAM_POSITIVE }, 1,
+      ITEM_NARROW, LASER_NARROW, BOSS_PSEUDOMEMBRANE,
+      "assets/sprites/tiles/leo_intestino.png", 1 },
+    { "Fase 5", placeholder_agents, 1, NULL, 0,
+      placeholder_encounters, ENCOUNTERS_OF(placeholder_encounters),
+      "malaria", CASE_MALARIA, NULL, 0,
+      { LASER_SCHIZONTICIDE }, 1,
+      ITEM_RADICAL, LASER_RADICAL, BOSS_SCHIZONT,
+      "assets/sprites/tiles/malaria.png", 2 },
+    { "Fase 6", placeholder_agents, 1, NULL, 0,
+      placeholder_encounters, ENCOUNTERS_OF(placeholder_encounters),
+      "chagas", CASE_CHAGAS, NULL, 0,
+      { LASER_TRYPANOCIDE }, 1,
+      ITEM_T_ATTACK, LASER_LYSE, BOSS_AMASTIGOTE_NEST,
+      "assets/sprites/tiles/chagas.png", 3 },
+    { "Fase 7", placeholder_agents, 1, NULL, 0,
+      placeholder_encounters, ENCOUNTERS_OF(placeholder_encounters),
+      "tb", CASE_TB, NULL, 0,
+      { LASER_GRAM_POSITIVE, LASER_GRAM_NEGATIVE }, 2,
+      ITEM_ZIEHL, LASER_COMBINED, BOSS_GRANULOMA,
+      "assets/sprites/tiles/tb.png", 4 }
+};
+
+// casos (spec §8-9, nomes provisorios): os pacientes 2 a 4 ganham nome na Task 14
+const CaseInfo cases[CASE_COUNT] =
+{
+    { "leo", "Léo Martins Ferreira", 16, "", 0, 4 },
+    { "malaria", "Paciente 2", 15, "comunidade ribeirinha do Amazonas", 4, 1 },
+    { "chagas", "Paciente 3", 17, "interior do Pará", 5, 1 },
+    { "tb", "Paciente 4", 18, "São Paulo", 6, 1 }
 };
 
 // o array nasce vazio: start_phase() preenche os slots da fase em cada run

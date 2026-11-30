@@ -122,4 +122,7 @@ ALLEGRO_COLOR laser_color(Laser laser);
 void draw_phase_map(float x, float y, float h);
 void draw_game();
 
+// boss_draw.c (Task 7): o chefe da sala, por cima dos agentes
+void draw_boss(void);
+
 #endif

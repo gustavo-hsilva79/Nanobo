@@ -6,16 +6,24 @@
 // quantos agentes o encontro da Fase 1 tem: 3 bacterias Gram+, 3 Gram- e 3 celulas
 #define NUM_AGENTES 9
 
-// vagas do array de agentes: a fase nasce com ate 9 e a divisao binaria
-// ocupa as vagas seguintes, uma por filha (#217)
-#define MAX_AGENTS 24
+// vagas do array de agentes: no 3.0 so a sala atual (spec §5.2); a divisao
+// binaria ocupa as vagas seguintes, uma por filha (#217)
+#define MAX_AGENTS 24  // so a sala atual (spec §5.2)
 
-// quantas fases a partida tem: bacterias, virus e fungos
-#define PHASE_COUNT 3
+// orgaos do 3.0 (contrato, 29/11): 0 sangue, 1 vias, 2 pulmao, 3 intestino,
+// 4 malaria, 5 chagas, 6 tb. ate as Tasks 4/10 ligarem os casos, a rota joga
+// so os tres primeiros: phase_count() continua devolvendo ROUTE_PHASES (3)
+#define PHASE_COUNT 7  // orgaos: 0 sangue, 1 vias, 2 pulmao, 3 intestino, 4 malaria, 5 chagas, 6 tb
 
-// tamanho total do mundo em pixels: 3 faixas de 640 de largura, 512 de altura
-#define WORLD_W 1920
-#define WORLD_H 512
+// mundo do 3.0: grade de ate 4x3 salas de 640x320
+#define WORLD_W 2560   // grade de ate 4x3 salas de 640x320
+#define WORLD_H 960
+
+// mundo de faixas do 2.x: 3 faixas de 640 de largura, 512 de altura. as regras
+// de hoje (dungeon.c, faixas, camera, destino) usam este ate a Task 2 trocar
+// pelas salas de level.c
+#define LEGACY_WORLD_W 1920
+#define LEGACY_WORLD_H 512
 
 // raio de desenho e de colisao dos agentes em pixels (metade do sprite de 32x32)
 #define AGENT_RADIUS 16
@@ -35,7 +43,15 @@ typedef enum
     SPECIES_VIRUS = 3,
     SPECIES_YEAST = 4,
     SPECIES_MOLD = 5,
-    SPECIES_SPORE = 6 // esporo de bolor pousado: germina numa colonia nova (#229)
+    SPECIES_SPORE = 6, // esporo de bolor pousado: germina numa colonia nova (#229)
+    // 3.0 (contrato, 29/11): ids estaveis, sempre no fim
+    SPECIES_MICROBIOTA = 7,    // aliado do intestino
+    SPECIES_MACROPHAGE = 8,    // aliado; pode levar bacilo da TB
+    SPECIES_CDIFF = 9,         // bacilo Gram+ do intestino
+    SPECIES_CDIFF_SPORE = 10,
+    SPECIES_PLASMODIUM = 11,   // estagio em Agent.stage
+    SPECIES_TRYPANOSOMA = 12,
+    SPECIES_MYCOBACTERIUM = 13
 } Species;
 
 // forma da bacteria: a camada 1 do scanner revela so isto (#214)
@@ -87,8 +103,33 @@ typedef enum
     LASER_RESERVE = 2,
     LASER_NEUTRALIZE = 3,
     LASER_LYSE = 4,
-    LASER_PERFORATE = 5 // Fase 3: antifungico que perfura a parede de quitina
+    LASER_PERFORATE = 5, // Fase 3: antifungico que perfura a parede de quitina
+    // 3.0 (contrato, 29/11); o Ataque T continua LASER_LYSE
+    LASER_SCALPEL = 6,
+    LASER_NARROW = 7,
+    LASER_SCHIZONTICIDE = 8,
+    LASER_RADICAL = 9,
+    LASER_TRYPANOCIDE = 10,
+    LASER_COMBINED = 11
 } Laser;
+
+// orgao sem item que libere arma: Phase.item_laser fica assim
+#define LASER_NONE ((Laser)-1)
+
+// estagio do agente no 3.0: livre, escondido no hospedeiro (com relogio),
+// dormente (sem relogio, nao conta para a trava) ou estourando
+typedef enum { STAGE_FREE = 0, STAGE_HIDDEN = 1, STAGE_DORMANT = 2, STAGE_BURSTING = 3 } AgentStage;
+
+// casos do 3.0: o Leo (orgaos 0 a 3) e os outros tres pacientes
+typedef enum { CASE_LEO, CASE_MALARIA, CASE_CHAGAS, CASE_TB, CASE_COUNT } CaseId;
+
+// item do orgao, no pedestal da sala 2
+typedef enum { ITEM_NONE, ITEM_SCALPEL, ITEM_T_ATTACK, ITEM_PERFORATE, ITEM_NARROW,
+               ITEM_RADICAL, ITEM_ZIEHL } OrganItem;
+
+// chefe de cada orgao, na ordem dos orgaos
+typedef enum { BOSS_VEGETATION, BOSS_SYNCYTIUM, BOSS_ASPERGILLUS, BOSS_PSEUDOMEMBRANE,
+               BOSS_SCHIZONT, BOSS_AMASTIGOTE_NEST, BOSS_GRANULOMA, BOSS_COUNT } BossKind;
 
 // quantos projeteis podem existir ao mesmo tempo
 #define MAX_PROJECTILES 4
@@ -150,6 +191,11 @@ typedef struct
     float hypha_timer; // tempo ate o proximo segmento da hifa (#229)
     float spore_timer; // tempo ate a proxima rajada de esporos (#229)
     float germinate_timer; // esporo pousado: tempo ate germinar em colonia (#229)
+    int stage; // AgentStage do 3.0; STAGE_FREE nos agentes de hoje
+    float stage_timer; // tempo que falta no estagio (escondido ate estourar)
+    bool ally; // microbiota e macrofago: nao e alvo, o tiro custa como em celula
+    int doses_needed; // doses espacadas que o agente pede (tratamento longo da TB)
+    int doses_taken;
 } Agent;
 
 // composicao de uma fase: uma linha por agente que ela coloca no mundo (#M4)
@@ -206,10 +252,16 @@ typedef enum
     ROLE_CELL,
     ROLE_INFECTED_CELL,
     ROLE_YEAST,
-    ROLE_MOLD
+    ROLE_MOLD,
+    // 3.0 (contrato, 29/11), sempre no fim
+    ROLE_ALLY,
+    ROLE_HOST_PARASITE,
+    ROLE_PARASITE_FREE,
+    ROLE_SPORE_DORMANT,
+    ROLE_MACROPHAGE
 } Role;
 
-#define ROLE_COUNT 6
+#define ROLE_COUNT 11
 
 // vaga do modelo: o papel e o deslocamento em px a partir da ancora da faixa
 typedef struct
@@ -219,8 +271,8 @@ typedef struct
     float dy;
 } EncounterSlot;
 
-// modelo de encontro: ate ENCOUNTER_SLOTS vagas numa faixa
-#define ENCOUNTER_SLOTS 3
+// modelo de encontro: ate ENCOUNTER_SLOTS vagas numa faixa (4 no 3.0)
+#define ENCOUNTER_SLOTS 4
 
 typedef struct
 {
@@ -239,9 +291,24 @@ typedef struct
     int current_count;
     const Encounter* encounters;
     int encounter_count;
+    // 3.0 (contrato, 29/11): o orgao que a fase e dentro do caso
+    const char* key;                 // "leo_sangue", prefixo das salas e do atlas
+    CaseId case_id;
+    const char* const* room_files;   // "assets/salas/leo/sangue_1.txt", ...
+    int room_count;
+    Laser tools[3]; int tool_count;  // teclas 1..3 antes do item
+    OrganItem item; Laser item_laser; // arma que o item libera (LASER_SCALPEL...), ou LASER_NONE
+    BossKind boss;
+    const char* tileset;             // "assets/sprites/tiles/leo_sangue.png"
+    int music;                       // 0 menu, 1 leo, 2 malaria, 3 chagas, 4 tb, 5 chefe
 } Phase;
 
 extern const Phase phases[PHASE_COUNT];
+
+// ficha do caso: paciente, idade, cidade e a faixa de orgaos que ele joga
+typedef struct { const char* key; const char* patient; int age; const char* city;
+                 int organ_first; int organ_count; } CaseInfo;
+extern const CaseInfo cases[CASE_COUNT];
 
 extern Agent agents[MAX_AGENTS];
 extern int identified_count;

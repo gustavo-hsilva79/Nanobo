@@ -1,0 +1,69 @@
+#ifndef NANOBO_LEVEL_H
+#define NANOBO_LEVEL_H
+
+// salas de texto em tiles do 3.0 (contrato, 29/11): grade do orgao, colisao,
+// trava, portas e transicao. sem Allegro; o desenho mora em render/tiles.c
+#include <stdbool.h>
+
+#include "../entities/entities.h"
+
+#define TILE 16
+#define ROOM_COLS 40
+#define ROOM_ROWS 20
+#define ROOM_PX_W 640
+#define ROOM_PX_H 320
+#define LEVEL_GRID_W 4
+#define LEVEL_GRID_H 3
+#define LEVEL_MAX_ROOMS 8
+#define ROOM_TRANSITION_TIME 0.35f
+
+typedef enum { ROOM_ENTRY, ROOM_COMBAT, ROOM_PUZZLE, ROOM_ITEM, ROOM_REST, ROOM_REWARD, ROOM_BOSS } RoomType;
+typedef enum { TILE_FLOOR, TILE_WALL, TILE_DOOR, TILE_VALVE, TILE_CURRENT, TILE_CUTTABLE,
+               TILE_MUCUS, TILE_VESSEL, TILE_PEDESTAL, TILE_REST, TILE_STATION, TILE_EXIT,
+               TILE_CELL_ANCHOR, TILE_ALLY_ANCHOR, TILE_BOSS_ANCHOR, TILE_START, TILE_ENCOUNTER } TileKind;
+
+typedef struct
+{
+    char name[32];
+    int gx, gy;                         // posicao na grade do orgao
+    RoomType type;
+    float target_time;                  // alvo: (s) do cabecalho
+    int puzzle;                         // PuzzleKind (puzzle.h); PUZZLE_NONE sem puzzle
+    float current_vx, current_vy;       // corrente: <dir> <velocidade>
+    int encounter_of_anchor[10];        // encontros: 1=A 2=B -> indice 0.. do modelo; -1 sem
+    char grid[ROOM_ROWS][ROOM_COLS + 1];
+} RoomDef;
+
+bool level_parse_room(const char* text, RoomDef* out, char* err, int err_len); // pura
+TileKind level_tile_kind(char c);                    // legenda da spec §5.3; desconhecido -> TILE_FLOOR e parse falha
+int level_wall_mask(const RoomDef* r, int row, int col); // N=1 E=2 S=4 O=8: vizinho e parede ou borda
+bool level_load_organ(int organ);                    // le phases[organ].room_files; false com mensagem
+void level_unload(void);
+int level_room_count(void);
+const RoomDef* level_room(int i);
+int level_current_room(void);
+int level_room_at(float wx, float wy);               // -1 fora de sala
+float level_room_origin_x(int room);                 // gx * ROOM_PX_W
+float level_room_origin_y(int room);
+TileKind level_tile_at(float wx, float wy);
+// mesmos nomes de hoje: enquanto dungeon.c existe, ele define estes tres (e
+// gameplay.h os declara igual); a Task 2 move a definicao para level.c
+bool point_in_solid(float x, float y);
+bool circle_hits_solid(float x, float y, float r);
+void push_out_of_solids(float* x, float* y, float r);
+bool level_room_locked(int room);
+bool level_room_contained(int room);
+bool level_room_visited(int room);
+void level_set_puzzle_solved(int room);
+bool level_door_open(int room, int row, int col);
+bool level_valve_open(int room, int row, int col);   // ritmo heart_period(patient_vitals)
+void level_cut(int room, int row, int col);          // TILE_CUTTABLE vira chao (Bisturi)
+void level_update(float dt);                         // trava, portas, deteccao de saida -> transicao
+bool level_transition_active(void);
+float level_transition_progress(void);               // 0..1
+int level_transition_from(void);
+int level_transition_to(void);
+bool level_exit_open(void);                          // TILE_EXIT abre quando o chefe cai
+bool level_player_on_exit(void);
+
+#endif

@@ -174,3 +174,51 @@ bool diary_save(void)
     remove(backup);
     return true;
 }
+
+// fichario e progresso do 3.0 (contrato, 29/11): stubs neutros. a Task 4
+// grava o diario v2 e o nanobo_progresso.txt; sem progresso, o TB fica fechado
+void codex_note(const char* agent_name, int tier)
+{
+    (void)agent_name;
+    (void)tier;
+}
+
+int codex_tier(const char* agent_name)
+{
+    (void)agent_name;
+    return 0;
+}
+
+void codex_hear(const char* conversation_id)
+{
+    (void)conversation_id;
+}
+
+bool codex_heard(const char* conversation_id)
+{
+    (void)conversation_id;
+    return false;
+}
+
+bool case_unlocked(CaseId c)
+{
+    return c >= CASE_LEO && c < CASE_TB;
+}
+
+void case_mark_won(CaseId c)
+{
+    (void)c;
+}
+
+bool progress_save(void)
+{
+    return false;
+}
+
+void progress_load(void)
+{
+}
+
+void qa_unlock_all(void)
+{
+}

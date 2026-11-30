@@ -72,6 +72,36 @@
     <ClCompile Include="src\ui\screens.c">
       <Filter>UI</Filter>
     </ClCompile>
+    <ClCompile Include="src\gameplay\level.c">
+      <Filter>Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gameplay\items.c">
+      <Filter>Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gameplay\score.c">
+      <Filter>Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gameplay\boss.c">
+      <Filter>Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gameplay\puzzle.c">
+      <Filter>Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core\options.c">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="src\render\tiles.c">
+      <Filter>Render</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ui\dialogue.c">
+      <Filter>UI</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ui\dialogue_texts.c">
+      <Filter>UI</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ui\codex.c">
+      <Filter>UI</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\core\game.h">
@@ -93,6 +123,30 @@
       <Filter>Render</Filter>
     </ClInclude>
     <ClInclude Include="src\ui\ui.h">
+      <Filter>UI</Filter>
+    </ClInclude>
+    <ClInclude Include="src\gameplay\level.h">
+      <Filter>Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="src\gameplay\items.h">
+      <Filter>Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="src\gameplay\score.h">
+      <Filter>Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="src\gameplay\boss.h">
+      <Filter>Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="src\gameplay\puzzle.h">
+      <Filter>Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core\options.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\tiles.h">
+      <Filter>Render</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ui\dialogue.h">
       <Filter>UI</Filter>
     </ClInclude>
   </ItemGroup>

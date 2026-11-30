@@ -98,4 +98,11 @@ void draw_route();
 void draw_victory();
 void draw_game_over();
 
+// codex.c (3.0): textos do fichario por agente (4 tiers) e por arma; a Task 14
+// escreve os textos, a Task 4 desenha as abas. NULL quando nao existe
+int codex_agent_count(void);
+const char* codex_agent_name(int i);
+const char* codex_agent_text(const char* agent_name, int tier);
+const char* codex_weapon_text(Laser laser);
+
 #endif

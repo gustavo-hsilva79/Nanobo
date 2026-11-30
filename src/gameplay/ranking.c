@@ -311,3 +311,10 @@ bool ranking_save(void)
     remove(backup);
     return true;
 }
+
+// ranking por caso do 3.0 (contrato, 29/11): stub; a Task 4 troca o caminho
+// para nanobo_ranking_<caso>.txt e recarrega
+void ranking_select_case(CaseId c)
+{
+    (void)c;
+}

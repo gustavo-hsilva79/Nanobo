@@ -48,9 +48,14 @@ static int phase_index = 0;
 #define PHASE_VIRUSES 1
 #define PHASE_FUNGI 2
 
-_Static_assert(PHASE_COUNT == 3, "a rota pelo corpo supoe tres fases");
+// fases que a rota joga hoje: PHASE_COUNT ja conta os 7 orgaos do 3.0, mas
+// ate as Tasks 4/10 ligarem os casos a partida acaba depois da 3a (contrato, 29/11)
+#define ROUTE_PHASES 3
 
-static int phase_order[PHASE_COUNT] = { 0, PHASE_VIRUSES, PHASE_FUNGI };
+_Static_assert(ROUTE_PHASES == 3, "a rota pelo corpo supoe tres fases");
+_Static_assert(PHASE_COUNT >= ROUTE_PHASES, "a tabela de fases cobre a rota");
+
+static int phase_order[ROUTE_PHASES] = { 0, PHASE_VIRUSES, PHASE_FUNGI };
 static int phase_step = 0;
 static bool route_chosen = false;
 
@@ -1293,8 +1298,8 @@ static void update_projectiles(double dt)
         projectiles[i].y += (float)(projectiles[i].dy * PROJECTILE_SPEED * dt);
 
         // a parede, o pilar e a porta fechada seguram o tiro (D8a)
-        if (projectiles[i].x < 0 || projectiles[i].x > (float)WORLD_W
-            || projectiles[i].y < 0 || projectiles[i].y > (float)WORLD_H
+        if (projectiles[i].x < 0 || projectiles[i].x > (float)LEGACY_WORLD_W
+            || projectiles[i].y < 0 || projectiles[i].y > (float)LEGACY_WORLD_H
             || point_in_solid(projectiles[i].x, projectiles[i].y))
         {
             projectiles[i].active = false;
@@ -1840,8 +1845,8 @@ static float room_anchors[ROOM_COUNT][2];
 
 // as filhas da divisao nascem ao lado da mae, fora dos encontros (#217)
 _Static_assert(BACTERIA_CAP < MAX_AGENTS, "o teto de bacterias precisa caber no array");
-_Static_assert(ROOM_COUNT * ROOM_W == WORLD_W, "as faixas precisam cobrir o mundo");
-_Static_assert(ROLE_MOLD + 1 == ROLE_COUNT, "ROLE_COUNT precisa contar todos os papeis");
+_Static_assert(ROOM_COUNT * ROOM_W == LEGACY_WORLD_W, "as faixas precisam cobrir o mundo");
+_Static_assert(ROLE_MACROPHAGE + 1 == ROLE_COUNT, "ROLE_COUNT precisa contar todos os papeis");
 
 int agent_room(int index)
 {
@@ -2096,7 +2101,7 @@ static void place_agents()
                 placed[i] = true;
                 agents[i].x = fminf(fmaxf(room_anchors[k][0] + e->slots[s].dx, min_x), max_x);
                 agents[i].y = fminf(fmaxf(room_anchors[k][1] + e->slots[s].dy, ROOM_MARGIN),
-                    (float)WORLD_H - ROOM_MARGIN);
+                    (float)LEGACY_WORLD_H - ROOM_MARGIN);
             }
         }
     }
@@ -2147,8 +2152,8 @@ static void place_agents()
 // a camera segue o nanobo e para nas bordas do mundo
 static void update_camera()
 {
-    float max_x = (float)(WORLD_W - VIEW_W);
-    float max_y = (float)(WORLD_H - VIEW_H);
+    float max_x = (float)(LEGACY_WORLD_W - VIEW_W);
+    float max_y = (float)(LEGACY_WORLD_H - VIEW_H);
 
     camera.x = player.x - (float)VIEW_W / 2.0f;
     camera.y = player.y - (float)VIEW_H / 2.0f;
@@ -2481,8 +2486,8 @@ static void spawn_free_virus(float x, float y)
     agents[slot].lysogenic_timer = 0.0f;
     agents[slot].host_cell = -1;
     agents[slot].generation = 1;
-    agents[slot].x = fminf(fmaxf(x, (float)VIRUS_RADIUS), (float)WORLD_W - (float)VIRUS_RADIUS);
-    agents[slot].y = fminf(fmaxf(y, (float)VIRUS_RADIUS), (float)WORLD_H - (float)VIRUS_RADIUS);
+    agents[slot].x = fminf(fmaxf(x, (float)VIRUS_RADIUS), (float)LEGACY_WORLD_W - (float)VIRUS_RADIUS);
+    agents[slot].y = fminf(fmaxf(y, (float)VIRUS_RADIUS), (float)LEGACY_WORLD_H - (float)VIRUS_RADIUS);
 
     // a vaga reaproveitada nao pode herdar a ultima leitura do painel
     if (scan_target == slot)
@@ -2536,8 +2541,8 @@ int spawn_ground_spore(float x, float y)
     agents[slot].shape = SHAPE_NONE;
     reset_agent(slot);
     agents[slot].host_cell = -1;
-    agents[slot].x = fminf(fmaxf(x, (float)SPORE_RADIUS), (float)WORLD_W - (float)SPORE_RADIUS);
-    agents[slot].y = fminf(fmaxf(y, (float)SPORE_RADIUS), (float)WORLD_H - (float)SPORE_RADIUS);
+    agents[slot].x = fminf(fmaxf(x, (float)SPORE_RADIUS), (float)LEGACY_WORLD_W - (float)SPORE_RADIUS);
+    agents[slot].y = fminf(fmaxf(y, (float)SPORE_RADIUS), (float)LEGACY_WORLD_H - (float)SPORE_RADIUS);
 
     // a vaga reaproveitada nao pode herdar a ultima leitura do painel
     if (scan_target == slot)
@@ -3430,7 +3435,7 @@ void reset_match()
 // quantas fases a partida tem e em qual delas o jogo esta
 int phase_count()
 {
-    return PHASE_COUNT;
+    return ROUTE_PHASES;
 }
 
 int current_phase()
@@ -3486,7 +3491,7 @@ bool phase_has_bacteria()
 // true quando os Resultados devem carregar outra fase (#M4); vale nas duas rotas
 bool has_next_phase()
 {
-    return phase_step + 1 < PHASE_COUNT;
+    return phase_step + 1 < ROUTE_PHASES;
 }
 
 // Resultados (ou a rota) -> proxima fase na ordem: a pontuacao da run continua (#M4)
@@ -3554,7 +3559,7 @@ int phase_position(int phase)
 {
     int i;
 
-    for (i = 0; i < PHASE_COUNT; i++)
+    for (i = 0; i < ROUTE_PHASES; i++)
     {
         if (phase_order[i] == phase)
         {
@@ -3576,9 +3581,9 @@ static void bounce_agent_off_bounds(int index)
 {
     float r = agent_radius(index);
     float min_x = r;
-    float max_x = (float)WORLD_W - r;
+    float max_x = (float)LEGACY_WORLD_W - r;
     float min_y = r;
-    float max_y = (float)WORLD_H - r;
+    float max_y = (float)LEGACY_WORLD_H - r;
 
     if (agents[index].x < min_x)
     {
@@ -3672,8 +3677,8 @@ static void push_player_off_hypha(void)
     }
 
     // o empurrao nao tira o nanobo do mundo
-    player.x = clamp_to_world(player.x, (float)WORLD_W);
-    player.y = clamp_to_world(player.y, (float)WORLD_H);
+    player.x = clamp_to_world(player.x, (float)LEGACY_WORLD_W);
+    player.y = clamp_to_world(player.y, (float)LEGACY_WORLD_H);
 }
 
 // separa agentes sobrepostos entre si e do nanobo
@@ -3921,8 +3926,8 @@ static void divide_bacteria(int index)
     agents[slot].biofilm_extra = false;
 
     angle = ((float)rand() / ((float)RAND_MAX + 1.0f)) * 2.0f * (float)M_PI;
-    agents[slot].x = clamp_to_world(agents[index].x + cosf(angle) * offset, (float)WORLD_W);
-    agents[slot].y = clamp_to_world(agents[index].y + sinf(angle) * offset, (float)WORLD_H);
+    agents[slot].x = clamp_to_world(agents[index].x + cosf(angle) * offset, (float)LEGACY_WORLD_W);
+    agents[slot].y = clamp_to_world(agents[index].y + sinf(angle) * offset, (float)LEGACY_WORLD_H);
     keep_beside_mother(slot, index);
     pick_new_direction(slot);
 
@@ -3975,8 +3980,8 @@ static void bud_yeast(int index)
     agents[slot].host_cell = -1;
 
     angle = ((float)rand() / ((float)RAND_MAX + 1.0f)) * 2.0f * (float)M_PI;
-    agents[slot].x = clamp_to_world(agents[index].x + cosf(angle) * offset, (float)WORLD_W);
-    agents[slot].y = clamp_to_world(agents[index].y + sinf(angle) * offset, (float)WORLD_H);
+    agents[slot].x = clamp_to_world(agents[index].x + cosf(angle) * offset, (float)LEGACY_WORLD_W);
+    agents[slot].y = clamp_to_world(agents[index].y + sinf(angle) * offset, (float)LEGACY_WORLD_H);
     keep_beside_mother(slot, index);
 
     // a vaga reaproveitada nao pode herdar a ultima leitura do painel
@@ -4489,7 +4494,7 @@ static void update_enemy_shots(double dt)
         }
 
         if (enemy_shots[i].life <= 0.0f || enemy_shots[i].x < 0.0f || enemy_shots[i].y < 0.0f
-            || enemy_shots[i].x > (float)WORLD_W || enemy_shots[i].y > (float)WORLD_H)
+            || enemy_shots[i].x > (float)LEGACY_WORLD_W || enemy_shots[i].y > (float)LEGACY_WORLD_H)
         {
             // o virus da rajada termina o voo e cai livre no muco (#86)
             if (enemy_shots[i].kind == SHOT_VIRION)
@@ -4997,8 +5002,8 @@ void update_match(double dt)
     apply_currents(dt);
 
     // o nanobo nao sai do mundo nem entra em parede, pilar ou porta fechada (D8a)
-    player.x = clamp_to_world(player.x, (float)WORLD_W);
-    player.y = clamp_to_world(player.y, (float)WORLD_H);
+    player.x = clamp_to_world(player.x, (float)LEGACY_WORLD_W);
+    player.y = clamp_to_world(player.y, (float)LEGACY_WORLD_H);
     push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
 
     repel_touching_agents();
@@ -5118,3 +5123,25 @@ void debug_short_lysogenic(void)
     }
 }
 #endif
+
+// falas de uma linha e conversas pedidas pelo jogo (contrato do 3.0, 29/11):
+// stubs neutros; a Task 5 faz a fila de 4 com prioridade e o teto de repeticao
+void bark_emit(BarkId id)
+{
+    (void)id;
+}
+
+BarkId bark_take(void)
+{
+    return BARK_NONE;
+}
+
+void conversation_request(const char* id)
+{
+    (void)id;
+}
+
+const char* conversation_take(void)
+{
+    return NULL;
+}

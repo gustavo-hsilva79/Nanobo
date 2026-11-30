@@ -19,9 +19,9 @@ _Static_assert((int)DOOR_Y1 > (int)DOOR_Y0 && (int)DOOR_Y1 - (int)DOOR_Y0 <= 192
 static const Wall walls[] =
 {
     { WALL_LEFT(0), 0.0f, WALL_RIGHT(0), DOOR_Y0 },
-    { WALL_LEFT(0), DOOR_Y1, WALL_RIGHT(0), (float)WORLD_H },
+    { WALL_LEFT(0), DOOR_Y1, WALL_RIGHT(0), (float)LEGACY_WORLD_H },
     { WALL_LEFT(1), 0.0f, WALL_RIGHT(1), DOOR_Y0 },
-    { WALL_LEFT(1), DOOR_Y1, WALL_RIGHT(1), (float)WORLD_H }
+    { WALL_LEFT(1), DOOR_Y1, WALL_RIGHT(1), (float)LEGACY_WORLD_H }
 };
 
 // dois pilares de 64x64 por sala, nos cantos opostos a ancora: o de cima em
@@ -349,7 +349,7 @@ static bool room_clear(int room)
 static bool player_inside(int room)
 {
     float x0 = room == 0 ? 0.0f : WALL_RIGHT(room - 1);
-    float x1 = room == ROOM_COUNT - 1 ? (float)WORLD_W : WALL_LEFT(room);
+    float x1 = room == ROOM_COUNT - 1 ? (float)LEGACY_WORLD_W : WALL_LEFT(room);
 
     return player.x > x0 + ROOM_ENTER_MARGIN && player.x < x1 - ROOM_ENTER_MARGIN;
 }

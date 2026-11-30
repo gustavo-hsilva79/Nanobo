@@ -77,8 +77,8 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 #define SCORE_PER_THREAT 10
 
 // destino da Fase 1: canto oposto ao nascimento, visivel desde o inicio (#26)
-#define DESTINATION_X ((float)WORLD_W - 64.0f)
-#define DESTINATION_Y ((float)WORLD_H - 64.0f)
+#define DESTINATION_X ((float)LEGACY_WORLD_W - 64.0f)
+#define DESTINATION_Y ((float)LEGACY_WORLD_H - 64.0f)
 #define DESTINATION_RADIUS 24
 
 // bonus de identificacao completa ao concluir a fase (#67)
@@ -681,5 +681,33 @@ int hi_score(void);
 
 // ultimo alvo lido pelo scanner, -1 antes da primeira leitura
 int last_scan_target();
+
+// ranking por caso (3.0): troca o arquivo para nanobo_ranking_<leo|malaria|chagas|tb>.txt
+// e recarrega (Task 4)
+void ranking_select_case(CaseId c);
+
+// fichario e progresso (3.0, diary.c; Task 4). nanobo_diario.txt v2:
+// "NANOBO-DIARIO 2", linhas "S <tier> <nome>" e "C <id>"; le o v1 (o numero
+// do card vira "C anotacao_<n>"). nanobo_progresso.txt: "NANOBO-PROGRESSO 1",
+// linhas "V <caso>"
+void codex_note(const char* agent_name, int tier);   // tier 1..4
+int codex_tier(const char* agent_name);
+void codex_hear(const char* conversation_id);
+bool codex_heard(const char* conversation_id);
+bool case_unlocked(CaseId c);                         // TB so com 1..3 vencidos
+void case_mark_won(CaseId c);
+bool progress_save(void);
+void progress_load(void);
+void qa_unlock_all(void);                              // Debug: libera sem gravar
+
+// falas de uma linha (barks): o gameplay emite sem Allegro, a ui consome (3.0)
+typedef enum { BARK_NONE, BARK_WRONG_WEAPON, BARK_LOW_VITALS, BARK_ENDOTOXIN, BARK_ROOM_LOCKED,
+               BARK_ROOM_CLEARED, BARK_RESISTANT, BARK_BIOFILM, BARK_NO_EFFECT, BARK_ITEM,
+               BARK_BOSS_PHASE, BARK_ALLY_HIT, BARK_HYPNOZOITE_LEFT, BARK_CHRONIC, BARK_TB_STOPPED,
+               BARK_COMBO, BARK_CARD, BARK_COUNT } BarkId;
+void bark_emit(BarkId id);
+BarkId bark_take(void);     // fila de 4; a ui consome
+void conversation_request(const char* id);   // pedida pelo jogo; a ui toca na proxima transicao
+const char* conversation_take(void);
 
 #endif
