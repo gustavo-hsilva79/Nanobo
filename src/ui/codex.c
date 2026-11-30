@@ -51,7 +51,7 @@ static const CodexEntry codex_entries[] =
         "Eucarionte com núcleo; não tem parede.",
         "Fica na parede do vaso; a lesão do endotélio inicia a coagulação.",
         "Não é alvo: feri-la custa vitais do paciente." } },
-    { "Vírus respiratório",
+    { "VSR",
       { "Vírus pequeno, acelular, com material genético próprio.",
         "Sem parede, ribossomos nem metabolismo próprios.",
         "O VSR funde células vizinhas num sincício gigante.",

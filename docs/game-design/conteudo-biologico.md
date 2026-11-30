@@ -167,7 +167,7 @@ Os nomes abaixo são os canônicos do fichário; a Task 11 deve usá-los em `pha
 
 - `Staphylococcus aureus`, `Streptococcus pyogenes`, `Clostridium tetani`, `Escherichia coli`, `Moraxella catarrhalis`, `Pseudomonas aeruginosa`;
 - `Célula endotelial`, `Célula epitelial`, `Célula alveolar`, `Célula do fígado`, `Célula do músculo`;
-- `Vírus respiratório`, `Levedura (Cryptococcus)`, `Bolor (Aspergillus)`, `Esporo de bolor`;
+- `VSR`, `Levedura (Cryptococcus)`, `Bolor (Aspergillus)`, `Esporo de bolor`;
 - `Microbiota do intestino`, `Macrófago`, `Clostridioides difficile`, `Esporo de C. difficile`;
 - `Plasmódio`, `Hemácia infectada`, `Trypanosoma cruzi`, `Ninho de amastigotas`, `Mycobacterium tuberculosis`.
 

@@ -60,6 +60,7 @@
 | FB-46 | a sala travada fica sem ameaça (ou só com resistentes e sem Reserva): as portas abrem (espera a mensagem da vez, como a FB-45; `src/gameplay/level.c`) | `sala contida: a passagem abriu` | 30 | D8a, 28/11 |
 | FB-47 | sala de combate contida que não é a sala da saída: o caminho segue para a próxima | `sala contida: siga para a próxima` | 33 | Task 2, 30/11 |
 | FB-48 | sala de puzzle trancada até o desafio ser resolvido | `resolva o desafio da sala para seguir` | 37 | Task 2, 30/11 |
+| FB-49 | posto da sala 2: tocar no H enche a Reserva e o Pulso e repara a integridade | `posto: integridade, Reserva e Pulso recarregados` | 48 | Task 10, 30/11; spec §5.1 |
 
 **Hífen, não menos tipográfico.** "Gram-" usa hífen ASCII (U+002D). O "−" (U+2212) que a spec traz não existe na fonte embutida (Latin-1): na tela ele saía como `^`, visto no QA de 03/11 e corrigido no commit `5e7cc75`. Ao editar estes textos, não reintroduza U+2212.
 
@@ -443,11 +444,11 @@ Tier 1: nome e forma. Tier 2: grupo e estrutura. Tier 3: comportamento. Tier 4: 
 | FX-07c | `Célula endotelial` · tier 2 | `Eucarionte com núcleo; não tem parede.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
 | FX-07d | `Célula endotelial` · tier 3 | `Fica na parede do vaso; a lesão do endotélio inicia a coagulação.` | 65 | Task 14; fonte em `conteudo-biologico.md` |
 | FX-07e | `Célula endotelial` · tier 4 | `Não é alvo: feri-la custa vitais do paciente.` | 45 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-08a | `Vírus respiratório` · nome | `Vírus respiratório` | 18 | Task 14; nome igual ao do agente na fase |
-| FX-08b | `Vírus respiratório` · tier 1 | `Vírus pequeno, acelular, com material genético próprio.` | 55 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-08c | `Vírus respiratório` · tier 2 | `Sem parede, ribossomos nem metabolismo próprios.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-08d | `Vírus respiratório` · tier 3 | `O VSR funde células vizinhas num sincício gigante.` | 50 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-08e | `Vírus respiratório` · tier 4 | `Grave em bebês e idosos; antibiótico não age em vírus.` | 54 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-08a | `VSR` · nome | `VSR` | 3 | Task 14; nome igual ao do agente na fase (Task 10: o vírus das vias é o VSR) |
+| FX-08b | `VSR` · tier 1 | `Vírus pequeno, acelular, com material genético próprio.` | 55 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-08c | `VSR` · tier 2 | `Sem parede, ribossomos nem metabolismo próprios.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-08d | `VSR` · tier 3 | `O VSR funde células vizinhas num sincício gigante.` | 50 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-08e | `VSR` · tier 4 | `Grave em bebês e idosos; antibiótico não age em vírus.` | 54 | Task 14; fonte em `conteudo-biologico.md` |
 | FX-09a | `Célula epitelial` · nome | `Célula epitelial` | 16 | Task 14; nome igual ao do agente na fase |
 | FX-09b | `Célula epitelial` · tier 1 | `Célula ciliada que forra os brônquios.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
 | FX-09c | `Célula epitelial` · tier 2 | `Eucarionte com núcleo; não tem parede.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
