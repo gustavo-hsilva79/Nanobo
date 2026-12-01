@@ -1,6 +1,6 @@
 # Nanobô — Estados e transições principais
 
-Este documento define o fluxo geral da máquina de estados previsto em #7/#98. As transições específicas entre telas e fases serão integradas pela #20 e suas subtarefas.
+Este documento descreve o fluxo de estados implementado no build atual. As regras de gameplay e os dados exibidos em cada tela permanecem detalhados nos módulos e documentos de design correspondentes.
 
 ## Estados
 
@@ -25,14 +25,14 @@ Este documento define o fluxo geral da máquina de estados previsto em #7/#98. A
 - Estados terminais e `PAUSE` não atualizam a lógica da partida; apenas `GAME` executa a atualização do gameplay.
 - Fechar a janela encerra o processo, sem exigir uma transição para outro estado.
 
-## Implementação atual (04/11/2026)
+## Implementação conferida em 30/11/2026
 
 `src/core/game.c` implementa as transições da tabela, `BRIEFING` incluído. O enum `GameScene` (`src/scenes/scenes.h`) tem `MENU`, `BRIEFING`, `GAME`, `PAUSE`, `RESULTS`, `VICTORY`, `GAME_OVER`, `HOWTO` (28/11) e `EXIT`, e qualquer par fora da tabela é ignorado pela máquina de estados. `EXIT` existe no enum, mas `game_set_scene()` só aceita cenas até `HOWTO`; fechar a janela encerra o processo.
 
 - `MENU → BRIEFING → GAME` é o caminho de toda partida; `VICTORY → BRIEFING` e `GAME OVER → BRIEFING` fazem a partida nova passar pelo briefing outra vez.
 - No briefing, `ENTER`, `→` ou clique avançam o cartão; no terceiro, `SEGUIR` entra na fase. `ESC` e `PULAR` vão direto para `GAME`. O cartão corrente volta a zero a cada entrada na cena.
 - `GAME OVER` é alcançado de verdade quando `player.health == 0`.
-- `RESULTS` é alcançado automaticamente quando a fase conclui (6 ameaças neutralizadas + Nanobô no destino na Fase 1; os vírus na Fase 2, #26/#70; os fungos na Fase 3, esporos inclusive); `CONTINUAR` carrega a fase seguinte quando `has_next_phase()` (Fase 2 depois da 1, Fase 3 depois da 2) e, na última fase, a 3, leva a `VICTORY`.
+- `RESULTS` é alcançado quando `conclude_phase_if_ready()` confirma que não restam ameaças ativas — ou que as ameaças restantes podem ser isoladas —, que o Nanobô chegou ao destino e que a integridade e os vitais continuam acima de zero. As ameaças e condições específicas variam por fase; `CONTINUAR` usa `has_next_phase()` para carregar a fase seguinte e, após a Fase 3, leva a `VICTORY`.
 - O build tem três fases (`PHASE_COUNT` 3): bactérias, vírus e fungos (Fase 3 desde 25/11, `fase3-fungos.md`). Não existe mais a Fase 2 "mínima": a completa entrou em 14/11.
 - **Decisão de 03/11/2026 (D2.1, `decisoes.md`):** a conclusão passa a exigir também a identificação dos agentes. Até a mudança ser implementada, a regra em vigor é a de #26/#70 acima; D2.1 e D2.2 ficam para o M5.
 - `VICTORY` e `GAME OVER` iniciam nova partida com reset completo (#74/#75) e briefing.
