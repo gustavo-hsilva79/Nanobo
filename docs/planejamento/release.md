@@ -13,7 +13,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File instalador\montar_distribuic
 O script `instalador/montar_distribuicao.ps1`:
 
 1. fecha o `Nanobo.exe`, se estiver rodando (senão o link falha com `LNK1104`);
-2. apaga os intermediários antigos de `Nanobo\x64\Release\` (ignorados pelo git; restos de outro projeto nessa pasta geravam o aviso `MSB8028`);
+2. tenta apagar os intermediários antigos de `Nanobo\x64\Release\` (ignorados pelo git; restos de outro projeto nessa pasta geravam o aviso `MSB8028`). **[PENDÊNCIA DE CONFERÊNCIA]** O executável de saída é gerado em `x64\Release\`, conforme `$release` em `montar_distribuicao.ps1` e o caminho usado no build local. O script apaga a pasta aninhada `Nanobo\x64\Release\`, não `x64\Release\`; confirmar se a pasta aninhada ainda é usada como diretório intermediário ou se a limpeza está apontando para um caminho legado. Até essa confirmação, não afirmar que o script limpa os intermediários do build atual.
 3. faz `Rebuild` de **Release | x64** com o MSBuild e **falha** se houver qualquer aviso ou erro (`warning`/`error` com código) ou se o código de saída não for 0;
 4. descobre as DLLs que o jogo realmente usa: fecho transitivo de `dumpbin /dependents` a partir do `Nanobo.exe`. DLLs que estão em `x64\Release` (Allegro) são copiadas dali; DLLs do runtime do Visual C++ (`vcruntime140*`, `msvcp140*`, `concrt140`, `vcomp140`) vêm do redistribuível do Visual Studio (`VC\Redist\MSVC\<versão mais nova>\x64\Microsoft.VC*.CRT`); o resto (`api-ms-win-crt-*`, `KERNEL32`, `USER32`, `OPENGL32`, `DSOUND`...) é do Windows e não é copiado;
 5. lê do código-fonte todo caminho `"assets/..."` entre aspas, confere que cada arquivo existe e copia só esses para `dist\Nanobo\assets\`;
