@@ -686,9 +686,9 @@ Tier 1: nome e forma. Tier 2: grupo e estrutura. Tier 3: comportamento. Tier 4: 
 | CT-50 | — | `neutralize as bactérias e vá ao destino` | — | varredura de 05/11; encurtada em 15/11 (#243); saiu do HUD em 28/11 (HD-01): vira uma variante do aviso de objetivo OB-01 |
 | CT-51 | — | `vá ao destino` | — | varredura de 05/11; #243; saiu do HUD em 28/11 (HD-01): vira uma variante do aviso de objetivo OB-01 |
 | CT-52 | mundo / marca de destino | `destino` | 7 | varredura de 05/11 |
-| OB-01 | aviso de objetivo, topo do mundo (Fase 1) | `Objetivo: elimine as bactérias e chegue ao {destino}` | 50 | redesenho de 28/11; substitui a CT-50; `destino` em âmbar |
-| OB-02 | aviso de objetivo, topo do mundo (Fase 2) | `Objetivo: elimine os vírus e chegue ao {destino}` | 46 | redesenho de 28/11; substitui a CT-42; `destino` em âmbar |
-| OB-03 | aviso de objetivo, topo do mundo (Fase 3) | `Objetivo: elimine os fungos e chegue ao {destino}` | 47 | redesenho de 28/11; substitui a CT-42b; `destino` em âmbar |
+| OB-01 | aviso de objetivo, topo do mundo (Fase 1) | `Objetivo: elimine as bactérias e derrote o {chefe}` | 48 | redesenho de 28/11; substitui a CT-50; `destino` em âmbar; 3.0 (01/12): o órgão termina no chefe |
+| OB-02 | aviso de objetivo, topo do mundo (Fase 2) | `Objetivo: elimine os vírus e derrote o {chefe}` | 44 | redesenho de 28/11; substitui a CT-42; `destino` em âmbar; 3.0 (01/12): o órgão termina no chefe |
+| OB-03 | aviso de objetivo, topo do mundo (Fase 3) | `Objetivo: elimine os fungos e derrote o {chefe}` | 45 | redesenho de 28/11; substitui a CT-42b; `destino` em âmbar; 3.0 (01/12): o órgão termina no chefe |
 | OB-04 | aviso de objetivo, ameaças zeradas | `Ameaças eliminadas! Agora vá ao {destino}` | 39 | redesenho de 28/11; substitui a CT-51; `destino` em âmbar |
 | OB-05 | aviso de objetivo, só sobram resistentes e a Reserva acabou | `Sem {Reserva}: vá ao {destino}; a equipe isola as resistentes (-15 vitais cada)` | 75 | decisão de 27/11 (contenção), D1; `Reserva` e `destino` em âmbar; no lugar da OB-04 |
 | CT-53 | — | `PAUSE` | — | varredura de 05/11; saiu em 28/11: substituída pela PA-01 |
@@ -698,13 +698,13 @@ Tier 1: nome e forma. Tier 2: grupo e estrutura. Tier 3: comportamento. Tier 4: 
 | PA-02a | o `%s` da PA-02 na fase do sangue | `bactérias no sangue` | 19 | redesenho de 28/11 |
 | PA-02b | o `%s` da PA-02 na fase das vias aéreas | `vírus nas vias aéreas` | 21 | redesenho de 28/11 |
 | PA-02c | o `%s` da PA-02 na fase do pulmão | `fungos no pulmão` | 16 | redesenho de 28/11 |
-| PA-03a | pausa, objetivo da Fase 1, linha 1 (y 124) | `Elimine as bactérias do sangue do Léo e vá ao destino.` | 54 | redesenho de 28/11 |
+| PA-03a | pausa, objetivo da Fase 1, linha 1 (y 124) | `Elimine as bactérias do sangue do Léo e derrote o chefe.` | 56 | redesenho de 28/11; 3.0 (01/12): o órgão termina no chefe |
 | PA-03b | pausa, objetivo da Fase 1, linha 2 (y 140) | `<p:Gram+>: <wR:Ruptura>. <r:Gram->: <wD:Dissolução>. Resistente: <wS:Reserva>.` | 55 | redesenho de 28/11; mapeamento de arma do glossário (regra do jogo) |
 | PA-03c | pausa, objetivo da Fase 1, linha 3 (y 156) | `Leia antes de disparar. Ler todos vale <g:+15 pontos>.` | 50 | redesenho de 28/11; o 15 é o `IDENTIFICATION_BONUS` |
-| PA-03d | pausa, objetivo da Fase 2, linha 1 | `Elimine os vírus nas vias aéreas do Léo e vá ao destino.` | 56 | redesenho de 28/11 |
+| PA-03d | pausa, objetivo da Fase 2, linha 1 | `Elimine os vírus nas vias aéreas do Léo e derrote o chefe.` | 58 | redesenho de 28/11; 3.0 (01/12): o órgão termina no chefe |
 | PA-03e | pausa, objetivo da Fase 2, linha 2 | `Vírus livre: <wN:Neutralização>. Célula infectada: <wT:Ataque T>.` | 55 | redesenho de 28/11 |
 | PA-03f | pausa, objetivo da Fase 2, linha 3 | `Leia a célula antes: o <wT:Ataque T> custa vitais do Léo.` | 52 | redesenho de 28/11; `LYSE_VITALS` 5 |
-| PA-03g | pausa, objetivo da Fase 3, linha 1 | `Elimine os fungos no pulmão do Léo e vá ao destino.` | 51 | redesenho de 28/11 |
+| PA-03g | pausa, objetivo da Fase 3, linha 1 | `Elimine os fungos no pulmão do Léo e derrote o chefe.` | 53 | redesenho de 28/11; 3.0 (01/12): o órgão termina no chefe |
 | PA-03h | pausa, objetivo da Fase 3, linha 2 | `Antibiótico não tem alvo no fungo: use a <wF:Perfuração>.` | 52 | redesenho de 28/11 |
 | PA-03i | pausa, objetivo da Fase 3, linha 3 | `No bolor, mire na base da colônia, não na hifa.` | 47 | redesenho de 28/11; RT-18 |
 | PA-04a | pausa, lembrete de teclas, linha 1 (`UI_DIM`, y 180) | `[WASD] mover · [clique] dispara · [botão direito] lê` | 46 | redesenho de 28/11 |
@@ -1112,7 +1112,7 @@ Registro das telas de casos, opções, fichário, continuar e dos textos que pas
 | UI2-07 | CONTINUAR? | `CONTINUAR?` · `continues restantes: %d` · `continuar recomeça o órgão atual com a pontuação pela metade` · `os vitais do paciente voltam ao piso de 60` · `[enter] continua · [esc] recusa` | 10 / 22 / 62 / 42 / 28 | 3.0, 30/11; `draw_continue` |
 | UI2-08 | abertura dos casos 2 a 4 e conversa do hospital | `hospital_%s` · `Paciente: %s, %d anos.` · `Cidade: %s.` · `não informada` · `Órgão em foco: %s.` · `A equipe prepara o {Nanobô} para examinar o foco da infecção.` · `A conversa de abertura apresenta o caso; [enter] segue para o órgão.` | 11 / 21 / 11 / 13 / 17 / 59 / 61 | 3.0, 30/11; `start_opening` e `results_enter` |
 | UI2-09 | pausa, nome curto do órgão nos casos novos | `bactérias no intestino` · `malária no sangue` · `tuberculose no pulmão` | 21 / 17 / 22 | 3.0, 30/11; `phase_short_name` |
-| UI2-10 | pausa, objetivos genéricos e minimapa | `Elimine as ameaças do órgão e vá ao destino.` · `Leia antes de disparar e use a arma certa.` · `A sala trava ao entrar com ameaça; contenha a infecção.` · `mapa do órgão` · `[X] defesa · [1] [2] [3] ou [roda]: arma · [Q] pulso` | 45 / 43 / 52 / 13 / 49 | 3.0, 30/11; `draw_pause` |
+| UI2-10 | pausa, objetivos genéricos e minimapa | `Elimine as ameaças do órgão e derrote o chefe.` · `Leia antes de disparar e use a arma certa.` · `A sala trava ao entrar com ameaça; contenha a infecção.` · `mapa do órgão` · `[X] defesa · [1] [2] [3] ou [roda]: arma · [Q] pulso` | 46 / 43 / 52 / 13 / 49 | 3.0, 30/11; `draw_pause`; 3.0 (01/12): o órgão termina no chefe |
 | UI2-11 | resultados do órgão | `Órgão %d concluído · %s` · `vitais do paciente: %s (%d) · a seguir: %s` · `vitais do paciente: %s (%d)` · `Pontos do órgão` · `pontos do órgão` · `ameaças eliminadas` · `bônus de sala` · `combo` · `bônus de chefe` · `vitais do paciente` · `bônus pelos vitais` · `bônus de identificação` · `não obtido` · `erros de arma` · `Selos da fase: %d/%d` · `NOTA DO ÓRGÃO` · `tempo do órgão: %02d:%02d` · `tempo, vitais e erros` · `LÉO` · `MALÁRIA` · `CHAGAS` · `TB` · `vença um caso para entrar aqui` · `esporos pela defesa fraca do paciente: %d` · `acertei %d células do paciente por engano` | 25 / 39 / 27 / 16 / 16 / 18 / 13 / 5 / 14 / 18 / 18 / 22 / 10 / 13 / 21 / 13 / 26 / 23 / 3 / 7 / 6 / 2 / 30 / 41 / 40 | 3.0, 30/11; `draw_results` |
 | UI2-12 | vitória e game over dos casos | `O %s recebeu alta e vai para casa.` · `[enter] volta ao menu` · `Os vitais do paciente caíram demais: a equipe retirou o Nanobô.` · `O paciente segue no tratamento convencional do hospital.` · `[enter] também escolhe o caso` | 34 / 20 / 62 / 55 / 29 | 3.0, 30/11; `draw_victory` e `draw_game_over` |
 | UI2-13 | botões das telas novas | `JOGAR` · `FICHÁRIO` · `OPÇÕES` · `SAIR` · `VOLTAR AO MENU` · `ESCOLHER CASO` · `VOLTAR` · `RECUSAR` | 5 / 8 / 6 / 4 / 14 / 13 / 6 / 7 | 3.0, 30/11; `screen_buttons` |

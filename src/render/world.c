@@ -202,9 +202,9 @@ ALLEGRO_COLOR laser_color(Laser laser)
 static void draw_objective_notice(int card_target, float card_y)
 {
     static const char* phase_goals[] = {
-        "Objetivo: elimine as bactérias e chegue ao {destino}",
-        "Objetivo: elimine os vírus e chegue ao {destino}",
-        "Objetivo: elimine os fungos e chegue ao {destino}"
+        "Objetivo: elimine as bactérias e derrote o {chefe}",
+        "Objetivo: elimine os vírus e derrote o {chefe}",
+        "Objetivo: elimine os fungos e derrote o {chefe}"
     };
     float left = objective_notice_left();
     float alpha = 1.0f;

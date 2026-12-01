@@ -1443,23 +1443,23 @@ void draw_pause()
     // objetivo completo da fase atual: tres linhas por fase (PA-03)
     static const char* goals[][3] = {
         {
-            "Elimine as bactérias do sangue do Léo e vá ao destino.",
+            "Elimine as bactérias do sangue do Léo e derrote o chefe.",
             "<p:Gram+>: <wR:Ruptura>. <r:Gram->: <wD:Dissolução>. Resistente: <wS:Reserva>.",
             "Leia antes de disparar. Ler todos vale <g:+15 pontos>."
         },
         {
-            "Elimine os vírus nas vias aéreas do Léo e vá ao destino.",
+            "Elimine os vírus nas vias aéreas do Léo e derrote o chefe.",
             "Vírus livre: <wN:Neutralização>. Célula infectada: <wT:Ataque T>.",
             "Leia a célula antes: o <wT:Ataque T> custa vitais do Léo."
         },
         {
-            "Elimine os fungos no pulmão do Léo e vá ao destino.",
+            "Elimine os fungos no pulmão do Léo e derrote o chefe.",
             "Antibiótico não tem alvo no fungo: use a <wF:Perfuração>.",
             "No bolor, mire na base da colônia, não na hifa."
         }
     };
     static const char* generic_goals[3] = {
-        "Elimine as ameaças do órgão e vá ao destino.",
+        "Elimine as ameaças do órgão e derrote o chefe.",
         "Leia antes de disparar e use a arma certa.",
         "A sala trava ao entrar com ameaça; contenha a infecção."
     };
