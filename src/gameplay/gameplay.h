@@ -196,7 +196,6 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 #define TRYPANOSOMA_NEST_TIME 10.0f
 #define TRYPANOSOMA_BURST_COUNT 3
 #define PLASMODIUM_DRIFT_SPEED 25
-#define TRYPANOSOMA_BURST_SPEED 110.0f
 #define MYCOBACTERIUM_SPEED 25
 #define MYCOBACTERIUM_DOSES 4
 #define TB_DOSE_INTERVAL 1.5f   // intervalo minimo entre as doses do combinado

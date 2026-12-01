@@ -266,6 +266,9 @@ typedef struct
 
 extern const Phase phases[PHASE_COUNT];
 
+// nome do hepatocito: o hipnozoito prefere esse hospedeiro no figado (Task 11)
+extern const char* const hepatocyte_name;
+
 // ficha do caso: paciente, idade, cidade e a faixa de orgaos que ele joga
 typedef struct { const char* key; const char* patient; int age; const char* city;
                  int organ_first; int organ_count; } CaseInfo;

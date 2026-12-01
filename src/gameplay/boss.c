@@ -142,7 +142,7 @@ static float asp_tip_y[ASP_MOORINGS];
 
 static float pseudo_toxin_timer;
 
-// Task 8: esquizonte, ninho e granuloma
+// esquizonte, ninho e granuloma: estado proprio de cada um
 static float schiz_wave_timer;
 
 static float nest_beat_timer;
@@ -360,6 +360,55 @@ static void clear_boss_agents(void)
     }
 }
 
+// especie dos minions dos chefes dos casos 2 a 4; -1 nos chefes do Leo, que
+// ja sao limpos pelas vagas marcadas em boss_agents
+static int boss_minion_species(BossKind kind)
+{
+    if (kind == BOSS_SCHIZONT)
+    {
+        return (int)SPECIES_PLASMODIUM;
+    }
+
+    if (kind == BOSS_AMASTIGOTE_NEST)
+    {
+        return (int)SPECIES_TRYPANOSOMA;
+    }
+
+    if (kind == BOSS_GRANULOMA)
+    {
+        return (int)SPECIES_MYCOBACTERIUM;
+    }
+
+    return -1;
+}
+
+// limpa os minions pela especie e pela sala atual: o estouro da hemacia ou do
+// ninho solta merozoitos/tripomastigotas fora das vagas que o chefe marcou
+static void clear_boss_minions_in_room(void)
+{
+    int species = boss_minion_species(boss.kind);
+    int room = level_current_room();
+    int i;
+
+    if (species < 0)
+    {
+        return;
+    }
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        if (!agents[i].active || (int)agents[i].species != species)
+        {
+            continue;
+        }
+
+        if (room < 0 || level_room_at(agents[i].x, agents[i].y) == room)
+        {
+            agents[i].active = false;
+        }
+    }
+}
+
 // centro do primeiro tile com o caractere, na sala atual
 static bool room_tile_center(char tile, float* x, float* y)
 {
@@ -435,6 +484,7 @@ static void boss_defeat(void)
     int i;
 
     clear_boss_agents();
+    clear_boss_minions_in_room();
 
     for (i = 0; i < VEG_COCCUS_CAP; i++)
     {
@@ -557,6 +607,11 @@ static void boss_after_damage(void)
         gran_doses = 0;
         gran_resistant = false;
         gran_last_dose = boss_fight_time;
+
+        // a muralha caiu: a Reserva volta cheia, para o nucleo resistente nunca
+        // ficar sem a unica arma que o vence
+        reserve_set(RESERVE_CHARGES);
+
         boss.hurt_flash = BOSS_HURT_FLASH;
         boss_begin_windup(BOSS_ATTACK_OPEN, GRAN_OPEN_WINDUP);
         progress.correct_decisions = progress.correct_decisions + 1;
@@ -1353,7 +1408,8 @@ static bool cell_has_hidden_plasmodium(int cell)
     return false;
 }
 
-// hemacia saudavel e sem parasita, para a onda infectar
+// hemacia saudavel e sem parasita, para a onda infectar; hepatocito nao entra,
+// porque o esquizonte do sangue so usa a hemacia
 static int healthy_cell_for_wave(void)
 {
     int i;
@@ -1361,6 +1417,7 @@ static int healthy_cell_for_wave(void)
     for (i = 0; i < agents_total(); i++)
     {
         if (agents[i].active && agents[i].species == SPECIES_CELL
+            && agents[i].name != NULL && strcmp(agents[i].name, "Hemácia") == 0
             && agents[i].stage == STAGE_FREE && !cell_has_hidden_plasmodium(i))
         {
             return i;
@@ -1666,7 +1723,7 @@ static void gran_open_core(void)
         int slot = spawn_boss_agent_named(SPECIES_MYCOBACTERIUM,
             "Mycobacterium tuberculosis",
             boss.x + cosf(angle) * 80.0f, boss.y + sinf(angle) * 80.0f,
-            STAGE_FREE, false, (int)MYCOBACTERIUM_SPEED, 1);
+            STAGE_FREE, false, (int)MYCOBACTERIUM_SPEED, MYCOBACTERIUM_DOSES);
 
         if (slot >= 0)
         {
@@ -1936,14 +1993,14 @@ void boss_start(BossKind kind, float x, float y)
             break;
 
         case BOSS_GRANULOMA:
-            // fase 0: a muralha de 6 macrofagos; 2 carregam bacilo
-            boss.hp_max = (float)GRAN_CARRIERS;
-            boss.hp = (float)GRAN_CARRIERS;
+            // fase 0: a muralha de 6 macrofagos; 2 carregam bacilo, e o hp da
+            // muralha e a contagem real de portadores que nasceram
             gran_spawn_wall();
+            boss.hp_max = (float)gran_carrier_count;
+            boss.hp = (float)gran_carrier_count;
             break;
 
         default:
-            // os chefes dos casos 2 a 4 entram na Task 8
             break;
     }
 
@@ -2157,7 +2214,6 @@ const char* boss_name(BossKind kind)
             return "Granuloma da tuberculose";
 
         default:
-            // os chefes dos casos 2 a 4 entram na Task 8
             return "";
     }
 }
@@ -2272,8 +2328,6 @@ void boss_reset(void)
     asp_spore_timer = 0.0f;
 
     pseudo_toxin_timer = 0.0f;
-
-    // Task 8
     schiz_wave_timer = 0.0f;
 
     nest_beat_timer = 0.0f;
