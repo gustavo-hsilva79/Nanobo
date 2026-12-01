@@ -816,11 +816,8 @@ static void vegetation_update(float dt)
         return;
     }
 
-    if (boss.phase == 0)
-    {
-        return;
-    }
-
+    // a vegetacao ataca desde a casca de fibrina: coco a cada 8 s e embolo a
+    // cada 6 s, como no briefing do chefe (QA de 01/12)
     if (veg_coccus_timer >= VEG_COCCUS_TIME)
     {
         veg_coccus_timer = veg_coccus_timer - VEG_COCCUS_TIME;

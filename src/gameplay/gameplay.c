@@ -24,6 +24,14 @@
 static char entrance_id[CONVERSATION_ID_SIZE];
 static bool entrance_pending = false;
 
+// divisao nas salas do 3.0 (QA de 01/12): cada bacteria se divide no maximo
+// uma vez por visita e a sala aceita ROOM_DIVISION_CAP divisoes; a filha nasce
+// com a vez gasta, entao nao se divide
+#define ROOM_DIVISION_CAP 2
+static bool division_spent[MAX_AGENTS];
+static int room_divisions = 0;
+static void reset_division_budget(void);
+
 // avisos de estado que so disparam na borda (F2c)
 static bool low_vitals_warned = false;
 static bool room_lock_warned = false;
@@ -75,6 +83,10 @@ static int phase_kills = 0;
 // membros do orgao que sairam de cena sem leitura: bitmask pelo indice do
 // membro, para a mesma especie lida em salas diferentes nao contar duas vezes
 static unsigned int bonus_excluded_mask = 0;
+
+// ameacas identificadas no orgao: o HUD, os resultados e o game over contam so
+// as ameacas, sem as celulas do paciente (QA de 01/12)
+static int identified_threats_count = 0;
 
 // hipnozoitos dormentes vivos no orgao: a contagem sobrevive a troca de sala
 // (so a sala atual roda) e alimenta a recaida do chefe da malaria (Task 8)
@@ -1177,6 +1189,15 @@ const char* feedback_text()
     return feedback;
 }
 
+// sair da fase zera o aviso e o que esperava a vez: a tela seguinte nao herda
+// a placa da sala (QA de 01/12)
+void feedback_clear(void)
+{
+    feedback = NULL;
+    feedback_next = NULL;
+    feedback_timer = 0.0;
+}
+
 // cards da run: cada um aparece uma vez por partida, na ordem em que acontece (#222)
 static bool card_shown[CARD_COUNT];
 static bool card_waiting[CARD_COUNT];
@@ -2201,6 +2222,23 @@ static void update_projectiles(double dt)
     hit_projectiles();
 }
 
+// a leitura conta como ameaca? celula saudavel, aliado e dormente sem relogio
+// ficam de fora, como na trava da sala (QA de 01/12)
+static bool agent_is_threat(int index)
+{
+    return agents[index].species != SPECIES_CELL && !agents[index].ally
+        && agents[index].stage != STAGE_DORMANT;
+}
+
+// soma uma ameaca identificada no contador do orgao, ate a meta
+static void count_identified_threat(void)
+{
+    if (identified_threats_count < identification_threat_goal())
+    {
+        identified_threats_count = identified_threats_count + 1;
+    }
+}
+
 // revela a proxima camada do alvo e identifica quando as duas apareceram (#60, #61)
 static void reveal_layer(int index)
 {
@@ -2270,6 +2308,12 @@ static void reveal_layer(int index)
             run_progress.identified = run_progress.identified + 1;
         }
 
+        // o contador do HUD conta so as ameacas, nunca a celula (QA de 01/12)
+        if (agent_is_threat(index))
+        {
+            count_identified_threat();
+        }
+
         // a celula infectada lida ate o fim identifica o virus da fase que esta
         // dentro dela: ele nao se le sozinho (#87)
         if (agents[index].species == SPECIES_CELL)
@@ -2285,6 +2329,8 @@ static void reveal_layer(int index)
                     identified_count = identified_count + 1;
                     run_progress.identified = run_progress.identified + 1;
                 }
+
+                count_identified_threat();
             }
         }
 
@@ -2336,6 +2382,11 @@ void puzzle_apply_gram(bool overdone)
                 identified_count = identified_count + 1;
                 run_progress.identified = run_progress.identified + 1;
             }
+
+            if (i < agents_initial() && agent_is_threat(i))
+            {
+                count_identified_threat();
+            }
         }
 
         if (overdone && (species == SPECIES_GRAM_POSITIVE || species == SPECIES_CDIFF))
@@ -2379,6 +2430,11 @@ void puzzle_apply_zn(void)
             {
                 identified_count = identified_count + 1;
                 run_progress.identified = run_progress.identified + 1;
+            }
+
+            if (i < agents_initial() && agent_is_threat(i))
+            {
+                count_identified_threat();
             }
         }
     }
@@ -2434,6 +2490,7 @@ void puzzle_cycle_burst(int cell)
 // foto dos contadores no comeco do puzzle: o recomeco da sala nao pode deixar
 // leitura, abate ou pontuacao da tentativa que falhou (fix round 1)
 static int puzzle_saved_identified = 0;
+static int puzzle_saved_identified_threats = 0;
 static RunProgress puzzle_saved_run;
 static MatchProgress puzzle_saved_progress;
 static ScoreSnapshot puzzle_saved_score;
@@ -2444,6 +2501,7 @@ static int puzzle_saved_last_kill = 0;
 void puzzle_counters_checkpoint(void)
 {
     puzzle_saved_identified = identified_count;
+    puzzle_saved_identified_threats = identified_threats_count;
     puzzle_saved_run = run_progress;
     puzzle_saved_progress = progress;
     score_snapshot(&puzzle_saved_score);
@@ -2455,6 +2513,7 @@ void puzzle_counters_checkpoint(void)
 void puzzle_counters_restore(void)
 {
     identified_count = puzzle_saved_identified;
+    identified_threats_count = puzzle_saved_identified_threats;
     run_progress = puzzle_saved_run;
     progress = puzzle_saved_progress;
     score_restore(&puzzle_saved_score);
@@ -3348,6 +3407,7 @@ void place_room_agents(int room)
     int col;
 
     agents_count = 0;
+    reset_division_budget();
 
     if (def == NULL)
     {
@@ -3619,6 +3679,9 @@ void room_agents_restore(const Agent* saved, int count, int initial)
     scan_target = -1;
     hint_target = -1;
     tutorial_index = -1;
+
+    // a visita comeca com as divisoes da sala todas disponiveis (QA de 01/12)
+    reset_division_budget();
 }
 
 // a camera fica na origem da sala atual; na transicao ela desliza da origem da
@@ -3814,6 +3877,24 @@ static float random_division_time(void)
     float unit = (float)rand() / ((float)RAND_MAX + 1.0f);
 
     return DIVISION_TIME - DIVISION_JITTER + 2.0f * DIVISION_JITTER * unit;
+}
+
+// visita nova: cada bacteria da sala recupera a sua unica divisao
+static void reset_division_budget(void)
+{
+    memset(division_spent, 0, sizeof(division_spent));
+    room_divisions = 0;
+}
+
+// a sala trava? a divisao contida vale nas salas de combate, puzzle e chefe,
+// onde o nanobo fica preso; entrada, item, posto e recompensa seguem o ritmo do
+// 2.x, que o harness antigo mede (QA de 01/12)
+static bool division_is_limited(void)
+{
+    const RoomDef* def = level_room(level_current_room());
+
+    return def != NULL && (def->type == ROOM_COMBAT || def->type == ROOM_PUZZLE
+        || def->type == ROOM_BOSS);
 }
 
 // tempo ate o proximo brotamento: YEAST_BUD_TIME com o sorteio de YEAST_BUD_JITTER (#228)
@@ -4523,6 +4604,12 @@ static bool phase_room_counts_threats(int room)
     return def != NULL && (def->type == ROOM_COMBAT || def->type == ROOM_BOSS);
 }
 
+// a sala atual entra na conta de ameacas? so combate e chefe travam (QA de 01/12)
+bool room_counts_threats(void)
+{
+    return phase_room_counts_threats(level_current_room());
+}
+
 // total de ameacas colocadas nas salas que travam (#19); filhas, virus da
 // rajada e esporos somam quando aparecem (#217, #86, #229)
 int threats_total()
@@ -4579,6 +4666,40 @@ int identification_goal(void)
 
     goal = phases[phase_index].count - excluded;
     return goal < 0 ? 0 : goal;
+}
+
+// meta do contador de ameacas: os modelos do orgao que sao ameaca. celula,
+// aliado e dormente ficam de fora, como na trava da sala (QA de 01/12)
+int identification_threat_goal(void)
+{
+    const Phase* phase = &phases[phase_index];
+    int goal = 0;
+    int m;
+
+    for (m = 0; m < phase->count; m++)
+    {
+        int role = member_role(phase, m);
+
+        // o virus nao tem papel proprio no modelo: ele e lido pela hospedeira
+        if (phase->members[m].species == SPECIES_VIRUS)
+        {
+            goal = goal + 1;
+        }
+        else if (role == ROLE_COCCUS || role == ROLE_BACILLUS || role == ROLE_YEAST
+            || role == ROLE_MOLD || role == ROLE_HOST_PARASITE
+            || role == ROLE_PARASITE_FREE)
+        {
+            goal = goal + 1;
+        }
+    }
+
+    return goal;
+}
+
+// quantas ameacas do orgao ja foram lidas por completo (QA de 01/12)
+int identified_threats(void)
+{
+    return identified_threats_count;
 }
 
 // o bonus de +15 foi pago nesta conclusao? a tela de resultados le isso (#67)
@@ -4834,8 +4955,12 @@ static void conclude_phase_if_ready()
     vitals_bonus = (int)(patient_vitals * VITALS_BONUS_RATE);
     score = score + vitals_bonus;
 
-    // bonus de identificacao completa, so na conclusao e so uma vez (#67)
-    if (identified_count == identification_goal())
+    // bonus de identificacao completa, so na conclusao e so uma vez (#67); o
+    // contador do HUD conta so as ameacas, entao ler todas elas ja paga o
+    // bonus, como ler todos os agentes pagava (QA de 01/12)
+    if (identified_count == identification_goal()
+        || (identification_threat_goal() > 0
+            && identified_threats() >= identification_threat_goal()))
     {
         score = score + IDENTIFICATION_BONUS;
         bonus_awarded = true;
@@ -5000,6 +5125,7 @@ static int find_start_tile(int* row, int* col)
 static void start_phase(int index)
 {
     int i;
+    bool same_organ = phase_index >= 0 && index == phase_index;
 
     // ao trocar de orgao, os tiros errados do anterior entram na conta do caso
     // (a microbiota do intestino desconta esse total, spec §8.2.5)
@@ -5018,12 +5144,17 @@ static void start_phase(int index)
     puzzle_reset();
 
     // cada orgao zera o teto das falas e guarda a conversa de entrada (F2c);
-    // ela entra na fila no primeiro quadro do GAME, ja com a partida valendo
+    // ela entra na fila no primeiro quadro do GAME, ja com a partida valendo.
+    // o CONTINUAR recomeca o mesmo orgao e nao repete a abertura (QA de 01/12)
     bark_reset_organ();
     low_vitals_warned = false;
     room_lock_warned = false;
-    snprintf(entrance_id, sizeof(entrance_id), "entrada_%s", phases[index].key);
-    entrance_pending = true;
+
+    if (!same_organ)
+    {
+        snprintf(entrance_id, sizeof(entrance_id), "entrada_%s", phases[index].key);
+        entrance_pending = true;
+    }
 
     // os tiros inimigos da run anterior saem antes da conta: esporo ou virus
     // ainda no ar nao pode somar ameaca na fase nova (#236, #229)
@@ -5135,6 +5266,7 @@ static void start_phase(int index)
     key_right = false;
 
     identified_count = 0;
+    identified_threats_count = 0;
 
     // contadores do resumo educativo voltam a zero a cada fase (#200)
     progress.scans_gram_positive = 0;
@@ -5588,6 +5720,48 @@ static void push_player_off_hypha(void)
 
 }
 
+// o corpo do chefe e solido: o nanobo recua ate a borda dele e o toque fere,
+// com a mesma invulnerabilidade do contato com invasor (QA de 01/12)
+static void collide_boss_body(void)
+{
+    float dx;
+    float dy;
+    float dist;
+    float reach;
+
+    if (!boss_active() || boss_defeated())
+    {
+        return;
+    }
+
+    reach = boss.radius + (float)PLAYER_RADIUS;
+    dx = player.x - boss.x;
+    dy = player.y - boss.y;
+
+    if (dx * dx + dy * dy >= reach * reach)
+    {
+        return;
+    }
+
+    dist = sqrtf(dx * dx + dy * dy);
+
+    if (dist < 0.001f)
+    {
+        dx = 1.0f;
+        dy = 0.0f;
+        dist = 1.0f;
+    }
+
+    // meio pixel alem do alcance: parado na borda, o toque nao fere a cada quadro
+    player.x = boss.x + dx / dist * (reach + 0.5f);
+    player.y = boss.y + dy / dist * (reach + 0.5f);
+
+    if (damage_player(CONTACT_DAMAGE))
+    {
+        set_feedback("o corpo do chefe fere: <x:-10 de integridade>");
+    }
+}
+
 // separa agentes sobrepostos entre si e do nanobo
 static void collide_agents()
 {
@@ -5807,6 +5981,18 @@ static void divide_bacteria(int index)
 
     agents[index].division_timer = random_division_time();
 
+    // na sala que trava a bacteria se divide uma vez por visita e a sala aceita
+    // ROOM_DIVISION_CAP divisoes: sem isso a sala virava 16 em 40 s (QA de 01/12)
+    if (division_is_limited() && index < MAX_AGENTS && division_spent[index])
+    {
+        return;
+    }
+
+    if (division_is_limited() && room_divisions >= ROOM_DIVISION_CAP)
+    {
+        return;
+    }
+
     for (i = 0; i < agents_count; i++)
     {
         if (agents[i].active && species_is_bacterium(agents[i].species))
@@ -5846,6 +6032,14 @@ static void divide_bacteria(int index)
     pick_new_direction(slot);
 
     agents_count = agents_count + 1;
+
+    // a mae gastou a vez e a filha nasce sem direito a divisao (QA de 01/12)
+    if (division_is_limited())
+    {
+        division_spent[index] = true;
+        division_spent[slot] = true;
+        room_divisions = room_divisions + 1;
+    }
 
     // a filha e uma ameaca a mais na fase e na run (#M4)
     if (phase_room_counts_threats(level_current_room()))
@@ -5939,6 +6133,12 @@ static void update_division(int index, double dt)
 
     if (agents[index].species != SPECIES_GRAM_POSITIVE
         && agents[index].species != SPECIES_GRAM_NEGATIVE)
+    {
+        return;
+    }
+
+    // quem ja se dividiu (ou nasceu de uma divisao) nao conta o relogio de novo
+    if (division_is_limited() && index < MAX_AGENTS && division_spent[index])
     {
         return;
     }
@@ -7184,12 +7384,19 @@ void update_match(double dt)
         }
     }
 
+    // o corpo do chefe empurra o nanobo como uma parede (QA de 01/12)
+    collide_boss_body();
     collide_agents();
 
-    // a celula e a hifa empurram o nanobo: ele continua fora dos solidos; depois
-    // a sala em que ele entrou trava ou a contida abre (D8a)
+    // a celula e a hifa empurram o nanobo: ele continua fora dos solidos; a
+    // rede de seguranca roda antes do level_update para um empurrao lateral nao
+    // virar transicao de sala atraves da parede (QA de 01/12)
     push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
+    level_keep_player_in_room();
     level_update((float)dt);
+
+    // e de novo depois da valvula: o recuo dela tambem respeita parede
+    level_keep_player_in_room();
 
     // sala do figado contida com hipnozoito dormindo: a recaida fica avisada
     {
@@ -7243,7 +7450,13 @@ void update_match(double dt)
         if (locked != room_lock_warned)
         {
             room_lock_warned = locked;
-            bark_emit(locked ? BARK_ROOM_LOCKED : BARK_ROOM_CLEARED);
+
+            // a sala do chefe ja avisa pelo cartao de entrada; o toast empilhado
+            // cobria o corpo dele (QA de 01/12)
+            if (!(locked && boss_active()))
+            {
+                bark_emit(locked ? BARK_ROOM_LOCKED : BARK_ROOM_CLEARED);
+            }
         }
     }
 
@@ -7303,6 +7516,7 @@ void debug_complete_phase(bool identify)
         }
 
         identified_count = agents_initial();
+        identified_threats_count = identification_threat_goal();
     }
 
     for (i = 0; i < agents_count; i++)
@@ -7333,6 +7547,7 @@ void debug_complete_phase(bool identify)
             + (float)exit_col * (float)TILE + (float)TILE / 2.0f;
         player.y = level_room_origin_y(exit_room)
             + (float)exit_row * (float)TILE + (float)TILE / 2.0f;
+        push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
     }
 }
 
@@ -7365,12 +7580,98 @@ static const char* qa_boss_room_text =
     "#......................................#\n"
     "##################XXXX##################\n";
 
+// QA B: o nanobo entra pela porta da sala do chefe, nunca em cima do corpo
+// dele (QA de 01/12). sem porta, o @ da sala responde
+static void place_player_at_room_door(int room, float from_x, float from_y)
+{
+    const RoomDef* def = level_room(room);
+    float ox;
+    float oy;
+    float best = 1.0e30f;
+    float bx = 0.0f;
+    float by = 0.0f;
+    bool found = false;
+    int row;
+    int col;
+
+    if (def == NULL)
+    {
+        return;
+    }
+
+    ox = level_room_origin_x(room);
+    oy = level_room_origin_y(room);
+
+    for (row = 0; row < ROOM_ROWS; row++)
+    {
+        for (col = 0; col < ROOM_COLS; col++)
+        {
+            float cx;
+            float cy;
+            float in_x = 0.0f;
+            float in_y = 0.0f;
+            float d;
+
+            if (def->grid[row][col] != 'D')
+            {
+                continue;
+            }
+
+            cx = ox + (float)col * (float)TILE + (float)TILE / 2.0f;
+            cy = oy + (float)row * (float)TILE + (float)TILE / 2.0f;
+
+            if (row == 0)
+            {
+                in_y = 1.0f;
+            }
+            else if (row == ROOM_ROWS - 1)
+            {
+                in_y = -1.0f;
+            }
+
+            if (col == 0)
+            {
+                in_x = 1.0f;
+            }
+            else if (col == ROOM_COLS - 1)
+            {
+                in_x = -1.0f;
+            }
+
+            d = (cx - from_x) * (cx - from_x) + (cy - from_y) * (cy - from_y);
+
+            if (found && d >= best)
+            {
+                continue;
+            }
+
+            found = true;
+            best = d;
+            bx = cx + in_x * ((float)TILE + (float)PLAYER_RADIUS + 2.0f);
+            by = cy + in_y * ((float)TILE + (float)PLAYER_RADIUS + 2.0f);
+        }
+    }
+
+    if (!found)
+    {
+        return;
+    }
+
+    player.x = bx;
+    player.y = by;
+    player.vx = 0.0f;
+    player.vy = 0.0f;
+    push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
+}
+
 // tecla de QA B: pula para a sala do chefe do orgao atual; sem sala de chefe
 // (Task 10 ainda pendente), instala a arena de uma sala acima
 void debug_jump_to_boss(void)
 {
     int r;
     const char* texts[1];
+    float from_x = player.x;
+    float from_y = player.y;
 
     for (r = 0; r < level_room_count(); r++)
     {
@@ -7379,6 +7680,7 @@ void debug_jump_to_boss(void)
         if (def != NULL && def->type == ROOM_BOSS)
         {
             level_set_current_room(r);
+            place_player_at_room_door(r, from_x, from_y);
             return;
         }
     }
@@ -7391,6 +7693,7 @@ void debug_jump_to_boss(void)
         // QA, a fase espera o chefe como um orgao de verdade
         legacy_placeholder = false;
         level_set_current_room(0);
+        place_player_at_room_door(0, from_x, from_y);
     }
 }
 
@@ -7413,9 +7716,56 @@ void debug_add_layer(void)
                 {
                     identified_count = identified_count + 1;
                 }
+
+                if (i < agents_initial())
+                {
+                    count_identified_threat();
+                }
             }
         }
     }
+}
+
+// tecla de QA N: contem a sala atual sem esperar o combate inteiro, para o
+// testador andar sala por sala
+void debug_contain_room(void)
+{
+    int room = level_current_room();
+    int i;
+
+    if (room < 0 || room >= level_room_count())
+    {
+        return;
+    }
+
+    for (i = 0; i < agents_count; i++)
+    {
+        int n;
+
+        if (!agents[i].active || agents[i].species == SPECIES_CELL || agents[i].ally
+            || agents[i].stage == STAGE_DORMANT
+            || level_room_at(agents[i].x, agents[i].y) != room)
+        {
+            continue;
+        }
+
+        for (n = 0; n < 8 && agents[i].active; n++)
+        {
+            hit_agent(i);
+        }
+    }
+
+    // virus da rajada ou esporo no ar seguraria a trava (#86, #229)
+    for (i = 0; i < MAX_ENEMY_SHOTS; i++)
+    {
+        if (enemy_shots[i].active
+            && level_room_at(enemy_shots[i].x, enemy_shots[i].y) == room)
+        {
+            enemy_shots[i].active = false;
+        }
+    }
+
+    level_contain_room(room);
 }
 
 void debug_short_lysogenic(void)

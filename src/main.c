@@ -1377,6 +1377,16 @@ void render()
             organ_started = true;
         }
 
+        // saiu da fase: o toast da sala e o aviso da decisao nao ficam por cima
+        // dos resultados, da rota ou do game over (QA de 01/12); a pausa e o
+        // como jogar congelam o jogo e mantem o que estava na tela
+        if (previous_scene == GAME_SCENE_GAME && scene != GAME_SCENE_GAME
+            && scene != GAME_SCENE_PAUSE && scene != GAME_SCENE_HOWTO)
+        {
+            barks_reset();
+            feedback_clear();
+        }
+
         // na fase o cursor do sistema vira mira; nas outras telas ele volta (#198)
         if (scene == GAME_SCENE_GAME)
         {
@@ -1473,7 +1483,13 @@ void render()
 
     // conversa aberta por qualquer tela: a Task 5 desenha a caixa por cima
     draw_conversation();
-    draw_barks();
+
+    // a fala de uma linha e do combate: sobre resultados, rota e telas de fim
+    // ela ficaria presa por cima da tabela (QA de 01/12)
+    if (scene == GAME_SCENE_GAME)
+    {
+        draw_barks();
+    }
 
     if (show_debug)
     {
@@ -1902,6 +1918,12 @@ void handle_key_down(int key)
     else if (key == ALLEGRO_KEY_B)
     {
         debug_jump_to_boss();
+    }
+    // N contem a sala atual: elimina as ameacas e abre as portas, para o
+    // testador andar sala por sala (QA de 01/12)
+    else if (key == ALLEGRO_KEY_N)
+    {
+        debug_contain_room();
     }
     // K poe um biofilme e uma nuvem de endotoxina perto do nanobo (#237)
     else if (key == ALLEGRO_KEY_K)

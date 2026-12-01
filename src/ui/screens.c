@@ -1136,14 +1136,17 @@ void draw_continue(void)
     draw_panel((float)CONTINUE_PANEL_X, (float)CONTINUE_PANEL_Y, (float)CONTINUE_PANEL_W,
         (float)CONTINUE_PANEL_H, UI_INK, UI_RED);
 
-    ui_text(UI_RED, SCREEN_W / 2, 172, ALLEGRO_ALIGN_CENTRE, "CONTINUAR?");
+    ui_text(UI_RED, SCREEN_W / 2, 164, ALLEGRO_ALIGN_CENTRE, "CONTINUAR?");
+
+    // o numero grande tem 8 linhas de fonte em escala 8 (128 px de altura):
+    // ele termina em 318 e o texto dos continues comeca abaixo dele (QA de 01/12)
     snprintf(line, sizeof(line), "%d", continue_number);
-    ui_text_scaled(UI_AMBER, SCREEN_W / 2, 208.0f, ALLEGRO_ALIGN_CENTRE, line, 8.0f);
+    ui_text_scaled(UI_AMBER, SCREEN_W / 2, 190.0f, ALLEGRO_ALIGN_CENTRE, line, 8.0f);
 
     snprintf(line, sizeof(line), "continues restantes: %d", continues_left());
-    ui_text(UI_DIM, SCREEN_W / 2, 336, ALLEGRO_ALIGN_CENTRE, line);
+    ui_text(UI_DIM, SCREEN_W / 2, 348, ALLEGRO_ALIGN_CENTRE, line);
 
-    y = draw_wrapped_centered(SCREEN_W / 2, 370.0f, 620.0f, 26.0f, UI_TEXT,
+    y = draw_wrapped_centered(SCREEN_W / 2, 382.0f, 620.0f, 26.0f, UI_TEXT,
         "continuar recomeça o órgão atual com a pontuação pela metade");
     ui_text(UI_DIM, SCREEN_W / 2, y + 4.0f, ALLEGRO_ALIGN_CENTRE,
         "os vitais do paciente voltam ao piso de 60");
@@ -1805,7 +1808,8 @@ void draw_results()
     char value[32];
     int count;
     const UiButton* buttons = screen_buttons(&count);
-    int neutralized = threats_total() - threats_left() - progress.resistants_isolated;
+    // os mesmos abates que o HUD e o game over somam (QA de 01/12)
+    int neutralized = threats_neutralized();
     float left = 88.0f;
     float right = 792.0f;
     float row;
@@ -1830,10 +1834,12 @@ void draw_results()
     al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H,
         UI_VEIL(170.0f / 255.0f));
 
+    // o layout inteiro cabe acima da caixa de dialogo (y 504): a conversa do
+    // hospital nao cobre mais a tabela nem o rodape (QA de 01/12)
     snprintf(line, sizeof(line), "Órgão %d concluído · %s", phase_position(phase),
         phase_short_name(phase));
-    ui_text(UI_TEXT, SCREEN_W / 2, 28, ALLEGRO_ALIGN_CENTRE, line);
-    draw_rule((float)SCREEN_W / 2, 58.0f, 400.0f, UI_FRAME);
+    ui_text(UI_TEXT, SCREEN_W / 2, 18, ALLEGRO_ALIGN_CENTRE, line);
+    draw_rule((float)SCREEN_W / 2, 40.0f, 400.0f, UI_FRAME);
 
     // estado do paciente entre os orgaos; o piso de 60 vale na passagem (#218)
     if (has_next_phase())
@@ -1854,7 +1860,7 @@ void draw_results()
 
         snprintf(line, sizeof(line), "vitais do paciente: %s (%d) · a seguir: %s",
             state, vitals, next);
-        ui_text(UI_DIM, SCREEN_W / 2, 70, ALLEGRO_ALIGN_CENTRE, line);
+        ui_text(UI_DIM, SCREEN_W / 2, 52, ALLEGRO_ALIGN_CENTRE, line);
     }
     else
     {
@@ -1862,36 +1868,36 @@ void draw_results()
         const char* state = vitals >= 70 ? "estável" : (vitals >= 40 ? "em observação" : "grave");
 
         snprintf(line, sizeof(line), "vitais do paciente: %s (%d)", state, vitals);
-        ui_text(UI_DIM, SCREEN_W / 2, 70, ALLEGRO_ALIGN_CENTRE, line);
+        ui_text(UI_DIM, SCREEN_W / 2, 52, ALLEGRO_ALIGN_CENTRE, line);
     }
 
     // pontos do orgao: o que fecha a fase e o que a nota usa
-    draw_panel(64.0f, 100.0f, 760.0f, 300.0f, UI_INK, UI_FRAME);
-    ui_text(UI_AMBER, left, 116.0f, 0, "Pontos do órgão");
+    draw_panel(64.0f, 72.0f, 760.0f, 256.0f, UI_INK, UI_FRAME);
+    ui_text(UI_AMBER, left, 84.0f, 0, "Pontos do órgão");
 
     snprintf(value, sizeof(value), "%d", organ_points());
-    draw_stat(left, 144.0f, right, "pontos do órgão", value, UI_AMBER);
+    draw_stat(left, 106.0f, right, "pontos do órgão", value, UI_AMBER);
 
     snprintf(value, sizeof(value), "%d/%d", neutralized, threats_total());
-    draw_stat(left, 170.0f, right, "ameaças eliminadas", value, UI_TEXT);
+    draw_stat(left, 128.0f, right, "ameaças eliminadas", value, UI_TEXT);
 
     snprintf(value, sizeof(value), "+%d", organ_room_bonus());
-    draw_stat(left, 196.0f, right, "bônus de sala", value,
+    draw_stat(left, 150.0f, right, "bônus de sala", value,
         organ_room_bonus() > 0 ? UI_GREEN : UI_DIM);
 
     snprintf(value, sizeof(value), "+%d", organ_combo_bonus());
-    draw_stat(left, 222.0f, right, "combo", value,
+    draw_stat(left, 172.0f, right, "combo", value,
         organ_combo_bonus() > 0 ? UI_GREEN : UI_DIM);
 
     snprintf(value, sizeof(value), "+%d", organ_boss_bonus());
-    draw_stat(left, 248.0f, right, "bônus de chefe", value,
+    draw_stat(left, 194.0f, right, "bônus de chefe", value,
         organ_boss_bonus() > 0 ? UI_GREEN : UI_DIM);
 
     snprintf(value, sizeof(value), "%d", (int)fmaxf(patient_vitals, 0.0f));
-    draw_stat(left, 274.0f, right, "vitais do paciente", value, UI_TEXT);
+    draw_stat(left, 216.0f, right, "vitais do paciente", value, UI_TEXT);
 
     snprintf(value, sizeof(value), "+%d", vitals_bonus_awarded());
-    draw_stat(left, 300.0f, right, "bônus pelos vitais", value,
+    draw_stat(left, 238.0f, right, "bônus pelos vitais", value,
         vitals_bonus_awarded() > 0 ? UI_GREEN : UI_DIM);
 
     if (identification_bonus_awarded())
@@ -1905,10 +1911,10 @@ void draw_results()
         snprintf(value, sizeof(value), "não obtido");
     }
 
-    draw_stat(left, 326.0f, right, "bônus de identificação", value, bonus_color);
+    draw_stat(left, 260.0f, right, "bônus de identificação", value, bonus_color);
 
     snprintf(value, sizeof(value), "%d", progress.wrong_decisions);
-    draw_stat(left, 352.0f, right, "erros de arma", value,
+    draw_stat(left, 282.0f, right, "erros de arma", value,
         progress.wrong_decisions > 0 ? UI_RED : UI_DIM);
 
     for (seal = 0; seal < SEAL_COUNT; seal++)
@@ -1920,39 +1926,44 @@ void draw_results()
     }
 
     snprintf(line, sizeof(line), "Selos da fase: %d/%d", seals_done, SEAL_COUNT);
-    ui_text(seals_done == SEAL_COUNT ? UI_GREEN : UI_DIM, left, 380.0f, 0, line);
+    ui_text(seals_done == SEAL_COUNT ? UI_GREEN : UI_DIM, left, 306.0f, 0, line);
 
     // carimbo da nota: S, A, B ou C em letra grande
     rank = organ_rank(organ_points(), (float)match_time, patient_vitals,
         progress.wrong_decisions);
     stamp = rank_color(rank);
 
-    draw_panel(856.0f, 100.0f, 360.0f, 300.0f, UI_INK, UI_FRAME);
-    ui_text(UI_AMBER, 1036.0f, 116.0f, ALLEGRO_ALIGN_CENTRE, "NOTA DO ÓRGÃO");
-    al_draw_rectangle(900.0f, 152.0f, 1172.0f, 324.0f, stamp, 4.0f);
-    ui_text_scaled(stamp, 1036.0f, 166.0f, ALLEGRO_ALIGN_CENTRE, rank_letter(rank), 8.0f);
+    draw_panel(856.0f, 72.0f, 360.0f, 256.0f, UI_INK, UI_FRAME);
+    ui_text(UI_AMBER, 1036.0f, 84.0f, ALLEGRO_ALIGN_CENTRE, "NOTA DO ÓRGÃO");
+    al_draw_rectangle(900.0f, 102.0f, 1172.0f, 258.0f, stamp, 4.0f);
+    ui_text_scaled(stamp, 1036.0f, 112.0f, ALLEGRO_ALIGN_CENTRE, rank_letter(rank), 8.0f);
     snprintf(line, sizeof(line), "tempo do órgão: %02d:%02d",
         (int)match_time / 60, (int)match_time % 60);
-    ui_text(UI_DIM, 1036.0f, 340.0f, ALLEGRO_ALIGN_CENTRE, line);
-    ui_text(UI_DIM, 1036.0f, 366.0f, ALLEGRO_ALIGN_CENTRE,
+    ui_text(UI_DIM, 1036.0f, 266.0f, ALLEGRO_ALIGN_CENTRE, line);
+
+    // o mesmo contador do HUD e do game over: so as ameacas do orgao
+    snprintf(line, sizeof(line), "ameaças lidas %d/%d",
+        identified_threats(), identification_threat_goal());
+    ui_text(UI_DIM, 1036.0f, 288.0f, ALLEGRO_ALIGN_CENTRE, line);
+    ui_text(UI_DIM, 1036.0f, 310.0f, ALLEGRO_ALIGN_CENTRE,
         "tempo, vitais e erros");
 
     // o resumo educativo do orgao (#174, #202): "O que anotei"
-    draw_panel(64.0f, 416.0f, 1152.0f, 204.0f, UI_INK, UI_FRAME);
-    ui_text(UI_AMBER, left, 432.0f, 0, "O que anotei");
+    draw_panel(64.0f, 336.0f, 760.0f, 160.0f, UI_INK, UI_FRAME);
+    ui_text(UI_AMBER, left, 348.0f, 0, "O que anotei");
 
-    row = 462.0f;
+    row = 370.0f;
 
     for (report_row = 0; report_row < 5; report_row++)
     {
         results_report_line(report_row, line, sizeof(line));
         draw_marked_text(left, row, UI_TEXT, line);
-        row = row + 26.0f;
+        row = row + 24.0f;
     }
 
     draw_buttons(buttons, count);
 
-    draw_marked_text_aligned(SCREEN_W / 2, 700, UI_DIM, ALLEGRO_ALIGN_CENTRE,
+    draw_marked_text_aligned(1036.0f, 404.0f, UI_DIM, ALLEGRO_ALIGN_CENTRE,
         "[enter] também continua");
 
 #ifdef _DEBUG
@@ -2310,11 +2321,13 @@ void draw_game_over()
     snprintf(value, sizeof(value), "%d", score);
     draw_stat(left, 228.0f, right, "pontos", value, UI_TEXT);
 
-    snprintf(value, sizeof(value), "%d/%d", run_progress.neutralized, run_progress.threats);
+    // as mesmas contas do orgao que o HUD e os resultados mostram (QA de 01/12)
+    snprintf(value, sizeof(value), "%d/%d",
+        threats_neutralized(), threats_total());
     draw_stat(left, 268.0f, right, "ameaças eliminadas", value, UI_TEXT);
 
-    snprintf(value, sizeof(value), "%d/%d", run_progress.identified, run_progress.agents);
-    draw_stat(left, 308.0f, right, "agentes identificados", value, UI_TEXT);
+    snprintf(value, sizeof(value), "%d/%d", identified_threats(), identification_threat_goal());
+    draw_stat(left, 308.0f, right, "ameaças identificadas", value, UI_TEXT);
 
     snprintf(timer_text, sizeof(timer_text), "%02d:%02d", total_seconds / 60,
         total_seconds % 60);

@@ -220,11 +220,18 @@ static void draw_objective_notice(int card_target, float card_y)
         return;
     }
 
+    // o cartao de entrada do chefe ja diz o nome e a barra mostra a vida: o
+    // aviso de objetivo so entra depois que o cartao sai (QA de 01/12)
+    if (boss_active() && boss_card_visible())
+    {
+        return;
+    }
+
     // a barra do chefe ocupa o alto da faixa (12 a 60): o aviso desce para
-    // baixo dela; enquanto o cartao de entrada esta na tela, desce mais ainda
+    // baixo dela
     if (boss_active())
     {
-        box_y = boss_card_visible() ? 164.0f : 72.0f;
+        box_y = 72.0f;
     }
 
     if (boss_active() && !boss_defeated())
@@ -239,16 +246,21 @@ static void draw_objective_notice(int card_target, float card_y)
     {
         text = "Sem {Reserva}: vá ao {destino}; a equipe isola as resistentes (-15 vitais cada)";
     }
+    else if (objective_notice_goal() == GOAL_DESTINATION
+        && level_room_contained(level_current_room()) && !level_exit_open())
+    {
+        // so a sala que estava travada avisa que esta contida; entrada, item e
+        // posto usam a meta do orgao (QA de 01/12)
+        text = "sala contida: siga para a próxima";
+    }
+    else if (objective_notice_goal() == GOAL_DESTINATION && !room_counts_threats())
+    {
+        text = phase >= 0 && phase < (int)(sizeof(phase_goals) / sizeof(phase_goals[0]))
+            ? phase_goals[phase] : "Ameaças eliminadas! Agora vá ao {destino}";
+    }
     else if (objective_notice_goal() == GOAL_DESTINATION)
     {
-        if (level_room_count() > 0 && !level_exit_open())
-        {
-            text = "sala contida: siga para a próxima";
-        }
-        else
-        {
-            text = "Ameaças eliminadas! Agora vá ao {destino}";
-        }
+        text = "Ameaças eliminadas! Agora vá ao {destino}";
     }
     else if (phase >= 0 && phase < (int)(sizeof(phase_goals) / sizeof(phase_goals[0])))
     {
@@ -819,8 +831,9 @@ void draw_game()
     card_target = scan_card_target(&card_from_cursor);
     card_y = card_target != -1 ? scan_card_y(card_target) : -1.0f;
 
-    // feedback educacional curto da ultima decisao (#178), com placa de fundo
-    message = feedback_text();
+    // feedback educacional curto da ultima decisao (#178), com placa de fundo;
+    // so na fase: a pausa e as telas de fim nao herdam a placa (QA de 01/12)
+    message = game_get_scene() == GAME_SCENE_GAME ? feedback_text() : NULL;
 
     if (message != NULL)
     {

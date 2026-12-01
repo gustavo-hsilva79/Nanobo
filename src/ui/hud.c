@@ -672,9 +672,9 @@ void draw_hud()
     char pulse_text[24];
     ALLEGRO_BITMAP* laser_icon;
 
-    // a fala do momento fica no alto da faixa do mundo, antes do painel
+    // a fala do momento fica no alto da faixa do mundo, antes do painel; ela e
+    // desenhada pelo main so na cena GAME (QA de 01/12)
     draw_boss_bar();
-    draw_barks();
 
     al_draw_filled_rectangle(0.0f, (float)SCAN_PANEL_Y, (float)SCREEN_W, (float)SCREEN_H, UI_INK);
     al_draw_line(0.0f, (float)SCAN_PANEL_Y - 1.0f, (float)SCREEN_W,
@@ -740,34 +740,49 @@ void draw_hud()
     x += ui_text_width(timer_text) + 12;
 
     // a linha da direita entra na medida antes do Pulso: com 3 digitos nos dois
-    // contadores ela comeca cedo, e o pulso nao pode invadir (task 6, fix 1)
-    snprintf(line, sizeof(line), "ameaças %d/%d · identificados %d/%d",
-        threats_neutralized(), threats_total(),
-        identified_count, identification_goal());
+    // contadores ela comeca cedo, e o pulso nao pode invadir (task 6, fix 1).
+    // na sala que nao conta ameaca (entrada, item, posto) so a identificacao fica
+    if (room_counts_threats())
+    {
+        snprintf(line, sizeof(line), "ameaças %d/%d · identificados %d/%d",
+            threats_neutralized(), threats_total(),
+            identified_threats(), identification_threat_goal());
+    }
+    else
+    {
+        snprintf(line, sizeof(line), "identificados %d/%d",
+            identified_threats(), identification_threat_goal());
+    }
+
     right_x = SCREEN_W - HUD_MARGIN - ui_text_width(line);
 
     // o Pulso magnetico do 3.0: 1 carga por orgao, [Q] para soltar (task 6);
     // o icone fica apagado quando nao ha carga
     {
         ALLEGRO_COLOR pulse_color = pulse_charges() > 0 ? UI_CYAN : UI_SLOT;
+        // o disco do pulso tem 16 px de arte, 32 na tela: o texto comeca depois
+        // dele, com 8 px de folga (QA de 01/12)
+        int icon_w = ui_bitmap_w(pulse_icon);
+        int text_x;
         int pulse_w;
 
         snprintf(pulse_text, sizeof(pulse_text), "pulso %d", pulse_charges());
-        pulse_w = 16 + ui_text_width(pulse_text);
+        pulse_w = icon_w + 8 + ui_text_width(pulse_text);
 
         // sem espaco para a palavra, fica o disco e o numero; sem espaco nem
         // para isso, o contador sai da linha 1 (a carga segue na linha 0)
         if (x + pulse_w > right_x - 8)
         {
             snprintf(pulse_text, sizeof(pulse_text), "%d", pulse_charges());
-            pulse_w = 16 + ui_text_width(pulse_text);
+            pulse_w = icon_w + 8 + ui_text_width(pulse_text);
         }
 
         if (x + pulse_w <= right_x - 8)
         {
+            text_x = x + icon_w + 8;
             ui_tinted_bitmap(pulse_icon, pulse_charges() > 0 ? al_map_rgb(255, 255, 255) : UI_SLOT,
-                (float)(x - 2), (float)(hud_y(1) - 1), 0);
-            ui_text(pulse_color, (float)(x + 16), (float)hud_y(1), 0, pulse_text);
+                (float)x, (float)(hud_y(1) - 1), 0);
+            ui_text(pulse_color, (float)text_x, (float)hud_y(1), 0, pulse_text);
         }
     }
 
@@ -821,10 +836,19 @@ void draw_hud()
     ui_text(UI_DIM, (float)x_word, (float)hud_y(0), 0, state_text);
 
     // linha 1, a direita: o objetivo saiu do HUD (vira o aviso de objetivo)
-    // ameacas com contador e identificados, que e o progresso do bonus
-    snprintf(line, sizeof(line), "ameaças %d/%d · identificados %d/%d",
-        threats_neutralized(), threats_total(),
-        identified_count, identification_goal());
+    // ameacas com contador e as ameacas identificadas (QA de 01/12)
+    if (room_counts_threats())
+    {
+        snprintf(line, sizeof(line), "ameaças %d/%d · identificados %d/%d",
+            threats_neutralized(), threats_total(),
+            identified_threats(), identification_threat_goal());
+    }
+    else
+    {
+        snprintf(line, sizeof(line), "identificados %d/%d",
+            identified_threats(), identification_threat_goal());
+    }
+
     ui_text(UI_DIM, (float)(SCREEN_W - HUD_MARGIN), (float)hud_y(1),
         ALLEGRO_ALIGN_RIGHT, line);
 

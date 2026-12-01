@@ -853,9 +853,101 @@ static void push_out_of_rect(float* x, float* y, float r, float x0, float y0, fl
     }
 }
 
+// centro do tile livre mais perto de (x, y) dentro da sala; prefere um onde o
+// circulo cabe inteiro. o canto da sala e parede: prender o ponto la deixava o
+// nanobo dentro da borda (QA de 01/12)
+static bool nearest_free_tile(int room, float x, float y, float r,
+    float* out_x, float* out_y)
+{
+    float ox;
+    float oy;
+    float best = 1.0e30f;
+    float closest = 1.0e30f;
+    float fallback_x = 0.0f;
+    float fallback_y = 0.0f;
+    bool found = false;
+    bool fallback = false;
+    int row;
+    int col;
+
+    if (room_index(room) == -1)
+    {
+        return false;
+    }
+
+    ox = level_room_origin_x(room);
+    oy = level_room_origin_y(room);
+
+    for (row = 0; row < ROOM_ROWS; row++)
+    {
+        for (col = 0; col < ROOM_COLS; col++)
+        {
+            float cx = ox + (float)col * (float)TILE + (float)TILE / 2.0f;
+            float cy = oy + (float)row * (float)TILE + (float)TILE / 2.0f;
+            float dx = cx - x;
+            float dy = cy - y;
+            float d2 = dx * dx + dy * dy;
+
+            if (tile_solid(room, row, col))
+            {
+                continue;
+            }
+
+            // chao livre mas estreito demais para o raio: fica de reserva
+            if (!fallback || d2 < closest)
+            {
+                fallback = true;
+                closest = d2;
+                fallback_x = cx;
+                fallback_y = cy;
+            }
+
+            if (!circle_hits_solid(cx, cy, r) && (!found || d2 < best))
+            {
+                found = true;
+                best = d2;
+                *out_x = cx;
+                *out_y = cy;
+            }
+        }
+    }
+
+    if (!found && fallback)
+    {
+        *out_x = fallback_x;
+        *out_y = fallback_y;
+        found = true;
+    }
+
+    return found;
+}
+
 void push_out_of_solids(float* x, float* y, float r)
 {
     int pass;
+
+    if (!isfinite(*x) || !isfinite(*y))
+    {
+        *x = level_room_origin_x(current_room) + (float)ROOM_PX_W / 2.0f;
+        *y = level_room_origin_y(current_room) + (float)ROOM_PX_H / 2.0f;
+    }
+
+    // centro dentro de parede: o empurrao por tile andaria de lado ao longo da
+    // fileira de paredes; o tile livre mais perto resolve de uma vez (QA de 01/12)
+    if (point_in_solid(*x, *y))
+    {
+        float nx = *x;
+        float ny = *y;
+
+        if (nearest_free_tile(level_room_at(*x, *y), *x, *y, r, &nx, &ny)
+            || nearest_free_tile(current_room, *x, *y, r, &nx, &ny))
+        {
+            *x = nx;
+            *y = ny;
+        }
+
+        return;
+    }
 
     for (pass = 0; pass < 3; pass++)
     {
@@ -868,21 +960,21 @@ void push_out_of_solids(float* x, float* y, float r)
         int col1;
         int row;
         int col;
-        bool pushed = false;
 
-        // centro fora de qualquer sala: volta para a sala atual (o mundo nao
-        // tem chao fora da grade)
+        // centro fora de qualquer sala: volta para o chao livre mais perto da
+        // sala atual (o mundo nao tem chao fora da grade e o canto e parede)
         if (room == -1)
         {
-            if (room_index(current_room) == -1)
+            float nx = *x;
+            float ny = *y;
+
+            if (!nearest_free_tile(current_room, *x, *y, r, &nx, &ny))
             {
                 return;
             }
 
-            ox = level_room_origin_x(current_room);
-            oy = level_room_origin_y(current_room);
-            *x = fminf(fmaxf(*x, ox + r), ox + (float)ROOM_PX_W - r);
-            *y = fminf(fmaxf(*y, oy + r), oy + (float)ROOM_PX_H - r);
+            *x = nx;
+            *y = ny;
             continue;
         }
 
@@ -918,20 +1010,54 @@ void push_out_of_solids(float* x, float* y, float r)
                 tx = ox + (float)col * (float)TILE;
                 ty = oy + (float)row * (float)TILE;
                 push_out_of_rect(x, y, r, tx, ty, tx + (float)TILE, ty + (float)TILE);
-                pushed = true;
             }
         }
+    }
 
-        // parede de borda: o empurrao mais curto pode apontar para fora da
-        // sala; volta para dentro e a proxima volta termina de separar
-        *x = fminf(fmaxf(*x, ox + r), ox + (float)ROOM_PX_W - r);
-        *y = fminf(fmaxf(*y, oy + r), oy + (float)ROOM_PX_H - r);
+    // tres voltas nao bastaram (canto fundo ou parede dupla): o centro do tile
+    // livre mais perto e o unico lugar garantido fora dos solidos
+    if (circle_hits_solid(*x, *y, r) || level_room_at(*x, *y) == -1)
+    {
+        float nx = *x;
+        float ny = *y;
+        int room = level_room_at(*x, *y);
 
-        if (!pushed)
+        if (room_index(room) == -1)
         {
-            return;
+            room = current_room;
+        }
+
+        if (nearest_free_tile(room, *x, *y, r, &nx, &ny))
+        {
+            *x = nx;
+            *y = ny;
         }
     }
+}
+
+// rede de seguranca do nanobo: com o centro em parede ou fora da sala atual
+// (e fora do vao de uma porta), ele vai para o chao livre mais perto
+void level_keep_player_in_room(void)
+{
+    int room = level_room_at(player.x, player.y);
+    float x = player.x;
+    float y = player.y;
+
+    if (room != -1 && !point_in_solid(x, y)
+        && (room == current_room || level_tile_at(x, y) == TILE_DOOR))
+    {
+        return;
+    }
+
+    if (!nearest_free_tile(current_room, x, y, (float)PLAYER_RADIUS, &x, &y))
+    {
+        return;
+    }
+
+    player.x = x;
+    player.y = y;
+    player.vx = 0.0f;
+    player.vy = 0.0f;
 }
 
 bool level_door_open(int room, int row, int col)
@@ -1202,11 +1328,13 @@ static void contain_room(int room)
         gameplay_sfx(SFX_EVENT_DOOR);
     }
 
-    if (room_has_exit(room))
+    // so a sala que estava travada avisa: entrada, item e posto nascem
+    // contidos e nao mostram "sala contida" (QA de 01/12)
+    if (was_locked && room_has_exit(room))
     {
         show_feedback("sala contida: a passagem abriu");
     }
-    else
+    else if (was_locked)
     {
         show_feedback("sala contida: siga para a próxima");
     }
@@ -1758,6 +1886,9 @@ static void enforce_valve_direction(float dt)
     {
         player.x = player.x - player.vx * dt;
         player.y = player.y - player.vy * dt;
+
+        // o recuo da valvula tambem respeita parede e porta fechada (QA de 01/12)
+        push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
     }
 }
 
@@ -1944,8 +2075,11 @@ bool level_player_on_exit(void)
             tx = ox + (float)col * (float)TILE;
             ty = oy + (float)row * (float)TILE;
 
-            if (circle_hits_rect(player.x, player.y, (float)PLAYER_RADIUS,
-                tx, ty, tx + (float)TILE, ty + (float)TILE))
+            // a parede ao lado do X pode empurrar o nanobo um tile para fora do
+            // tile da saida: chegar a um tile dela conta como chegada (QA de 01/12)
+            if (circle_hits_rect(player.x, player.y,
+                (float)(PLAYER_RADIUS + TILE), tx, ty,
+                tx + (float)TILE, ty + (float)TILE))
             {
                 return true;
             }

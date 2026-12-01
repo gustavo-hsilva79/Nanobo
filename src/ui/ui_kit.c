@@ -198,8 +198,9 @@ const UiButton* screen_buttons(int* count)
         { 304.0f, 536.0f, 320.0f, 56.0f, "FICHÁRIO" },
         { 656.0f, 536.0f, 320.0f, 56.0f, "VOLTAR AO MENU" }
     };
+    // os resultados deixam a faixa de baixo livre para a caixa de dialogo
     static const UiButton results_items[] = {
-        { 480.0f, 636.0f, 320.0f, 56.0f, "CONTINUAR" }
+        { 856.0f, 336.0f, 360.0f, 56.0f, "CONTINUAR" }
     };
     // rota pelo corpo (D8c): o botao k leva a route_option(k)
     static const UiButton route_items[] = {
