@@ -1,12 +1,10 @@
 # Nanobô — One Sheet
 
-> Documento de visão rápida do projeto. Regras detalhadas e decisões devem ser mantidas no GDD, escopo e decisões de Game Design.
-
-> **Registro da entrega de 09/09/2026.** O estado corrente do produto está no `README.md`; este documento não é atualizado a cada marco.
+> Documento de visão rápida do projeto, atualizado em 30/11/2026 para refletir o escopo vigente do Nanobô 2.0 e o estado do build. Regras detalhadas permanecem no GDD e nos documentos de Game Design.
 
 ## High Concept
 
-Jogo educacional 2D em C com Allegro 5 no qual o jogador controla o Nanobô em um ambiente microscópico inspirado no interior do corpo humano, explora, analisa organismos pelo scanner, interpreta as informações e toma decisões com consequências no gameplay.
+Jogo educacional 2D desenvolvido em C com Allegro 5. O jogador controla o Nanobô, um nanorrobô em um ambiente microscópico inspirado no corpo humano, e precisa explorar, analisar organismos com o scanner, interpretar informações biológicas e escolher ações cujas consequências afetam o Nanobô, o paciente e a progressão.
 
 ## Mantra
 
@@ -14,43 +12,71 @@ Jogo educacional 2D em C com Allegro 5 no qual o jogador controla o Nanobô em u
 
 ## Objetivo educacional
 
-Transformar a identificação e interpretação de informações biológicas em decisões dentro do gameplay, evitando que o conteúdo seja apresentado apenas como um quiz.
+Promover a interpretação de informações biológicas por meio das mecânicas do jogo. O jogador não apenas memoriza nomes ou responde a um quiz: observa características dos organismos, relaciona essas informações às regras de tratamento e aprende também pelas consequências das próprias decisões.
+
+## Diretrizes centrais da experiência
+
+- **Aprendizagem pela ação:** o conteúdo biológico deve ter função nas decisões do gameplay.
+- **Escolhas com consequências:** decisões corretas e incorretas afetam combate, integridade, vitais e pontuação.
+- **Leitura antes da ação:** o scanner fornece pistas; não escolhe a arma pelo jogador.
+- **Coerência visual e mecânica:** formas, cores, animações e efeitos ajudam a distinguir os agentes e comunicar seus comportamentos.
+
+> Estas diretrizes sintetizam princípios documentados no GDD; não substituem uma lista formal de pilares aprovada separadamente.
+
+## Público-alvo
+
+O GDD relaciona o conteúdo aos temas de Ciências/Biologia do Ensino Médio. Uma faixa etária ou definição mais específica de público-alvo não está formalizada nos documentos vigentes e permanece pendente de confirmação pela dupla.
 
 ## Núcleo de gameplay
 
-Exploração → análise com scanner → interpretação das informações → identificação/decisão → ação → consequências em sobrevivência, pontuação e progressão.
+Exploração do ambiente → leitura do alvo com scanner em duas camadas → interpretação da forma e das características biológicas → escolha da arma/ação → consequência no agente, no Nanobô, nos vitais do paciente e na pontuação.
 
-## Fase 1 — núcleo do MVP
+O Nanobô é o único defensor. O scanner informa características e não recomenda automaticamente a ação.
 
-A primeira fase trabalha bactérias e células saudáveis, incluindo a diferenciação entre bactérias Gram-positivas e Gram-negativas. O jogador deve usar as informações do scanner para orientar suas decisões.
+## Fases da entrega atual
 
-## Fase 2 — objetivo pós-MVP
+| Fase | Ambiente e conteúdo | Mecânica/objetivo |
+|---|---|---|
+| **1 — Bactérias** | Corrente sanguínea; bactérias Gram-positivas e Gram-negativas e células saudáveis do paciente | Interpretar a coloração e a estrutura bacteriana, escolher a ação adequada, preservar as células e chegar ao destino |
+| **2 — Vírus** | Vias aéreas; vírus respiratórios, células infectadas e células livres | Acompanhar os estados lisogênico/lítico, reconhecer a infecção e decidir entre neutralizar o vírus livre ou eliminar a célula infectada antes da ruptura |
+| **3 — Fungos** | Pulmão; leveduras, colônias de bolor, hifas e esporos | Diferenciar fungos de bactérias, compreender parede de quitina e membrana com ergosterol e usar a ação antifúngica adequada |
 
-A segunda fase integra a entrega final planejada e aborda vírus, ciclos lítico e lisogênico e multiplicação limitada. O limite de referência definido para uma mecânica de desafio é de 3 vírus; as regras exatas ainda são pendentes.
+As três fases estão presentes no build atual. A Fase 1 foi o núcleo inicial do MVP; as Fases 2 e 3 foram incorporadas posteriormente à entrega.
 
 ## Scanner
 
-- Seleciona o alvo válido mais próximo.
-- Opera em pulsos/camadas.
-- Cada agente possui identificação única.
-- A informação coletada deve influenciar a decisão do jogador.
+- Seleciona um alvo válido dentro do alcance.
+- Opera em duas camadas: a primeira apresenta a forma do agente; a segunda revela coloração, estrutura ou outras características pertinentes à espécie.
+- Mantém a identificação única para não contabilizar o mesmo agente repetidamente.
+- Oferece informação para a decisão do jogador, sem indicar automaticamente qual arma usar.
 
-## Requisitos principais
+## Funcionalidades do build atual
 
-- Menu inicial e Game Over.
-- Múltiplas fases na entrega final.
-- Entrada por teclado e mouse.
-- Animação por spritesheet.
+- Menu, fluxo de partida, Resultados, Vitória e Game Over.
+- Três fases jogáveis e progressão entre elas, preservando a pontuação.
+- Combate, defesa, scanner, identificação, integridade do Nanobô e vitais do paciente.
+- Pontuação e ranking persistente Top 10.
 - Música e efeitos sonoros.
-- Pontuação e hi-score persistente.
-- Limite máximo de 100 MB de RAM.
-- Instalador para Windows.
+- Sprites e animações.
+- Build Release x64 e distribuição para Windows.
+- Pico de Working Set registrado abaixo do limite de 100 MB no QA de regressão de 28/11/2026 (90,01 MB).
 
-## Escopo de desenvolvimento
+## Narrativa e itens ainda não concluídos
 
-O **MVP permanece centrado em uma fase** para validar uma partida completa antes da expansão do conteúdo. A segunda fase fica como objetivo pós-MVP. Uma terceira somente entra se houver tempo e estabilidade suficientes.
+A direção narrativa vigente apresenta o paciente Léo e organiza a progressão em três etapas: infecção bacteriana, vírus respiratório e fungos oportunistas quando a defesa está enfraquecida. No build atual há abertura narrativa, interlúdios e telas de resultado/vitória/derrota; o Diário do Nanobô com Anotações paginadas é uma evolução planejada, ainda pendente de implementação e aprovação dos novos textos.
+
+O público-alvo em faixa etária específica também permanece pendente de definição. Não se apresentam essas pendências como funcionalidades concluídas.
 
 ## Equipe
 
 - Gustavo Herick Silva
 - Eric Brito Sampaio de Melo
+
+## Documentos de referência
+
+- [GDD](game-design/gdd.md)
+- [Escopo](game-design/escopo.md)
+- [Decisões de Game Design](game-design/decisoes.md)
+- [Fase 2 — vírus](game-design/fase2-virus.md)
+- [Fase 3 — fungos](game-design/fase3-fungos.md)
+- [README e estado do build](../README.md)
