@@ -2,7 +2,7 @@ sala: chagas_3
 grade: 2 1
 tipo: combate
 alvo: 45
-encontros: 1=A 2=B 3=C 4=D
+encontros: 1=H 2=B 3=C 4=D
 ---
 ##################DDDD##################
 ##################....######....########
