@@ -111,8 +111,10 @@ typedef enum
 #define LASER_NONE ((Laser)-1)
 
 // estagio do agente no 3.0: livre, escondido no hospedeiro (com relogio),
-// dormente (sem relogio, nao conta para a trava) ou estourando
-typedef enum { STAGE_FREE = 0, STAGE_HIDDEN = 1, STAGE_DORMANT = 2, STAGE_BURSTING = 3 } AgentStage;
+// dormente (sem relogio, nao conta para a trava) ou estourando; o gametócito
+// da malaria e a forma sexual que foge para a borda da sala (spec 01/12 §3)
+typedef enum { STAGE_FREE = 0, STAGE_HIDDEN = 1, STAGE_DORMANT = 2, STAGE_BURSTING = 3,
+               STAGE_GAMETOCYTE = 4 } AgentStage;
 
 // casos do 3.0: o Leo (orgaos 0 a 3) e os outros tres pacientes
 typedef enum { CASE_LEO, CASE_MALARIA, CASE_CHAGAS, CASE_TB, CASE_COUNT } CaseId;
@@ -191,6 +193,7 @@ typedef struct
     int doses_needed; // doses espacadas que o agente pede (tratamento longo da TB)
     int doses_taken;
     bool misread; // a estacao de Gram exagerou o alcool: Gram+ lido como Gram- (#F7a)
+    bool mdr; // bacilo multirresistente: a serie do combinado pede 6 doses (spec 01/12 §3)
 } Agent;
 
 // composicao de uma fase: uma linha por agente que ela coloca no mundo (#M4)
@@ -221,10 +224,14 @@ typedef enum
     ROLE_HOST_PARASITE,
     ROLE_PARASITE_FREE,
     ROLE_SPORE_DORMANT,
-    ROLE_MACROPHAGE
+    ROLE_MACROPHAGE,
+    // inimigos novos (spec 01/12 §3), sempre no fim
+    ROLE_GAMETOCYTE,
+    ROLE_INFECTED_MACROPHAGE,
+    ROLE_MDR
 } Role;
 
-#define ROLE_COUNT 11
+#define ROLE_COUNT 14
 
 // vaga do modelo: o papel e o deslocamento em px a partir da ancora da faixa
 typedef struct
@@ -268,6 +275,13 @@ extern const Phase phases[PHASE_COUNT];
 
 // nome do hepatocito: o hipnozoito prefere esse hospedeiro no figado (Task 11)
 extern const char* const hepatocyte_name;
+
+// nomes de membro que marcam o papel especial no modelo de encontro (spec 01/12
+// §3): a especie sozinha nao distingue o gametócito do merozoíto nem o MDR do
+// bacilo comum, e o papel do modelo vem do nome
+extern const char* const gametocyte_name;
+extern const char* const infected_macrophage_name;
+extern const char* const mdr_bacillus_name;
 
 // ficha do caso: paciente, idade, cidade e a faixa de orgaos que ele joga
 typedef struct { const char* key; const char* patient; int age; const char* city;

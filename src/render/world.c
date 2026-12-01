@@ -566,6 +566,18 @@ void draw_game()
             continue;
         }
 
+        // gametócito da malária: folha de 2 quadros de 16x16 (spec 01/12 §3)
+        if (agents[i].species == SPECIES_PLASMODIUM
+            && agents[i].stage == STAGE_GAMETOCYTE && gametocyte_sprite != NULL)
+        {
+            int frame = (int)(match_time / 0.3) % 2;
+
+            al_draw_bitmap_region(gametocyte_sprite, (float)(frame * 16), 0.0f, 16.0f, 16.0f,
+                view_x(agents[i].x) - 8.0f, view_y(agents[i].y) - 8.0f, 0);
+            draw_treatment_marks(i);
+            continue;
+        }
+
         // virus e celula em escala biologica: 16 px o virus e 64 px a celula,
         // e o sprite ja tem esse tamanho (#235, #241)
         {
@@ -584,6 +596,31 @@ void draw_game()
                 {
                     bmp = infected_cell_sprite;
                 }
+            }
+
+            // macrofago infectado: a arte propria depois da primeira leitura
+            // (spec 01/12 §3)
+            if (agents[i].species == SPECIES_MACROPHAGE
+                && infected_macrophage_sprite != NULL && agents[i].layers > 0)
+            {
+                int p = cell_virus(i);
+
+                if (p != -1 && agents[p].species == SPECIES_TRYPANOSOMA)
+                {
+                    int frame = (int)(match_time / 0.3) % 2;
+
+                    al_draw_bitmap_region(infected_macrophage_sprite,
+                        (float)(frame * 32), 0.0f, 32.0f, 32.0f,
+                        view_x(agents[i].x) - 16.0f, view_y(agents[i].y) - 16.0f, 0);
+                    draw_treatment_marks(i);
+                    continue;
+                }
+            }
+
+            // o MDR é o mesmo bacilo, em tom mais escuro (spec 01/12 §3)
+            if (agents[i].species == SPECIES_MYCOBACTERIUM && agents[i].mdr)
+            {
+                tint = al_map_rgb_f(0.55f, 0.55f, 0.68f);
             }
 
             al_draw_tinted_scaled_bitmap(bmp, tint, 0.0f, 0.0f,

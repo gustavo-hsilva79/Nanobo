@@ -201,6 +201,17 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 #define TB_DOSE_INTERVAL 1.5f   // intervalo minimo entre as doses do combinado
 #define TB_DOSE_DEADLINE 6.0f   // sem dose nesse prazo, o bacilo fica resistente
 
+// inimigos novos (spec 01/12 §3): o gametócito foge para a borda da sala e
+// escapa em 2 s encostado nela; o macrófago infectado leva a amastigota ate a
+// célula do músculo; o MDR pede seis doses do combinado
+#define GAMETOCYTE_SPEED 45
+#define GAMETOCYTE_EDGE_TIME 2.0f
+#define GAMETOCYTE_EDGE_GAP 2.0f
+#define GAMETOCYTE_ESCAPE_VITALS 10.0f
+#define GAMETOCYTE_ESCAPE_POINTS 15
+#define INFECTED_MACROPHAGE_SPEED 30
+#define MDR_DOSES 6
+
 // hipnozoitos dormentes ainda vivos no orgao (a recaida do chefe, Task 8)
 int hypnozoites_left(void);
 
