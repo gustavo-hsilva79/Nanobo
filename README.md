@@ -157,6 +157,7 @@ A lista completa dos marcos, com o objetivo e o critério de foco de cada um, es
 - [GDD](docs/game-design/gdd.md)
 - [Escopo](docs/game-design/escopo.md)
 - [Decisões de Game Design](docs/game-design/decisoes.md)
+- [Decisões técnicas](docs/planejamento/decisoes-tecnicas.md)
 - [Estados do vírus da Fase 2](docs/game-design/fase2-virus.md)
 - [Conteúdo biológico e objetivos de aprendizagem](docs/game-design/conteudo-biologico.md)
 - [Glossário](docs/game-design/glossario.md)
