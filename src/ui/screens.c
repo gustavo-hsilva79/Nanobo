@@ -1821,6 +1821,57 @@ static void results_report_line(int row, char* line, size_t size)
 }
 
 
+// ficha do chefe derrotado (spec de conteudo de 01/12, §4): o painel ocupa o
+// lugar da caixa de dialogo, com o que era, por que a arma funcionou e o
+// tratamento real, lidos do fichario pelo nome do chefe; a conversa da medica
+// e desenhada depois, por cima da ficha
+static void draw_boss_sheet(int phase)
+{
+    const char* name;
+    const char* what;
+    const char* why;
+    const char* treat;
+    float x = 50.0f;
+    float y = 504.0f;
+    float row;
+    float step = 22.0f;
+    float gap = 6.0f;
+    char line[128];
+
+    if (phase < 0 || phase >= PHASE_COUNT || !boss_defeated())
+    {
+        return;
+    }
+
+    name = boss_name(phases[phase].boss);
+    what = codex_agent_text(name, 1);
+    why = codex_agent_text(name, 2);
+    treat = codex_agent_text(name, 4);
+
+    if (name == NULL || name[0] == '\0' || what == NULL || why == NULL
+        || treat == NULL)
+    {
+        return;
+    }
+
+    draw_panel(x, y, 1180.0f, 200.0f, UI_INK, UI_FRAME);
+
+    snprintf(line, sizeof(line), "FICHA DO CHEFE · %s", name);
+    ui_text(UI_AMBER, x + 16.0f, y + 12.0f, 0, line);
+
+    row = y + 40.0f;
+    ui_text(UI_DIM, x + 16.0f, row, 0, "o que era");
+    ui_text(UI_TEXT, x + 16.0f, row + step, 0, what);
+    row = row + 2.0f * step + gap;
+
+    ui_text(UI_DIM, x + 16.0f, row, 0, "por que a arma agiu");
+    ui_text(UI_TEXT, x + 16.0f, row + step, 0, why);
+    row = row + 2.0f * step + gap;
+
+    ui_text(UI_DIM, x + 16.0f, row, 0, "tratamento real");
+    ui_text(UI_TEXT, x + 16.0f, row + step, 0, treat);
+}
+
 void draw_results()
 {
     char line[128];
@@ -2004,6 +2055,9 @@ void draw_results()
 
     draw_marked_text_aligned(1036.0f, 404.0f, UI_DIM, ALLEGRO_ALIGN_CENTRE,
         "[enter] também continua");
+
+    // a ficha do chefe derrotado, no lugar da caixa de dialogo (spec §4)
+    draw_boss_sheet(phase);
 
 #ifdef _DEBUG
     // contadores da #200 fora da interface normal: F1 liga e desliga (#202)

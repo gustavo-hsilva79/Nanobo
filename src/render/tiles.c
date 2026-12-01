@@ -12,6 +12,7 @@
 #include "../gameplay/gameplay.h"
 #include "../gameplay/items.h"
 #include "../gameplay/level.h"
+#include "props.h"
 
 #define ATLAS_TILE 16
 #define ATLAS_COLS 16
@@ -19,6 +20,62 @@
 
 static ALLEGRO_BITMAP* atlas = NULL;
 static int atlas_organ = -1;
+
+// aderecos do orgao (spec de conteudo de 01/12, §4): ate 4 bitmaps, um por
+// arquivo; faltar arquivo nao e fatal
+static ALLEGRO_BITMAP* prop_bitmaps[ROOM_PROP_MAX];
+static int prop_bitmap_count = 0;
+
+static void props_free(void)
+{
+    int i;
+
+    for (i = 0; i < ROOM_PROP_MAX; i++)
+    {
+        if (prop_bitmaps[i] != NULL)
+        {
+            al_destroy_bitmap(prop_bitmaps[i]);
+            prop_bitmaps[i] = NULL;
+        }
+    }
+
+    prop_bitmap_count = 0;
+}
+
+// so os aderecos do orgao atual: o tiles_load troca o conjunto na troca de fase
+static void props_load(const char* key)
+{
+    int i;
+
+    props_free();
+
+    if (key == NULL)
+    {
+        return;
+    }
+
+    for (i = 0; i < ROOM_PROP_MAX; i++)
+    {
+        char path[128];
+
+        snprintf(path, sizeof(path), "assets/sprites/aderecos/%s_%d.png", key, i + 1);
+
+        if (!al_filename_exists(path))
+        {
+            break;
+        }
+
+        prop_bitmaps[i] = al_load_bitmap_flags(path, 0);
+
+        if (prop_bitmaps[i] == NULL)
+        {
+            printf("couldn't load prop %s\n", path);
+            break;
+        }
+
+        prop_bitmap_count = i + 1;
+    }
+}
 
 void tiles_load(int organ)
 {
@@ -51,7 +108,11 @@ void tiles_load(int organ)
     {
         printf("couldn't load tile atlas %s\n", path);
         atlas_organ = -1;
+        return;
     }
+
+    // o conjunto de aderecos segue o atlas, liberado junto na troca de orgao
+    props_load(phases[organ].key);
 }
 
 void tiles_free(void)
@@ -62,6 +123,7 @@ void tiles_free(void)
         atlas = NULL;
     }
 
+    props_free();
     atlas_organ = -1;
 }
 
@@ -105,8 +167,11 @@ static int current_column(const RoomDef* room)
 void tiles_draw_room(int room, float ox, float oy)
 {
     const RoomDef* def = level_room(room);
+    RoomProp props[ROOM_PROP_MAX];
     float x0;
     float y0;
+    int prop_total;
+    int prop;
     int row;
     int col;
 
@@ -120,17 +185,47 @@ void tiles_draw_room(int room, float ox, float oy)
 
     al_hold_bitmap_drawing(true);
 
+    // passada 1: o chao vai embaixo de tudo (a parede tem cantos transparentes)
+    for (row = 0; row < ROOM_ROWS; row++)
+    {
+        for (col = 0; col < ROOM_COLS; col++)
+        {
+            tile_bitmap(1, (row * 31 + col * 17) % 8,
+                x0 + (float)col * (float)TILE, y0 + (float)row * (float)TILE);
+        }
+    }
+
+    // passada 2: aderecos do orgao por cima do chao e por baixo dos tiles, com
+    // o pe no tile escolhido; e so decoracao, sem colisao
+    prop_total = prop_bitmap_count > 0
+        ? room_prop_slots(room, &def->grid[0][0], prop_bitmap_count, props) : 0;
+
+    for (prop = 0; prop < prop_total; prop++)
+    {
+        ALLEGRO_BITMAP* bmp = prop_bitmaps[props[prop].variant];
+        float w;
+        float h;
+
+        if (bmp == NULL)
+        {
+            continue;
+        }
+
+        w = (float)al_get_bitmap_width(bmp);
+        h = (float)al_get_bitmap_height(bmp);
+        al_draw_bitmap(bmp,
+            x0 + ((float)props[prop].col + 0.5f) * (float)TILE - w / 2.0f,
+            y0 + ((float)props[prop].row + 1.0f) * (float)TILE - h, 0);
+    }
+
+    // passada 3: parede, porta, posto e corrente de cada tile
     for (row = 0; row < ROOM_ROWS; row++)
     {
         for (col = 0; col < ROOM_COLS; col++)
         {
             float x = x0 + (float)col * (float)TILE;
             float y = y0 + (float)row * (float)TILE;
-            int variant = (row * 31 + col * 17) % 8;
             char c = def->grid[row][col];
-
-            // o chao vai embaixo de tudo: a parede tem cantos transparentes
-            tile_bitmap(1, variant, x, y);
 
             switch (c)
             {
