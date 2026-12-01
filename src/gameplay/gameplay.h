@@ -289,6 +289,10 @@ int tutorial_hint_target(void);
 // 3.0: os agentes da sala atual, colocados pelas ancoras do arquivo da sala
 void place_room_agents(int room);
 
+// a sala atual continua alcancavel pelo nanobo com mais count agentes parados
+// de raio radius nesses pontos (a muralha do granuloma pergunta antes de nascer)
+bool room_stays_reachable(const float* xs, const float* ys, int count, float radius);
+
 // volta os agentes guardados de uma sala ja visitada (level.c chama ao entrar);
 // a lista pode ser NULL com count 0, para uma sala contida e vazia. initial e
 // quantos agentes a sala tinha quando nasceu (filhas e brotos ficam de fora)

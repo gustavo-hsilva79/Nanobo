@@ -330,7 +330,7 @@ bool has_organ_item(void)
 }
 
 // a sala do chefe nunca abre sem a arma do item: quem pulou o pedestal da
-// sala 2 recebe o item ao entrar, com a mesma fala da coleta
+// sala 2 recebe o item ao entrar, sem fala (so a coleta no pedestal anuncia)
 void grant_organ_item(void)
 {
     if (organ_item_taken || phases[items_organ].item == ITEM_NONE)
@@ -340,7 +340,6 @@ void grant_organ_item(void)
 
     organ_item_taken = true;
     case_items = case_items | (1u << (unsigned int)phases[items_organ].item);
-    bark_emit(BARK_ITEM);
 }
 
 bool case_has_item(OrganItem item)

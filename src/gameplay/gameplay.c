@@ -3390,6 +3390,516 @@ static void attach_hosted_parasites(int host_index, const Phase* phase, int host
     }
 }
 
+// alcance da sala (QA de 01/12): celula, macrofago e bolor parados sao solidos
+// para o nanobo e, com os deslocamentos do modelo de encontro, podem fechar um
+// corredor de 64 px. a grade espelha a do harness (4 px, raio do jogador): toda
+// porta e todo ponto P, H, S e B que o chao alcanca sem agentes tem de
+// continuar alcancavel depois de cada agente parado que nasce
+#define REACH_STEP 4
+#define REACH_COLS (ROOM_PX_W / REACH_STEP)
+#define REACH_ROWS (ROOM_PX_H / REACH_STEP)
+#define REACH_MAX_TARGETS 64
+#define REACH_START_WINDOW 8
+#define REACH_GOAL_WINDOW 4
+#define REACH_RING_GAP 12.0f
+#define REACH_RINGS 12
+#define REACH_RING_POINTS 16
+
+static unsigned char reach_floor[REACH_ROWS][REACH_COLS];
+static unsigned char reach_seen[REACH_ROWS][REACH_COLS];
+static short reach_queue[REACH_ROWS * REACH_COLS][2];
+static float reach_ox;
+static float reach_oy;
+static bool reach_active = false;
+static float reach_entry_x;
+static float reach_entry_y;
+static int reach_target_count;
+static float reach_target_x[REACH_MAX_TARGETS];
+static float reach_target_y[REACH_MAX_TARGETS];
+static bool reach_base_ok[REACH_MAX_TARGETS];
+static bool reach_now_ok[REACH_MAX_TARGETS];
+static int reach_solid_count;
+static float reach_solid_x[MAX_AGENTS];
+static float reach_solid_y[MAX_AGENTS];
+static float reach_solid_r[MAX_AGENTS];
+
+static bool reach_is_solid_species(Species species)
+{
+    return species == SPECIES_CELL || species == SPECIES_MACROPHAGE
+        || species == SPECIES_MOLD;
+}
+
+static float reach_sample_x(int col)
+{
+    return reach_ox + (float)col * (float)REACH_STEP + (float)REACH_STEP / 2.0f;
+}
+
+static float reach_sample_y(int row)
+{
+    return reach_oy + (float)row * (float)REACH_STEP + (float)REACH_STEP / 2.0f;
+}
+
+// amostra livre do nanobo: fora de parede e dos agentes parados ja postos
+static bool reach_walkable(int row, int col)
+{
+    float x = reach_sample_x(col);
+    float y = reach_sample_y(row);
+    int i;
+
+    if (!reach_floor[row][col])
+    {
+        return false;
+    }
+
+    for (i = 0; i < reach_solid_count; i++)
+    {
+        float dx = reach_solid_x[i] - x;
+        float dy = reach_solid_y[i] - y;
+        float reach = (float)PLAYER_RADIUS + reach_solid_r[i];
+
+        if (dx * dx + dy * dy < reach * reach)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// amostra livre mais perto do ponto, numa janela de amostras em volta dele
+static bool reach_nearest(float x, float y, int window, int* row_out, int* col_out)
+{
+    int row0 = (int)floorf((y - reach_oy) / (float)REACH_STEP);
+    int col0 = (int)floorf((x - reach_ox) / (float)REACH_STEP);
+    float best = 1.0e30f;
+    bool found = false;
+    int row;
+    int col;
+
+    for (row = row0 - window; row <= row0 + window; row++)
+    {
+        for (col = col0 - window; col <= col0 + window; col++)
+        {
+            float dx;
+            float dy;
+
+            if (row < 0 || row >= REACH_ROWS || col < 0 || col >= REACH_COLS
+                || !reach_walkable(row, col))
+            {
+                continue;
+            }
+
+            dx = reach_sample_x(col) - x;
+            dy = reach_sample_y(row) - y;
+
+            if (dx * dx + dy * dy < best)
+            {
+                best = dx * dx + dy * dy;
+                *row_out = row;
+                *col_out = col;
+                found = true;
+            }
+        }
+    }
+
+    return found;
+}
+
+// enche reach_seen a partir da amostra, andando nas quatro direcoes
+static void reach_flood(int start_row, int start_col)
+{
+    static const int dirs[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+    int head = 0;
+    int tail = 0;
+
+    memset(reach_seen, 0, sizeof(reach_seen));
+    reach_seen[start_row][start_col] = 1;
+    reach_queue[tail][0] = (short)start_row;
+    reach_queue[tail][1] = (short)start_col;
+    tail = tail + 1;
+
+    while (head < tail)
+    {
+        int row = reach_queue[head][0];
+        int col = reach_queue[head][1];
+        int d;
+
+        head = head + 1;
+
+        for (d = 0; d < 4; d++)
+        {
+            int nr = row + dirs[d][0];
+            int nc = col + dirs[d][1];
+
+            if (nr < 0 || nr >= REACH_ROWS || nc < 0 || nc >= REACH_COLS
+                || reach_seen[nr][nc] || !reach_walkable(nr, nc))
+            {
+                continue;
+            }
+
+            reach_seen[nr][nc] = 1;
+            reach_queue[tail][0] = (short)nr;
+            reach_queue[tail][1] = (short)nc;
+            tail = tail + 1;
+        }
+    }
+}
+
+// calcula reach_now_ok com os agentes parados atuais; false se o nanobo nem
+// tem onde ficar na porta de entrada
+static bool reach_eval(void)
+{
+    int start_row = 0;
+    int start_col = 0;
+    int i;
+
+    for (i = 0; i < reach_target_count; i++)
+    {
+        reach_now_ok[i] = false;
+    }
+
+    if (!reach_nearest(reach_entry_x, reach_entry_y, REACH_START_WINDOW, &start_row, &start_col))
+    {
+        return false;
+    }
+
+    reach_flood(start_row, start_col);
+
+    for (i = 0; i < reach_target_count; i++)
+    {
+        int row = 0;
+        int col = 0;
+
+        reach_now_ok[i] = reach_nearest(reach_target_x[i], reach_target_y[i],
+            REACH_GOAL_WINDOW, &row, &col) && reach_seen[row][col] != 0;
+    }
+
+    return true;
+}
+
+// true se tudo que o chao sem agentes alcancava continua alcancavel
+static bool reach_holds(void)
+{
+    int i;
+
+    if (!reach_eval())
+    {
+        return false;
+    }
+
+    for (i = 0; i < reach_target_count; i++)
+    {
+        if (reach_base_ok[i] && !reach_now_ok[i])
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// o circulo do nanobo encosta numa porta: conta como fechada (conservador)
+static bool reach_touches_door(const RoomDef* def, float x, float y, float r)
+{
+    int row0 = (int)floorf((y - r - reach_oy) / (float)TILE);
+    int row1 = (int)floorf((y + r - reach_oy) / (float)TILE);
+    int col0 = (int)floorf((x - r - reach_ox) / (float)TILE);
+    int col1 = (int)floorf((x + r - reach_ox) / (float)TILE);
+    int row;
+    int col;
+
+    for (row = row0; row <= row1; row++)
+    {
+        for (col = col0; col <= col1; col++)
+        {
+            float x0;
+            float y0;
+            float nx;
+            float ny;
+
+            if (row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS
+                || def->grid[row][col] != 'D')
+            {
+                continue;
+            }
+
+            x0 = reach_ox + (float)col * (float)TILE;
+            y0 = reach_oy + (float)row * (float)TILE;
+            nx = fminf(fmaxf(x, x0), x0 + (float)TILE);
+            ny = fminf(fmaxf(y, y0), y0 + (float)TILE);
+
+            if ((x - nx) * (x - nx) + (y - ny) * (y - ny) < r * r)
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+// prepara a checagem da sala (uma vez por entrada, so se ha agente parado):
+// chao, pontos de alcance e o que ja era alcancavel sem agente nenhum
+static void reach_begin(const RoomDef* def, float ox, float oy)
+{
+    bool has_entry = false;
+    int row;
+    int col;
+
+    reach_active = false;
+    reach_ox = ox;
+    reach_oy = oy;
+    reach_solid_count = 0;
+    reach_target_count = 0;
+
+    if (def == NULL)
+    {
+        return;
+    }
+
+    // alvos como o harness: a porta vira o ponto de dentro; P, H, S e B ficam
+    for (row = 0; row < ROOM_ROWS && reach_target_count < REACH_MAX_TARGETS; row++)
+    {
+        for (col = 0; col < ROOM_COLS && reach_target_count < REACH_MAX_TARGETS; col++)
+        {
+            char tile = def->grid[row][col];
+            int tr = row;
+            int tc = col;
+
+            if (tile == 'D')
+            {
+                if (row == 0)
+                {
+                    tr = row + 1;
+                }
+                else if (row == ROOM_ROWS - 1)
+                {
+                    tr = row - 1;
+                }
+                else if (col == 0)
+                {
+                    tc = col + 1;
+                }
+                else if (col == ROOM_COLS - 1)
+                {
+                    tc = col - 1;
+                }
+
+                if (!has_entry)
+                {
+                    has_entry = true;
+                    reach_entry_x = ox + (float)tc * (float)TILE + (float)TILE / 2.0f;
+                    reach_entry_y = oy + (float)tr * (float)TILE + (float)TILE / 2.0f;
+                }
+            }
+            else if (tile != 'P' && tile != 'H' && tile != 'S' && tile != 'B')
+            {
+                continue;
+            }
+
+            reach_target_x[reach_target_count] = ox + (float)tc * (float)TILE + (float)TILE / 2.0f;
+            reach_target_y[reach_target_count] = oy + (float)tr * (float)TILE + (float)TILE / 2.0f;
+            reach_target_count = reach_target_count + 1;
+        }
+    }
+
+    if (!has_entry)
+    {
+        return;
+    }
+
+    for (row = 0; row < REACH_ROWS; row++)
+    {
+        for (col = 0; col < REACH_COLS; col++)
+        {
+            float x = reach_sample_x(col);
+            float y = reach_sample_y(row);
+
+            reach_floor[row][col] = !circle_hits_solid(x, y, (float)PLAYER_RADIUS)
+                && !reach_touches_door(def, x, y, (float)PLAYER_RADIUS);
+        }
+    }
+
+    if (!reach_eval())
+    {
+        return;
+    }
+
+    for (row = 0; row < reach_target_count; row++)
+    {
+        reach_base_ok[row] = reach_now_ok[row];
+    }
+
+    reach_active = true;
+}
+
+// sem lugar que mantenha o alcance: o agente fica onde esta e a sala passa a
+// exigir so o que ainda alcanca (nunca pior que o desenho dela)
+static void reach_register(int index)
+{
+    int i;
+
+    if (reach_solid_count >= MAX_AGENTS)
+    {
+        return;
+    }
+
+    reach_solid_x[reach_solid_count] = agents[index].x;
+    reach_solid_y[reach_solid_count] = agents[index].y;
+    reach_solid_r[reach_solid_count] = agent_radius(index);
+    reach_solid_count = reach_solid_count + 1;
+
+    if (reach_eval())
+    {
+        for (i = 0; i < reach_target_count; i++)
+        {
+            reach_base_ok[i] = reach_base_ok[i] && reach_now_ok[i];
+        }
+    }
+}
+
+// testa uma posicao para o agente parado; ao passar, ele fica nela e entra na
+// lista dos parados
+static bool reach_try(int index, float x, float y, float ox, float oy, bool strict)
+{
+    float r = agent_radius(index);
+    float margin = r + 2.0f;
+    int j;
+
+    x = fminf(fmaxf(x, ox + margin), ox + (float)ROOM_PX_W - margin);
+    y = fminf(fmaxf(y, oy + margin), oy + (float)ROOM_PX_H - margin);
+
+    if (strict)
+    {
+        if (circle_hits_solid(x, y, r))
+        {
+            return false;
+        }
+
+        for (j = 0; j < reach_solid_count; j++)
+        {
+            float dx = reach_solid_x[j] - x;
+            float dy = reach_solid_y[j] - y;
+            float gap = r + reach_solid_r[j];
+
+            if (dx * dx + dy * dy < gap * gap)
+            {
+                return false;
+            }
+        }
+    }
+
+    if (reach_solid_count >= MAX_AGENTS)
+    {
+        return false;
+    }
+
+    reach_solid_x[reach_solid_count] = x;
+    reach_solid_y[reach_solid_count] = y;
+    reach_solid_r[reach_solid_count] = r;
+    reach_solid_count = reach_solid_count + 1;
+
+    if (reach_holds())
+    {
+        agents[index].x = x;
+        agents[index].y = y;
+        return true;
+    }
+
+    reach_solid_count = reach_solid_count - 1;
+    return false;
+}
+
+// agente parado recem-posto: fica onde esta se a sala segue alcancavel; senao
+// tenta a ancora sem deslocamento e depois aneis de chao em volta dela
+static bool reach_settle(int index, float anchor_x, float anchor_y, float ox, float oy)
+{
+    int ring;
+    int k;
+
+    if (!reach_active)
+    {
+        return true;
+    }
+
+    if (reach_try(index, agents[index].x, agents[index].y, ox, oy, false)
+        || reach_try(index, anchor_x, anchor_y, ox, oy, true))
+    {
+        return true;
+    }
+
+    for (ring = 1; ring <= REACH_RINGS; ring++)
+    {
+        for (k = 0; k < REACH_RING_POINTS; k++)
+        {
+            float angle = (float)k * 6.2831853f / (float)REACH_RING_POINTS;
+
+            if (reach_try(index, anchor_x + cosf(angle) * (float)ring * REACH_RING_GAP,
+                anchor_y + sinf(angle) * (float)ring * REACH_RING_GAP, ox, oy, true))
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+// o membro leva um parasita preso (virus, plasmodio, tripanossomo, bacilo da
+// TB): tirar o hospedeiro da sala tiraria a ameaca junto
+static bool member_hosts_parasite(const Phase* phase, int member, const bool used[])
+{
+    int v;
+
+    for (v = 0; v < phase->count; v++)
+    {
+        Species species = phase->members[v].species;
+
+        if (!used[v] && phase->members[v].host == phase->members[member].id
+            && (species == SPECIES_VIRUS || species == SPECIES_PLASMODIUM
+                || species == SPECIES_TRYPANOSOMA || species == SPECIES_MYCOBACTERIUM))
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool room_stays_reachable(const float* xs, const float* ys, int count, float radius)
+{
+    int room = level_current_room();
+    int i;
+
+    reach_begin(level_room(room), level_room_origin_x(room), level_room_origin_y(room));
+
+    if (!reach_active)
+    {
+        return true;
+    }
+
+    for (i = 0; i < agents_total() && reach_solid_count < MAX_AGENTS; i++)
+    {
+        if (agents[i].active && reach_is_solid_species(agents[i].species))
+        {
+            reach_solid_x[reach_solid_count] = agents[i].x;
+            reach_solid_y[reach_solid_count] = agents[i].y;
+            reach_solid_r[reach_solid_count] = agent_radius(i);
+            reach_solid_count = reach_solid_count + 1;
+        }
+    }
+
+    for (i = 0; i < count && reach_solid_count < MAX_AGENTS; i++)
+    {
+        reach_solid_x[reach_solid_count] = xs[i];
+        reach_solid_y[reach_solid_count] = ys[i];
+        reach_solid_r[reach_solid_count] = radius;
+        reach_solid_count = reach_solid_count + 1;
+    }
+
+    return reach_holds();
+}
+
 // coloca os encontros das ancoras da sala: cada digito da grade aponta para um
 // modelo de phases[organ].encounters (A = 0). A celula infectada traz o virus
 // da hospedeira junto, parado dentro dela. So a sala atual ganha agentes.
@@ -3403,6 +3913,7 @@ void place_room_agents(int room)
     int count = 0;
     int virus_stagger = 0;
     int first_bacterium = -1;
+    bool reach_begun = false;
     int row;
     int col;
 
@@ -3475,6 +3986,29 @@ void place_room_agents(int room)
                 init_room_agent(count, phase, member);
                 place_agent_at(count, ax + encounter->slots[s].dx,
                     ay + encounter->slots[s].dy, ox, oy);
+
+                // agente parado nao pode trancar a sala: acha outro lugar perto
+                // da ancora; sem lugar, so a celula sem parasita sai da sala
+                if (reach_is_solid_species(agents[count].species))
+                {
+                    if (!reach_begun)
+                    {
+                        reach_begin(def, ox, oy);
+                        reach_begun = true;
+                    }
+
+                    if (!reach_settle(count, ax, ay, ox, oy))
+                    {
+                        if (agents[count].species != SPECIES_MOLD
+                            && !member_hosts_parasite(phase, member, member_used))
+                        {
+                            agents[count].active = false;
+                            continue;
+                        }
+
+                        reach_register(count);
+                    }
+                }
 
                 if (first_bacterium == -1 && species_is_bacterium(agents[count].species))
                 {
@@ -3562,6 +4096,22 @@ void place_room_agents(int room)
             init_room_agent(count, phase, member);
             place_agent_at(count, ox + (float)col * (float)TILE + (float)TILE / 2.0f,
                 oy + (float)row * (float)TILE + (float)TILE / 2.0f, ox, oy);
+
+            // a celula marcada no mapa tambem entra na conta do alcance
+            if (reach_is_solid_species(agents[count].species))
+            {
+                if (!reach_begun)
+                {
+                    reach_begin(def, ox, oy);
+                    reach_begun = true;
+                }
+
+                if (!reach_settle(count, agents[count].x, agents[count].y, ox, oy))
+                {
+                    reach_register(count);
+                }
+            }
+
             count = count + 1;
         }
     }
@@ -7792,9 +8342,12 @@ static char conversation_queue[CONVERSATION_QUEUE_SIZE][CONVERSATION_ID_SIZE];
 static int conversation_queued = 0;
 static char conversation_out[CONVERSATION_ID_SIZE];
 
+// conversa so sai em sala nao travada; a transicao nao libera o combate
 bool conversation_ready(bool combat_active, bool in_transition)
 {
-    return !combat_active || in_transition;
+    (void)in_transition;
+
+    return !combat_active;
 }
 
 void bark_emit(BarkId id)

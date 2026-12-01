@@ -82,6 +82,9 @@
 #define GRAN_MACROPHAGES 6
 #define GRAN_CARRIERS 2
 #define GRAN_RING_RADIUS 104.0f
+#define GRAN_MACROPHAGE_RADIUS 15.0f
+#define GRAN_WALL_TURN_STEP 10.0f
+#define GRAN_WALL_TURNS 6
 #define GRAN_OPEN_WINDUP 2.0f
 #define GRAN_CORE_HP 4.0f
 #define GRAN_BACILLI 4
@@ -1676,9 +1679,45 @@ static void nest_hit(Laser laser, float x, float y)
 // Granuloma da tuberculose
 // ---------------------------------------------------------------
 
+// gira a muralha (simetrica a cada 60 graus) ate ela deixar a sala alcancavel:
+// um macrofago na boca do corredor trancaria o nanobo fora da arena
+static float gran_wall_turn(void)
+{
+    int turn;
+
+    for (turn = 0; turn < GRAN_WALL_TURNS; turn++)
+    {
+        float turned = (float)turn * GRAN_WALL_TURN_STEP * 3.14159265f / 180.0f;
+        float xs[GRAN_MACROPHAGES];
+        float ys[GRAN_MACROPHAGES];
+        int i;
+
+        for (i = 0; i < GRAN_MACROPHAGES; i++)
+        {
+            float angle = -3.14159265f / 2.0f + turned
+                + 2.0f * 3.14159265f * (float)i / (float)GRAN_MACROPHAGES;
+
+            xs[i] = boss.x + cosf(angle) * GRAN_RING_RADIUS;
+            ys[i] = boss.y + sinf(angle) * GRAN_RING_RADIUS;
+
+            // o nascimento empurra o agente para fora de parede: a conta vale
+            // para onde ele vai ficar
+            push_out_of_solids(&xs[i], &ys[i], BACTERIA_RADIUS);
+        }
+
+        if (room_stays_reachable(xs, ys, GRAN_MACROPHAGES, GRAN_MACROPHAGE_RADIUS))
+        {
+            return turned;
+        }
+    }
+
+    return 0.0f;
+}
+
 // muralha de 6 macrofagos; 2 carregam bacilo (posicoes 1 e 4)
 static void gran_spawn_wall(void)
 {
+    float turned = gran_wall_turn();
     int i;
 
     gran_macrophage_count = 0;
@@ -1686,7 +1725,7 @@ static void gran_spawn_wall(void)
 
     for (i = 0; i < GRAN_MACROPHAGES; i++)
     {
-        float angle = -3.14159265f / 2.0f
+        float angle = -3.14159265f / 2.0f + turned
             + 2.0f * 3.14159265f * (float)i / (float)GRAN_MACROPHAGES;
         int slot = spawn_boss_agent_named(SPECIES_MACROPHAGE, "Macrófago",
             boss.x + cosf(angle) * GRAN_RING_RADIUS,
