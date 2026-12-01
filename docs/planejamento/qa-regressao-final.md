@@ -49,7 +49,7 @@ Os roteiros de tela usaram `../Nanobo-testes/qa_jogo.ps1` (teclas e cliques sint
 
 ## 4. Combate, colisões e defesa (#130)
 
-Não houve combate jogado por pessoa nesta regressão. As regras são cobertas pelo harness, que passou inteiro: 10 casos de recarga, 4 de invulnerabilidade, 14 de defesa, 24 de dose, 32 de resistência (inclusive "contato na invulnerabilidade não tira integridade de novo", "defesa bloqueia sem gastar recarga", "defesa impede o dano" e a nova toxina com antecipação). Os bots das Fases 1 e 2 jogam com essas regras e ficaram nas metas.
+Na regressão automatizada de 28/11 não houve combate jogado por pessoa. As regras foram cobertas pelo harness, que passou inteiro: 10 casos de recarga, 4 de invulnerabilidade, 14 de defesa, 24 de dose, 32 de resistência (inclusive "contato na invulnerabilidade não tira integridade de novo", "defesa bloqueia sem gastar recarga", "defesa impede o dano" e a nova toxina com antecipação). Os bots das Fases 1 e 2 jogam com essas regras e ficaram nas metas. **Complemento manual de 30/11 (§10):** arma correta/errada, pontuação, munição, recarga, dano sem defesa e bloqueio de dano pela defesa foram aprovados. O teste manual complementa o harness; não isolou individualmente todos os cenários de contato persistente e defesa sob pressão.
 
 ## 5. Pontuação, bônus e Top 10 (#131)
 
@@ -65,7 +65,7 @@ Não houve combate jogado por pessoa nesta regressão. As regras são cobertas p
 | Troca de mapa por fase | ok: os três mapas apareceram em sequência sem travamento |
 | Encerramento libera sem erro | ok: fechar pelo X (`WM_CLOSE`) encerrou o Release com **código 0** |
 | Memória | pico de **90,01 MB** de working set no Release (meta ≤ 100 MB), última amostra 82,16 MB; 69 amostras em 40 s com menu, tela cheia, redimensionamento e Fase 1 |
-| Música e SFX | **não verificado de ouvido** (ver §8) |
+| Música e SFX | na regressão automatizada não foram verificados de ouvido; **complemento manual de 30/11 (§10):** música de fundo e os seis SFX aprovados por escuta |
 
 ## 7. Falhas e observações
 
@@ -77,9 +77,9 @@ Nenhuma falha bloqueante. Registros:
 
 ## 8. O que esta regressão não cobre
 
-- **Áudio de ouvido:** música em loop e os seis SFX nos eventos certos. Pede uma pessoa com som ligado (é da #132).
-- **Combate jogado:** acerto e erro de arma, contato persistente e defesa sob pressão real, sentidos por quem joga. O harness prova a regra, não a sensação (#130).
-- **Selo e contenção jogados até o fim:** o roteiro concluiu as fases com `F`, que não exercita a regra do isolamento das resistentes nem a perda de um selo.
+- **Áudio de ouvido:** a lacuna da rodada de 28/11 foi coberta pelo teste manual de 30/11 (§10): música de fundo e os seis SFX foram ouvidos e aprovados.
+- **Combate jogado:** o teste manual de 30/11 (§10) cobriu arma correta/errada, munição, recarga, dano sem defesa e bloqueio pela defesa. O contato persistente e a defesa sob pressão não foram isolados como casos próprios; permanecem parcialmente cobertos pelo harness (#130).
+- **Selos e contenção:** o teste manual de 30/11 (§10) concluiu objetivos, selos e contenção naturalmente, sem atalho de QA. A rodada automatizada de 28/11, que usava `F`, não cobria esse fluxo jogado.
 - **Máquina limpa** (#162 a #164) e **teste com pessoa externa** (#38, #134 a #138): continuam pendentes.
 
 ## 9. Evidências
