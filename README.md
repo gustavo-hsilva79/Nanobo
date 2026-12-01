@@ -4,84 +4,105 @@
 
 **Jogo educacional 2D desenvolvido em C com Allegro 5.**
 
-Um nanorrobô explora um ambiente microscópico inspirado no interior do corpo humano, analisa organismos por meio de um scanner e utiliza as informações obtidas para tomar decisões.
+Um nanorrobô explora o interior do corpo humano, identifica o agente de cada sala com o scanner e escolhe a arma certa para tratar a infecção de cada paciente.
 
 </div>
 
 ## Sobre o projeto
 
-Nanobô é um projeto de jogo educacional desenvolvido para o Projeto Integrador II. A proposta combina exploração, investigação e tomada de decisão com conteúdos do Ensino Médio, fazendo com que o aprendizado participe do gameplay.
+Nanobô é um jogo educacional desenvolvido para o Projeto Integrador II. O jogador percorre os órgãos de um paciente, identifica os invasores com o scanner e decide como agir; o acerto e o erro têm consequência na partida.
 
 O ciclo central do jogo é:
 
 **Explorar → Escanear → Identificar → Decidir → Agir → Consequência**
 
-O jogador deve interpretar as informações obtidas pelo scanner para decidir como agir, em vez de responder apenas a um quiz separado.
-
-> **Status:** em desenvolvimento.
+> **Status:** em desenvolvimento — a versão 3.0 está no branch `feat/nanobo3`.
 >
-> **M3 — PoC (07/10/2026):** o núcleo de investigação está implementado e jogável — movimentação por teclado, scanner com seleção do alvo válido mais próximo, leitura em duas camadas e identificação única por agente. O roteiro reproduzível e o resultado observado estão em [Registro da PoC](docs/planejamento/qa-poc.md).
+> **Nanobô 3.0 (30/11/2026):** a partida virou um **caso** (um paciente) do começo ao fim. São **quatro casos**: Léo (16 anos, quatro órgãos), malária, Chagas e tuberculose. Cada órgão é uma dungeon de **salas de texto** de 40×20 tiles — cinco salas mais o chefe no Léo, seis mais o chefe nos demais casos —, com portas que travam até a ameaça ser contida, um puzzle por órgão e um desvio opcional de recompensa. O menu leva a **CASOS**, e o progresso fica em `nanobo_progresso.txt`; o caso 4 só abre depois de vencer os três primeiros uma vez. Cada caso tem **Top 10 próprio** (`nanobo_ranking_<caso>.txt`) e **três continues** por partida. A pontuação ganhou **combo** (até ×4), bônus de sala e de chefe, e cada órgão recebe uma **nota S/A/B/C**. O antigo DIÁRIO virou **FICHÁRIO**, com abas de agentes, armas e conversas. A fonte de bitmap própria traz acentos e maiúsculas acentuadas.
 >
-> **M3.5 — core gameplay (concluído, 18/10/2026):** o combate está no código — ataque com laser, projétil, resistência e neutralização, defesa com cooldown, vida em corações, dano por contato e Game Over por vida zerada. O encontro tem **9 agentes** (3 Gram+, 3 Gram− e 3 células), num mundo de 1920×512 que rola com a câmera: a tela lógica é **640×360**, ampliada na janela por escala inteira. A célula própria anda mais devagar e atacar uma célula custa 1 de vida ao Nanobô. Menu, pausa e tela de Game Over também estão prontos. A pontuação e a conclusão da fase foram implementadas em 23–25/10 (#18/#26). Os roteiros estão em [Registro da PoC](docs/planejamento/qa-poc.md) e no [QA do MVP](docs/planejamento/qa-mvp.md).
->
-> **M4 — MVP (26/10/2026):** o fluxo da partida está fechado — cada fase conclui em `RESULTS` sem tecla de teste, a tela de Resultados mostra pontos, ameaças neutralizadas, agentes identificados e o bônus, `RESULTS` leva à próxima fase quando ela existe e a `VICTORY` na última, e `VICTORY`/`GAME OVER` reiniciam com reset completo. A HUD ganhou objetivo, `restam x/6`, estado do raio e marca do destino; o menu ganhou a instrução mínima (objetivo, controles e a regra Gram/laser); a camada 2 do scanner deixou de entregar a classificação pronta; perder o foco pausa a partida. Evidências em [QA do MVP](docs/planejamento/qa-mvp.md).
->
-> **Build de 04/11:** a camada 1 do scanner mostra a coloração (**roxo** ou **vermelho**) e o **nome do agente**; a camada 2 mostra o grupo, a estrutura e a frase de revisão; as armas se chamam **Ruptura** e **Dissolução**, com projétil neutro distinguido pela forma; as bactérias usam **sprite neutro** até a camada 1 e ganham **anel colorido permanente** depois. O **briefing de três cartões** abre toda partida — inclusive depois de Vitória e Game Over — e se pula com `ESC`. Os resultados ganharam o painel `o que a partida mostrou`. O pulso de 0,75 s continua ausente do build; a trava de 2 s e a perseguição (RF-06) entraram em 04/11 (`docs/game-design/decisoes.md`). Continua nos Resultados carrega a Fase 2 e preserva a pontuação; a última fase leva à Vitória, que mostra o total da run, o tempo total e o recorde. O recorde é a melhor pontuação da run, gravada em nanobo_hiscore.txt; a decisão de 05/11 é que só a Vitória grave, mas o build de 04/11 ainda grava no Game Over (#34/#82).
-
-> **M5 parcial (11/11/2026):** oito issues fecharam numa branch só. O Nanobô acelera e freia (#179), o jogo tem **seis efeitos sonoros** e **música em loop de 16 s** (#31/#32), o sprite do jogador é o **spritesheet animado nas quatro direções** (#30) e as regras dos estados do vírus da Fase 2 estão em [fase2-virus.md](docs/game-design/fase2-virus.md) (#83). A memória foi medida em build Release: pico de **79,41 MB** de working set, 78,0–78,3 MB em partida e nenhum crescimento em cinco reinícios (#114–#116), em [qa-memoria.md](docs/planejamento/qa-memoria.md).
-
-> **Evolução do relatório (28–29/11/2026, branch `feat/evolucao-relatorio`):** o jogo tem **três fases** (sangue, vias aéreas e pulmão; bactérias, vírus e fungos), e cada fase é um caminho de **três salas** com paredes, pilares e portas que se fecham quando o Nanobô entra numa sala com ameaça e só abrem quando ela é contida. Depois da Fase 1 o jogador **escolhe a rota** pelo corpo (vias aéreas ou pulmão primeiro), e a fase que espera fica mais difícil. O scan virou um **pulso de 0,5 s** parado, o tiro num invasor acorda os vizinhos da mesma espécie, e os agentes nascem em encontros sorteados por sala. O menu tem **seis botões**: INICIAR, DESAFIO DO DIA (mesma disposição para todos na mesma data), PROTOCOLOS (quatro regras mais duras, +25% de pontos cada), COMO JOGAR, RECORDES (Top 10) e DIARIO (as anotações já lidas, guardadas entre sessões). Pico de memória do Release: **90,62 MB** (meta ≤ 100 MB), em [qa-memoria.md](docs/planejamento/qa-memoria.md); a regressão da branch está em [qa-regressao-final.md](docs/planejamento/qa-regressao-final.md).
+> O histórico das versões anteriores (M3, M3.5, M4, M5 parcial e a branch `feat/evolucao-relatorio`) está nos documentos de planejamento; o estado corrente do produto é este README.
 
 ## Núcleo do jogo
 
-- Exploração de um ambiente microscópico.
-- Scanner com seleção do alvo sob o cursor, dentro do alcance, e leitura em pulsos/camadas.
-- Identificação única dos agentes encontrados.
-- Interpretação das informações do scanner para orientar a decisão do jogador.
-- Combate implementado: arma por grupo (Ruptura/Dissolução), projétil, resistência, defesa e vida.
-- Pontuação (+10 por ameaça) e bônus de identificação (+15 com 9/9); Top 10 com nome em `nanobo_ranking.txt`, gravado só na Vitória.
-- Progressão por três fases, com a rota escolhida depois da Fase 1; cada fase tem três salas que travam até a infecção ser contida.
-- Protocolos opcionais (+25% na pontuação final por protocolo), desafio do dia com semente pela data e diário das anotações lidas (`nanobo_diario.txt`).
+- **Exploração** de uma dungeon microscópica: cada sala ocupa uma tela de 640×320 unidades do mundo (40×20 tiles de 16 px), desenhada em 2× no canvas de 1280×720.
+- **Scanner instantâneo**, em duas camadas: a primeira mostra a forma (e o nome, nos agentes já conhecidos) e a segunda revela grupo, estrutura e a anotação. O alvo é o agente sob o cursor, dentro do alcance.
+- **Identificação única** dos agentes: cada um só rende a anotação do fichário uma vez.
+- **Combate** com arma por caso, projétil, resistência, defesa com recarga, vida em duas barras e invulnerabilidade curta depois do dano.
+- **Regras de tratamento**: duas doses em até 6 s; a dose incompleta gera **resistência** e custa pontos. A arma errada trava o disparo por 2 s.
+- **Salas que travam**: uma sala de combate fecha as portas ao entrar e abre quando a ameaça é contida. Entrada, item, posto e recompensa nunca travam.
+- **Itens e ferramentas**: a Reserva (2 cargas por órgão), o Pulso magnético, o Reparo e o Soro, mais o **item do órgão**, que fica com o jogador até o fim do caso.
+- **Chefes** com fases, barra própria e regras que reutilizam o que o jogador aprendeu no órgão.
 
-### Conteúdo planejado
+## Os quatro casos
 
-**Fase 1 — bactérias e células saudáveis**
+| Caso | Paciente | Órgãos | Duração-alvo |
+| --- | --- | --- | --- |
+| **1 — Léo** | Léo Martins Ferreira, 16 anos | sangue → coração, vias aéreas, pulmão, intestino | cerca de 25 min |
+| **2 — malária** | Ana Beatriz Souza, 15 anos, comunidade ribeirinha do Amazonas | uma dungeon (fígado e sangue) | cerca de 7 min |
+| **3 — Chagas** | João Pedro Almeida, 17 anos, interior do Pará | uma dungeon (sangue e músculo do coração) | cerca de 7 min |
+| **4 — tuberculose** | Gabriel Rocha, 18 anos, São Paulo | uma dungeon; é o caso final | cerca de 8 min |
 
-A primeira fase trabalha a diferenciação entre bactérias e células saudáveis, incluindo a abordagem de Gram-positivas e Gram-negativas. A informação obtida no scanner deve ter função prática na escolha da ação do jogador.
+Os casos 1 a 3 ficam abertos desde o início. O caso 4 abre quando os três primeiros forem vencidos ao menos uma vez. A tecla `U` de QA (só no Debug) libera tudo sem gravar progresso.
 
-**Vias aéreas — vírus**
+### Armas e itens por órgão
 
-Três vírus começam dentro de células do paciente (ciclo lisogênico); a célula infectada rompe e libera vírus livres que infectam outras. As armas são a Neutralização (anticorpos, só no vírus livre) e o Ataque T (lise da célula infectada, com custo nos vitais). Regras em [fase2-virus.md](docs/game-design/fase2-virus.md).
+| Órgão | Armas | Item do órgão |
+| --- | --- | --- |
+| Léo — sangue → coração | Ruptura, Dissolução e Reserva (2 cargas) | **Bisturi**: corta coágulo e fibrina e tira a armadura do chefe |
+| Léo — vias aéreas | Neutralização (anticorpos) | **Ataque T**: lise da célula infectada |
+| Léo — pulmão | Ruptura (não age em fungo — é a lição) | **Perfuração** (antifúngico) |
+| Léo — intestino | Ruptura (mata o *C. difficile* e também a microbiota que acertar) | **Espectro estreito**: o tiro atravessa os aliados |
+| Malária | Esquizonticida | **Cura radical**: age no hipnozoíto dormente |
+| Chagas | Tripanocida | **Ataque T**: destrói a célula do músculo com ninho |
+| Tuberculose | Ruptura e Dissolução (sem efeito no bacilo de Koch — a pegadinha) | **Coloração de Ziehl-Neelsen**, que libera o **Tratamento combinado** |
 
-**Pulmão — fungos**
+As armas são **regra do jogo, inspiradas em tratamentos reais**; a classificação biológica de cada uma está em [conteúdo biológico](docs/game-design/conteudo-biologico.md).
 
-Leveduras que brotam e colônias de bolor com hifas que crescem como parede e soltam esporos. As armas são a Perfuração e a Ruptura (que não age em fungo). Regras em [fase3-fungos.md](docs/game-design/fase3-fungos.md).
+### Salas, rota e progressão
 
-**Salas e rota**
+- Cada sala é um arquivo de texto em `assets/salas/<caso>/`, com cabeçalho e uma grade de 20 linhas por 40 colunas. A geometria, a colisão e as âncoras de encontro saem da grade.
+- Os encontros são sorteados por sala a partir dos modelos do caso; uma sala que trava nunca exige uma arma que o jogador ainda não tem.
+- **Puzzles** (um por órgão) usam o item recém-obtido: coloração de Gram, células escondidas, corrida da hifa, ponte de plasmídeo, ciclo sincronizado, interceptação e coloração de Ziehl-Neelsen.
+- No caso do Léo, depois do primeiro órgão o jogador escolhe a **rota** (vias aéreas ou pulmão); o órgão deixado por último fica mais difícil.
+- A partida é **arcade**: ao zerar a integridade ou os vitais, aparece **CONTINUAR? 9…0**. São três continues por caso; continuar recomeça o órgão atual com a **pontuação pela metade** e os vitais com piso de 60. Recusar, ou chegar a zero, leva ao Game Over do caso.
 
-Cada fase tem três salas de 640 px. Entrar numa sala com ameaça fecha as portas dela; a sala abre quando não sobra ameaça (ou só resistentes, com a Reserva esgotada). Nas salas que o Nanobô ainda não visitou, as bactérias se dividem mais devagar. Depois da Fase 1, a tela da rota escolhe a próxima fase: a que fica por último espera e piora (o lisogênico dos vírus começa 3 s mais curto, ou o pulmão ganha um esporo a mais).
+### Pontuação e recordes
+
+- **+10 por ameaça** inicial neutralizada; filhas de divisão, brotos e esporos valem 0.
+- **−5 por resistência** gerada; o placar nunca fica negativo.
+- **Bônus de vitais** no fim do órgão (vitais × 0,5), **bônus de sala** (conter dentro do tempo-alvo e sem dano) e **bônus de chefe**.
+- **Combo** de decisões certas seguidas, até ×4; um erro zera.
+- **Nota do órgão** (S/A/B/C), carimbada nos Resultados, calculada sobre pontos, tempo, vitais e erros.
+- **Top 10 por caso** em `nanobo_ranking_<caso>.txt`; o nome é pedido na Vitória e só a Vitória grava. O `nanobo_ranking.txt` antigo fica no disco e não é importado.
+- **Fichário** (`nanobo_diario.txt`) com as anotações e conversas já lidas, e **progresso** dos casos (`nanobo_progresso.txt`).
+- **Opções** (`nanobo_opcoes.txt`): volume da música, volume dos efeitos, tela cheia, tremor de tela e velocidade do texto.
 
 ## Controles atuais
 
 | Controle | Ação |
 | --- | --- |
 | setas ou `WASD` | mover o Nanobô |
-| cursor | mirar; dentro da fase o cursor do sistema vira a mira desenhada |
+| cursor | mirar; dentro da partida o cursor do sistema vira a mira desenhada |
 | botão esquerdo | atirar na direção do cursor |
-| botão direito sobre o agente | escanear: revela a próxima camada do alvo sob o cursor |
-| `1` / `2` / `3` ou roda do mouse | trocar a arma da fase (o `3` é a Reserva, só onde há bactéria) |
+| botão direito sobre o agente | escanear: revela a próxima camada do alvo (instantâneo) |
+| `1` / `2` / `3` | escolher a ferramenta da posição na fase |
+| `4` | escolher o item do órgão, quando o caso já o carrega |
 | `X` | defesa: 2 s de imunidade e 3 s de recarga |
-| `ESC` | pausar / retomar; no briefing, pular |
-| `ENTER` | confirmar o botão em foco, avançar diálogo, nova partida |
-| setas no menu | andar o foco pelos seis botões (INICIAR, DESAFIO DO DIA, PROTOCOLOS, COMO JOGAR, RECORDES, DIARIO) |
-| `1` a `4` no painel PROTOCOLOS | ligar e desligar cada protocolo |
-| clique | qualquer botão do menu, da rota (VIAS AEREAS / PULMAO) e das telas finais |
+| `Q` | soltar o Pulso magnético (destrói tiros inimigos e empurra os agentes) |
+| `E` | abrir a estação de coloração quando o Nanobô está sobre o tile `S` |
+| `1` a `4` na estação | escolher o reagente; o `3` segura o álcool |
+| `ENTER` | confirmar o botão em foco |
+| `ESPAÇO` | avançar a abertura, o diálogo e a anotação; no "como jogar", adiantar |
+| `ESC` | pausar / retomar; no briefing, pular; fechar painéis |
+| setas no menu | andar o foco pelos seis botões (JOGAR, FICHÁRIO, COMO JOGAR, RECORDES, OPÇÕES, SAIR) |
+| setas no painel RECORDES | trocar o caso do Top 10 |
+| clique | qualquer botão do menu, dos casos, da rota e das telas finais |
 | `F11` | tela cheia |
 | `F1` | medição de fps e tempo de quadro |
 
-> `ESPAÇO` e `J` **não são mais** ataque e scanner desde #198: o mouse controla mira, ataque e scanner, e o teclado fica com movimento, defesa, troca de arma, pausa e navegação.
+> O mouse controla mira, ataque e scanner; o teclado fica com movimento, defesa, ferramentas, pausa e navegação. `ESPAÇO` e `J` não são mais ataque e scanner.
 
-> `F`, `G`, `H`, `J`, `K` e `L` são teclas de QA e existem apenas no build Debug (concluir a fase, forçar Game Over, identificar tudo, uma camada a mais em todos, criar biofilme e nuvem, encurtar o lisogênico). O Release não permite saltar estados.
+> `F`, `G`, `H`, `J`, `K`, `L`, `B` e `U` são teclas de QA e existem apenas no build Debug (concluir o órgão, forçar o CONTINUAR?/Game Over, identificar tudo, uma camada a mais em todos, criar biofilme e nuvem, encurtar o lisogênico, pular para o chefe e liberar os casos). O Release não permite saltar estados.
 
 ## Requisitos da disciplina
 
@@ -97,15 +118,15 @@ Os requisitos finais registrados no planejamento do projeto são:
 - Uso máximo de 100 MB de RAM.
 - Instalador para Windows.
 
-Animação por spritesheet, música e efeitos sonoros entraram em 11/11/2026 (#30–#32), e o uso de RAM medido no Release é de 90,62 MB de pico por working set (29/11, tela de 1280×720; #115). A entrega final deve cumprir o restante. O MVP foi centrado na Fase 1 para validar o núcleo jogável; a Fase 2 mínima entrou em 04/11 para fechar o fluxo entre fases, e a completa é M5.
+Animação por spritesheet, música e efeitos sonoros entraram em 11/11/2026 (#30–#32). O limite de RAM é medido no Release e o roteiro datado está em [Medição de memória](docs/planejamento/qa-memoria.md). O instalador é montado por `instalador/montar_distribuicao.ps1` e empacotado pelo projeto `instalador/Nanobo.Instalador.vdproj`.
 
 ## Tecnologias
 
 | Tecnologia | Uso |
 | --- | --- |
-| **C** | Linguagem principal |
+| **C11** | Linguagem principal |
 | **Allegro 5** | Biblioteca para desenvolvimento do jogo 2D |
-| **Visual Studio** | Ambiente de desenvolvimento atual |
+| **Visual Studio 2022** | Ambiente de desenvolvimento (toolset v143) |
 | **Git / GitHub** | Versionamento e colaboração |
 
 ## Como compilar e executar
@@ -114,32 +135,71 @@ Pré-requisitos: **Windows** e **Visual Studio 2022** com a carga de trabalho de
 
 1. Abra `Nanobo.sln` no Visual Studio.
 2. Na primeira vez, deixe o Visual Studio **restaurar os pacotes NuGet** — `Allegro 5.2.11.3` e `AllegroDeps 1.16.0`, listados em `packages.config`. Se o build reclamar de `packages\Allegro*.targets` ausente, restaure os pacotes; não edite o projeto para contornar.
-3. Escolha a configuração **Debug | x64** e compile com `Ctrl+Shift+B`. As configurações Win32 são legadas. O projeto compila em **C11** (`/std:c11`) com nível de aviso 4: código novo precisa compilar nos dois.
+3. Escolha a configuração **Debug | x64** (ou **Release | x64**) e compile com `Ctrl+Shift+B`. As configurações Win32 são legadas. O projeto compila em **C11** (`/std:c11`) com nível de aviso 4 e exige **zero avisos**.
 4. Execute a partir da **raiz do repositório** (a pasta onde está `Nanobo.sln`): o jogo carrega os recursos por caminho relativo, como `assets/sprites/nanobo_spritesheet.png`.
 
-O executável fica em `x64\Debug\Nanobo.exe`, ou `x64\Release\Nanobo.exe` quando a configuração é Release.
+O executável fica em `x64\Debug\Nanobo.exe`, ou `x64\Release\Nanobo.exe` na configuração Release.
+
+Sem a IDE, a partir da raiz do repositório:
+
+```powershell
+& "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" `
+    Nanobo.vcxproj -p:Configuration=Debug -p:Platform=x64 -t:Build -v:minimal -nologo
+```
+
+Em outra máquina, localize o MSBuild com `vswhere -latest -requires Microsoft.Component.MSBuild -find "MSBuild/**/Bin/MSBuild.exe"`. Feche o `Nanobo.exe` antes de recompilar: o executável aberto trava o link (`LNK1104`).
+
+## Testes
+
+Os testes **não ficam no repositório**: vivem na pasta irmã `../Nanobo-testes/`, compartilhada entre as árvores de trabalho.
+
+- **Testes de módulo (`t3`)** — compilam os módulos puros (sem Allegro) e uma área por vez:
+
+  ```bash
+  NANOBO_SRC=$PWD bash ../Nanobo-testes/t3/build_tests.sh                     # todas as áreas
+  NANOBO_SRC=$PWD bash ../Nanobo-testes/t3/build_tests.sh level,items,score    # áreas escolhidas
+  ```
+
+  Saída esperada: `N passaram, 0 falharam`.
+
+- **Harness de regras** — compila `src/gameplay`, `src/entities` e `src/core` junto do `harness_combate.c` e roda as regras da partida:
+
+  ```bash
+  NANOBO_SRC=$PWD TMPDIR="$TEMP" bash ../Nanobo-testes/build_harness.sh
+  ```
+
+  Saída esperada: `N passaram, 0 falharam`. O `TMPDIR` aponta para uma pasta sem acentos porque o `cmd.exe` não lê o caminho do repositório.
+
+- **Texto desenhado** — confere que toda string da interface está registrada em [textos do jogo](docs/game-design/textos-do-jogo.md):
+
+  ```powershell
+  python -I ../Nanobo-testes/conferir_textos.py .
+  ```
+
+  Saída esperada: `0/0`.
 
 ## Estrutura do projeto
 
 ```text
 Nanobo/
-├── src/                    # Código-fonte
-│   ├── core/               # Máquina de estados das cenas
-│   ├── entities/           # Entidades do jogo
-│   ├── gameplay/           # Regras (gameplay.c), salas (level.c), Top 10 (ranking.c) e diário (diary.c)
-│   ├── render/             # Desenho do mundo (world.c) e efeitos de impacto (feel.c)
+├── src/                    # Código-fonte (C11, 22 arquivos no .vcxproj)
+│   ├── core/               # Máquina de estados das cenas e opções
+│   ├── entities/           # Dados: agentes, fases, casos e chefes
+│   ├── gameplay/           # Regras, salas (level.c), itens, pontuação, chefes,
+│   │                       # puzzles, Top 10, diário/progresso
+│   ├── render/             # Mundo, efeitos (feel.c), tiles e desenho dos chefes
 │   ├── scenes/             # Enum das cenas
-│   └── ui/                 # Kit de interface, HUD e telas (ui_kit.c, hud.c, screens.c)
+│   └── ui/                 # Kit de interface, HUD, telas, diálogos e fichário
 │
 ├── assets/                 # Recursos utilizados pelo jogo
-│   ├── sprites/
-│   ├── backgrounds/
-│   ├── audio/
-│   │   ├── music/
-│   │   └── sfx/
-│   ├── fonts/
+│   ├── salas/              # As salas de texto de cada caso
+│   ├── sprites/            # Agentes, chefes, retratos, adereços, tiles e ícones
+│   ├── backgrounds/        # Fundos das telas
+│   ├── audio/              # Música (music/) e efeitos (sfx/)
+│   ├── fonts/              # Fonte de bitmap do jogo
 │   └── data/
 │
+├── instalador/             # Projeto do MSI e script de distribuição
 ├── docs/                   # Documentação do projeto
 │   ├── game-design/
 │   ├── planejamento/
@@ -149,7 +209,7 @@ Nanobo/
 └── Nanobo.vcxproj          # Projeto do Visual Studio
 ```
 
-> **Atenção:** entram na compilação os `<ClCompile>` listados em `Nanobo.vcxproj` (vinte e um em 30/11; a lista do projeto é a fonte de verdade). O `src/scenes/scenes.h` também é compilado, porque `src/core/game.h` o inclui.
+> **Atenção:** entram na compilação apenas os `<ClCompile>` listados em `Nanobo.vcxproj`; a lista do projeto é a fonte de verdade. O `src/scenes/scenes.h` também é compilado, porque `src/core/game.h` o inclui.
 
 ## Planejamento acadêmico
 
@@ -161,7 +221,7 @@ Nanobo/
 | MVP | 04/11/2026 | Entrega acadêmica |
 | Entrega final + apresentação | 02/12/2026 | Entrega acadêmica |
 
-Cada etapa corresponde a 20% da avaliação conforme o planejamento acadêmico registrado para o projeto. Entre os marcos acadêmicos existem dois marcos internos, **M3.5 — Construção do Core Gameplay** (21/10) e **M5 — Release Candidate** (29/11), que não compõem nota.
+Cada etapa corresponde a 20% da avaliação conforme o planejamento acadêmico registrado para o projeto. Entre os marcos acadêmicos existem marcos internos, como o **M5 — Release Candidate**, que não compõem nota.
 
 A lista completa dos marcos, com o objetivo e o critério de foco de cada um, está em [Milestones](docs/planejamento/milestones.md).
 
@@ -173,11 +233,13 @@ A lista completa dos marcos, com o objetivo e o critério de foco de cada um, es
 - [GDD](docs/game-design/gdd.md)
 - [Escopo](docs/game-design/escopo.md)
 - [Decisões de Game Design](docs/game-design/decisoes.md)
-- [Estados do vírus da Fase 2](docs/game-design/fase2-virus.md)
-- [Fungos da Fase 3](docs/game-design/fase3-fungos.md)
+- [Desenho do Nanobô 3.0](docs/superpowers/specs/2026-11-29-nanobo3-design.md)
+- [Contrato do Nanobô 3.0](docs/superpowers/specs/2026-11-29-nanobo3-contrato.md)
 - [Conteúdo biológico e objetivos de aprendizagem](docs/game-design/conteudo-biologico.md)
 - [Glossário](docs/game-design/glossario.md)
 - [Regras do scanner](docs/game-design/scanner.md)
+- [Estados do vírus da Fase 2](docs/game-design/fase2-virus.md) *(histórico do 2.x)*
+- [Fungos da Fase 3](docs/game-design/fase3-fungos.md) *(histórico do 2.x)*
 - [Referências biológicas das Issues #2 e #177](docs/planejamento/referencias-biologicas-issues-2-177.md)
 - [Kanban](docs/planejamento/kanban.md)
 - [Milestones](docs/planejamento/milestones.md)
