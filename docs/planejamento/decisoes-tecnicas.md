@@ -4,7 +4,7 @@
 
 ## 1. Linguagem, ambiente e dependências
 
-- A linguagem do projeto é **C11**.
+- A linguagem de programação do projeto é **C**.
 - O ambiente de desenvolvimento adotado é **Visual Studio 2022**, com toolset **v143** nas configurações x64.
 - O projeto usa **Allegro 5.2.11.3** e **AllegroDeps 1.16.0**, restaurados pelo NuGet conforme `packages.config`.
 - As configurações de referência são **Debug | x64** e **Release | x64**. As configurações Win32 permanecem no arquivo do Visual Studio por compatibilidade histórica, mas não são o alvo de desenvolvimento atual.
