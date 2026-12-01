@@ -211,7 +211,7 @@ int hypnozoites_left(void);
 #define PATIENT_VITALS_MAX 100.0f
 #define CELL_SHOT_VITALS 15.0f
 #define CELL_LOSS_VITALS 20.0f
-// resistente isolada pela equipe ao chegar no destino sem Reserva: vitais por bacteria
+// resistente isolada pela equipe ao conter a sala sem Reserva: vitais por bacteria
 #define RESISTANT_ISOLATION_VITALS 15.0f
 #define CELL_HEALTH 100.0f
 #define VITALS_MIN_BETWEEN 60.0f
@@ -315,7 +315,7 @@ float player_slow_factor(void);
 // tecla de QA K: um biofilme e uma nuvem de endotoxina perto do nanobo (#237)
 void qa_spawn_hazards(void);
 
-// teclas de QA F e H: elimina toda ameaca e poe o nanobo no destino, para a
+// teclas de QA F e H: elimina toda ameaca e poe o nanobo na saida do orgao, para a
 // conclusao real disparar (#70); com identify, le os agentes antes (#67)
 void debug_complete_phase(bool identify);
 
@@ -477,10 +477,10 @@ typedef enum
     GOAL_DESTINATION = 1
 } ObjectiveGoal;
 
-// meta de agora: sem ameacas, ir ao destino
+// meta de agora: sem ameacas, seguir para a proxima sala (ou para a saida)
 ObjectiveGoal objective_goal(void);
 
-// so sobram bacterias resistentes e a Reserva acabou: a equipe as isola no destino
+// so sobram bacterias resistentes e a Reserva acabou: a equipe as isola na sala
 bool resistant_isolation_pending(void);
 
 // segundos que faltam do aviso na tela, 0 sem aviso; e a meta que ele mostra

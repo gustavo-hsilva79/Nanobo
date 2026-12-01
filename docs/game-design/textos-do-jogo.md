@@ -302,7 +302,7 @@ A barra fica no alto da faixa do mundo (`src/ui/hud.c`); o cartão de entrada, o
 | CH-18e | Aspergillus, Perfuração com amarras de pé | `corte as amarras do <wR:Bisturi> antes de furar o núcleo` | 51 | Task 7 |
 | CH-18f | Aspergillus, arma errada no núcleo | `o fungo pede a <wF:Perfuração> no núcleo` | 35 | Task 7 |
 | CH-19a | pseudomembrana, arma errada no núcleo | `o núcleo pede <wN:Espectro estreito> ou <wR:Ruptura>` | 42 | Task 7 |
-| CH-20a | aviso de objetivo na sala do chefe, enquanto ele vive | `Objetivo: derrote o chefe` | 25 | Task 7; revisão round 1 |
+| CH-20a | — | `Objetivo: derrote o chefe` | — | Task 7; saiu em 01/12 (QA): com o chefe vivo a barra de vida e o cartao de entrada ja ocupam o alto, e nenhum toast entra ali |
 | CH-20b | aviso de objetivo depois do abate, com a saída aberta | `saída aberta: siga para a saída` | 30 | Task 7; revisão round 1 |
 | CH-21a | esquizonte, recaída dos hipnozoítos | `recaída: os hipnozoítos esquecidos voltaram` | 43 | Task 8 |
 | CH-21b | esquizonte, onda de merozoítos | `uma onda de merozoítos: proteja as hemácias` | 43 | Task 8 |
@@ -685,12 +685,12 @@ Tier 1: nome e forma. Tier 2: grupo e estrutura. Tier 3: comportamento. Tier 4: 
 | CT-49 | — | `interprete as informações do scanner antes de atacar` | — | varredura de 05/11; saiu do menu em 28/11 (MN-05): o conteúdo foi para a cena como jogar (HW-01 a HW-04) |
 | CT-50 | — | `neutralize as bactérias e vá ao destino` | — | varredura de 05/11; encurtada em 15/11 (#243); saiu do HUD em 28/11 (HD-01): vira uma variante do aviso de objetivo OB-01 |
 | CT-51 | — | `vá ao destino` | — | varredura de 05/11; #243; saiu do HUD em 28/11 (HD-01): vira uma variante do aviso de objetivo OB-01 |
-| CT-52 | mundo / marca de destino | `destino` | 7 | varredura de 05/11 |
-| OB-01 | aviso de objetivo, topo do mundo (Fase 1) | `Objetivo: elimine as bactérias e derrote o {chefe}` | 48 | redesenho de 28/11; substitui a CT-50; `destino` em âmbar; 3.0 (01/12): o órgão termina no chefe |
-| OB-02 | aviso de objetivo, topo do mundo (Fase 2) | `Objetivo: elimine os vírus e derrote o {chefe}` | 44 | redesenho de 28/11; substitui a CT-42; `destino` em âmbar; 3.0 (01/12): o órgão termina no chefe |
-| OB-03 | aviso de objetivo, topo do mundo (Fase 3) | `Objetivo: elimine os fungos e derrote o {chefe}` | 45 | redesenho de 28/11; substitui a CT-42b; `destino` em âmbar; 3.0 (01/12): o órgão termina no chefe |
-| OB-04 | aviso de objetivo, ameaças zeradas | `Ameaças eliminadas! Agora vá ao {destino}` | 39 | redesenho de 28/11; substitui a CT-51; `destino` em âmbar |
-| OB-05 | aviso de objetivo, só sobram resistentes e a Reserva acabou | `Sem {Reserva}: vá ao {destino}; a equipe isola as resistentes (-15 vitais cada)` | 75 | decisão de 27/11 (contenção), D1; `Reserva` e `destino` em âmbar; no lugar da OB-04 |
+| CT-52 | mundo / marca de destino | `destino` | 7 | varredura de 05/11; saiu no 3.0 (01/12): a saída do órgão é a passagem desenhada, não a marca |
+| OB-01 | aviso de objetivo, topo do mundo (Fase 1) | `Objetivo: elimine as bactérias e derrote o {chefe}` | 48 | redesenho de 28/11; substitui a CT-50; `{chefe}` em âmbar; 3.0 (01/12): o órgão termina no chefe |
+| OB-02 | aviso de objetivo, topo do mundo (Fase 2) | `Objetivo: elimine os vírus e derrote o {chefe}` | 44 | redesenho de 28/11; substitui a CT-42; `{chefe}` em âmbar; 3.0 (01/12): o órgão termina no chefe |
+| OB-03 | aviso de objetivo, topo do mundo (Fase 3) | `Objetivo: elimine os fungos e derrote o {chefe}` | 45 | redesenho de 28/11; substitui a CT-42b; `{chefe}` em âmbar; 3.0 (01/12): o órgão termina no chefe |
+| OB-04 | aviso de objetivo, ameaças zeradas e a sala ainda aberta | `Ameaças eliminadas! Siga para a próxima sala` | 44 | 3.0 (01/12): troca o `destino` do 2.x pelo fluxo de salas; também é o texto das fases sem meta própria |
+| OB-05 | aviso de objetivo, só sobram resistentes e a Reserva acabou | `Sem {Reserva}: a equipe isola as resistentes (-15 vitais cada)` | 60 | decisão de 27/11 (contenção), D1; 3.0 (01/12): sem `destino`, a isolação é da equipe ao conter a sala; `Reserva` em âmbar; no lugar da OB-04 |
 | CT-53 | — | `PAUSE` | — | varredura de 05/11; saiu em 28/11: substituída pela PA-01 |
 | CT-54 | — | `esc para voltar` | — | varredura de 05/11; saiu em 28/11: substituída pela PA-06 |
 | PA-01 | pausa, título (y 82) | `PAUSA` | 5 | redesenho de 28/11; substitui a CT-53. Painel de 480 px (x 80 a 560, y 70 a 286), texto de x 96 a 544 (limite 56 caracteres) |

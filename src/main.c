@@ -607,6 +607,15 @@ bool load_resources()
         return false;
     }
 
+    // uma linha por Laser do 3.0: sem as 12 linhas, as armas dos casos 2 a 4
+    // desenham fora do bitmap e o tiro some (QA de 01/12)
+    if (al_get_bitmap_height(shots_sheet) < SHOT_FRAME * (LASER_COMBINED + 1)
+        || al_get_bitmap_height(impacts_sheet) < IMPACT_FRAME * 3)
+    {
+        printf("couldn't load shots or impacts: sheet has too few rows\n");
+        return false;
+    }
+
     nanobo_icon = al_load_bitmap("assets/sprites/icone_nanobo.png");
     heart_pulse = al_load_bitmap("assets/sprites/coracao_pulso.png");
     battery_bar = al_load_bitmap("assets/sprites/barra_bateria.png");
@@ -633,6 +642,25 @@ bool load_resources()
     {
         printf("couldn't load portraits\n");
         return false;
+    }
+
+    // os retratos dos casos sao arte de 64x64: arquivo de outro tamanho deixava
+    // a moldura da ficha com margem vazia (QA de 01/12)
+    {
+        ALLEGRO_BITMAP* portraits[4] = {
+            portrait_leo, portrait_paciente2, portrait_paciente3, portrait_paciente4
+        };
+        int p;
+
+        for (p = 0; p < 4; p++)
+        {
+            if (al_get_bitmap_width(portraits[p]) != PORTRAIT_PX
+                || al_get_bitmap_height(portraits[p]) != PORTRAIT_PX)
+            {
+                printf("couldn't load portraits: wrong size\n");
+                return false;
+            }
+        }
     }
 
     // chefes do 3.0: a arte da Task 12, dois quadros por chefe
@@ -1526,6 +1554,16 @@ void handle_key_down(int key)
         return;
     }
 
+#ifdef _DEBUG
+    // U libera os casos sem gravar progresso; vale tambem na escolha de casos,
+    // onde o teste do TB precisa dos quatro abertos (QA de 01/12)
+    if (key == ALLEGRO_KEY_U)
+    {
+        qa_unlock_all();
+        return;
+    }
+#endif
+
     // conversa aberta: ENTER avanca e ESC pula; as outras teclas nao atravessam (F2c)
     if (conversation_open_now()
         && (scene == GAME_SCENE_GAME || scene == GAME_SCENE_BRIEFING
@@ -1924,6 +1962,8 @@ void handle_key_down(int key)
     else if (key == ALLEGRO_KEY_N)
     {
         debug_contain_room();
+        // o toast da sala trancada sai na hora: o testador ve a sala ja contida
+        barks_reset();
     }
     // K poe um biofilme e uma nuvem de endotoxina perto do nanobo (#237)
     else if (key == ALLEGRO_KEY_K)
@@ -1939,11 +1979,6 @@ void handle_key_down(int key)
     else if (key == ALLEGRO_KEY_H)
     {
         debug_complete_phase(true);
-    }
-    // U libera os casos sem gravar progresso, para testar CASES e o TB (Task 4)
-    else if (key == ALLEGRO_KEY_U)
-    {
-        qa_unlock_all();
     }
 #endif
 }

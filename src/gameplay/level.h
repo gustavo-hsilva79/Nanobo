@@ -17,6 +17,11 @@
 #define LEVEL_MAX_ROOMS 8
 #define ROOM_TRANSITION_TIME 0.35f
 
+// entrada da sala do chefe: o nanobo entra fundo (nao nasce na porta nem sob a
+// faixa de cima, onde ficam a barra de vida e o cartao de entrada), QA de 01/12
+#define BOSS_ENTRY_DEPTH 140.0f
+#define BOSS_ENTRY_TOP 112.0f
+
 typedef enum { ROOM_ENTRY, ROOM_COMBAT, ROOM_PUZZLE, ROOM_ITEM, ROOM_REST, ROOM_REWARD, ROOM_BOSS } RoomType;
 typedef enum { TILE_FLOOR, TILE_WALL, TILE_DOOR, TILE_VALVE, TILE_CURRENT, TILE_CUTTABLE,
                TILE_MUCUS, TILE_VESSEL, TILE_PEDESTAL, TILE_REST, TILE_STATION, TILE_EXIT,

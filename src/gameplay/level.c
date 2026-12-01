@@ -1897,26 +1897,35 @@ static void position_player_at_door(int from, int to)
     float ox = level_room_origin_x(to);
     float oy = level_room_origin_y(to);
     float margin = (float)TILE + (float)PLAYER_RADIUS + 1.0f;
+    bool boss_room = rooms[to].type == ROOM_BOSS;
+    float depth = boss_room ? BOSS_ENTRY_DEPTH : margin;
 
     if (rooms[to].gx > rooms[from].gx)
     {
-        player.x = ox + margin;
+        player.x = ox + depth;
         player.y = fminf(fmaxf(player.y, oy + margin), oy + (float)ROOM_PX_H - margin);
     }
     else if (rooms[to].gx < rooms[from].gx)
     {
-        player.x = ox + (float)ROOM_PX_W - margin;
+        player.x = ox + (float)ROOM_PX_W - depth;
         player.y = fminf(fmaxf(player.y, oy + margin), oy + (float)ROOM_PX_H - margin);
     }
     else if (rooms[to].gy > rooms[from].gy)
     {
         player.x = fminf(fmaxf(player.x, ox + margin), ox + (float)ROOM_PX_W - margin);
-        player.y = oy + margin;
+        player.y = oy + depth;
     }
     else
     {
         player.x = fminf(fmaxf(player.x, ox + margin), ox + (float)ROOM_PX_W - margin);
-        player.y = oy + (float)ROOM_PX_H - margin;
+        player.y = oy + (float)ROOM_PX_H - depth;
+    }
+
+    // na sala do chefe o nanobo nunca nasce sob a faixa de cima (barra de vida
+    // e cartao de entrada) nem colado na porta (Task 7, QA de 01/12)
+    if (boss_room && player.y < oy + (float)BOSS_ENTRY_TOP)
+    {
+        player.y = oy + (float)BOSS_ENTRY_TOP;
     }
 
     player.vx = 0.0f;
