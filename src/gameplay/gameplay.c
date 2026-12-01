@@ -253,16 +253,16 @@ float agent_radius(int index)
         return (float)SPORE_RADIUS;
     }
 
-    // o merozoito e menor que a bacteria: o sprite tem 16 px (#Task 11)
+    // o merozoito e menor que a bacteria: 2*7+2 = 16 px, o tamanho do sprite
     if (agents[index].species == SPECIES_PLASMODIUM)
     {
-        return 8.0f;
+        return 7.0f;
     }
 
-    // macrofago e uma celula de defesa, maior que a bacteria
+    // macrofago e uma celula de defesa: 2*15+2 = 32 px, o tamanho do sprite
     if (agents[index].species == SPECIES_MACROPHAGE)
     {
-        return 18.0f;
+        return 15.0f;
     }
 
     return (float)BACTERIA_RADIUS;
@@ -629,11 +629,19 @@ const char* layer_one_text(int index)
     {
         int v = cell_virus(index);
 
-        // celula infectada: a leitura mostra o estado e o tempo do parasita (#87)
+        // celula infectada: a leitura mostra o estado e o tempo do parasita (#87).
+        // no puzzle do ciclo quem conta o tempo e o ciclo da sala, nao o parasita
         if (v != -1 && agents[v].species == SPECIES_PLASMODIUM)
         {
-            snprintf(text, sizeof(text), "hemácia infectada · esquizonte · %d s",
-                (int)ceilf(agents[v].stage_timer));
+            int seconds = (int)ceilf(agents[v].stage_timer);
+
+            if (puzzle_is(PUZZLE_CYCLE))
+            {
+                seconds = (int)ceilf((1.0f - puzzle_cycle_progress())
+                    * PLASMODIUM_CYCLE_TIME);
+            }
+
+            snprintf(text, sizeof(text), "hemácia infectada · esquizonte · %d s", seconds);
             return text;
         }
 
@@ -905,6 +913,13 @@ const char* layer_two_reason(int index)
 
     if (species == SPECIES_MYCOBACTERIUM)
     {
+        // sem o Ziehl-Neelsen, o BAAR ainda nao foi revelado: nada de entregar
+        // a resposta na sala 1, onde o Gram falha de proposito (spec §8.5)
+        if (!case_has_item(ITEM_ZIEHL))
+        {
+            return "procarionte · sem núcleo: DNA solto no nucleoide";
+        }
+
         return "procarionte · BAAR: parede com ácidos micólicos";
     }
 
@@ -1595,7 +1610,10 @@ static void virus_tool_hit(Laser laser, int j)
 
     if (v != -1)
     {
-        set_feedback("leia a célula antes do <wT:Ataque T>");
+        // a mensagem acompanha a arma do caso: o Esquizonticida nao e o Ataque T
+        set_feedback(laser == LASER_SCHIZONTICIDE
+            ? "leia a célula antes de usar."
+            : "leia a célula antes do <wT:Ataque T>");
     }
     else if (agents[j].species == SPECIES_VIRUS)
     {
@@ -2014,8 +2032,12 @@ static void hit_projectiles()
                     {
                         set_feedback("colônia germinada destruída: sem pontos");
                     }
-                    // filha da divisao e broto de levedura nao pontuam (27/11)
-                    else if (species_is_bacterium(agents[j].species) && j >= agents_initial())
+                    // filha da divisao, broto de levedura e parasita que o chefe
+                    // ou o estouro soltou tambem nao pontuam (27/11, Task 11)
+                    else if (j >= agents_initial()
+                        && (species_is_bacterium(agents[j].species)
+                            || agents[j].species == SPECIES_PLASMODIUM
+                            || agents[j].species == SPECIES_TRYPANOSOMA))
                     {
                         set_feedback("filha eliminada: sem pontos");
                     }
@@ -2667,24 +2689,31 @@ static void fire(float dx, float dy)
 
     // a Lise so dispara contra a celula infectada ja lida, a primeira coisa no
     // caminho do tiro; numa celula saudavel ela nao dispara (#88). na sala das
-    // celulas escondidas o tiro sai em qualquer celula: errar custa vitais (Task 9)
-    if (player.laser == LASER_LYSE && !puzzle_is(PUZZLE_HIDDEN))
+    // celulas escondidas o tiro sai em qualquer celula: errar custa vitais (Task 9).
+    // na sala do chefe o alvo e o corpo do chefe: o ninho de amastigotas nao
+    // tem celula infectada no caminho, e o tiro precisa sair
     {
-        int first = first_agent_on_ray(dx, dy);
-        int v = (first != -1 && agents[first].species == SPECIES_CELL) ? cell_virus(first) : -1;
+        const RoomDef* room = level_room(level_current_room());
+        bool boss_room = room != NULL && room->type == ROOM_BOSS;
 
-        if (v == -1)
+        if (player.laser == LASER_LYSE && !puzzle_is(PUZZLE_HIDDEN) && !boss_room)
         {
-            set_feedback("o <wT:Ataque T> só age em célula infectada");
-            emit_sfx(SFX_EVENT_WRONG);
-            return;
-        }
+            int first = first_agent_on_ray(dx, dy);
+            int v = (first != -1 && agents[first].species == SPECIES_CELL) ? cell_virus(first) : -1;
 
-        if (agents[first].layers == 0)
-        {
-            set_feedback("leia a célula antes do <wT:Ataque T>");
-            emit_sfx(SFX_EVENT_WRONG);
-            return;
+            if (v == -1)
+            {
+                set_feedback("o <wT:Ataque T> só age em célula infectada");
+                emit_sfx(SFX_EVENT_WRONG);
+                return;
+            }
+
+            if (agents[first].layers == 0)
+            {
+                set_feedback("leia a célula antes do <wT:Ataque T>");
+                emit_sfx(SFX_EVENT_WRONG);
+                return;
+            }
         }
     }
 
@@ -3136,6 +3165,9 @@ static void start_room_boss(int room, const RoomDef* def)
         return;
     }
 
+    // pulou o pedestal? o chefe pede a arma do item: entrega agora
+    grant_organ_item();
+
     ox = level_room_origin_x(room);
     oy = level_room_origin_y(room);
 
@@ -3193,9 +3225,51 @@ static void hide_in_host(int index, int host)
     }
 }
 
+// celula com o nome dado mais perto do ponto; -1 quando nao existe
+static int nearest_cell_named(const char* cell_name, float x, float y)
+{
+    int best = -1;
+    float best_d = 0.0f;
+    int i;
+
+    for (i = 0; i < agents_count; i++)
+    {
+        float d;
+
+        if (!agents[i].active || agents[i].species != SPECIES_CELL
+            || agents[i].name == NULL || strcmp(agents[i].name, cell_name) != 0)
+        {
+            continue;
+        }
+
+        d = squared_distance(x, y, agents[i].x, agents[i].y);
+
+        if (best == -1 || d < best_d)
+        {
+            best = i;
+            best_d = d;
+        }
+    }
+
+    return best;
+}
+
 // hipnozoito: dormente sem relogio, preso ao hepatocito; nao conta para a trava
 static void hide_dormant(int index, int host)
 {
+    // o hipnozoito mora no figado: prefere o hepatocito; sem nenhum na sala,
+    // aceita a celula que o nearest_host achou (Task 11)
+    if (agents[index].species == SPECIES_PLASMODIUM)
+    {
+        int hepatocyte = nearest_cell_named(hepatocyte_name,
+            agents[index].x, agents[index].y);
+
+        if (hepatocyte != -1)
+        {
+            host = hepatocyte;
+        }
+    }
+
     agents[index].stage = STAGE_DORMANT;
     agents[index].host_cell = host;
     agents[index].stage_timer = 0.0f;

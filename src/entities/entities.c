@@ -145,6 +145,9 @@ static const PhaseAgent phase_six_agents[] =
     { SPECIES_CELL, "Célula do músculo", 13, 0, SHAPE_NONE }
 };
 
+// nome do hepatocito: o hipnozoito prefere esse hospedeiro no figado (Task 11)
+const char* const hepatocyte_name = "Hepatócito";
+
 // Fase 7, tuberculose: macrofagos aliados, dois deles carregando o bacilo de
 // Koch escondido, e bacilos livres (spec §8.5)
 static const PhaseAgent phase_seven_agents[] =
@@ -355,7 +358,7 @@ const Phase phases[PHASE_COUNT] =
       phase_seven_encounters, ENCOUNTERS_OF(phase_seven_encounters),
       "tb", CASE_TB, tb_rooms,
       (int)(sizeof(tb_rooms) / sizeof(tb_rooms[0])),
-      { LASER_GRAM_POSITIVE, LASER_GRAM_NEGATIVE }, 2,
+      { LASER_GRAM_POSITIVE, LASER_GRAM_NEGATIVE, LASER_RESERVE }, 3,
       ITEM_ZIEHL, LASER_COMBINED, BOSS_GRANULOMA,
       "assets/sprites/tiles/tb.png", 4 }
 };
