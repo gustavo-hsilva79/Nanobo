@@ -32,23 +32,28 @@ O jogador deve interpretar as informações obtidas pelo scanner para decidir co
 
 ## Núcleo do jogo
 
-- Exploração de um ambiente microscópico.
-- Scanner com seleção do alvo sob o cursor, dentro do alcance, e leitura em pulsos/camadas.
-- Identificação única dos agentes encontrados.
-- Interpretação das informações do scanner para orientar a decisão do jogador.
-- Combate implementado: arma por grupo (Ruptura/Dissolução), projétil, resistência, defesa e vida.
-- Pontuação (+10 por ameaça) e bônus de identificação (+15 com 9/9) implementados; recorde persistente na forma mínima (melhor pontuação em `nanobo_hiscore.txt`); Top 10 com nome é M5.
-- Progressão por fases: Fase 1 e Fase 2 mínima implementadas.
+- Exploração de um mundo microscópico com câmera que percorre um cenário de 1920×512 unidades.
+- Scanner acionado sobre o alvo sob o cursor, dentro do alcance; revela duas camadas e registra cada identificação uma única vez.
+- Combate com ferramentas específicas para cada fase, projéteis, resistência, defesa, integridade do Nanobô e vitais do paciente.
+- **Fase 1 — bactérias:** diferenciação entre bactérias Gram-positivas, Gram-negativas e células do paciente; tratamento em doses, resistência e divisão bacteriana.
+- **Fase 2 — vírus:** ciclo lisogênico/eclipsado, ruptura da célula hospedeira, vírus livres, infecção e lise.
+- **Fase 3 — fungos:** leveduras, colônias de bolor, esporos e perigos associados ao crescimento fúngico.
+- Pontuação por ameaças elegíveis neutralizadas, bônus de identificação completa por fase e ranking persistente **Top 10** em `nanobo_ranking.txt`. O arquivo antigo `nanobo_hiscore.txt` é reconhecido para migração.
+- Progressão pelas três fases até a Vitória; derrota por integridade zerada e reinício com estado da partida restaurado.
 
-### Conteúdo planejado
+### Fases implementadas
 
 **Fase 1 — bactérias e células saudáveis**
 
-A primeira fase trabalha a diferenciação entre bactérias e células saudáveis, incluindo a abordagem de Gram-positivas e Gram-negativas. A informação obtida no scanner deve ter função prática na escolha da ação do jogador.
+O jogador identifica bactérias Gram-positivas e Gram-negativas e diferencia esses agentes das células do paciente. A leitura do scanner orienta a escolha entre Ruptura, Dissolução e a ferramenta de Reserva, quando disponível.
 
 **Fase 2 — vírus**
 
-A Fase 2 mínima (3 vírus e 3 células) entrou no build em 04/11 para fechar o fluxo entre fases. A Fase 2 completa — ciclos lítico e lisogênico e multiplicação limitada — é objetivo do M5 (#55/#83–#91). As regras biológicas e de balanceamento ainda não validadas permanecem como pendências.
+Os vírus começam no estado lisogênico dentro de células hospedeiras, podem avançar para o eclipse e romper a célula. Os vírus livres podem infectar outras células; o jogador utiliza Neutralização e Lise conforme o alvo.
+
+**Fase 3 — fungos**
+
+A fase apresenta leveduras, colônias de bolor e esporos. O jogador usa as ferramentas disponíveis para combater os fungos e proteger as células do paciente. As regras detalhadas estão em [Fase 3 — fungos](docs/game-design/fase3-fungos.md).
 
 ## Controles atuais
 
@@ -58,7 +63,7 @@ A Fase 2 mínima (3 vírus e 3 células) entrou no build em 04/11 para fechar o 
 | cursor | mirar; dentro da fase o cursor do sistema vira a mira desenhada |
 | botão esquerdo | atirar na direção do cursor |
 | botão direito sobre o agente | escanear: revela a próxima camada do alvo sob o cursor |
-| `1` / `2` ou roda do mouse | trocar a arma (Ruptura/Dissolução) |
+| `1` / `2` (e `3` na Fase 1) ou roda do mouse | selecionar/alternar entre as ferramentas disponíveis na fase atual |
 | `X` | defesa: 2 s de imunidade e 3 s de recarga |
 | `ESC` | pausar / retomar; no briefing, pular |
 | `ENTER` | iniciar partida, confirmar, nova partida |
@@ -83,7 +88,7 @@ Os requisitos finais registrados no planejamento do projeto são:
 - Uso máximo de 100 MB de RAM.
 - Instalador para Windows.
 
-Animação por spritesheet, música e efeitos sonoros entraram em 11/11/2026 (#30–#32), e o uso de RAM medido no Release é de 79,41 MB de pico por working set (#115). A entrega final deve cumprir o restante. O MVP foi centrado na Fase 1 para validar o núcleo jogável; a Fase 2 mínima entrou em 04/11 para fechar o fluxo entre fases, e a completa é M5.
+Animação por spritesheet, música e efeitos sonoros foram implementados (#30–#32). A medição da regressão final de 28/11 registrou pico de **90,01 MB de Working Set** no Release, abaixo do limite de 100 MB; consulte [QA da regressão final](docs/planejamento/qa-regressao-final.md) e [QA de memória](docs/planejamento/qa-memoria.md). O MVP foi inicialmente centrado na Fase 1; o build atual já contém as três fases.
 
 ## Tecnologias
 
@@ -96,11 +101,11 @@ Animação por spritesheet, música e efeitos sonoros entraram em 11/11/2026 (#3
 
 ## Como compilar e executar
 
-Pré-requisitos: **Windows** e **Visual Studio 2022** com a carga de trabalho de desenvolvimento para desktop com C++.
+Pré-requisitos: **Windows** e **Visual Studio** com a carga de trabalho *Desenvolvimento para desktop com C++* e o toolset MSVC **v143** (usado nas configurações x64 do projeto). O ambiente usado na validação mais recente foi Visual Studio 18 Community.
 
 1. Abra `Nanobo.sln` no Visual Studio.
 2. Na primeira vez, deixe o Visual Studio **restaurar os pacotes NuGet** — `Allegro 5.2.11.3` e `AllegroDeps 1.16.0`, listados em `packages.config`. Se o build reclamar de `packages\Allegro*.targets` ausente, restaure os pacotes; não edite o projeto para contornar.
-3. Escolha a configuração **Debug | x64** e compile com `Ctrl+Shift+B`. As configurações Win32 são legadas. O projeto compila em **C11** (`/std:c11`) com nível de aviso 4: código novo precisa compilar nos dois.
+3. Escolha **Debug | x64** ou **Release | x64** e compile com `Ctrl+Shift+B`. As configurações Win32 são legadas. A linguagem do projeto é **C**; o compilador está configurado com `/std:c11`, nível de aviso 4 e SDLCheck. Código novo deve compilar sem avisos em Debug e Release.
 4. Execute a partir da **raiz do repositório** (a pasta onde está `Nanobo.sln`): o jogo carrega os recursos por caminho relativo, como `assets/sprites/nanobo_spritesheet.png`.
 
 O executável fica em `x64\Debug\Nanobo.exe`, ou `x64\Release\Nanobo.exe` quando a configuração é Release.
@@ -109,31 +114,30 @@ O executável fica em `x64\Debug\Nanobo.exe`, ou `x64\Release\Nanobo.exe` quando
 
 ```text
 Nanobo/
-├── src/                    # Código-fonte
-│   ├── core/               # Máquina de estados das cenas
-│   ├── entities/           # Entidades do jogo
-│   ├── gameplay/           # Regras e mecânicas de gameplay
-│   └── scenes/             # Cenas e estados de jogo
-│
-├── assets/                 # Recursos utilizados pelo jogo
+├── src/
+│   ├── main.c
+│   ├── core/       # game.c, game.h — máquina de estados
+│   ├── entities/   # entities.c, entities.h — estruturas e dados das entidades
+│   ├── gameplay/   # gameplay.c, gameplay.h, ranking.c — regras e ranking persistente
+│   ├── render/     # world.c, feel.c, render.h — mundo e efeitos visuais
+│   ├── scenes/     # scenes.h — identificadores das cenas
+│   └── ui/         # ui_kit.c, hud.c, screens.c, ui.h, layout.h
+├── assets/
 │   ├── sprites/
 │   ├── backgrounds/
-│   ├── audio/
-│   │   ├── music/
-│   │   └── sfx/
-│   ├── fonts/
-│   └── data/
-│
-├── docs/                   # Documentação do projeto
+│   └── audio/      # música e efeitos sonoros
+├── docs/
 │   ├── game-design/
 │   ├── planejamento/
-│   └── arquivo/            # o que não é mais referência viva
-│
-├── Nanobo.sln              # Solução do Visual Studio
-└── Nanobo.vcxproj          # Projeto do Visual Studio
+│   ├── auditoria/
+│   └── arquivo/
+├── instalador/     # projeto .vdproj e scripts PowerShell de distribuição
+├── Nanobo.sln
+├── Nanobo.vcxproj
+└── packages.config
 ```
 
-> **Atenção:** entram na compilação os `<ClCompile>` de `Nanobo.vcxproj`: `src/main.c`, `src/core/game.c`, `src/entities/entities.c` e `src/gameplay/gameplay.c`. O `src/scenes/scenes.h` também é compilado, porque `src/core/game.h` o inclui.
+> **Arquivos compilados:** o `Nanobo.vcxproj` inclui 10 unidades `.c`: `src/main.c`, `src/core/game.c`, `src/entities/entities.c`, `src/gameplay/gameplay.c`, `src/gameplay/ranking.c`, `src/render/world.c`, `src/render/feel.c`, `src/ui/ui_kit.c`, `src/ui/hud.c` e `src/ui/screens.c`. Os arquivos `.h` são incluídos por essas unidades; não são unidades de compilação independentes.
 
 ## Planejamento acadêmico
 
@@ -158,6 +162,8 @@ A lista completa dos marcos, com o objetivo e o critério de foco de cada um, es
 - [Escopo](docs/game-design/escopo.md)
 - [Decisões de Game Design](docs/game-design/decisoes.md)
 - [Decisões técnicas](docs/planejamento/decisoes-tecnicas.md)
+- [Release e distribuição](docs/planejamento/release.md)
+- [QA da regressão final](docs/planejamento/qa-regressao-final.md)
 - [Estados do vírus da Fase 2](docs/game-design/fase2-virus.md)
 - [Conteúdo biológico e objetivos de aprendizagem](docs/game-design/conteudo-biologico.md)
 - [Glossário](docs/game-design/glossario.md)
