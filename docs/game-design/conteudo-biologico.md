@@ -163,13 +163,30 @@ Este documento limita o conteúdo ao que apoia a decisão do jogador. Separa fat
 
 ### Fichário — nomes canônicos das espécies
 
-Os nomes abaixo são os canônicos do fichário; a Task 11 deve usá-los em `phases[].agents[].name` e em `codex_note` para as notas casarem:
+Os nomes abaixo são os canônicos do fichário; o código usa exatamente estes em `phases[].members[].name` e em `codex_note` para as notas casarem. Revisão de 01/12: os cinco nomes de célula e parasita passaram a ser os do jogo, e não os da lista da Task 11 (`Hepatócito` no lugar de `Célula do fígado`, `Hemácia` no lugar de `Hemácia infectada`, `Merozoíto` no lugar de `Plasmódio`, `Tripomastigota` no lugar de `Trypanosoma cruzi` e `Bacilo de Koch` no lugar de `Mycobacterium tuberculosis`).
 
 - `Staphylococcus aureus`, `Streptococcus pyogenes`, `Clostridium tetani`, `Escherichia coli`, `Moraxella catarrhalis`, `Pseudomonas aeruginosa`;
-- `Célula endotelial`, `Célula epitelial`, `Célula alveolar`, `Célula do fígado`, `Célula do músculo`;
+- `Célula endotelial`, `Célula epitelial`, `Célula alveolar`, `Célula intestinal`, `Hepatócito`, `Célula do músculo`;
 - `VSR`, `Levedura (Cryptococcus)`, `Bolor (Aspergillus)`, `Esporo de bolor`;
 - `Microbiota do intestino`, `Macrófago`, `Clostridioides difficile`, `Esporo de C. difficile`;
-- `Plasmódio`, `Hemácia infectada`, `Trypanosoma cruzi`, `Ninho de amastigotas`, `Mycobacterium tuberculosis`.
+- `Merozoíto`, `Esquizonte`, `Hipnozoíto`, `Esporozoíto`, `Gametócito`;
+- `Hemácia`, `Tripomastigota`, `Amastigota`, `Ninho de amastigotas`, `Macrófago infectado`;
+- `Bacilo de Koch`, `Bacilo MDR`.
+
+Os dez chefes são `Vegetação da endocardite`, `Sincício do VSR`, `Colônia de Aspergillus`, `Pseudomembrana do C. difficile`, `Esquizonte da malária`, `Ninho de amastigotas`, `Granuloma da tuberculose`, `Merossomo`, `Chagoma de inoculação` e `Linfonodo caseoso`; o nome é o de `boss_name(kind)`.
+
+### Fichário do 01/12 — formas e fichas de conceito
+
+Acrescenta o que as fichas novas afirmam, com a fonte ao lado. O que é **regra do jogo** está marcado assim.
+
+- **Esporozoíto e hipnozoíto:** o mosquito injeta esporozoítos; eles invadem hepatócitos e dão esquizontes hepáticos ou **hipnozoítos dormentes**, que causam recaída no *P. vivax* e no *P. ovale* ([CDC DPDx, malária](https://www.cdc.gov/dpdx/malaria/index.html)).
+- **Merossomo:** o esquizonte hepático libera merozoítos dentro de **merossomos**, vesículas que brotam do hepatócito e alcançam os sinusoides ([Sturm et al., *Science* 313, 2006](https://www.science.org/doi/10.1126/science.1129720)). É mecanismo, não texto de remédio: no jogo, o Merossomo é um chefe e a Cura radical é a arma que age nele (**regra do jogo**).
+- **Gametócito:** é a forma **sexual**, que não se replica no sangue humano; só o mosquito a leva e continua o ciclo ([CDC DPDx, malária](https://www.cdc.gov/dpdx/malaria/index.html)). Forma arredondada no *P. vivax*; no jogo não ataca e foge para a borda (**regra do jogo**).
+- **Chagoma de inoculação e sinal de Romaña:** o *T. cruzi* entra pela pele lesada ou pela mucosa; a porta de entrada pode inflamar e formar o **chagoma**, e na pálpebra o **sinal de Romaña** (edema palpebral unilateral) ([CDC DPDx, tripanossomíase americana](https://www.cdc.gov/dpdx/trypanosomiasisamerican/index.html)). No jogo, o chagoma tem nódulos que pedem leitura e Ataque T (**regra do jogo**).
+- **Amastigota e macrófago infectado:** tripomastigotas invadem células, entre elas macrófagos, viram amastigotas e se multiplicam por divisão binária; o macrófago não elimina o parasita ([CDC DPDx, tripanossomíase americana](https://www.cdc.gov/dpdx/trypanosomiasisamerican/index.html); [OpenStax 25.4](https://openstax.org/books/microbiology/pages/25-4-parasitic-infections-of-the-circulatory-and-lymphatic-systems)). No jogo, o macrófago infectado leva o ninho até a célula do músculo (**regra do jogo**).
+- **Complexo de Ghon e linfonodo caseoso:** a lesão pulmonar mais o linfonodo que a drena formam o **complexo de Ghon**; o centro é **caseoso**, a lesão é isolada por uma parede de células de defesa, e lesões calcificadas guardam bacilos viáveis que podem reativar ([OpenStax 22.2](https://openstax.org/books/microbiology/pages/22-2-bacterial-infections-of-the-respiratory-tract); [OpenStax 17.5](https://openstax.org/books/microbiology/pages/17-5-inflammation-and-fever)). No jogo, a cápsula do linfonodo só cai com doses do Tratamento combinado **em ritmo**, e a pausa longa a regenera (**regra do jogo**).
+- **MDR e adesão:** existem TB multirresistente (MDR-TB) e extensivamente resistente (XDR-TB) ([OpenStax 22.2](https://openstax.org/books/microbiology/pages/22-2-bacterial-infections-of-the-respiratory-tract)); o tratamento irregular pode gerar TB resistente, e o esquema dura no mínimo 6 meses, gratuito no SUS ([Ministério da Saúde, tuberculose](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/t/tuberculose)). No jogo, o bacilo MDR pede 6 doses seguidas e a pausa longa o torna resistente, com só a Reserva o eliminando (**regra do jogo**). **Adesão** é tomar as doses no ritmo prescrito até o fim; o jogo ensina isso e não simula dose nem prazo reais.
+- **BAAR:** a parede com ácidos micólicos retém o corante de Ziehl-Neelsen, e a micobactéria cora mal pelo Gram (ver §"Ziehl-Neelsen" e a regra da spec §8.6). A ficha não chama a micobactéria de Gram−.
 
 ### O que foi cortado por falta de fonte
 
