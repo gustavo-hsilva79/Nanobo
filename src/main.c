@@ -127,6 +127,10 @@ ALLEGRO_BITMAP* trypanosoma_sprite[SPRITE_VARIANTS] = { NULL };
 ALLEGRO_BITMAP* amastigote_nest_sprite = NULL;
 ALLEGRO_BITMAP* mycobacterium_sprite[SPRITE_VARIANTS] = { NULL };
 ALLEGRO_BITMAP* macrophage_sprite[SPRITE_VARIANTS] = { NULL };
+// inimigos novos (spec 01/12 §3): folhas de 2 quadros, 16x16 o gametócito e
+// 32x32 o macrófago infectado
+ALLEGRO_BITMAP* gametocyte_sprite = NULL;
+ALLEGRO_BITMAP* infected_macrophage_sprite = NULL;
 
 // 3.0: os mapas pintados sairam do carregamento; o ponteiro nulo mantem as
 // telas antigas (Resultados e Rota) compilando ate a Task 4 trocar o fundo
@@ -545,10 +549,13 @@ bool load_resources()
     mycobacterium_sprite[1] = al_load_bitmap("assets/sprites/micobacteria_b.png");
     macrophage_sprite[0] = al_load_bitmap("assets/sprites/macrofago_a.png");
     macrophage_sprite[1] = al_load_bitmap("assets/sprites/macrofago_b.png");
+    gametocyte_sprite = al_load_bitmap("assets/sprites/plasmodio_gameta.png");
+    infected_macrophage_sprite = al_load_bitmap("assets/sprites/macrofago_infectado.png");
     if (!plasmodium_sprite[0] || !plasmodium_sprite[1] || !infected_cell_sprite
         || !trypanosoma_sprite[0] || !trypanosoma_sprite[1] || !amastigote_nest_sprite
         || !mycobacterium_sprite[0] || !mycobacterium_sprite[1]
-        || !macrophage_sprite[0] || !macrophage_sprite[1])
+        || !macrophage_sprite[0] || !macrophage_sprite[1]
+        || !gametocyte_sprite || !infected_macrophage_sprite)
     {
         printf("couldn't load the case 2-4 sprites\n");
         return false;
@@ -840,6 +847,18 @@ void free_resources()
     {
         al_destroy_bitmap(amastigote_nest_sprite);
         amastigote_nest_sprite = NULL;
+    }
+
+    if (gametocyte_sprite)
+    {
+        al_destroy_bitmap(gametocyte_sprite);
+        gametocyte_sprite = NULL;
+    }
+
+    if (infected_macrophage_sprite)
+    {
+        al_destroy_bitmap(infected_macrophage_sprite);
+        infected_macrophage_sprite = NULL;
     }
 
     if (cell_sprite)

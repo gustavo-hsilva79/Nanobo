@@ -106,6 +106,9 @@ extern ALLEGRO_BITMAP* trypanosoma_sprite[SPRITE_VARIANTS];
 extern ALLEGRO_BITMAP* amastigote_nest_sprite;
 extern ALLEGRO_BITMAP* mycobacterium_sprite[SPRITE_VARIANTS];
 extern ALLEGRO_BITMAP* macrophage_sprite[SPRITE_VARIANTS];
+// inimigos novos (spec 01/12 §3): folhas de 2 quadros
+extern ALLEGRO_BITMAP* gametocyte_sprite;        // 2 x 16x16
+extern ALLEGRO_BITMAP* infected_macrophage_sprite; // 2 x 32x32
 // 3.0: o mapa pintado saiu; o ponteiro fica nulo para as telas antigas que
 // ainda perguntam por ele (a Task 4 troca o fundo dos Resultados)
 extern ALLEGRO_BITMAP* world_map;

@@ -114,8 +114,9 @@ static const Encounter phase_four_encounters[] =
 };
 
 // Fase 5, malaria: esquizontes dentro das hemacias, hipnozoitos dormentes no
-// figado (host negativo = dormente, sem relogio) e merozoitos livres; as
-// celulas hospedeiras sao hemacias e hepatocitos (spec §8.3)
+// figado (host negativo = dormente, sem relogio), merozoitos livres e os
+// gametocitos da forma sexual (spec 01/12 §3); as celulas hospedeiras sao
+// hemacias e hepatocitos (spec §8.3)
 static const PhaseAgent phase_five_agents[] =
 {
     { SPECIES_PLASMODIUM, "Esquizonte", 1, 11, SHAPE_NONE },
@@ -124,6 +125,10 @@ static const PhaseAgent phase_five_agents[] =
     { SPECIES_PLASMODIUM, "Hipnozoíto", 4, -1, SHAPE_NONE },
     { SPECIES_PLASMODIUM, "Merozoíto", 5, 0, SHAPE_NONE },
     { SPECIES_PLASMODIUM, "Merozoíto", 6, 0, SHAPE_NONE },
+    // o gametócito e o merozoíto de mesmo nome de especie; quem o distingue e
+    // o STAGE_GAMETOCYTE no modelo de encontro (spec 01/12 §3)
+    { SPECIES_PLASMODIUM, "Gametócito", 7, 0, SHAPE_NONE },
+    { SPECIES_PLASMODIUM, "Gametócito", 8, 0, SHAPE_NONE },
     { SPECIES_CELL, "Hemácia", 11, 0, SHAPE_NONE },
     { SPECIES_CELL, "Hemácia", 12, 0, SHAPE_NONE },
     { SPECIES_CELL, "Hemácia", 13, 0, SHAPE_NONE },
@@ -131,8 +136,9 @@ static const PhaseAgent phase_five_agents[] =
     { SPECIES_CELL, "Hepatócito", 15, 0, SHAPE_NONE }
 };
 
-// Fase 6, Chagas: tripomastigotas livres no sangue e ninhos de amastigotas
-// dentro das celulas do musculo do coracao (spec §8.4)
+// Fase 6, Chagas: tripomastigotas livres no sangue, ninhos de amastigotas
+// dentro das celulas do musculo e o macrofago infectado com uma amastigota
+// escondida (spec 01/12 §3, spec §8.4)
 static const PhaseAgent phase_six_agents[] =
 {
     { SPECIES_TRYPANOSOMA, "Ninho de amastigotas", 1, 11, SHAPE_NONE },
@@ -140,6 +146,10 @@ static const PhaseAgent phase_six_agents[] =
     { SPECIES_TRYPANOSOMA, "Tripomastigota", 3, 0, SHAPE_NONE },
     { SPECIES_TRYPANOSOMA, "Tripomastigota", 4, 0, SHAPE_NONE },
     { SPECIES_TRYPANOSOMA, "Tripomastigota", 5, 0, SHAPE_NONE },
+    // o macrofago infectado leva o tripomastigota escondido (host = id do
+    // macrofago) e o entrega a celula do musculo ao encostar
+    { SPECIES_MACROPHAGE, "Macrófago infectado", 6, 0, SHAPE_NONE },
+    { SPECIES_TRYPANOSOMA, "Amastigota", 7, 6, SHAPE_NONE },
     { SPECIES_CELL, "Célula do músculo", 11, 0, SHAPE_NONE },
     { SPECIES_CELL, "Célula do músculo", 12, 0, SHAPE_NONE },
     { SPECIES_CELL, "Célula do músculo", 13, 0, SHAPE_NONE }
@@ -148,8 +158,13 @@ static const PhaseAgent phase_six_agents[] =
 // nome do hepatocito: o hipnozoito prefere esse hospedeiro no figado (Task 11)
 const char* const hepatocyte_name = "Hepatócito";
 
+// nomes que marcam o papel especial no modelo de encontro (spec 01/12 §3)
+const char* const gametocyte_name = "Gametócito";
+const char* const infected_macrophage_name = "Macrófago infectado";
+const char* const mdr_bacillus_name = "Bacilo MDR";
+
 // Fase 7, tuberculose: macrofagos aliados, dois deles carregando o bacilo de
-// Koch escondido, e bacilos livres (spec §8.5)
+// Koch escondido, bacilos livres e o MDR (spec 01/12 §3, spec §8.5)
 static const PhaseAgent phase_seven_agents[] =
 {
     { SPECIES_MACROPHAGE, "Macrófago", 1, 0, SHAPE_NONE },
@@ -160,6 +175,7 @@ static const PhaseAgent phase_seven_agents[] =
     { SPECIES_MYCOBACTERIUM, "Bacilo de Koch", 6, 0, SHAPE_BACILLUS },
     { SPECIES_MYCOBACTERIUM, "Bacilo de Koch", 7, 0, SHAPE_BACILLUS },
     { SPECIES_MYCOBACTERIUM, "Bacilo de Koch", 8, 0, SHAPE_BACILLUS },
+    { SPECIES_MYCOBACTERIUM, "Bacilo MDR", 11, 0, SHAPE_BACILLUS },
     { SPECIES_CELL, "Célula alveolar", 9, 0, SHAPE_NONE },
     { SPECIES_CELL, "Célula alveolar", 10, 0, SHAPE_NONE }
 };
@@ -167,7 +183,8 @@ static const PhaseAgent phase_seven_agents[] =
 // Fase 5, malaria: A = hemacia com esquizonte e vizinha; B = esquizonte e
 // merozoito; C = figado com hipnozoito e merozoito; D = dois hipnozoitos;
 // E = merozoito sozinho; F = hipnozoito sozinho (teste e sala segura);
-// G = duas hemacias infectadas, uma saudavel e um merozoito (puzzle do ciclo)
+// G = duas hemacias infectadas, uma saudavel e um merozoito (puzzle do ciclo);
+// H = gametocito + hemacia; I = dois gametocitos (spec 01/12 §3)
 static const Encounter phase_five_encounters[] =
 {
     { 2, { { ROLE_INFECTED_CELL, 0.0f, 0.0f }, { ROLE_CELL, 60.0f, 0.0f } } },
@@ -177,12 +194,16 @@ static const Encounter phase_five_encounters[] =
     { 1, { { ROLE_PARASITE_FREE, 0.0f, 0.0f } } },
     { 1, { { ROLE_SPORE_DORMANT, 0.0f, 0.0f } } },
     { 4, { { ROLE_INFECTED_CELL, -60.0f, 0.0f }, { ROLE_INFECTED_CELL, 0.0f, 0.0f },
-           { ROLE_CELL, 60.0f, 0.0f }, { ROLE_PARASITE_FREE, 0.0f, 30.0f } } }
+           { ROLE_CELL, 60.0f, 0.0f }, { ROLE_PARASITE_FREE, 0.0f, 30.0f } } },
+    { 2, { { ROLE_GAMETOCYTE, 0.0f, 0.0f }, { ROLE_CELL, 60.0f, 0.0f } } },
+    { 2, { { ROLE_GAMETOCYTE, -40.0f, 0.0f }, { ROLE_GAMETOCYTE, 40.0f, 0.0f } } }
 };
 
 // Fase 6, Chagas: A = celula com ninho e vizinha; B = tripomastigota e celula;
 // C = dois tripomastigotas; D = ninho e tripomastigota; E = tripomastigota
-// sozinho; F = ninho sozinho; G = interceptar (livres e celulas)
+// sozinho; F = ninho sozinho; G = interceptar (livres e celulas);
+// H = macrofago infectado + 2 celulas do musculo; I = macrofago infectado +
+// tripomastigota (spec 01/12 §3)
 static const Encounter phase_six_encounters[] =
 {
     { 2, { { ROLE_INFECTED_CELL, 0.0f, 0.0f }, { ROLE_CELL, 60.0f, 0.0f } } },
@@ -192,13 +213,17 @@ static const Encounter phase_six_encounters[] =
     { 1, { { ROLE_PARASITE_FREE, 0.0f, 0.0f } } },
     { 1, { { ROLE_INFECTED_CELL, 0.0f, 0.0f } } },
     { 4, { { ROLE_PARASITE_FREE, -60.0f, 0.0f }, { ROLE_PARASITE_FREE, 0.0f, 0.0f },
-           { ROLE_CELL, 40.0f, 40.0f }, { ROLE_CELL, -40.0f, 40.0f } } }
+           { ROLE_CELL, 40.0f, 40.0f }, { ROLE_CELL, -40.0f, 40.0f } } },
+    { 3, { { ROLE_INFECTED_MACROPHAGE, 0.0f, 0.0f }, { ROLE_CELL, 60.0f, 0.0f },
+           { ROLE_CELL, -60.0f, 0.0f } } },
+    { 2, { { ROLE_INFECTED_MACROPHAGE, 0.0f, 0.0f }, { ROLE_PARASITE_FREE, 60.0f, 0.0f } } }
 };
 
 // Fase 7, tuberculose: A = bacilo livre com macrofago; B = macrofago com
 // bacilo escondido e um livre; C = dois macrofagos; D = dois macrofagos com
 // bacilos (estacao de Ziehl-Neelsen); E = dois bacilos livres; F = macrofago;
-// G = bacilo livre sozinho
+// G = bacilo livre sozinho; H = MDR + macrofago; I = MDR + bacilo livre
+// (spec 01/12 §3)
 static const Encounter phase_seven_encounters[] =
 {
     { 2, { { ROLE_PARASITE_FREE, 0.0f, 0.0f }, { ROLE_MACROPHAGE, 50.0f, 0.0f } } },
@@ -210,7 +235,9 @@ static const Encounter phase_seven_encounters[] =
            { ROLE_HOST_PARASITE, -60.0f, 0.0f }, { ROLE_HOST_PARASITE, 60.0f, 0.0f } } },
     { 2, { { ROLE_PARASITE_FREE, -40.0f, 0.0f }, { ROLE_PARASITE_FREE, 40.0f, 0.0f } } },
     { 1, { { ROLE_MACROPHAGE, 0.0f, 0.0f } } },
-    { 1, { { ROLE_PARASITE_FREE, 0.0f, 0.0f } } }
+    { 1, { { ROLE_PARASITE_FREE, 0.0f, 0.0f } } },
+    { 2, { { ROLE_MDR, 0.0f, 0.0f }, { ROLE_MACROPHAGE, 60.0f, 0.0f } } },
+    { 2, { { ROLE_MDR, 0.0f, 0.0f }, { ROLE_PARASITE_FREE, 60.0f, 0.0f } } }
 };
 
 // salas do Leo (Task 10): cinco salas, o chefe e o desvio opcional _d, uma
@@ -259,7 +286,8 @@ static const char* const intestino_rooms[] =
     "assets/salas/leo/intestino_d.txt"
 };
 
-// salas dos casos 2 a 4 (Task 11): seis salas e o chefe, uma tela por sala
+// salas dos casos 2 a 4 (Task 11): seis salas e o chefe, uma tela por sala; o
+// desvio opcional _d entra no fim, como nas salas do Leo (spec 01/12 §1.4)
 static const char* const malaria_rooms[] =
 {
     "assets/salas/malaria/malaria_1.txt",
@@ -268,7 +296,8 @@ static const char* const malaria_rooms[] =
     "assets/salas/malaria/malaria_4.txt",
     "assets/salas/malaria/malaria_5.txt",
     "assets/salas/malaria/malaria_6.txt",
-    "assets/salas/malaria/malaria_7.txt"
+    "assets/salas/malaria/malaria_7.txt",
+    "assets/salas/malaria/malaria_d.txt"
 };
 
 static const char* const chagas_rooms[] =
@@ -279,7 +308,8 @@ static const char* const chagas_rooms[] =
     "assets/salas/chagas/chagas_4.txt",
     "assets/salas/chagas/chagas_5.txt",
     "assets/salas/chagas/chagas_6.txt",
-    "assets/salas/chagas/chagas_7.txt"
+    "assets/salas/chagas/chagas_7.txt",
+    "assets/salas/chagas/chagas_d.txt"
 };
 
 static const char* const tb_rooms[] =
@@ -290,7 +320,8 @@ static const char* const tb_rooms[] =
     "assets/salas/tb/tb_4.txt",
     "assets/salas/tb/tb_5.txt",
     "assets/salas/tb/tb_6.txt",
-    "assets/salas/tb/tb_7.txt"
+    "assets/salas/tb/tb_7.txt",
+    "assets/salas/tb/tb_d.txt"
 };
 
 // quantas linhas a tabela tem, sem contar a mao

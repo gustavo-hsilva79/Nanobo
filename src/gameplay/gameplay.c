@@ -368,6 +368,23 @@ static int macrophage_bacillus(int macrophage)
     return -1;
 }
 
+// amastigota escondida neste macrofago (spec 01/12 §3); -1 sem parasita
+static int macrophage_trypanosoma(int macrophage)
+{
+    int i;
+
+    for (i = 0; i < agents_count; i++)
+    {
+        if (agents[i].active && agents[i].species == SPECIES_TRYPANOSOMA
+            && agents[i].stage == STAGE_HIDDEN && agents[i].host_cell == macrophage)
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
 // cria um parasita livre numa vaga de fora da composicao; devolve a vaga ou -1
 static int spawn_parasite(Species species, float x, float y)
 {
@@ -459,11 +476,14 @@ static int species_resistance(Species species);
 
 // primeiro tiro neste agente? o combo so sobe na decisao inicial; a segunda
 // dose do mesmo tratamento nao e uma decisao nova (spec 4.4, "arma certa no
-// primeiro tiro"), mas um tiro errado zera o combo
+// primeiro tiro"), mas um tiro errado zera o combo; o MDR pede seis doses em
+// vez das quatro do bacilo comum (spec 01/12 §3)
 static bool agent_untouched(int index)
 {
+    int full = agents[index].mdr ? MDR_DOSES : species_resistance(agents[index].species);
+
     return agents[index].dose_timer <= 0.0f && !agents[index].resistant
-        && agents[index].resistance == species_resistance(agents[index].species);
+        && agents[index].resistance == full;
 }
 
 // zera as falas e as conversas de uma run nova (F2c)
@@ -709,6 +729,13 @@ const char* layer_one_text(int index)
 
     if (species == SPECIES_MACROPHAGE)
     {
+        // macrofago infectado: a camada 1 revela as amastigotas de dentro
+        // (spec 01/12 §3)
+        if (macrophage_trypanosoma(index) != -1)
+        {
+            return "macrófago infectado · amastigotas no interior";
+        }
+
         return "aliado: macrófago do sistema imune";
     }
 
@@ -720,6 +747,11 @@ const char* layer_one_text(int index)
     // casos 2 a 4 (Task 11)
     if (species == SPECIES_PLASMODIUM)
     {
+        if (agents[index].stage == STAGE_GAMETOCYTE)
+        {
+            return "gametócito · forma sexual, arredondada";
+        }
+
         if (agents[index].stage == STAGE_DORMANT)
         {
             return "hipnozoíto dormente · sem relógio";
@@ -794,6 +826,13 @@ const char* layer_two_text(int index)
     {
         int bacillus = macrophage_bacillus(index);
 
+        // macrofago infectado do Chagas: a camada 1 ja mostrou as amastigotas
+        // (spec 01/12 §3)
+        if (macrophage_trypanosoma(index) != -1)
+        {
+            return "macrófago com amastigotas no interior: não é saudável";
+        }
+
         // o Ziehl-Neelsen e um modulo do scanner: com o item, a leitura do
         // macrofago revela o BAAR escondido, mesmo sem a estacao (Task 11)
         if (bacillus != -1
@@ -827,6 +866,11 @@ const char* layer_two_text(int index)
     // casos 2 a 4 (Task 11)
     if (species == SPECIES_PLASMODIUM)
     {
+        if (agents[index].stage == STAGE_GAMETOCYTE)
+        {
+            return "gametócito · a forma que o mosquito ingere";
+        }
+
         if (agents[index].stage == STAGE_DORMANT)
         {
             return "hipnozoíto · dormente no fígado · só a <wR:Cura radical>";
@@ -856,6 +900,14 @@ const char* layer_two_text(int index)
         if (!case_has_item(ITEM_ZIEHL))
         {
             return "Gram inconclusivo · cora mal pelo Gram";
+        }
+
+        // o MDR so se revela na camada 2, depois do Ziehl (spec 01/12 §3)
+        if (agents[index].mdr)
+        {
+            snprintf(text, sizeof(text), "BAAR multirresistente · %s",
+                agents[index].name);
+            return text;
         }
 
         snprintf(text, sizeof(text), "BAAR · álcool-ácido-resistente · %s",
@@ -920,6 +972,11 @@ const char* layer_two_reason(int index)
 
     if (species == SPECIES_MACROPHAGE)
     {
+        if (macrophage_trypanosoma(index) != -1)
+        {
+            return "eucarionte · o parasita vive dentro do macrófago";
+        }
+
         return "eucarionte · célula de defesa do corpo: não atacar";
     }
 
@@ -942,6 +999,11 @@ const char* layer_two_reason(int index)
 
     if (species == SPECIES_PLASMODIUM)
     {
+        if (agents[index].stage == STAGE_GAMETOCYTE)
+        {
+            return "eucarionte · a forma que o mosquito ingere";
+        }
+
         return agents[index].stage == STAGE_DORMANT
             ? "eucarionte · dormente no fígado: a recaída da malária"
             : "eucarionte · parasita do sangue, não é bactéria";
@@ -1033,8 +1095,10 @@ int touching_agent()
         // nao fere o nanobo, entao nao conta como contato (#235); o virus de
         // dentro da celula tambem nao (#85)
         // o esporo pousado tambem nao fere ao toque (decisao do dono, 25/11)
-        // o aliado nao e alvo e nao fere; o dormente espera a microbiota cair
-        if (!agents[i].active || agents[i].species == SPECIES_CELL || virus_inside(i)
+        // o aliado nao e alvo e nao fere; o dormente espera a microbiota cair;
+        // o macrofago (mesmo o infectado) e celula do corpo e nao fere ao toque
+        if (!agents[i].active || agents[i].species == SPECIES_CELL
+            || agents[i].species == SPECIES_MACROPHAGE || virus_inside(i)
             || agents[i].species == SPECIES_SPORE || agents[i].ally
             || agents[i].stage == STAGE_DORMANT)
         {
@@ -1505,7 +1569,7 @@ static void tb_combined_hit(int index)
         return;
     }
 
-    a->doses_needed = MYCOBACTERIUM_DOSES;
+    a->doses_needed = a->mdr ? MDR_DOSES : MYCOBACTERIUM_DOSES;
     a->doses_taken = a->doses_taken + 1;
     progress.correct_decisions = progress.correct_decisions + 1;
 
@@ -1538,14 +1602,28 @@ static void virus_tool_hit(Laser laser, int j)
 {
     int v = agents[j].species == SPECIES_CELL ? cell_virus(j) : -1;
 
-    // Ataque T no macrofago: o que carrega BAAR solta os bacilos; o saudavel
-    // custa vitais e morre como qualquer aliado (spec §8.5, Task 11)
+    // Ataque T no macrofago: o infectado do Chagas leva as amastigotas de dentro
+    // (spec 01/12 §3); o que carrega BAAR solta os bacilos; o saudavel custa
+    // vitais e morre como qualquer aliado (spec §8.5, Task 11)
     if (laser == LASER_LYSE && agents[j].species == SPECIES_MACROPHAGE)
     {
+        int parasite = macrophage_trypanosoma(j);
         int bacillus = macrophage_bacillus(j);
 
+        if (parasite != -1)
+        {
+            // o remedio age nas amastigotas; a celula que as guardava sai de
+            // cena, como na celula infectada (lyse_cell)
+            progress.correct_decisions = progress.correct_decisions + 1;
+            combo_register(true);
+            hit_agent(parasite);
+            agents[j].active = false;
+            patient_vitals = fmaxf(patient_vitals - LYSE_VITALS, 0.0f);
+            emit_sfx_at(SFX_EVENT_NEUTRALIZED, agents[j].x, agents[j].y);
+            set_feedback("macrófago infectado destruído: <x:-5 vitais>");
+        }
         // o certo e o macrofago que carrega o BAAR; o saudavel custa vitais
-        if (bacillus != -1)
+        else if (bacillus != -1)
         {
             progress.correct_decisions = progress.correct_decisions + 1;
             combo_register(true);
@@ -1890,6 +1968,35 @@ static void hit_projectiles()
                 }
 
                 bark_emit(BARK_WRONG_WEAPON);
+            }
+            // gametócito: só a Cura radical o elimina; as outras armas dão o
+            // aviso padrão (spec 01/12 §3). O Radical cai na tabela (EFFECT_KILL)
+            else if (agents[j].species == SPECIES_PLASMODIUM
+                && agents[j].stage == STAGE_GAMETOCYTE && effect == EFFECT_NONE)
+            {
+                progress.wrong_decisions = progress.wrong_decisions + 1;
+                combo_register(false);
+                emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
+                set_feedback("essa arma não age aqui");
+                bark_emit(BARK_NO_EFFECT);
+            }
+            // macrófago (saudável ou infectado): o tiro que não é o Ataque T
+            // custa vitais, como hoje; o infectado só cai pelo Ataque T, que o
+            // virus_tool_hit trata acima (spec 01/12 §3)
+            else if (agents[j].species == SPECIES_MACROPHAGE)
+            {
+                // o Espectro estreito atravessa o aliado, como antes (spec 6.1)
+                if (projectiles[i].laser == LASER_NARROW && agents[j].ally)
+                {
+                    continue;
+                }
+
+                progress.wrong_decisions = progress.wrong_decisions + 1;
+                combo_register(false);
+                patient_vitals = fmaxf(patient_vitals - CELL_SHOT_VITALS, 0.0f);
+                bark_emit(BARK_ALLY_HIT);
+                emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
+                set_feedback("você <x:feriu> um macrófago: <x:-15 vitais>");
             }
             // aliado: nao e alvo, mas o tiro nele custa como o tiro numa celula
             // (-15 vitais); o Espectro estreito atravessa, que e a vantagem dele
@@ -2334,6 +2441,26 @@ static void reveal_layer(int index)
             }
         }
 
+        // o macrofago infectado lido ate o fim identifica a amastigota que
+        // guarda, pelo mesmo motivo (spec 01/12 §3)
+        if (agents[index].species == SPECIES_MACROPHAGE)
+        {
+            int p = macrophage_trypanosoma(index);
+
+            if (p != -1 && p < agents_initial() && !agents[p].identified)
+            {
+                agents[p].identified = true;
+
+                if (identified_count < identification_goal())
+                {
+                    identified_count = identified_count + 1;
+                    run_progress.identified = run_progress.identified + 1;
+                }
+
+                count_identified_threat();
+            }
+        }
+
         // o resumo conta leitura de agente Gram+ e Gram-, uma vez por agente (#200)
         if (agents[index].species == SPECIES_GRAM_POSITIVE)
         {
@@ -2750,7 +2877,8 @@ static void fire(float dx, float dy)
     // caminho do tiro; numa celula saudavel ela nao dispara (#88). na sala das
     // celulas escondidas o tiro sai em qualquer celula: errar custa vitais (Task 9).
     // na sala do chefe o alvo e o corpo do chefe: o ninho de amastigotas nao
-    // tem celula infectada no caminho, e o tiro precisa sair
+    // tem celula infectada no caminho, e o tiro precisa sair. o macrofago
+    // infectado do Chagas tambem e alvo do Ataque T (spec 01/12 §3)
     {
         const RoomDef* room = level_room(level_current_room());
         bool boss_room = room != NULL && room->type == ROOM_BOSS;
@@ -2759,15 +2887,16 @@ static void fire(float dx, float dy)
         {
             int first = first_agent_on_ray(dx, dy);
             int v = (first != -1 && agents[first].species == SPECIES_CELL) ? cell_virus(first) : -1;
+            bool macrophage = first != -1 && agents[first].species == SPECIES_MACROPHAGE;
 
-            if (v == -1)
+            if (v == -1 && !macrophage)
             {
                 set_feedback("o <wT:Ataque T> só age em célula infectada");
                 emit_sfx(SFX_EVENT_WRONG);
                 return;
             }
 
-            if (agents[first].layers == 0)
+            if (v != -1 && agents[first].layers == 0)
             {
                 set_feedback("leia a célula antes do <wT:Ataque T>");
                 emit_sfx(SFX_EVENT_WRONG);
@@ -3052,6 +3181,30 @@ static float random_offset(int range)
     return (float)(rand() % (2 * range + 1) - range);
 }
 
+// membro do modelo marcado pelo nome (spec 01/12 §3): a especie sozinha nao
+// distingue o gametócito do merozoíto, o macrófago infectado do aliado nem o
+// MDR do bacilo comum
+static bool member_named(const PhaseAgent* member, const char* name)
+{
+    return member->name != NULL && strcmp(member->name, name) == 0;
+}
+
+// especie do membro com o id dado; -1 quando nenhum membro tem o id
+static int member_species_by_id(const Phase* phase, int id)
+{
+    int k;
+
+    for (k = 0; k < phase->count; k++)
+    {
+        if (phase->members[k].id == id)
+        {
+            return (int)phase->members[k].species;
+        }
+    }
+
+    return -1;
+}
+
 // papel do membro m na fase: bacteria pela forma, celula infectada se algum
 // virus a hospeda; -1 no virus, que nasce dentro da hospedeira
 static int member_role(const Phase* phase, int m)
@@ -3067,7 +3220,9 @@ static int member_role(const Phase* phase, int m)
 
     if (member->species == SPECIES_MACROPHAGE)
     {
-        return ROLE_MACROPHAGE;
+        // o macrofago infectado do Chagas e o Trojan horse do modelo H/I
+        return member_named(member, infected_macrophage_name)
+            ? ROLE_INFECTED_MACROPHAGE : ROLE_MACROPHAGE;
     }
 
     if (member->species == SPECIES_CDIFF_SPORE)
@@ -3079,6 +3234,11 @@ static int member_role(const Phase* phase, int m)
     // positivo, o parasita escondido no hospedeiro; zero, o parasita livre
     if (member->species == SPECIES_PLASMODIUM)
     {
+        if (member_named(member, gametocyte_name))
+        {
+            return ROLE_GAMETOCYTE;
+        }
+
         if (member->host < 0)
         {
             return ROLE_SPORE_DORMANT;
@@ -3089,12 +3249,25 @@ static int member_role(const Phase* phase, int m)
 
     if (member->species == SPECIES_TRYPANOSOMA)
     {
+        // a amastigota que mora no macrofago do Chagas viaja com ele: nao ocupa
+        // vaga de ninho em celula do musculo (spec 01/12 §3)
+        if (member->host != 0
+            && member_species_by_id(phase, member->host) == SPECIES_MACROPHAGE)
+        {
+            return -1;
+        }
+
         return member->host != 0 ? ROLE_HOST_PARASITE : ROLE_PARASITE_FREE;
     }
 
     // a micobacteria e bacteria, mas o papel proprio vem antes do de bacilo
     if (member->species == SPECIES_MYCOBACTERIUM)
     {
+        if (member_named(member, mdr_bacillus_name))
+        {
+            return ROLE_MDR;
+        }
+
         return member->host != 0 ? ROLE_HOST_PARASITE : ROLE_PARASITE_FREE;
     }
 
@@ -3177,6 +3350,7 @@ static void init_room_agent(int index, const Phase* phase, int member)
     agents[index].shape = phase->members[member].shape;
     agents[index].stage = STAGE_FREE;
     agents[index].stage_timer = 0.0f;
+    agents[index].mdr = false;
     agents[index].ally = false;
     agents[index].doses_needed = 0;
     agents[index].doses_taken = 0;
@@ -4058,6 +4232,29 @@ void place_room_agents(int room)
                     agents[placed].stage = STAGE_FREE;
                     agents[placed].host_cell = -1;
                 }
+                else if (role == ROLE_GAMETOCYTE)
+                {
+                    // forma sexual da malaria: foge para a borda da sala
+                    // (spec 01/12 §3); o STAGE_GAMETOCYTE e a tabela da Cura
+                    // radical quem decide a arma
+                    agents[placed].stage = STAGE_GAMETOCYTE;
+                    agents[placed].stage_timer = 0.0f;
+                    agents[placed].ai_state = AI_ALERT;
+                }
+                else if (role == ROLE_INFECTED_MACROPHAGE)
+                {
+                    // o macrofago com amastigota nao e aliado enquanto carrega
+                    // o parasita; ao entregar o ninho, vira aliado de novo
+                    agents[placed].ally = false;
+                }
+                else if (role == ROLE_MDR)
+                {
+                    // multirresistente: seis doses do combinado (spec 01/12 §3)
+                    agents[placed].mdr = true;
+                    agents[placed].resistance = MDR_DOSES;
+                    agents[placed].doses_needed = MDR_DOSES;
+                    agents[placed].doses_taken = 0;
+                }
 
                 // a celula infectada carrega o parasita que a composicao liga a
                 // ela; o macrofago da TB carrega o bacilo do mesmo jeito
@@ -4506,6 +4703,7 @@ static void reset_agent(int index)
         ? MYCOBACTERIUM_DOSES : 0;
     agents[index].doses_taken = 0;
     agents[index].misread = false;
+    agents[index].mdr = false;
 
     // bolor nasce sem hifa, apontando para a direita ate o aim_hypha; o esporo
     // pousado nasce com a germinacao cheia; so o bolor sorteia, para nao mudar
@@ -5023,6 +5221,14 @@ static void update_parasites(int index, double dt)
         return;
     }
 
+    // a amastigota no macrofago nao conta o relogio do ninho: o macrofago
+    // infectado a leva ate a celula do musculo, e so la o ninho estoura
+    // (spec 01/12 §3)
+    if (a->species == SPECIES_TRYPANOSOMA && agents[host].species == SPECIES_MACROPHAGE)
+    {
+        return;
+    }
+
     if (a->species == SPECIES_PLASMODIUM && puzzle_is(PUZZLE_CYCLE))
     {
         return;
@@ -5237,7 +5443,8 @@ int identification_threat_goal(void)
         }
         else if (role == ROLE_COCCUS || role == ROLE_BACILLUS || role == ROLE_YEAST
             || role == ROLE_MOLD || role == ROLE_HOST_PARASITE
-            || role == ROLE_PARASITE_FREE)
+            || role == ROLE_PARASITE_FREE || role == ROLE_GAMETOCYTE
+            || role == ROLE_INFECTED_MACROPHAGE || role == ROLE_MDR)
         {
             goal = goal + 1;
         }
@@ -7648,6 +7855,119 @@ static float plasmodium_ai(int index, float dt)
     return (float)agents[index].speed;
 }
 
+// o gametócito encosta na borda de fora da sala quando esta a menos de um tile
+// (a parede) mais o raio dele mais a folga da borda
+static bool gametocyte_on_edge(int index, int room)
+{
+    float gap = (float)TILE + agent_radius(index) + GAMETOCYTE_EDGE_GAP;
+    float x = agents[index].x;
+    float y = agents[index].y;
+
+    return x - level_room_origin_x(room) <= gap
+        || level_room_origin_x(room) + (float)ROOM_PX_W - x <= gap
+        || y - level_room_origin_y(room) <= gap
+        || level_room_origin_y(room) + (float)ROOM_PX_H - y <= gap;
+}
+
+// o gametócito escapou: -10 vitais, -15 pontos, a fala e o aviso (spec 01/12 §3)
+static void gametocyte_escape(int index)
+{
+    float x = agents[index].x;
+    float y = agents[index].y;
+
+    exclude_from_goal(index);
+    agents[index].active = false;
+    patient_vitals = fmaxf(patient_vitals - GAMETOCYTE_ESCAPE_VITALS, 0.0f);
+    score = score - GAMETOCYTE_ESCAPE_POINTS;
+
+    if (score < 0)
+    {
+        score = 0;
+    }
+
+    emit_sfx_at(SFX_EVENT_WARNING, x, y);
+    bark_emit(BARK_HYPNOZOITE_LEFT);
+    set_feedback("o gametócito escapou para a borda: <x:-10 vitais>");
+}
+
+// gametócito: nao ataca e foge do nanobo rumo a borda mais perto; parado nela
+// por 2 s, transmite ao mosquito e some da sala (spec 01/12 §3)
+static float gametocyte_ai(int index, float dt)
+{
+    int room = level_room_at(agents[index].x, agents[index].y);
+    float x = agents[index].x;
+    float y = agents[index].y;
+    float left;
+    float right;
+    float top;
+    float bottom;
+    float dx = 0.0f;
+    float dy = 0.0f;
+    float away_x = x - player.x;
+    float away_y = y - player.y;
+    float away = sqrtf(away_x * away_x + away_y * away_y);
+    float len;
+
+    if (room == -1)
+    {
+        room = level_current_room();
+    }
+
+    if (room == -1)
+    {
+        wander(index, dt);
+        return (float)GAMETOCYTE_SPEED;
+    }
+
+    left = x - level_room_origin_x(room);
+    right = level_room_origin_x(room) + (float)ROOM_PX_W - x;
+    top = y - level_room_origin_y(room);
+    bottom = level_room_origin_y(room) + (float)ROOM_PX_H - y;
+
+    if (left <= right && left <= top && left <= bottom)
+    {
+        dx = -1.0f;
+    }
+    else if (right <= top && right <= bottom)
+    {
+        dx = 1.0f;
+    }
+    else if (top <= bottom)
+    {
+        dy = -1.0f;
+    }
+    else
+    {
+        dy = 1.0f;
+    }
+
+    // perto do nanobo, soma um empurrao para o lado contrario
+    if (away > 0.001f && away < 80.0f)
+    {
+        dx = dx + away_x / away * 0.6f;
+        dy = dy + away_y / away * 0.6f;
+    }
+
+    len = sqrtf(dx * dx + dy * dy);
+
+    if (len > 0.001f)
+    {
+        agents[index].dx = dx / len;
+        agents[index].dy = dy / len;
+    }
+
+    agents[index].stage_timer = gametocyte_on_edge(index, room)
+        ? agents[index].stage_timer + dt : 0.0f;
+
+    if (agents[index].stage_timer >= GAMETOCYTE_EDGE_TIME)
+    {
+        gametocyte_escape(index);
+        return 0.0f;
+    }
+
+    return (float)GAMETOCYTE_SPEED;
+}
+
 // tripomastigota: persegue em arrancadas, com aviso e investida, e nao se
 // divide (spec §8.4); o bacilo_ai e o mesmo arquétipo, com outra especie
 static float trypanosoma_ai(int index, float dt)
@@ -7667,9 +7987,88 @@ static float mycobacterium_ai(int index, float dt)
     return (float)agents[index].speed;
 }
 
-// macrofago aliado: passeia devagar, sem atacar nem perseguir
+// celula do musculo mais perto: o macrofago infectado procura a celula do
+// musculo pelo nome; sem ela, aceita qualquer celula do corpo (spec 01/12 §3)
+static int nearest_muscle_cell(float x, float y)
+{
+    int cell = nearest_cell_named("Célula do músculo", x, y);
+    int best = -1;
+    float best_d = 0.0f;
+    int i;
+
+    if (cell != -1)
+    {
+        return cell;
+    }
+
+    for (i = 0; i < agents_count; i++)
+    {
+        float d;
+
+        if (!agents[i].active || agents[i].species != SPECIES_CELL)
+        {
+            continue;
+        }
+
+        d = squared_distance(x, y, agents[i].x, agents[i].y);
+
+        if (best == -1 || d < best_d)
+        {
+            best = i;
+            best_d = d;
+        }
+    }
+
+    return best;
+}
+
+// o macrofago infectado entrega a amastigota a celula do musculo e vira um
+// aliado comum (spec 01/12 §3)
+static void deliver_amastigote(int macro, int parasite, int cell)
+{
+    agents[parasite].stage = STAGE_HIDDEN;
+    agents[parasite].host_cell = cell;
+    agents[parasite].stage_timer = TRYPANOSOMA_NEST_TIME;
+    agents[parasite].x = agents[cell].x;
+    agents[parasite].y = agents[cell].y;
+    agents[macro].ally = true;
+    emit_sfx_at(SFX_EVENT_WARNING, agents[macro].x, agents[macro].y);
+    set_feedback("o macrófago entregou o ninho à célula do músculo");
+}
+
+// macrofago aliado: passeia devagar, sem atacar; o infectado anda ate a celula
+// do musculo mais perto para entregar o ninho (spec 01/12 §3)
 static float macrophage_ai(int index, float dt)
 {
+    int parasite = macrophage_trypanosoma(index);
+
+    if (parasite != -1)
+    {
+        int cell = nearest_muscle_cell(agents[index].x, agents[index].y);
+
+        if (cell != -1)
+        {
+            float dx = agents[cell].x - agents[index].x;
+            float dy = agents[cell].y - agents[index].y;
+            float dist = sqrtf(dx * dx + dy * dy);
+            float reach = agent_radius(index) + agent_radius(cell) + 2.0f;
+
+            if (dist <= reach)
+            {
+                deliver_amastigote(index, parasite, cell);
+                return 0.0f;
+            }
+
+            if (dist > 0.001f)
+            {
+                agents[index].dx = dx / dist;
+                agents[index].dy = dy / dist;
+            }
+        }
+
+        return (float)INFECTED_MACROPHAGE_SPEED;
+    }
+
     wander(index, dt);
     return (float)agents[index].speed;
 }
@@ -7789,7 +8188,9 @@ void update_match(double dt)
         }
         else if (agents[i].species == SPECIES_PLASMODIUM)
         {
-            move_speed = plasmodium_ai(i, (float)dt);
+            // o gametócito foge para a borda; o merozoíto deriva (#85, spec §3)
+            move_speed = agents[i].stage == STAGE_GAMETOCYTE
+                ? gametocyte_ai(i, (float)dt) : plasmodium_ai(i, (float)dt);
         }
         else if (agents[i].species == SPECIES_TRYPANOSOMA)
         {

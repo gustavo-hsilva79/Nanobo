@@ -62,6 +62,13 @@ static const unsigned char dormant_plasmodium[EFFECT_LASERS] =
     E_0, E_0, E_0, E_0, E_0, E_0, E_0, E_0, E_0, E_K, E_0, E_0
 };
 
+// gametocito (spec 01/12 §3): a forma sexual so cai pela Cura radical; as
+// outras armas mostram o aviso de arma errada
+static const unsigned char gametocyte_plasmodium[EFFECT_LASERS] =
+{
+    E_0, E_0, E_0, E_0, E_0, E_0, E_0, E_0, E_0, E_K, E_0, E_0
+};
+
 // armas que a resistencia do tratamento incompleto anula (#215): os antibioticos
 static bool laser_is_antibiotic(Laser laser)
 {
@@ -79,7 +86,11 @@ ShotEffect laser_effect(Laser laser, Species species, int stage, bool resistant)
         return EFFECT_NONE;
     }
 
-    if (species == SPECIES_PLASMODIUM && stage == STAGE_DORMANT)
+    if (species == SPECIES_PLASMODIUM && stage == STAGE_GAMETOCYTE)
+    {
+        effect = (ShotEffect)gametocyte_plasmodium[laser];
+    }
+    else if (species == SPECIES_PLASMODIUM && stage == STAGE_DORMANT)
     {
         effect = (ShotEffect)dormant_plasmodium[laser];
     }

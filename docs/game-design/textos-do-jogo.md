@@ -1209,3 +1209,19 @@ O termômetro do ciclo (`CICLO`) e a contagem do pilus (`pilus: %d s`) dividem o
 | AR-36 | feedback, estouro do esquizonte | `o esquizonte estourou a hemácia: saíram 2 merozoítos` | 52 | Task 11; casos 2 a 4; ciclo da malária |
 | AR-37 | feedback, estouro do ninho | `o ninho estourou: 3 tripomastigotas no músculo` | 46 | Task 11; casos 2 a 4; ciclo de Chagas |
 | AR-38 | feedback, TB resistente | `tratamento interrompido: o bacilo ficou <x:resistente>; só a <wS:Reserva>` | 64 | Task 11; casos 2 a 4; lição do tratamento longo |
+| AR-39 | scanner, camada 1, gametócito | `gametócito · forma sexual, arredondada` | 38 | spec 01/12 §3; inimigo novo da malária |
+| AR-40 | scanner, camada 2, gametócito | `gametócito · a forma que o mosquito ingere` | 42 | spec 01/12 §3; a forma sexual no sangue |
+| AR-41 | scanner, motivo da camada 2, gametócito | `eucarionte · a forma que o mosquito ingere` | 42 | spec 01/12 §3; transmissão ao mosquito |
+| AR-42 | scanner, camada 1, macrófago infectado | `macrófago infectado · amastigotas no interior` | 45 | spec 01/12 §3; Chagas |
+| AR-43 | scanner, camada 2, macrófago infectado | `macrófago com amastigotas no interior: não é saudável` | 53 | spec 01/12 §3; o Ataque T age nele |
+| AR-44 | scanner, motivo da camada 2, macrófago infectado | `eucarionte · o parasita vive dentro do macrófago` | 48 | spec 01/12 §3 |
+| AR-45 | scanner, camada 2, MDR depois do Ziehl | `BAAR multirresistente · %s` | 26 | spec 01/12 §3; o nome do bacilo vem do entities.c |
+| AR-46 | feedback, arma errada no gametócito | `essa arma não age aqui` | 22 | spec 01/12 §3; só a Cura radical age |
+| AR-47 | feedback, macrófago ferido | `você <x:feriu> um macrófago: <x:-15 vitais>` | 35 | spec 01/12 §3; tiro que não é o Ataque T |
+| AR-48 | feedback, macrófago infectado destruído | `macrófago infectado destruído: <x:-5 vitais>` | 40 | spec 01/12 §3; Ataque T nas amastigotas |
+| AR-49 | feedback, gametócito escapou | `o gametócito escapou para a borda: <x:-10 vitais>` | 45 | spec 01/12 §3; transmissão ao mosquito |
+| AR-50 | feedback, macrófago entrega o ninho | `o macrófago entregou o ninho à célula do músculo` | 48 | spec 01/12 §3; o macrófago vira aliado |
+| AR-51 | nome do agente, gametócito | `Gametócito` | 10 | spec 01/12 §3; nome no scanner e no fichário |
+| AR-52 | nome do agente, macrófago infectado | `Macrófago infectado` | 19 | spec 01/12 §3 |
+| AR-53 | nome do agente, amastigota | `Amastigota` | 10 | spec 01/12 §3; o parasita escondido no macrófago |
+| AR-54 | nome do agente, bacilo MDR | `Bacilo MDR` | 10 | spec 01/12 §3; a camada 2 diz BAAR multirresistente |
