@@ -36,7 +36,8 @@ static const char* case_organ_text(CaseId c)
 }
 
 // retrato do paciente de cada caso; os quatro retratos sao assets obrigatorios
-static ALLEGRO_BITMAP* portrait_for_case(CaseId c)
+// (a ficha da abertura e o cartao de CASOS usam este mesmo retrato)
+ALLEGRO_BITMAP* case_portrait(CaseId c)
 {
     switch (c)
     {
@@ -369,7 +370,8 @@ static void draw_case_card(int index, const UiButton* button, bool focused)
 
     draw_panel(x, y, button->w, button->h, UI_INK, border);
 
-    draw_portrait(portrait_for_case(c), x + 76.0f, y + 16.0f, 128.0f);
+    draw_portrait(case_portrait(c), x + 76.0f, y + 16.0f,
+        (float)(PORTRAIT_PX * UI_SCALE));
 
     // nome quebrado em ate duas linhas e a idade logo abaixo
     ty = draw_wrapped_centered(cx, y + 156.0f, 240.0f, 24.0f, UI_TEXT, info->patient);
@@ -1138,18 +1140,34 @@ void draw_continue(void)
 
     ui_text(UI_RED, SCREEN_W / 2, 164, ALLEGRO_ALIGN_CENTRE, "CONTINUAR?");
 
-    // o numero grande tem 8 linhas de fonte em escala 8 (128 px de altura):
-    // ele termina em 318 e o texto dos continues comeca abaixo dele (QA de 01/12)
-    snprintf(line, sizeof(line), "%d", continue_number);
-    ui_text_scaled(UI_AMBER, SCREEN_W / 2, 190.0f, ALLEGRO_ALIGN_CENTRE, line, 8.0f);
+    // o numero grande fica do maior tamanho que deixa o resto do painel acima
+    // dos botoes; a fonte real tem mais de 8 linhas (o 8x puro encostava na
+    // linha dos continues) e a linha de baixo acompanha a altura real
+    {
+        float number_scale = 8.0f;
+        float number_h;
+        float text_y;
 
-    snprintf(line, sizeof(line), "continues restantes: %d", continues_left());
-    ui_text(UI_DIM, SCREEN_W / 2, 348, ALLEGRO_ALIGN_CENTRE, line);
+        while (number_scale > 1.0f
+            && (float)ui_text_scaled_height(number_scale) > 190.0f)
+        {
+            number_scale = number_scale - 0.5f;
+        }
 
-    y = draw_wrapped_centered(SCREEN_W / 2, 382.0f, 620.0f, 26.0f, UI_TEXT,
-        "continuar recomeça o órgão atual com a pontuação pela metade");
-    ui_text(UI_DIM, SCREEN_W / 2, y + 4.0f, ALLEGRO_ALIGN_CENTRE,
-        "os vitais do paciente voltam ao piso de 60");
+        number_h = (float)ui_text_scaled_height(number_scale);
+        text_y = 186.0f + number_h + 12.0f;
+
+        snprintf(line, sizeof(line), "%d", continue_number);
+        ui_text_scaled(UI_AMBER, SCREEN_W / 2, 186.0f, ALLEGRO_ALIGN_CENTRE, line, number_scale);
+
+        snprintf(line, sizeof(line), "continues restantes: %d", continues_left());
+        ui_text(UI_DIM, SCREEN_W / 2, text_y, ALLEGRO_ALIGN_CENTRE, line);
+
+        y = draw_wrapped_centered(SCREEN_W / 2, text_y + 34.0f, 620.0f, 26.0f, UI_TEXT,
+            "continuar recomeça o órgão atual com a pontuação pela metade");
+        ui_text(UI_DIM, SCREEN_W / 2, y + 4.0f, ALLEGRO_ALIGN_CENTRE,
+            "os vitais do paciente voltam ao piso de 60");
+    }
 
     draw_buttons(buttons, count);
 
@@ -1193,7 +1211,7 @@ static const DialogEntry opening_entries[OPENING_ENTRIES] =
                 NULL
             }
         },
-        false
+        false, true
     },
     {
         "Nanobô · Anotação 0", 3,
@@ -1266,6 +1284,7 @@ void start_opening(void)
     case_opening.header = "Hospital · ficha do paciente";
     case_opening.pages = 2;
     case_opening.portrait = false;
+    case_opening.patient_portrait = true;
     case_opening.lines[0][0] = case_opening_patient;
     case_opening.lines[0][1] = case_opening_city;
     case_opening.lines[0][2] = case_opening_organ;
@@ -1936,7 +1955,27 @@ void draw_results()
     draw_panel(856.0f, 72.0f, 360.0f, 256.0f, UI_INK, UI_FRAME);
     ui_text(UI_AMBER, 1036.0f, 84.0f, ALLEGRO_ALIGN_CENTRE, "NOTA DO ÓRGÃO");
     al_draw_rectangle(900.0f, 102.0f, 1172.0f, 258.0f, stamp, 4.0f);
-    ui_text_scaled(stamp, 1036.0f, 112.0f, ALLEGRO_ALIGN_CENTRE, rank_letter(rank), 8.0f);
+
+    // a letra e a maior que cabe dentro da moldura (8 px de folga): com a fonte
+    // real o 8x passava da borda de baixo e cobria o tempo do orgao (QA de 01/12)
+    {
+        float frame_h = 258.0f - 102.0f;
+        float letter_scale = 8.0f;
+        float letter_h;
+        float letter_y;
+
+        while (letter_scale > 1.0f
+            && (float)ui_text_scaled_height(letter_scale) > frame_h - 8.0f)
+        {
+            letter_scale = letter_scale - 0.5f;
+        }
+
+        letter_h = (float)ui_text_scaled_height(letter_scale);
+        letter_y = 102.0f + (frame_h - letter_h) / 2.0f;
+        ui_text_scaled(stamp, 1036.0f, letter_y, ALLEGRO_ALIGN_CENTRE,
+            rank_letter(rank), letter_scale);
+    }
+
     snprintf(line, sizeof(line), "tempo do órgão: %02d:%02d",
         (int)match_time / 60, (int)match_time % 60);
     ui_text(UI_DIM, 1036.0f, 266.0f, ALLEGRO_ALIGN_CENTRE, line);

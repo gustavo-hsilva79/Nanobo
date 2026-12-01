@@ -17,7 +17,7 @@
 #define CONVERSATION_X ((SCREEN_W - CONVERSATION_W) / 2)
 #define CONVERSATION_Y (SCREEN_H - 16 - CONVERSATION_H)
 #define CONVERSATION_PAD 16
-#define CONVERSATION_PORTRAIT (64 * UI_SCALE)
+#define CONVERSATION_PORTRAIT (PORTRAIT_PX * UI_SCALE)
 
 // a fala fica 2,5 s no alto da faixa do mundo
 #define BARK_TIME 2.5f
@@ -590,30 +590,33 @@ void draw_barks(void)
     // que ocupam o alto da faixa do mundo
     card_target = scan_card_target(&from_cursor);
 
-    if (card_target != -1 && scan_card_y(card_target) < (float)PLAY_H / 2.0f)
-    {
-        y = scan_card_y(card_target) + (float)CARD_H + 16.0f;
-    }
-
-    // a barra do chefe ocupa 12 a 60: a fala desce para baixo dela e, com o
-    // cartao de entrada na tela (72 a 160), para baixo do cartao (Task 7)
     if (boss_active())
     {
-        float floor_y = boss_card_visible() ? 208.0f : 72.0f;
+        // na sala do chefe o alto e da barra de vida e do cartao de entrada: a
+        // fala vai para baixo, acima do HUD, da ficha do scanner e do aviso de
+        // decisao, que fica no lugar logo acima da ficha (01/12)
+        y = (float)PLAY_H - 100.0f;
 
-        if (y < floor_y)
+        if (card_target != -1)
         {
-            y = floor_y;
+            y = scan_card_y(card_target) - 84.0f;
         }
     }
-
-    if (objective_notice_left() > 0.0f)
+    else
     {
-        y = y + (float)NOTICE_H + 8.0f;
-
-        if (objective_notice_goal() == GOAL_PHASE)
+        if (card_target != -1 && scan_card_y(card_target) < (float)PLAY_H / 2.0f)
         {
-            y = y + (float)ui_line_height() + 8.0f;
+            y = scan_card_y(card_target) + (float)CARD_H + 16.0f;
+        }
+
+        if (objective_notice_left() > 0.0f)
+        {
+            y = y + (float)NOTICE_H + 8.0f;
+
+            if (objective_notice_goal() == GOAL_PHASE)
+            {
+                y = y + (float)ui_line_height() + 8.0f;
+            }
         }
     }
 

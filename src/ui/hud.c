@@ -20,6 +20,20 @@ static int hud_y(int line)
     return SCAN_PANEL_Y + HUD_MARGIN + line * HUD_LINE_H;
 }
 
+// a sala conta ameaca no HUD? a sala do chefe nunca: a barra de vida e a medida
+// e os lacaios que ele solta mudariam o contador a cada segundo (QA de 01/12)
+static bool hud_counts_threats(void)
+{
+    const RoomDef* room = level_room(level_current_room());
+
+    if (room != NULL && room->type == ROOM_BOSS)
+    {
+        return false;
+    }
+
+    return room_counts_threats();
+}
+
 // barra da recarga do ataque: segmento cheio quando o disparo esta liberado
 static void draw_cooldown_bar(float x, float y, float fraction)
 {
@@ -742,7 +756,7 @@ void draw_hud()
     // a linha da direita entra na medida antes do Pulso: com 3 digitos nos dois
     // contadores ela comeca cedo, e o pulso nao pode invadir (task 6, fix 1).
     // na sala que nao conta ameaca (entrada, item, posto) so a identificacao fica
-    if (room_counts_threats())
+    if (hud_counts_threats())
     {
         snprintf(line, sizeof(line), "ameaças %d/%d · identificados %d/%d",
             threats_neutralized(), threats_total(),
@@ -837,7 +851,7 @@ void draw_hud()
 
     // linha 1, a direita: o objetivo saiu do HUD (vira o aviso de objetivo)
     // ameacas com contador e as ameacas identificadas (QA de 01/12)
-    if (room_counts_threats())
+    if (hud_counts_threats())
     {
         snprintf(line, sizeof(line), "ameaças %d/%d · identificados %d/%d",
             threats_neutralized(), threats_total(),

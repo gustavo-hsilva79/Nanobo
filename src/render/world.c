@@ -1,4 +1,4 @@
-// desenho da fase: mapa, correntes, perigos, agentes, projeteis, destino e mira
+// desenho da fase: mapa, correntes, perigos, agentes, projeteis, saida e mira
 #define _USE_MATH_DEFINES
 #include "../ui/ui.h"
 
@@ -124,6 +124,33 @@ static int player_frame()
     return base + (int)(match_time / frame_time) % 4;
 }
 
+// linha da folha de tiros: uma por Laser do 3.0. Um Laser fora da folha
+// desenharia fora do bitmap e o tiro sumia (Chagas e TB, QA de 01/12)
+static float shot_row(Laser laser)
+{
+    int row = (int)laser;
+    int rows;
+
+    if (shots_sheet == NULL)
+    {
+        return 0.0f;
+    }
+
+    rows = al_get_bitmap_height(shots_sheet) / SHOT_FRAME;
+
+    if (row < 0)
+    {
+        row = 0;
+    }
+
+    if (row >= rows)
+    {
+        row = rows - 1;
+    }
+
+    return (float)(row * SHOT_FRAME);
+}
+
 // marcas do tratamento sobre a bacteria: o arco ambar esvazia ate a 2a dose
 // e a resistente ganha anel vermelho e um R (#215)
 static void draw_treatment_marks(int index)
@@ -220,31 +247,21 @@ static void draw_objective_notice(int card_target, float card_y)
         return;
     }
 
-    // o cartao de entrada do chefe ja diz o nome e a barra mostra a vida: o
-    // aviso de objetivo so entra depois que o cartao sai (QA de 01/12)
-    if (boss_active() && boss_card_visible())
+    // na luta do chefe a barra de vida e o cartao de entrada ja ocupam o alto da
+    // faixa: nenhum toast entra ali; o aviso volta depois da vitoria, com a
+    // saida aberta (QA de 01/12)
+    if (boss_active())
     {
         return;
     }
 
-    // a barra do chefe ocupa o alto da faixa (12 a 60): o aviso desce para
-    // baixo dela
-    if (boss_active())
-    {
-        box_y = 72.0f;
-    }
-
-    if (boss_active() && !boss_defeated())
-    {
-        text = "Objetivo: derrote o chefe";
-    }
-    else if (boss_defeated() && level_exit_open())
+    if (boss_defeated() && level_exit_open())
     {
         text = "saída aberta: siga para a saída";
     }
     else if (objective_notice_goal() == GOAL_DESTINATION && resistant_isolation_pending())
     {
-        text = "Sem {Reserva}: vá ao {destino}; a equipe isola as resistentes (-15 vitais cada)";
+        text = "Sem {Reserva}: a equipe isola as resistentes (-15 vitais cada)";
     }
     else if (objective_notice_goal() == GOAL_DESTINATION
         && level_room_contained(level_current_room()) && !level_exit_open())
@@ -256,11 +273,11 @@ static void draw_objective_notice(int card_target, float card_y)
     else if (objective_notice_goal() == GOAL_DESTINATION && !room_counts_threats())
     {
         text = phase >= 0 && phase < (int)(sizeof(phase_goals) / sizeof(phase_goals[0]))
-            ? phase_goals[phase] : "Ameaças eliminadas! Agora vá ao {destino}";
+            ? phase_goals[phase] : "Ameaças eliminadas! Siga para a próxima sala";
     }
     else if (objective_notice_goal() == GOAL_DESTINATION)
     {
-        text = "Ameaças eliminadas! Agora vá ao {destino}";
+        text = "Ameaças eliminadas! Siga para a próxima sala";
     }
     else if (phase >= 0 && phase < (int)(sizeof(phase_goals) / sizeof(phase_goals[0])))
     {
@@ -730,7 +747,7 @@ void draw_game()
         py = view_y(projectiles[i].y);
 
         al_draw_tinted_scaled_rotated_bitmap_region(shots_sheet,
-            (float)(frame * SHOT_FRAME), (float)((int)projectiles[i].laser * SHOT_FRAME),
+            (float)(frame * SHOT_FRAME), shot_row(projectiles[i].laser),
             (float)SHOT_FRAME, (float)SHOT_FRAME, al_map_rgb_f(1.0f, 1.0f, 1.0f),
             (float)SHOT_FRAME / 2.0f, (float)SHOT_FRAME / 2.0f, px, py, 1.0f, 1.0f,
             atan2f(projectiles[i].dy, projectiles[i].dx), 0);

@@ -24,7 +24,8 @@ typedef struct
     const char* header;
     int pages;
     const char* lines[DIALOG_MAX_PAGES][3];
-    bool portrait;
+    bool portrait;          // retrato do Nanobo (anotacao)
+    bool patient_portrait;  // retrato do paciente do caso (ficha dos casos)
 } DialogEntry;
 
 // abertura (#244): ficha do hospital e Anotacao 0, na caixa, com estado proprio
@@ -36,6 +37,7 @@ typedef struct
 void ui_text(ALLEGRO_COLOR color, float x, float y, int flags, const char* text);
 int ui_text_width(const char* text);
 int ui_line_height(void);
+int ui_text_scaled_height(float scale);
 void ui_bitmap(ALLEGRO_BITMAP* bitmap, float x, float y, int flags);
 void ui_tinted_bitmap(ALLEGRO_BITMAP* bitmap, ALLEGRO_COLOR tint, float x, float y, int flags);
 void ui_bitmap_region(ALLEGRO_BITMAP* bitmap, float sx, float sy, float sw, float sh,
@@ -76,6 +78,9 @@ void draw_marked_text_aligned(float x, float y, ALLEGRO_COLOR base, int flags, c
 const char* seal_label(int k);
 void draw_dialog(const DialogEntry* e, const DialogState* d);
 void draw_concept_card();
+
+// screens.c: retrato 64x64 do paciente do caso (arte em assets/sprites/retratos)
+ALLEGRO_BITMAP* case_portrait(CaseId c);
 
 // hud.c
 void draw_stat(float x, float y, float right, const char* label, const char* value, ALLEGRO_COLOR color);

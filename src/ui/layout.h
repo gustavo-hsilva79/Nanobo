@@ -133,6 +133,10 @@ _Static_assert((HUD_LINES - 1) * HUD_LINE_H + HUD_FONT_H + 2 * HUD_MARGIN <= PAN
 #define CARD_ROW_H 28
 #define CARD_H (3 * CARD_ROW_H + 16)
 #define CARD_MARGIN 16
+
+// retratos dos pacientes e da doutora: arte de 64x64, 2x na conversa e no
+// cartao de CASOS e 1,5x no recanto da ficha da abertura (#F2c)
+#define PORTRAIT_PX 64
 // retrato do agente a esquerda e o texto depois dele; marcador 12x12 por camada (SC-01)
 #define CARD_PORTRAIT 48
 #define CARD_TEXT_X 92

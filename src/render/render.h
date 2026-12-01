@@ -142,7 +142,7 @@ void feel_boss_intro(void);
 void feel_boss_hit(float x, float y);
 void feel_boss_down(float x, float y);
 
-// world.c: mapa, correntes, perigos, agentes, projeteis, destino e mira
+// world.c: mapa, correntes, perigos, agentes, projeteis, saida e mira
 ALLEGRO_BITMAP* species_sprite(Species species, int variant);
 ALLEGRO_BITMAP* bacteria_sprite(Shape shape, int variant);
 float view_x(float x);

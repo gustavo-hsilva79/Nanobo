@@ -5384,8 +5384,8 @@ AimFrame aim_frame(void)
 static ObjectiveGoal objective_last = GOAL_PHASE;
 static ObjectiveGoal objective_shown = GOAL_PHASE;
 
-// so sobram bacterias resistentes, sem Reserva e sem ameaca no ar: o destino
-// as isola, senao a fase ficaria sem fim (D1)
+// so sobram bacterias resistentes, sem Reserva e sem ameaca no ar: a equipe as
+// isola ao conter a sala, senao a fase ficaria sem fim (D1)
 bool resistant_isolation_pending(void)
 {
     int i;
@@ -6803,6 +6803,63 @@ static void update_hazards(double dt)
     }
 }
 
+// canto de parede: com um vao de lado a menos de 8 px, o nanobo desliza para
+// dentro dele em vez de ficar batendo no canto (entradas de alcova de 64 a 80
+// px; QA de 01/12)
+#define CORNER_SLIDE_RANGE 8
+#define CORNER_SLIDE_SPEED 90.0f
+
+static void nudge_into_opening(float dir_x, float dir_y, double dt)
+{
+    float r = (float)PLAYER_RADIUS;
+    int d;
+    int s;
+
+    // so o eixo puro: na diagonal a parede ja divide o movimento
+    if (dir_y != 0.0f && dir_x == 0.0f)
+    {
+        float py = player.y + dir_y * (float)CORNER_SLIDE_RANGE;
+
+        if (!circle_hits_solid(player.x, py, r))
+        {
+            return;
+        }
+
+        for (d = 1; d <= CORNER_SLIDE_RANGE; d++)
+        {
+            for (s = -1; s <= 1; s += 2)
+            {
+                if (!circle_hits_solid(player.x + (float)s * (float)d, py, r))
+                {
+                    player.x += (float)s * CORNER_SLIDE_SPEED * (float)dt;
+                    return;
+                }
+            }
+        }
+    }
+    else if (dir_x != 0.0f && dir_y == 0.0f)
+    {
+        float px = player.x + dir_x * (float)CORNER_SLIDE_RANGE;
+
+        if (!circle_hits_solid(px, player.y, r))
+        {
+            return;
+        }
+
+        for (d = 1; d <= CORNER_SLIDE_RANGE; d++)
+        {
+            for (s = -1; s <= 1; s += 2)
+            {
+                if (!circle_hits_solid(px, player.y + (float)s * (float)d, r))
+                {
+                    player.y += (float)s * CORNER_SLIDE_SPEED * (float)dt;
+                    return;
+                }
+            }
+        }
+    }
+}
+
 // correnteza da sala: as celulas ~ empurram o nanobo, os cocos soltos, os virus
 // livres e os projeteis inimigos na direcao do cabecalho (spec §5.3, #237)
 static void apply_currents(double dt)
@@ -7876,6 +7933,8 @@ void update_match(double dt)
     }
 
     // acelera enquanto a tecla esta apertada e freia quando ela solta (#179)
+    nudge_into_opening(dir_x, dir_y, dt);
+
     player.vx = approach(player.vx, dir_x * player.speed,
         (dir_x != 0.0f ? PLAYER_ACCEL : PLAYER_DECEL) * (float)dt);
     player.vy = approach(player.vy, dir_y * player.speed,
@@ -8197,14 +8256,36 @@ static void place_player_at_room_door(int room, float from_x, float from_y)
 
             found = true;
             best = d;
-            bx = cx + in_x * ((float)TILE + (float)PLAYER_RADIUS + 2.0f);
-            by = cy + in_y * ((float)TILE + (float)PLAYER_RADIUS + 2.0f);
+
+            // a sala do chefe empurra a entrada para dentro: o portao do chefe
+            // fica longe da porta e da faixa de cima (QA de 01/12)
+            if (def->type == ROOM_BOSS)
+            {
+                bx = cx + in_x * BOSS_ENTRY_DEPTH;
+                by = cy + in_y * BOSS_ENTRY_DEPTH;
+            }
+            else
+            {
+                bx = cx + in_x * ((float)TILE + (float)PLAYER_RADIUS + 2.0f);
+                by = cy + in_y * ((float)TILE + (float)PLAYER_RADIUS + 2.0f);
+            }
         }
     }
 
     if (!found)
     {
         return;
+    }
+
+    // entrada lateral: o eixo da porta muda, o outro sobe para fora da faixa
+    if (def->type == ROOM_BOSS)
+    {
+        float top = oy + BOSS_ENTRY_TOP;
+
+        if (by < top)
+        {
+            by = top;
+        }
     }
 
     player.x = bx;

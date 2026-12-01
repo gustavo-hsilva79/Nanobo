@@ -57,9 +57,14 @@ Start-Sleep -Milliseconds 500
 # 2. rebuild Release x64, sem tolerar nenhum aviso
 if (-not $SemBuild)
 {
-    # apaga os intermediarios antigos (ignorados pelo git): restos de outro projeto na pasta geram o aviso MSB8028
-    $intermediarios = Join-Path $raiz 'Nanobo\x64\Release'
+    # apaga os intermediarios antigos (ignorados pelo git): o IntDir do
+    # Nanobo.vcxproj e build\<projeto>\<plataforma>\<configuracao>, e restos de
+    # outro projeto na pasta geram o aviso MSB8028 (QA de 01/12). A pasta
+    # Nanobo\x64\Release era o IntDir antigo e fica para tras em maquina velha
+    $intermediarios = Join-Path $raiz 'build'
     if (Test-Path $intermediarios) { Remove-Item $intermediarios -Recurse -Force }
+    $antigos = Join-Path $raiz 'Nanobo\x64\Release'
+    if (Test-Path $antigos) { Remove-Item $antigos -Recurse -Force }
     $msbuild = Achar-Msbuild
     Write-Host "MSBuild: $msbuild"
     Push-Location $raiz

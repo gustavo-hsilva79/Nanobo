@@ -84,6 +84,13 @@ int ui_line_height(void)
     return FONT_BOX_ROWS * UI_SCALE;
 }
 
+// altura da linha do texto ampliado por scale, do jeito que ele e desenhado:
+// o carimbo da nota e o numero do continuar medem o layout por aqui (QA de 01/12)
+int ui_text_scaled_height(float scale)
+{
+    return (int)((float)al_get_font_line_height(font) * (float)UI_SCALE * scale + 0.5f);
+}
+
 void ui_bitmap(ALLEGRO_BITMAP* bitmap, float x, float y, int flags)
 {
     ALLEGRO_TRANSFORM saved;
@@ -1429,7 +1436,7 @@ void draw_dialog(const DialogEntry* e, const DialogState* d)
         UI_VEIL(0.6f));
     draw_panel((float)DIALOG_X, (float)DIALOG_Y, (float)DIALOG_W, (float)DIALOG_H, UI_INK, UI_AMBER);
 
-    // retrato: linha de frente do spritesheet, quadro ocioso 0
+    // retrato: o Nanobo na anotacao ou o paciente do caso na ficha da abertura
     if (e->portrait && nanobo)
     {
         float px = (float)(DIALOG_X + DIALOG_PAD);
@@ -1439,6 +1446,23 @@ void draw_dialog(const DialogEntry* e, const DialogState* d)
             UI_PANEL, UI_FRAME);
         ui_bitmap_region(nanobo, 0.0f, (float)(PLAYER_FACING_DOWN * PLAYER_FRAME),
             (float)PLAYER_FRAME, (float)PLAYER_FRAME, px, py, 0);
+    }
+    else if (e->patient_portrait)
+    {
+        // ficha dos casos 2 a 4: o retrato do paciente que estava sem margem
+        // nenhuma no canto da caixa (QA de 01/12)
+        ALLEGRO_BITMAP* patient = case_portrait(current_case());
+        float px = (float)(DIALOG_X + DIALOG_PAD);
+        float py = (float)(DIALOG_Y + DIALOG_PAD);
+        float size = (float)(PLAYER_FRAME * UI_SCALE);
+
+        if (patient != NULL)
+        {
+            draw_panel(px - 2.0f, py - 2.0f, size + 4.0f, size + 4.0f, UI_PANEL, UI_FRAME);
+            al_draw_scaled_bitmap(patient, 0.0f, 0.0f,
+                (float)al_get_bitmap_width(patient), (float)al_get_bitmap_height(patient),
+                px, py, size, size, 0);
+        }
     }
 
     ui_text(UI_DIM, (float)DIALOG_TEXT_X, (float)(DIALOG_Y + DIALOG_PAD), 0, e->header);
