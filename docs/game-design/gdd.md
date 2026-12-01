@@ -1,8 +1,29 @@
 # Nanobô — GDD
 
-> **Nanobô 2.0 (13/11/2026).** A seção abaixo é a visão vigente do jogo, decidida pelo dono em 13/11 depois da auditoria (`docs/auditoria/auditoria-2026-11-13.md`). As seções seguintes descrevem o MVP do M4 e valem só onde não conflitarem com ela. O detalhe pedagógico está em [`ensino-e-aprendizagem.md`](ensino-e-aprendizagem.md) (§"Nanobô 2.0"), o biológico em [`conteudo-biologico.md`](conteudo-biologico.md) e as decisões em [`decisoes.md`](decisoes.md) (§"Nanobô 2.0").
+> **Nanobô 3.0 (30/11/2026).** A seção abaixo é a visão vigente do jogo, decidida pelo dono em 29–30/11. As seções seguintes descrevem o 2.0, o MVP do M4 e a evolução do relatório e valem só onde não conflitarem com ela. O documento de desenho completo é [`docs/superpowers/specs/2026-11-29-nanobo3-design.md`](../superpowers/specs/2026-11-29-nanobo3-design.md) e o contrato de implementação é [`docs/superpowers/specs/2026-11-29-nanobo3-contrato.md`](../superpowers/specs/2026-11-29-nanobo3-contrato.md). O detalhe pedagógico está em [`ensino-e-aprendizagem.md`](ensino-e-aprendizagem.md), o biológico em [`conteudo-biologico.md`](conteudo-biologico.md) e as decisões em [`decisoes.md`](decisoes.md) (§"Nanobô 3.0").
 
-## Nanobô 2.0 — visão vigente (13/11/2026)
+## Nanobô 3.0 — visão vigente (30/11/2026)
+
+**A partida é um caso.** O jogador escolhe um paciente no menu e joga o caso do começo ao fim, sem save. São quatro casos:
+
+| Caso | Paciente | Órgãos | Duração-alvo |
+| --- | --- | --- | --- |
+| 1 | Léo Martins Ferreira, 16 anos | sangue → coração, vias aéreas, pulmão e intestino | ~25 min |
+| 2 | malária, paciente de 15 anos do Amazonas | uma dungeon (fígado e sangue) | ~7 min |
+| 3 | Chagas, paciente de 17 anos do Pará | uma dungeon (sangue e músculo do coração) | ~7 min |
+| 4 | tuberculose, paciente de 18 anos de São Paulo | uma dungeon; caso final | ~8 min |
+
+Os casos 1 a 3 abrem desde o início; o caso 4 abre quando os três primeiros forem vencidos uma vez. O progresso fica em `nanobo_progresso.txt`.
+
+**Dungeon de salas.** Cada órgão tem cinco salas mais o chefe no Léo e seis mais o chefe nos demais casos, mais um desvio opcional de recompensa. Cada sala ocupa uma tela de 640×320 unidades do mundo (40×20 tiles de 16 px) e é um arquivo de texto em `assets/salas/<caso>/`; a grade define a geometria, a colisão e as âncoras de encontro. Só a sala atual é simulada. Sala de combate trava ao entrar com ameaça e abre quando ela é contida; sala de puzzle trava a saída de avanço; entrada, item, posto e recompensa nunca travam.
+
+**Armas, itens e consequência.** Cada órgão tem as suas armas e o seu item, que fica com o jogador até o fim do caso (Ruptura/Dissolução/Reserva + Bisturi no sangue; Neutralização + Ataque T nas vias; Ruptura + Perfuração no pulmão; Ruptura + Espectro estreito no intestino; Esquizonticida + Cura radical na malária; Tripanocida + Ataque T no Chagas; Ruptura/Dissolução + Ziehl-Neelsen e Tratamento combinado na tuberculose). Duas doses em até 6 s, resistência na dose incompleta, trava de 2 s na arma errada e Pulsos magnéticos limitados continuam valendo.
+
+**Arcade.** Continues: até três por partida, recomeçando o órgão atual com a pontuação pela metade e os vitais com piso de 60. A pontuação mantém +10 por ameaça inicial, −5 por resistência e bônus de vitais (× 0,5), e ganha bônus de sala (tempo-alvo e sem dano), combo até ×4 e bônus de chefe. Cada órgão recebe uma nota S/A/B/C. O Top 10 é por caso, em `nanobo_ranking_<caso>.txt`, e só a Vitória grava.
+
+**Interface e narrativa.** O menu tem JOGAR (CASOS), FICHÁRIO, COMO JOGAR, RECORDES, OPÇÕES e SAIR. O FICHÁRIO substitui o DIÁRIO e guarda agentes, armas e conversas lidas em `nanobo_diario.txt` v2; as opções ficam em `nanobo_opcoes.txt`. Saíram o Desafio do Dia, os Protocolos opcionais, o tempo de leitura do scanner e a divisão mais lenta em sala não visitada; ficaram os selos, o scanner instantâneo em duas camadas, as duas barras e o orçamento de divisões.
+
+## Nanobô 2.0 — visão anterior (13/11/2026)
 
 ### Por que mudou
 

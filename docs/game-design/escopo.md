@@ -1,11 +1,27 @@
 # Nanobô — Escopo
 
-> **Nanobô 2.0 (13/11/2026) — escopo vigente.** O jogo final tem **3 fases**, cada uma com mapa próprio:
-> - Fase 1: bactérias na corrente sanguínea;
-> - Fase 2: vírus nas vias aéreas;
-> - Fase 3: fungos no pulmão.
+> **Nanobô 3.0 (30/11/2026) — escopo vigente.** A entrega final é um jogo de **quatro casos**, cada um jogado do começo ao fim:
+> - caso 1, Léo: quatro órgãos (sangue → coração, vias aéreas, pulmão e intestino);
+> - caso 2, malária: uma dungeon;
+> - caso 3, Chagas: uma dungeon;
+> - caso 4, tuberculose: uma dungeon, o caso final, liberado depois de vencer os três primeiros.
 >
-> O Nanobô é o único defensor: aliados (macrófago, linfócito T) estão **fora do escopo**. Entram também narrativa, 8 objetivos de ensino como mecânicas, barra de vitais, arte e interface novas, Top 10, build Release e instalador. "Uma terceira fase só se houver tempo", abaixo, foi superado pela decisão do dono: a Fase 3 está no escopo e nada cede. A ordem de corte, caso o prazo aperte, está no [`kanban.md`](../planejamento/kanban.md) (§"Nanobô 2.0"). A visão completa está no [`gdd.md`](gdd.md).
+> Cada órgão é uma dungeon de salas de texto de 40×20 tiles, com puzzle, item do órgão e chefe. Entram narrativa por conversas e fichário, Top 10 por caso, continues, nota S/A/B/C, opções persistentes, build Release e instalador. O desenho completo está em [`2026-11-29-nanobo3-design.md`](../superpowers/specs/2026-11-29-nanobo3-design.md) e a visão resumida no [`gdd.md`](gdd.md) (§"Nanobô 3.0").
+>
+> O bloco abaixo é o escopo do **Nanobô 2.0** e continua valendo só onde não conflitar com o 3.0.
+
+## Nanobô 3.0 — o que entra
+
+- **Quatro casos**, com progresso em `nanobo_progresso.txt`; o caso 4 abre após os três primeiros.
+- **Dungeons por órgão**: 5 salas + chefe no Léo, 6 + chefe nos casos 2–4, com desvio opcional.
+- **Salas que travam** até a ameaça ser contida; puzzle por órgão; portas, válvulas e correntes.
+- **Item do órgão** no pedestal, ferramentas infinitas e a tabela arma × espécie.
+- **Chefes** próprios por órgão, com fases e regras que reutilizam o que o órgão ensinou.
+- **Arcade**: três continues por caso, pontuação com combo, bônus de sala e de chefe, nota do órgão.
+- **Top 10 por caso**, Fichário (`nanobo_diario.txt` v2) e opções (`nanobo_opcoes.txt`).
+- **Fonte de bitmap própria**, arte dos quatro casos e trilhas por caso.
+
+Ficam **fora** do 3.0, como não objetivos da spec: save de partida, geração procedural de mapas, árvore de upgrades, mundo aberto, multiplayer e quiz. O Desafio do Dia, os Protocolos opcionais e o pulso de leitura do scanner saíram.
 
 ## Objetivo do escopo
 

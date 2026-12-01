@@ -4,7 +4,22 @@ Este arquivo registra decisões já tomadas pela dupla. Quando uma decisão impo
 
 ## Decisões atuais
 
-### Nanobô 2.0 (13/11/2026)
+### Nanobô 3.0 (29–30/11/2026)
+
+> Decisões do dono que substituem o 2.0 onde conflitarem. O desenho completo é [`2026-11-29-nanobo3-design.md`](../superpowers/specs/2026-11-29-nanobo3-design.md) e o contrato é [`2026-11-29-nanobo3-contrato.md`](../superpowers/specs/2026-11-29-nanobo3-contrato.md). A visão resumida está no [`gdd.md`](gdd.md) (§"Nanobô 3.0") e o escopo em [`escopo.md`](escopo.md).
+
+- **Uma partida é um caso**, do começo ao fim, sem save. Quatro casos: Léo (4 órgãos), malária, Chagas e tuberculose. Os casos 1–3 abrem desde o início; o 4 abre quando os três primeiros forem vencidos. Progresso em `nanobo_progresso.txt`; a tecla `U` (Debug) libera tudo sem gravar.
+- **Salas de texto** de 40×20 tiles substituem o mapa contínuo e a `dungeon.c` de geometria fixa. Só a sala atual é simulada; sai a divisão mais lenta em sala não visitada (`UNVISITED_DIVISION_FACTOR`).
+- **Trava por tipo de sala**: combate trava ao entrar com ameaça e abre quando contida; puzzle trava a saída; entrada, item, posto e recompensa nunca travam. Ameaça escondida com relógio conta para a trava; a dormente sem relógio não conta.
+- **Item do órgão** no pedestal da sala 2, e ele fica com o jogador até o fim do caso. Nenhuma sala que trava exige o que o jogador ainda não tem; toda arena de chefe tem o item garantido.
+- **Arcade**: até três continues por partida; continuar recomeça o órgão atual, corta a pontuação pela metade e devolve os vitais com piso de 60. Recusar ou zerar os continues leva ao Game Over do caso.
+- **Pontuação**: +10 por ameaça inicial, −5 por resistência, bônus de vitais × 0,5, bônus de sala (tempo-alvo e sem dano), combo até ×4 e bônus de chefe. Cada órgão tem nota S/A/B/C.
+- **Top 10 por caso** em `nanobo_ranking_<caso>.txt`; o `nanobo_ranking.txt` antigo não é importado. Só a Vitória grava.
+- **Fichário** substitui o DIÁRIO: abas de agentes, armas e conversas, guardadas em `nanobo_diario.txt` v2. Opções em `nanobo_opcoes.txt` (música, efeitos, tela cheia, tremor e velocidade do texto).
+- **Sai**: Desafio do Dia, Protocolos opcionais, tempo de leitura do scanner (volta a ser instantâneo) e a divisão mais lenta em sala não visitada. **Fica**: scanner em duas camadas, duas barras, duas doses/6 s/resistência, trava de 2 s, orçamento de divisões, selos e o harness como portão de regras.
+- **Precisão biológica**: antibiótico não age em vírus, protozoário nem verme; a TB é BAAR e cora mal pelo Gram; o VSR não fica latente (o tempo dentro da célula é multiplicação antes da ruptura); Chagas se transmite pelas fezes do barbeiro; malária no Brasil é sobretudo *P. vivax*. Toda afirmação nova tem fonte em [`conteudo-biologico.md`](conteudo-biologico.md).
+
+### Nanobô 2.0 (13/11/2026, visão anterior)
 
 > Decisões do dono em 13/11, tomadas depois da auditoria (`docs/auditoria/auditoria-2026-11-13.md`) e em duas rodadas de arguição. Valem acima das decisões mais antigas deste arquivo onde conflitarem. A visão vigente está no [`gdd.md`](gdd.md) (§"Nanobô 2.0").
 
