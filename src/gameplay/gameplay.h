@@ -323,6 +323,10 @@ void debug_short_lysogenic(void);
 
 // tecla de QA B: pula para a sala do chefe do orgao atual (Task 7)
 void debug_jump_to_boss(void);
+
+// tecla de QA N: contem a sala atual (elimina as ameacas e abre as portas),
+// para o testador andar sala por sala (QA de 01/12)
+void debug_contain_room(void);
 #endif
 
 // textos das camadas do scanner pelo indice do agente (#214)
@@ -397,9 +401,16 @@ bool hit_agent(int index);
 // mensagem educacional da ultima decisao; NULL quando nao ha nada a mostrar (#178)
 const char* feedback_text();
 
+// sai da fase: o aviso da vez e o que esperava a vez saem da tela (QA de 01/12)
+void feedback_clear(void);
+
 // total de ameacas da fase, mesmo depois de neutralizadas (#19); conta as filhas
 // da divisao e os virus que caem da rajada (#217, #86), so nas salas que travam
 int threats_total();
+
+// a sala atual entra na conta de ameacas? entrada, item, posto e recompensa
+// nao contam (QA de 01/12)
+bool room_counts_threats(void);
 
 // abates do orgao, somados em todas as salas; o HUD mostra kills/total
 int threats_neutralized(void);
@@ -407,6 +418,11 @@ int threats_neutralized(void);
 // meta do bonus de identificacao: os agentes iniciais, menos a celula infectada
 // que saiu de cena sem leitura e o virus dela (fase2-virus.md, 13/11)
 int identification_goal(void);
+
+// contador do HUD, dos resultados e do game over: so as ameacas do orgao, sem
+// as celulas, os aliados e os dormentes (QA de 01/12)
+int identified_threats(void);
+int identification_threat_goal(void);
 
 // true quando o bonus de identificacao foi pago na conclusao (#67)
 bool identification_bonus_awarded();

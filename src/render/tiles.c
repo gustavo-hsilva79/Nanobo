@@ -10,6 +10,7 @@
 
 #include "../entities/entities.h"
 #include "../gameplay/gameplay.h"
+#include "../gameplay/items.h"
 #include "../gameplay/level.h"
 
 #define ATLAS_TILE 16
@@ -152,7 +153,13 @@ void tiles_draw_room(int room, float ox, float oy)
                     tile_bitmap(2, 6, x, y);
                     break;
                 case 'P':
-                    tile_bitmap(2, 7, x, y);
+                    // pedestal vazio depois que o item do orgao sai dele
+                    // (QA de 01/12): so o chao fica
+                    if (!has_organ_item())
+                    {
+                        tile_bitmap(2, 7, x, y);
+                    }
+
                     break;
                 case 'H':
                     tile_bitmap(2, 8, x, y);

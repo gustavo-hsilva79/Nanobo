@@ -320,6 +320,7 @@ A barra fica no alto da faixa do mundo (`src/ui/hud.c`); o cartão de entrada, o
 | CH-21n | granuloma, arma errada no núcleo | `o núcleo do granuloma pede o <wS:Tratamento combinado>` | 49 | Task 8 |
 | CH-21o | granuloma, dose antes do espaço mínimo | `espace as doses: pelo menos 1,5 s` | 33 | Task 8 |
 | CH-21p | sutura do scanner, macrófago com bacilo | `aliado · carrega bacilo da TB` | 30 | Task 8; a linha 2 do macrófago na muralha |
+| CH-22 | qualquer chefe: o corpo encosta no Nanobô (a colisão empurra e o toque custa a integridade de um contato) | `o corpo do chefe fere: <x:-10 de integridade>` | 44 | QA de 01/12; vale para os sete chefes |
 
 ### Cenas no hospital (`hospital_<orgao>`)
 
@@ -636,7 +637,7 @@ Tier 1: nome e forma. Tier 2: grupo e estrutura. Tier 3: comportamento. Tier 4: 
 | MN-04 | menu, rodapé dos botões | `[setas] escolhem · [enter] confirma` | 31 | redesenho de 28/11 (MN-01); substitui a CT-12 |
 | CT-13 | menu, rodapé | `[F11] tela cheia` | 14 | #201 |
 | QA-01 | leitura do F1, canto de cima à direita, qualquer cena e build | `fps %d · quadro %.1f ms` (`fps 60 · quadro 1.8 ms`) | 22 a 25 | revisão de 27/11: medição da otimização; o resto da leitura de QA continua só no Debug |
-| CT-14 | HUD, linha 1, à direita | `ameaças %d/%d · identificados %d/%d` (`ameaças 0/6 · identificados 0/9`) | 31 (até 35) | #199; juntas na mesma linha em 15/11 (#243) |
+| CT-14 | HUD, linha 1, à direita | `ameaças %d/%d · identificados %d/%d` (`ameaças 0/6 · identificados 0/9`); na sala que não conta ameaça (entrada, item, posto, recompensa) fica só `identificados %d/%d` | 31 (até 35) | #199; juntas na mesma linha em 15/11 (#243); o contador de identificados conta só ameaças desde o QA de 01/12 |
 | CT-15 | — | `identificados %d/%d` | — | entrou na CT-14 em 15/11 (#243) |
 | CT-16 | HUD, linha 1, a partir de x 100 | `pontos %d` + `·` + tempo mm:ss (`pontos 9999 · 99:59`) | 9 (até 19 com o tempo) | #199; #243; desceu para a linha 1 em 28/11 (HD-01) |
 | CT-17 | HUD, linha 0 | `pronto` / `recarga` / `travado` / `defesa` / `esgotada` | 6 / 7 / 7 / 6 / 8 | #199; #215 (trava); #216 (Reserva sem carga) |
@@ -651,7 +652,8 @@ Tier 1: nome e forma. Tier 2: grupo e estrutura. Tier 3: comportamento. Tier 4: 
 | CT-30 | — | `resumo da fase` | — | #202; saiu em 28/11: substituída pela RS-02 |
 | CT-31 | resultados e game over (`pontos`) | `pontos` | 6 | #202; o segundo rótulo (`ameaças neutralizadas`, 21) foi trocado pela RS-03 em 28/11: nos resultados na Task 8 e na vitória e no game over na Task 9 |
 | RS-03 | resultados, painel principal; vitória e game over, painel de números | `ameaças eliminadas` | 18 | redesenho de 28/11; substitui a CT-31b nas três telas; casa com a RR-09 e a OB-04 |
-| CT-32 | resultados | `agentes identificados` / `bônus de identificação` | 21 / 22 | #202 |
+| CT-32 | vitória, painel da esquerda; resultados, painel de pontos | `agentes identificados` / `bônus de identificação` | 21 / 22 | #202; no game over a linha de identificados virou a CT-32b no QA de 01/12 |
+| CT-32b | resultados, coluna da nota; game over, painel de números | `ameaças lidas %d/%d` / `ameaças identificadas` | até 18 / 21 | QA de 01/12: o mesmo par do HUD, contando só ameaças do órgão (sem as células) |
 | CT-33 | resultados | `não obtido` | 10 | #202 |
 | CT-34 | resultados | `[enter] também continua` | 21 | #202 |
 | CT-35 | vitória | `Vitória` | 7 | #202 |

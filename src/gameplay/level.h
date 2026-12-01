@@ -50,6 +50,9 @@ TileKind level_tile_at(float wx, float wy);
 bool point_in_solid(float x, float y);
 bool circle_hits_solid(float x, float y, float r);
 void push_out_of_solids(float* x, float* y, float r);
+// rede de seguranca do nanobo: centro em parede ou fora da sala atual vai para
+// o chao livre mais perto (nunca o canto, que e parede)
+void level_keep_player_in_room(void);
 bool level_room_locked(int room);
 bool level_room_contained(int room);
 bool level_room_visited(int room);
