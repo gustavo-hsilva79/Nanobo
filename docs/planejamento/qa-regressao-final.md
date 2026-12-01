@@ -85,3 +85,23 @@ Nenhuma falha bloqueante. Registros:
 ## 9. Evidências
 
 Fora do git, em `.hermes/regressao-2026-11-28/`: as folhas de capturas dos roteiros A2 (progressão completa), B (recordes e "Como jogar"), C (clique, pausa, Game Over e reinício) e D (janela e tela cheia), o `memoria.csv` e os logs `install.log`/`uninstall.log` do `.msi`.
+
+
+## 10. Validação manual complementar pela dupla — 30/11/2026
+
+Build testado: cópia limpa da branch `master`, clonada em 30/11/2026, no commit `2fde17b`. O teste foi executado pela pessoa da dupla que não conduziu a regressão automatizada de 28/11, usando o executável da cópia atualizada.
+
+| Critério | Resultado manual |
+|---|---|
+| Inicialização e jogabilidade | aprovado: partida inicia e permanece jogável |
+| Movimentação | aprovado: quatro direções funcionam |
+| Scanner e identificação | aprovado: identifica, incrementa o contador e não contabiliza novamente o mesmo alvo |
+| Combate | aprovado: arma correta neutraliza; arma errada aplica a penalidade; pontuação, munição e recarga funcionam |
+| Defesa e integridade | aprovado: dano ocorre sem defesa; defesa bloqueia o dano |
+| Objetivos, selos e contenção | aprovado: objetivos e selos são cumpridos e a fase termina naturalmente, sem atalho de QA |
+| Progressão | aprovado: três fases aparecem e a partida progride até a Vitória |
+| Pontuação entre fases | aprovado: pontuação permanece acumulada durante a progressão |
+| Game Over e reinício | aprovado: Game Over aparece; ao reiniciar, pontos e contadores zeram, integridade retorna ao máximo e o personagem volta à Fase 1 |
+| Áudio | aprovado por escuta: música de fundo e os seis efeitos sonoros funcionam nos eventos correspondentes |
+
+Os resultados acima são relatos do teste manual realizado em 30/11/2026. Não substituem nem alteram os números do harness e dos roteiros automatizados descritos nas seções anteriores. Não foram registradas falhas durante essa rodada manual.
