@@ -61,6 +61,7 @@ ALLEGRO_BITMAP* pulse_icon = NULL;
 
 // arte nova da interface (redesenho): hud, mira, menu, como jogar e telas do hospital
 ALLEGRO_BITMAP* nanobo_icon = NULL;
+ALLEGRO_BITMAP* map_icons = NULL;
 ALLEGRO_BITMAP* heart_pulse = NULL;
 ALLEGRO_BITMAP* battery_bar = NULL;
 ALLEGRO_BITMAP* ecg_bar = NULL;
@@ -628,13 +629,14 @@ bool load_resources()
     }
 
     nanobo_icon = al_load_bitmap("assets/sprites/icone_nanobo.png");
+    map_icons = al_load_bitmap("assets/sprites/icones_mapa.png");
     heart_pulse = al_load_bitmap("assets/sprites/coracao_pulso.png");
     battery_bar = al_load_bitmap("assets/sprites/barra_bateria.png");
     ecg_bar = al_load_bitmap("assets/sprites/barra_ecg.png");
     bar_segment = al_load_bitmap("assets/sprites/segmento.png");
     aim_sprite = al_load_bitmap("assets/sprites/mira.png");
     body_chart = al_load_bitmap("assets/sprites/corpo.png");
-    if (!nanobo_icon || !heart_pulse || !battery_bar || !ecg_bar || !bar_segment || !aim_sprite || !body_chart
+    if (!nanobo_icon || !map_icons || !heart_pulse || !battery_bar || !ecg_bar || !bar_segment || !aim_sprite || !body_chart
         || !screen_backgrounds_exist())
     {
         printf("couldn't load interface art\n");
@@ -1089,6 +1091,14 @@ void free_resources()
     {
         al_destroy_bitmap(heart_pulse);
         heart_pulse = NULL;
+    }
+
+    organ_map_free();
+
+    if (map_icons)
+    {
+        al_destroy_bitmap(map_icons);
+        map_icons = NULL;
     }
 
     if (nanobo_icon)

@@ -65,6 +65,8 @@ extern ALLEGRO_BITMAP* trypanocide_icon;
 extern ALLEGRO_BITMAP* combined_icon;
 extern ALLEGRO_BITMAP* pulse_icon;
 extern ALLEGRO_BITMAP* nanobo_icon;
+// folha 96x24 do mapa (02/12): 16x16 na linha de cima e 8x8 na de baixo
+extern ALLEGRO_BITMAP* map_icons;
 extern ALLEGRO_BITMAP* heart_pulse;
 extern ALLEGRO_BITMAP* battery_bar;
 extern ALLEGRO_BITMAP* ecg_bar;

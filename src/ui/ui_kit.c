@@ -2,6 +2,8 @@
 #define _USE_MATH_DEFINES
 #include "ui.h"
 
+#include "../gameplay/level.h"
+
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -200,10 +202,10 @@ const UiButton* screen_buttons(int* count)
         { (float)BUTTON_X, (float)(MENU_Y0 + 5 * MENU_STEP), (float)BUTTON_W, (float)BUTTON_H, "SAIR" }
     };
     static const UiButton pause_items[] = {
-        { 304.0f, 472.0f, 320.0f, 56.0f, "CONTINUAR" },
-        { 656.0f, 472.0f, 320.0f, 56.0f, "COMO JOGAR" },
-        { 304.0f, 536.0f, 320.0f, 56.0f, "FICHÁRIO" },
-        { 656.0f, 536.0f, 320.0f, 56.0f, "VOLTAR AO MENU" }
+        { (float)PAUSE_BUTTON_X0, (float)PAUSE_BUTTON_Y0, (float)PAUSE_BUTTON_W, (float)PAUSE_BUTTON_H, "CONTINUAR" },
+        { (float)PAUSE_BUTTON_X1, (float)PAUSE_BUTTON_Y0, (float)PAUSE_BUTTON_W, (float)PAUSE_BUTTON_H, "COMO JOGAR" },
+        { (float)PAUSE_BUTTON_X0, (float)PAUSE_BUTTON_Y1, (float)PAUSE_BUTTON_W, (float)PAUSE_BUTTON_H, "FICHÁRIO" },
+        { (float)PAUSE_BUTTON_X1, (float)PAUSE_BUTTON_Y1, (float)PAUSE_BUTTON_W, (float)PAUSE_BUTTON_H, "VOLTAR AO MENU" }
     };
     // os resultados deixam a faixa de baixo livre para a caixa de dialogo
     static const UiButton results_items[] = {
@@ -1502,6 +1504,527 @@ void draw_dialog(const DialogEntry* e, const DialogState* d)
 
         al_draw_filled_triangle(tx, footer_y + 2.0f, tx + 16.0f, footer_y + 2.0f,
             tx + 8.0f, footer_y + 14.0f, UI_AMBER);
+    }
+}
+
+// ---------------------------------------------------------------
+// mapa do orgao (02/12): miniaturas reais das salas, uma por escala
+// ---------------------------------------------------------------
+
+#define MAP_CACHE_SLOTS 2
+#define MAP_ICON_CELL 16
+#define MAP_ICON_SMALL 8
+#define MAP_VALVE_RED al_map_rgb(214, 96, 96)
+#define MAP_VALVE_BLUE al_map_rgb(96, 168, 224)
+
+typedef struct
+{
+    ALLEGRO_COLOR wall;
+    ALLEGRO_COLOR floor;
+} MapTone;
+
+typedef struct
+{
+    ALLEGRO_BITMAP* bitmap;
+    int phase;
+    int scale;
+    int width;
+    int height;
+    unsigned long long signature;
+} MapCache;
+
+static MapCache map_caches[MAP_CACHE_SLOTS];
+
+// cor de parede e de chao de cada orgao, na ordem de current_phase()
+static MapTone map_tone(int phase)
+{
+    MapTone tone;
+
+    switch (phase)
+    {
+    case 1:
+        tone.wall = al_map_rgb(214, 150, 162);
+        tone.floor = al_map_rgb(36, 17, 24);
+        break;
+    case 2:
+        tone.wall = al_map_rgb(214, 178, 148);
+        tone.floor = al_map_rgb(36, 25, 17);
+        break;
+    case 3:
+        tone.wall = al_map_rgb(185, 138, 90);
+        tone.floor = al_map_rgb(33, 20, 9);
+        break;
+    case 4:
+        tone.wall = al_map_rgb(192, 122, 90);
+        tone.floor = al_map_rgb(42, 18, 12);
+        break;
+    case 5:
+    case 8:
+        tone.wall = al_map_rgb(201, 138, 150);
+        tone.floor = al_map_rgb(42, 18, 24);
+        break;
+    case 6:
+        tone.wall = al_map_rgb(159, 176, 188);
+        tone.floor = al_map_rgb(20, 30, 38);
+        break;
+    case 7:
+        tone.wall = al_map_rgb(176, 120, 80);
+        tone.floor = al_map_rgb(36, 20, 12);
+        break;
+    case 9:
+        tone.wall = al_map_rgb(159, 176, 188);
+        tone.floor = al_map_rgb(20, 30, 38);
+        break;
+    default:
+        tone.wall = al_map_rgb(198, 106, 106);
+        tone.floor = al_map_rgb(43, 15, 20);
+        break;
+    }
+
+    return tone;
+}
+
+static int map_slot(int scale)
+{
+    return scale > 1 ? 1 : 0;
+}
+
+static int map_gap(int scale)
+{
+    return scale > 1 ? 12 : 4;
+}
+
+int organ_map_width(int scale)
+{
+    return LEVEL_GRID_W * ROOM_COLS * scale + (LEVEL_GRID_W - 1) * map_gap(scale);
+}
+
+int organ_map_height(int scale)
+{
+    return LEVEL_GRID_H * ROOM_ROWS * scale + (LEVEL_GRID_H - 1) * map_gap(scale);
+}
+
+// sala ja revelada: visitada ou vizinha de uma visitada (na grade 4x3)
+static bool map_room_known(int room)
+{
+    const RoomDef* def = level_room(room);
+    int i;
+
+    if (def == NULL)
+    {
+        return false;
+    }
+
+    if (level_room_visited(room))
+    {
+        return true;
+    }
+
+    for (i = 0; i < level_room_count(); i++)
+    {
+        const RoomDef* other = level_room(i);
+        int dx;
+        int dy;
+
+        if (other == NULL || !level_room_visited(i))
+        {
+            continue;
+        }
+
+        dx = def->gx - other->gx;
+        dy = def->gy - other->gy;
+
+        if (abs(dx) + abs(dy) == 1)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// coluna do tipo da sala na folha icones_mapa.png; -1 sem icone
+static int map_icon_column(RoomType type)
+{
+    switch (type)
+    {
+    case ROOM_ENTRY:
+        return 0;
+    case ROOM_PUZZLE:
+        return 1;
+    case ROOM_REST:
+        return 2;
+    case ROOM_ITEM:
+    case ROOM_REWARD:
+        return 3;
+    case ROOM_BOSS:
+        return 4;
+    default:
+        return -1;
+    }
+}
+
+// icone do tipo centrado em (cx, cy); 8 px vem da linha de baixo da folha
+void draw_room_icon(RoomType type, float cx, float cy, int size)
+{
+    int column = map_icon_column(type);
+    float sx;
+    float sy;
+
+    if (map_icons == NULL || column < 0)
+    {
+        return;
+    }
+
+    if (size == MAP_ICON_SMALL)
+    {
+        sx = (float)(column * MAP_ICON_SMALL);
+        sy = (float)MAP_ICON_CELL;
+    }
+    else
+    {
+        size = MAP_ICON_CELL;
+        sx = (float)(column * MAP_ICON_CELL);
+        sy = 0.0f;
+    }
+
+    al_draw_bitmap_region(map_icons, sx, sy, (float)size, (float)size,
+        floorf(cx - (float)size / 2.0f), floorf(cy - (float)size / 2.0f), 0);
+}
+
+// assinatura barata do que muda a miniatura: orgao, salas, estado e portas
+static unsigned long long map_signature(void)
+{
+    unsigned long long hash = 1469598103934665603ULL;
+    int rooms = level_room_count();
+    int i;
+
+    hash ^= (unsigned long long)current_phase();
+    hash *= 1099511628211ULL;
+    hash ^= (unsigned long long)rooms;
+    hash *= 1099511628211ULL;
+
+    for (i = 0; i < rooms; i++)
+    {
+        const RoomDef* def = level_room(i);
+        unsigned long long flags;
+        int row;
+        int col;
+
+        if (def == NULL)
+        {
+            continue;
+        }
+
+        flags = (level_room_visited(i) ? 1ULL : 0ULL)
+            | (level_room_contained(i) ? 2ULL : 0ULL)
+            | (level_room_locked(i) ? 4ULL : 0ULL);
+        hash ^= flags + (unsigned long long)i * 8ULL;
+        hash *= 1099511628211ULL;
+
+        for (row = 0; row < ROOM_ROWS; row++)
+        {
+            for (col = 0; col < ROOM_COLS; col++)
+            {
+                if (def->grid[row][col] != 'D')
+                {
+                    continue;
+                }
+
+                hash ^= (unsigned long long)(row * ROOM_COLS + col);
+                hash *= 1099511628211ULL;
+                hash ^= level_door_open(i, row, col) ? 1ULL : 0ULL;
+                hash *= 1099511628211ULL;
+            }
+        }
+    }
+
+    return hash;
+}
+
+// desenha cada sala uma vez no bitmap do cache; so o estado muda o resultado
+static void map_cache_build(MapCache* cache, int scale, unsigned long long signature)
+{
+    ALLEGRO_BITMAP* previous;
+    ALLEGRO_BITMAP* bitmap;
+    ALLEGRO_TRANSFORM saved;
+    ALLEGRO_TRANSFORM identity;
+    MapTone tone;
+    int rooms = level_room_count();
+    int gap = map_gap(scale);
+    int phase = current_phase() - 1;
+    int width = organ_map_width(scale);
+    int height = organ_map_height(scale);
+    int i;
+
+    if (cache->bitmap != NULL)
+    {
+        al_destroy_bitmap(cache->bitmap);
+        cache->bitmap = NULL;
+    }
+
+    cache->phase = phase;
+    cache->scale = scale;
+    cache->width = width;
+    cache->height = height;
+    cache->signature = signature;
+
+    if (rooms <= 0)
+    {
+        return;
+    }
+
+    if (phase < 0 || phase >= PHASE_COUNT)
+    {
+        phase = 0;
+    }
+
+    bitmap = al_create_bitmap(width, height);
+
+    if (bitmap == NULL)
+    {
+        return;
+    }
+
+    tone = map_tone(phase);
+    previous = al_get_target_bitmap();
+    al_copy_transform(&saved, al_get_current_transform());
+    al_identity_transform(&identity);
+    al_use_transform(&identity);
+    al_set_target_bitmap(bitmap);
+    al_clear_to_color(al_map_rgba(0, 0, 0, 0));
+
+    for (i = 0; i < rooms; i++)
+    {
+        const RoomDef* def = level_room(i);
+        int bx;
+        int by;
+        int row;
+
+        if (def == NULL)
+        {
+            continue;
+        }
+
+        bx = def->gx * (ROOM_COLS * scale + gap);
+        by = def->gy * (ROOM_ROWS * scale + gap);
+
+        for (row = 0; row < ROOM_ROWS; row++)
+        {
+            int col;
+
+            for (col = 0; col < ROOM_COLS; col++)
+            {
+                char tile = def->grid[row][col];
+                ALLEGRO_COLOR color = tone.floor;
+
+                if (tile == '#')
+                {
+                    color = tone.wall;
+                }
+                else if (tile == 'D')
+                {
+                    color = level_door_open(i, row, col) ? UI_AMBER : UI_RED;
+                }
+                else if (tile == 'A' || tile == 'V')
+                {
+                    color = MAP_VALVE_RED;
+                }
+                else if (tile == 'S')
+                {
+                    color = MAP_VALVE_BLUE;
+                }
+
+                al_draw_filled_rectangle((float)(bx + col * scale),
+                    (float)(by + row * scale), (float)(bx + (col + 1) * scale),
+                    (float)(by + (row + 1) * scale), color);
+            }
+        }
+
+        // moldura de 1 tile da sala, mesmo quando a grade nao fecha a borda
+        al_draw_rectangle((float)bx + 0.5f, (float)by + 0.5f,
+            (float)(bx + ROOM_COLS * scale) - 0.5f,
+            (float)(by + ROOM_ROWS * scale) - 0.5f, tone.wall, 1.0f);
+    }
+
+    al_set_target_bitmap(previous);
+    al_use_transform(&saved);
+    cache->bitmap = bitmap;
+}
+
+// cache da escala pedida, refeito quando o orgao ou o estado das salas muda
+static MapCache* map_cache_ready(int scale)
+{
+    MapCache* cache = &map_caches[map_slot(scale)];
+    unsigned long long signature = map_signature();
+    int phase = current_phase() - 1;
+
+    if (level_room_count() <= 0)
+    {
+        if (cache->bitmap != NULL)
+        {
+            al_destroy_bitmap(cache->bitmap);
+            cache->bitmap = NULL;
+        }
+
+        return NULL;
+    }
+
+    if (cache->bitmap == NULL || cache->phase != phase || cache->scale != scale
+        || cache->signature != signature)
+    {
+        map_cache_build(cache, scale, signature);
+    }
+
+    return cache->bitmap != NULL ? cache : NULL;
+}
+
+// mapa do orgao: miniatura das visitadas, contorno das vizinhas e a nevoa no
+// resto; (x, y) e o canto de cima da area do mapa, sem margem
+void draw_organ_map(float x, float y, int scale, bool big)
+{
+    MapCache* cache = map_cache_ready(scale);
+    int current = level_current_room();
+    int rooms = level_room_count();
+    int gap = map_gap(scale);
+    int icon = big ? MAP_ICON_CELL : MAP_ICON_SMALL;
+    float pulse = 0.6f + 0.4f * (float)(0.5 + 0.5 * cos(al_get_time() * 2.0 * ALLEGRO_PI));
+    int i;
+
+    if (cache == NULL)
+    {
+        return;
+    }
+
+    for (i = 0; i < rooms; i++)
+    {
+        const RoomDef* def = level_room(i);
+        bool visited;
+        bool known;
+        float bx;
+        float by;
+        float bw;
+        float bh;
+
+        if (def == NULL)
+        {
+            continue;
+        }
+
+        visited = level_room_visited(i) || i == current;
+
+        if (!visited && !map_room_known(i))
+        {
+            continue;
+        }
+
+        known = visited || map_room_known(i);
+        bx = x + (float)def->gx * (float)(ROOM_COLS * scale + gap);
+        by = y + (float)def->gy * (float)(ROOM_ROWS * scale + gap);
+        bw = (float)(ROOM_COLS * scale);
+        bh = (float)(ROOM_ROWS * scale);
+
+        if (visited)
+        {
+            float sx = (float)def->gx * (float)(ROOM_COLS * scale + gap);
+            float sy = (float)def->gy * (float)(ROOM_ROWS * scale + gap);
+
+            al_draw_bitmap_region(cache->bitmap, sx, sy, bw, bh, bx, by, 0);
+        }
+        else if (known)
+        {
+            al_draw_rectangle(bx + 0.5f, by + 0.5f, bx + bw - 0.5f, by + bh - 0.5f,
+                faded_color(UI_DIM, 0.55f), 1.0f);
+        }
+
+        draw_room_icon(def->type, bx + bw / 2.0f, by + bh / 2.0f, icon);
+
+        if (big && visited)
+        {
+            if (level_room_locked(i))
+            {
+                al_draw_rectangle(bx + 1.0f, by + 1.0f, bx + bw - 1.0f, by + bh - 1.0f,
+                    UI_RED, 2.0f);
+            }
+
+            if (level_room_contained(i))
+            {
+                float cx = bx + bw - 14.0f;
+                float cy = by + 8.0f;
+
+                al_draw_line(cx, cy, cx + 4.0f, cy + 4.0f, UI_GREEN, 2.0f);
+                al_draw_line(cx + 4.0f, cy + 4.0f, cx + 10.0f, cy - 4.0f, UI_GREEN, 2.0f);
+            }
+        }
+
+        if (i == current)
+        {
+            float inset = big ? 1.0f : 0.0f;
+
+            al_draw_rectangle(bx - inset, by - inset, bx + bw + inset, by + bh + inset,
+                faded_color(UI_AMBER, pulse), big ? 2.0f : 1.0f);
+        }
+    }
+
+    if (current >= 0 && current < rooms)
+    {
+        const RoomDef* def = level_room(current);
+
+        if (def != NULL)
+        {
+            float bx = x + (float)def->gx * (float)(ROOM_COLS * scale + gap);
+            float by = y + (float)def->gy * (float)(ROOM_ROWS * scale + gap);
+            float bw = (float)(ROOM_COLS * scale);
+            float bh = (float)(ROOM_ROWS * scale);
+            float px = bx + (player.x - level_room_origin_x(current)) / (float)TILE * (float)scale;
+            float py = by + (player.y - level_room_origin_y(current)) / (float)TILE * (float)scale;
+
+            if (px < bx + 1.0f)
+            {
+                px = bx + 1.0f;
+            }
+
+            if (px > bx + bw - 1.0f)
+            {
+                px = bx + bw - 1.0f;
+            }
+
+            if (py < by + 1.0f)
+            {
+                py = by + 1.0f;
+            }
+
+            if (py > by + bh - 1.0f)
+            {
+                py = by + bh - 1.0f;
+            }
+
+            if (big && nanobo_icon != NULL)
+            {
+                al_draw_bitmap(nanobo_icon, floorf(px) - 8.0f, floorf(py) - 8.0f, 0);
+            }
+            else
+            {
+                al_draw_filled_rectangle(px - 1.0f, py - 1.0f, px + 1.0f, py + 1.0f,
+                    UI_CYAN);
+            }
+        }
+    }
+}
+
+// libera os dois caches do mapa (organ muda e o main fecha o jogo)
+void organ_map_free(void)
+{
+    int i;
+
+    for (i = 0; i < MAP_CACHE_SLOTS; i++)
+    {
+        if (map_caches[i].bitmap != NULL)
+        {
+            al_destroy_bitmap(map_caches[i].bitmap);
+        }
+
+        memset(&map_caches[i], 0, sizeof(map_caches[i]));
     }
 }
 

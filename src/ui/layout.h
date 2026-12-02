@@ -4,6 +4,7 @@
 // medidas da tela e da interface: so o desenho usa; as regras so conhecem a
 // faixa do mundo (VIEW_W, VIEW_H em gameplay.h)
 #include "../gameplay/gameplay.h"
+#include "../gameplay/level.h"
 
 // tela logica: o jogo desenha num bitmap deste tamanho e a janela amplia
 #define SCREEN_W 1280
@@ -80,27 +81,52 @@ _Static_assert(SCREEN_W % 32 == 0, "largura da tela precisa ser multipla de 32")
 
 _Static_assert(CODEX_TEXT_TOP < CODEX_TEXT_BOTTOM, "texto do fichario sem altura");
 
-// pausa (02/12): painel maior, o mapa do orgao com faixa propria e os botoes
-// fixos do ui_kit (472..592) logo abaixo dos objetivos
-#define PAUSE_PANEL_X 120
-#define PAUSE_PANEL_Y 60
-#define PAUSE_PANEL_W 1040
-#define PAUSE_PANEL_H 600
-#define PAUSE_MAP_X 192
-#define PAUSE_MAP_Y 158
-#define PAUSE_MAP_W 896
-#define PAUSE_MAP_H 200
-#define PAUSE_MAP_GAP_X 32
-#define PAUSE_MAP_GAP_Y 22
-#define PAUSE_LEGEND_Y (PAUSE_MAP_Y + PAUSE_MAP_H + 8)
-#define PAUSE_GOAL_Y 400
+// pausa (02/12): painel maior, o mapa do orgao a esquerda, a legenda embaixo
+// e os objetivos quebrados na coluna da direita; os botoes seguem no ui_kit
+#define PAUSE_PANEL_X 80
+#define PAUSE_PANEL_Y 40
+#define PAUSE_PANEL_W 1120
+#define PAUSE_PANEL_H 640
+#define PAUSE_TITLE_Y 62
+#define PAUSE_RULE_Y 84
+#define PAUSE_PHASE_Y 96
+#define PAUSE_MAP_SCALE 3
+#define PAUSE_MAP_GAP 12
+#define PAUSE_MAP_X 112
+#define PAUSE_MAP_Y 148
+#define PAUSE_MAP_W (LEVEL_GRID_W * ROOM_COLS * PAUSE_MAP_SCALE + (LEVEL_GRID_W - 1) * PAUSE_MAP_GAP)
+#define PAUSE_MAP_H (LEVEL_GRID_H * ROOM_ROWS * PAUSE_MAP_SCALE + (LEVEL_GRID_H - 1) * PAUSE_MAP_GAP)
+#define PAUSE_MAP_PAD 8
+#define PAUSE_MAP_TITLE_Y (PAUSE_MAP_Y - 28)
+#define PAUSE_LEGEND_Y 366
+#define PAUSE_LEGEND_STEP 172
+#define PAUSE_GOAL_X 676
+#define PAUSE_GOAL_Y 148
+#define PAUSE_GOAL_W 500
+#define PAUSE_GOAL_LINE_H 24
+#define PAUSE_GOAL_LINES 8
+#define PAUSE_BUTTON_X0 304
+#define PAUSE_BUTTON_X1 656
+#define PAUSE_BUTTON_Y0 492
+#define PAUSE_BUTTON_Y1 556
+#define PAUSE_BUTTON_W 320
+#define PAUSE_BUTTON_H 56
+#define PAUSE_HINT_Y0 624
+#define PAUSE_HINT_Y1 652
 
+_Static_assert(PAUSE_MAP_W == 516 && PAUSE_MAP_H == 204, "miniatura da pausa fora da medida");
 _Static_assert(PAUSE_MAP_X >= PAUSE_PANEL_X && PAUSE_MAP_X + PAUSE_MAP_W <= PAUSE_PANEL_X + PAUSE_PANEL_W,
     "mapa da pausa fora do painel");
-_Static_assert(PAUSE_LEGEND_Y + 20 <= PAUSE_GOAL_Y, "legenda da pausa encosta nos objetivos");
+_Static_assert(PAUSE_MAP_TITLE_Y + 16 <= PAUSE_MAP_Y - PAUSE_MAP_PAD, "titulo do mapa encosta na moldura");
+_Static_assert(PAUSE_LEGEND_Y + 20 <= PAUSE_BUTTON_Y0, "legenda da pausa encosta nos botoes");
 _Static_assert(PAUSE_PANEL_Y + PAUSE_PANEL_H <= SCREEN_H, "painel da pausa sai da tela");
-_Static_assert(PAUSE_GOAL_Y + 3 * 24 <= 472, "objetivos da pausa encostam nos botoes");
-_Static_assert(632 + 24 <= PAUSE_PANEL_Y + PAUSE_PANEL_H, "rodape da pausa sai do painel");
+_Static_assert(PAUSE_GOAL_X + PAUSE_GOAL_W <= PAUSE_PANEL_X + PAUSE_PANEL_W,
+    "objetivos da pausa fora do painel");
+_Static_assert(PAUSE_GOAL_Y + PAUSE_GOAL_LINES * PAUSE_GOAL_LINE_H <= PAUSE_BUTTON_Y0,
+    "objetivos da pausa encostam nos botoes");
+_Static_assert(PAUSE_BUTTON_X1 + PAUSE_BUTTON_W <= PAUSE_PANEL_X + PAUSE_PANEL_W,
+    "botoes da pausa fora do painel");
+_Static_assert(PAUSE_HINT_Y1 + 24 <= PAUSE_PANEL_Y + PAUSE_PANEL_H, "rodape da pausa sai do painel");
 
 #define CONTINUE_PANEL_X 280
 #define CONTINUE_PANEL_Y 140
@@ -164,11 +190,16 @@ _Static_assert(HUD_LINE_H >= 12 * UI_SCALE, "linha do HUD apertada demais para a
 _Static_assert((HUD_LINES - 1) * HUD_LINE_H + HUD_FONT_H + 2 * HUD_MARGIN <= PANEL_H,
     "HUD nao cabe no painel");
 
-// minimapa do orgao no canto de cima da faixa do mundo (raia ui1, 02/12):
-// 4x3 salas de 24x14 com 4 px de folga, 6 px de margem interna, 16 px da borda
+// minimapa do orgao no canto de cima da faixa do mundo (raia ui1, 02/12): a
+// miniatura real de 4x3 salas de 40x20 com 4 px de folga, 6 px de margem
 #define MINIMAP_MARGIN 16
-#define MINIMAP_W 120
-#define MINIMAP_H 62
+#define MINIMAP_TILE_SCALE 1
+#define MINIMAP_GAP 4
+#define MINIMAP_PAD 6
+#define MINIMAP_W (LEVEL_GRID_W * ROOM_COLS * MINIMAP_TILE_SCALE + (LEVEL_GRID_W - 1) * MINIMAP_GAP + 2 * MINIMAP_PAD)
+#define MINIMAP_H (LEVEL_GRID_H * ROOM_ROWS * MINIMAP_TILE_SCALE + (LEVEL_GRID_H - 1) * MINIMAP_GAP + 2 * MINIMAP_PAD)
+
+_Static_assert(MINIMAP_W == 184 && MINIMAP_H == 80, "minimapa fora da medida");
 
 // ficha do scanner: tres linhas flutuando na faixa do mundo, so com alvo (#243)
 #define CARD_ROW_H 28

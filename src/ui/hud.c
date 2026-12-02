@@ -432,156 +432,24 @@ static const char* weapon_label(Laser laser)
     }
 }
 
-// minimapa do orgao (spec §5.2) no canto de cima da faixa do mundo: a sala
-// atual, as visitadas, as contidas, as travadas, o item e o chefe; a grade e
-// 4x3 e a pausa amplia (Task 4). O simbolo do tipo so aparece quando a sala
-// foi visitada ou faz fronteira com uma visitada (raia ui1, 02/12)
-#define MINIMAP_PAD 6.0f
-#define MINIMAP_CELL_W 24.0f
-#define MINIMAP_CELL_H 14.0f
-#define MINIMAP_GAP 4.0f
-
-// a sala ja pode ser planejada? visitada ou vizinha de uma visitada (na grade
-// 4x3, vizinha e a que compartilha um lado)
-static bool minimap_room_known(int room)
-{
-    const RoomDef* def = level_room(room);
-    int i;
-
-    if (def == NULL)
-    {
-        return false;
-    }
-
-    if (level_room_visited(room))
-    {
-        return true;
-    }
-
-    for (i = 0; i < level_room_count(); i++)
-    {
-        const RoomDef* other = level_room(i);
-        int dx;
-        int dy;
-
-        if (other == NULL || !level_room_visited(i))
-        {
-            continue;
-        }
-
-        dx = def->gx - other->gx;
-        dy = def->gy - other->gy;
-
-        if (abs(dx) + abs(dy) == 1)
-        {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-// simbolo de 10x10 no centro da sala: "?" no puzzle, "+" no posto, losango no
-// item e a caveira do chefe; a cor acompanha o alfa do pulso da sala atual
-static void draw_minimap_glyph(const RoomDef* def, float x, float y, float alpha)
-{
-    float cx = x + MINIMAP_CELL_W / 2.0f;
-    float cy = y + MINIMAP_CELL_H / 2.0f;
-
-    switch (def->type)
-    {
-    case ROOM_PUZZLE:
-        ui_text_scaled(faded_color(UI_AMBER, alpha), cx, cy - 5.0f,
-            ALLEGRO_ALIGN_CENTRE, "?", 0.625f);
-        break;
-    case ROOM_REST:
-        ui_text_scaled(faded_color(UI_GREEN, alpha), cx, cy - 5.0f,
-            ALLEGRO_ALIGN_CENTRE, "+", 0.625f);
-        break;
-    case ROOM_ITEM:
-        al_draw_filled_triangle(cx, cy - 5.0f, cx + 5.0f, cy, cx, cy + 5.0f,
-            faded_color(UI_CYAN, alpha));
-        al_draw_filled_triangle(cx, cy - 5.0f, cx - 5.0f, cy, cx, cy + 5.0f,
-            faded_color(UI_CYAN, alpha));
-        break;
-    case ROOM_BOSS:
-        al_draw_filled_circle(cx, cy, 5.0f, faded_color(UI_PURPLE, alpha));
-        al_draw_filled_rectangle(cx - 3.0f, cy - 1.0f, cx - 1.0f, cy + 1.0f,
-            faded_color(UI_INK, alpha));
-        al_draw_filled_rectangle(cx + 1.0f, cy - 1.0f, cx + 3.0f, cy + 1.0f,
-            faded_color(UI_INK, alpha));
-        break;
-    default:
-        break;
-    }
-}
-
+// minimapa do orgao (02/12): a miniatura real das salas no canto de cima da
+// faixa do mundo, com a nevoa de guerra da raia ui1 (a pausa amplia)
 static void draw_minimap(void)
 {
-    int n = level_room_count();
-    float x0 = (float)SCREEN_W - (float)MINIMAP_MARGIN - (float)MINIMAP_W;
-    float y0 = (float)MINIMAP_MARGIN;
-    float pulse;
-    int i;
+    float x0;
+    float y0;
 
-    if (n <= 0)
+    if (level_room_count() <= 0)
     {
         return;
     }
 
-    // a sala atual pulsa entre 0,6 e 1,0 em 1 s
-    pulse = 0.6f + 0.4f * (float)(0.5 + 0.5 * cos(match_time * 2.0 * M_PI));
+    x0 = (float)SCREEN_W - (float)MINIMAP_MARGIN - (float)MINIMAP_W;
+    y0 = (float)MINIMAP_MARGIN;
 
     draw_panel(x0, y0, (float)MINIMAP_W, (float)MINIMAP_H, UI_VEIL(0.72f), UI_FRAME);
-
-    for (i = 0; i < n; i++)
-    {
-        const RoomDef* def = level_room(i);
-        float x = x0 + MINIMAP_PAD + (float)def->gx * (MINIMAP_CELL_W + MINIMAP_GAP);
-        float y = y0 + MINIMAP_PAD + (float)def->gy * (MINIMAP_CELL_H + MINIMAP_GAP);
-        float alpha = i == level_current_room() ? pulse : 1.0f;
-        ALLEGRO_COLOR color = UI_SLOT;
-
-        if (i == level_current_room())
-        {
-            color = UI_AMBER;
-        }
-        else if (level_room_locked(i))
-        {
-            color = UI_RED;
-        }
-        else if (level_room_contained(i))
-        {
-            color = UI_GREEN;
-        }
-        else if (level_room_visited(i))
-        {
-            color = UI_DIM;
-        }
-        else if (def->type == ROOM_ITEM)
-        {
-            color = UI_CYAN;
-        }
-        else if (def->type == ROOM_BOSS)
-        {
-            color = UI_PURPLE;
-        }
-
-        al_draw_filled_rectangle(x, y, x + MINIMAP_CELL_W, y + MINIMAP_CELL_H,
-            faded_color(color, alpha));
-
-        if (i == level_current_room())
-        {
-            al_draw_rectangle(x - 1.0f, y - 1.0f,
-                x + MINIMAP_CELL_W + 1.0f, y + MINIMAP_CELL_H + 1.0f,
-                faded_color(UI_WARM, alpha), 1.0f);
-        }
-
-        if (minimap_room_known(i))
-        {
-            draw_minimap_glyph(def, x, y, alpha);
-        }
-    }
+    draw_organ_map(x0 + (float)MINIMAP_PAD, y0 + (float)MINIMAP_PAD,
+        MINIMAP_TILE_SCALE, false);
 }
 
 // ---------------------------------------------------------------
