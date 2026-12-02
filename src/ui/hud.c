@@ -14,6 +14,9 @@
 #include "../gameplay/score.h"
 #include "../gameplay/puzzle.h"
 
+// tampa de tecla do kit (ui_kit.c): o HUD desenha a tecla do Pulso com ela
+float ui_key_cap(float x, float y, const char* name, float alpha);
+
 // y de cada linha do HUD, contando de cima para baixo dentro do painel
 static int hud_y(int line)
 {
@@ -384,17 +387,96 @@ static const char* weapon_label(Laser laser)
     }
 }
 
-// minimapa do orgao (spec §5.2): a sala atual, as visitadas, as contidas, as
-// travadas, o item e o chefe; a grade e 4x3 e a pausa amplia (Task 4)
+// minimapa do orgao (spec §5.2) no canto de cima da faixa do mundo: a sala
+// atual, as visitadas, as contidas, as travadas, o item e o chefe; a grade e
+// 4x3 e a pausa amplia (Task 4). O simbolo do tipo so aparece quando a sala
+// foi visitada ou faz fronteira com uma visitada (raia ui1, 02/12)
+#define MINIMAP_PAD 6.0f
+#define MINIMAP_CELL_W 24.0f
+#define MINIMAP_CELL_H 14.0f
+#define MINIMAP_GAP 4.0f
+
+// a sala ja pode ser planejada? visitada ou vizinha de uma visitada (na grade
+// 4x3, vizinha e a que compartilha um lado)
+static bool minimap_room_known(int room)
+{
+    const RoomDef* def = level_room(room);
+    int i;
+
+    if (def == NULL)
+    {
+        return false;
+    }
+
+    if (level_room_visited(room))
+    {
+        return true;
+    }
+
+    for (i = 0; i < level_room_count(); i++)
+    {
+        const RoomDef* other = level_room(i);
+        int dx;
+        int dy;
+
+        if (other == NULL || !level_room_visited(i))
+        {
+            continue;
+        }
+
+        dx = def->gx - other->gx;
+        dy = def->gy - other->gy;
+
+        if (abs(dx) + abs(dy) == 1)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// simbolo de 10x10 no centro da sala: "?" no puzzle, "+" no posto, losango no
+// item e a caveira do chefe; a cor acompanha o alfa do pulso da sala atual
+static void draw_minimap_glyph(const RoomDef* def, float x, float y, float alpha)
+{
+    float cx = x + MINIMAP_CELL_W / 2.0f;
+    float cy = y + MINIMAP_CELL_H / 2.0f;
+
+    switch (def->type)
+    {
+    case ROOM_PUZZLE:
+        ui_text_scaled(faded_color(UI_AMBER, alpha), cx, cy - 5.0f,
+            ALLEGRO_ALIGN_CENTRE, "?", 0.625f);
+        break;
+    case ROOM_REST:
+        ui_text_scaled(faded_color(UI_GREEN, alpha), cx, cy - 5.0f,
+            ALLEGRO_ALIGN_CENTRE, "+", 0.625f);
+        break;
+    case ROOM_ITEM:
+        al_draw_filled_triangle(cx, cy - 5.0f, cx + 5.0f, cy, cx, cy + 5.0f,
+            faded_color(UI_CYAN, alpha));
+        al_draw_filled_triangle(cx, cy - 5.0f, cx - 5.0f, cy, cx, cy + 5.0f,
+            faded_color(UI_CYAN, alpha));
+        break;
+    case ROOM_BOSS:
+        al_draw_filled_circle(cx, cy, 5.0f, faded_color(UI_PURPLE, alpha));
+        al_draw_filled_rectangle(cx - 3.0f, cy - 1.0f, cx - 1.0f, cy + 1.0f,
+            faded_color(UI_INK, alpha));
+        al_draw_filled_rectangle(cx + 1.0f, cy - 1.0f, cx + 3.0f, cy + 1.0f,
+            faded_color(UI_INK, alpha));
+        break;
+    default:
+        break;
+    }
+}
+
 static void draw_minimap(void)
 {
     int n = level_room_count();
-    float cell_w = 12.0f;
-    float cell_h = 7.0f;
-    float gap = 2.0f;
-    // depois do combo da linha 0 (x 200 + ate 128 px) e antes da arma a direita
-    float x0 = 360.0f;
-    float y0 = (float)(hud_y(0) - 6);
+    float x0 = (float)SCREEN_W - (float)MINIMAP_MARGIN - (float)MINIMAP_W;
+    float y0 = (float)MINIMAP_MARGIN;
+    float pulse;
     int i;
 
     if (n <= 0)
@@ -402,11 +484,17 @@ static void draw_minimap(void)
         return;
     }
 
+    // a sala atual pulsa entre 0,6 e 1,0 em 1 s
+    pulse = 0.6f + 0.4f * (float)(0.5 + 0.5 * cos(match_time * 2.0 * M_PI));
+
+    draw_panel(x0, y0, (float)MINIMAP_W, (float)MINIMAP_H, UI_VEIL(0.72f), UI_FRAME);
+
     for (i = 0; i < n; i++)
     {
         const RoomDef* def = level_room(i);
-        float x = x0 + (float)def->gx * (cell_w + gap);
-        float y = y0 + (float)def->gy * (cell_h + gap);
+        float x = x0 + MINIMAP_PAD + (float)def->gx * (MINIMAP_CELL_W + MINIMAP_GAP);
+        float y = y0 + MINIMAP_PAD + (float)def->gy * (MINIMAP_CELL_H + MINIMAP_GAP);
+        float alpha = i == level_current_room() ? pulse : 1.0f;
         ALLEGRO_COLOR color = UI_SLOT;
 
         if (i == level_current_room())
@@ -434,12 +522,19 @@ static void draw_minimap(void)
             color = UI_PURPLE;
         }
 
-        al_draw_filled_rectangle(x, y, x + cell_w, y + cell_h, color);
+        al_draw_filled_rectangle(x, y, x + MINIMAP_CELL_W, y + MINIMAP_CELL_H,
+            faded_color(color, alpha));
 
         if (i == level_current_room())
         {
-            al_draw_rectangle(x - 1.0f, y - 1.0f, x + cell_w + 1.0f, y + cell_h + 1.0f,
-                UI_WARM, 1.0f);
+            al_draw_rectangle(x - 1.0f, y - 1.0f,
+                x + MINIMAP_CELL_W + 1.0f, y + MINIMAP_CELL_H + 1.0f,
+                faded_color(UI_WARM, alpha), 1.0f);
+        }
+
+        if (minimap_room_known(i))
+        {
+            draw_minimap_glyph(def, x, y, alpha);
         }
     }
 }
@@ -670,6 +765,41 @@ static void draw_boss_bar(void)
     }
 }
 
+// dica do Pulso, uma vez por partida (raia ui1, 02/12): fica 4 s acima da
+// ficha do scanner de baixo e do aviso de decisao
+static double pulse_hint_until = 0.0;
+
+static void draw_pulse_hint(void)
+{
+    static const char* text =
+        "Q: o pulso destrói os tiros inimigos e afasta os invasores";
+    int width;
+    float x;
+    float y = (float)PLAY_H - 150.0f;
+
+    // partida nova: match_time volta a zero e o prazo da anterior nao vale
+    if (pulse_hint_until > match_time + 4.0)
+    {
+        pulse_hint_until = 0.0;
+    }
+
+    if (pulse_hint_due())
+    {
+        pulse_hint_until = match_time + 4.0;
+    }
+
+    if (match_time >= pulse_hint_until)
+    {
+        return;
+    }
+
+    width = ui_text_width(text);
+    x = floorf(((float)SCREEN_W - (float)width) / 2.0f);
+    draw_panel(x - (float)UI_PAD, y - 8.0f, (float)width + 2.0f * (float)UI_PAD,
+        32.0f, UI_VEIL(0.92f), UI_KEY);
+    ui_text(UI_CYAN, x, y, 0, text);
+}
+
 void draw_hud()
 {
     int x;
@@ -692,10 +822,23 @@ void draw_hud()
     char combo_text[24];
     char pulse_text[24];
     ALLEGRO_BITMAP* laser_icon;
+    int card_target;
+    bool card_from_cursor;
+    bool card_top;
 
     // a fala do momento fica no alto da faixa do mundo, antes do painel; ela e
     // desenhada pelo main so na cena GAME (QA de 01/12)
     draw_boss_bar();
+
+    // o minimapa sobe para o canto de cima da faixa; com a ficha do scanner no
+    // alto (texto no pior caso nao cabe ao lado) ele espera a ficha fechar
+    card_target = scan_card_target(&card_from_cursor);
+    card_top = card_target != -1 && scan_card_y(card_target) < (float)PLAY_H / 2.0f;
+
+    if (!card_top)
+    {
+        draw_minimap();
+    }
 
     al_draw_filled_rectangle(0.0f, (float)SCAN_PANEL_Y, (float)SCREEN_W, (float)SCREEN_H, UI_INK);
     al_draw_line(0.0f, (float)SCAN_PANEL_Y - 1.0f, (float)SCREEN_W,
@@ -782,32 +925,38 @@ void draw_hud()
 
     right_x = SCREEN_W - HUD_MARGIN - ui_text_width(line);
 
-    // o Pulso magnetico do 3.0: 1 carga por orgao, [Q] para soltar (task 6);
-    // o icone fica apagado quando nao ha carga
+    // o Pulso magnetico do 3.0: 1 carga por orgao, tecla [Q] para soltar
+    // (task 6); o conjunto fica apagado quando nao ha carga (raia ui1, 02/12)
     {
         ALLEGRO_COLOR pulse_color = pulse_charges() > 0 ? UI_CYAN : UI_SLOT;
-        // o disco do pulso tem 16 px de arte, 32 na tela: o texto comeca depois
-        // dele, com 8 px de folga (QA de 01/12)
+        float pulse_alpha = pulse_charges() > 0 ? 1.0f : 0.55f;
+        // o disco do pulso tem 16 px de arte, 32 na tela: a tampa da tecla vem
+        // depois dele, com 8 px de folga, e o texto depois da tampa
         int icon_w = ui_bitmap_w(pulse_icon);
+        int cap_w = ui_text_width("Q") + 2 * KEY_CAP_PAD;
         int text_x;
         int pulse_w;
 
         snprintf(pulse_text, sizeof(pulse_text), "pulso %d", pulse_charges());
-        pulse_w = icon_w + 8 + ui_text_width(pulse_text);
+        pulse_w = icon_w + 8 + cap_w + 8 + ui_text_width(pulse_text);
 
-        // sem espaco para a palavra, fica o disco e o numero; sem espaco nem
-        // para isso, o contador sai da linha 1 (a carga segue na linha 0)
+        // sem espaco para a palavra, fica o disco, a tecla e o numero; sem
+        // espaco nem para isso, o contador sai da linha 1
         if (x + pulse_w > right_x - 8)
         {
             snprintf(pulse_text, sizeof(pulse_text), "%d", pulse_charges());
-            pulse_w = icon_w + 8 + ui_text_width(pulse_text);
+            pulse_w = icon_w + 8 + cap_w + 8 + ui_text_width(pulse_text);
         }
 
         if (x + pulse_w <= right_x - 8)
         {
-            text_x = x + icon_w + 8;
-            ui_tinted_bitmap(pulse_icon, pulse_charges() > 0 ? al_map_rgb(255, 255, 255) : UI_SLOT,
+            float cap_x = (float)x + (float)icon_w + 8.0f;
+
+            ui_tinted_bitmap(pulse_icon,
+                pulse_charges() > 0 ? al_map_rgb(255, 255, 255) : UI_SLOT,
                 (float)x, (float)(hud_y(1) - 1), 0);
+            cap_x = cap_x + ui_key_cap(cap_x, (float)hud_y(1), "Q", pulse_alpha);
+            text_x = (int)(cap_x + 8.0f);
             ui_text(pulse_color, (float)text_x, (float)hud_y(1), 0, pulse_text);
         }
     }
@@ -882,10 +1031,11 @@ void draw_hud()
     ui_text(UI_DIM, (float)(SCREEN_W - HUD_MARGIN), (float)hud_y(1),
         ALLEGRO_ALIGN_RIGHT, line);
 
-    draw_minimap();
-
     // o quadro seguinte desenha o mundo no mesmo canvas: sem isso ele sai cortado
     al_reset_clipping_rectangle();
+
+    // a dica do Pulso fica na faixa do mundo, por cima do mundo congelado
+    draw_pulse_hint();
 
     // a estacao de coloracao fica por cima do mundo e do HUD (Task 9)
     draw_station_overlay();

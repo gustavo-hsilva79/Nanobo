@@ -790,4 +790,8 @@ void bark_reset_organ(void); // no inicio de cada orgao: zera a fila e o teto de
 void conversation_request(const char* id);   // pedida pelo jogo; a ui toca na proxima transicao
 const char* conversation_take(void);
 
+// dica do Pulso (raia ui1, 02/12): true uma vez por partida quando ha carga e
+// perigo perto; quem desenha consome a dica (a chamada seguinte ja da false)
+bool pulse_hint_due(void);
+
 #endif

@@ -1413,13 +1413,13 @@ static void queue_card(ConceptCard card)
         card_notes_given = card_notes_given + 1;
         card_note[card] = card_notes_given;
 
-        // o cabecalho usa a ordem de descoberta, mas o id e o do conceito
+        // o cabecalho usa a ordem de descoberta, mas o id e o do conceito;
+        // o card ja mostra o texto, entao ele nao abre a conversa de novo
         concept = card_concept_number(card);
 
         if (concept > 0)
         {
             snprintf(id, sizeof(id), "anotacao_%d", concept);
-            conversation_request(id);
             codex_hear(id);
         }
     }
@@ -9388,4 +9388,57 @@ void restart_organ(void)
 void continue_organ(void)
 {
     use_continue();
+}
+
+// dica do Pulso (raia ui1, 02/12): uma vez por partida, quando ha carga e o
+// perigo aperta (3 tiros inimigos perto ou integridade abaixo de 40). Quem
+// desenha consome a dica: a segunda chamada ja devolve falso
+bool pulse_hint_due(void)
+{
+    static bool shown = false;
+    static double last_time = 0.0;
+    int near_shots = 0;
+    int i;
+
+    // match_time volta a zero na partida nova; o tempo andando para tras e a
+    // unica marca de recomeco que o hud enxerga sem um reset proprio
+    if (match_time < last_time)
+    {
+        shown = false;
+    }
+
+    last_time = match_time;
+
+    if (shown || pulse_charges() <= 0)
+    {
+        return false;
+    }
+
+    for (i = 0; i < MAX_ENEMY_SHOTS; i++)
+    {
+        float dx;
+        float dy;
+
+        if (!enemy_shots[i].active)
+        {
+            continue;
+        }
+
+        dx = enemy_shots[i].x - player.x;
+        dy = enemy_shots[i].y - player.y;
+
+        if (dx * dx + dy * dy <= 160.0f * 160.0f)
+        {
+            near_shots = near_shots + 1;
+        }
+    }
+
+    if (near_shots < 3 && player.health >= 40.0f)
+    {
+        return false;
+    }
+
+    shown = true;
+
+    return true;
 }

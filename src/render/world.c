@@ -224,6 +224,29 @@ ALLEGRO_COLOR laser_color(Laser laser)
     }
 }
 
+// com a ficha do scanner no alto o minimapa sai de cena; sem ela, a placa
+// larga do objetivo desce para nao cobrir o minimapa do canto (raia ui1)
+static float notice_y_below_minimap(float y, int card_target, float card_y, int box_w)
+{
+    if (card_target != -1 && card_y < (float)PLAY_H / 2.0f)
+    {
+        return y;
+    }
+
+    if (y >= (float)(MINIMAP_MARGIN + MINIMAP_H))
+    {
+        return y;
+    }
+
+    if ((float)SCREEN_W / 2.0f + (float)box_w / 2.0f
+        <= (float)(SCREEN_W - MINIMAP_MARGIN - MINIMAP_W - 8))
+    {
+        return y;
+    }
+
+    return (float)(MINIMAP_MARGIN + MINIMAP_H + 8);
+}
+
 // aviso de objetivo (OB-01..OB-04): placa no topo do mundo, esmaece no ultimo
 // 0,5 s; com a ficha do scanner em cima, desce para logo abaixo dela
 static void draw_objective_notice(int card_target, float card_y)
@@ -313,6 +336,7 @@ static void draw_objective_notice(int card_target, float card_y)
             seal_label(0), seal_label(1), seal_label(2));
         seals_w = marked_text_width(seals);
         box_w = text_w > seals_w ? text_w : seals_w;
+        box_y = notice_y_below_minimap(box_y, card_target, card_y, box_w);
         box_x = floorf(((float)SCREEN_W - (float)box_w) / 2.0f);
 
         draw_panel(box_x - UI_PAD, box_y, (float)box_w + 2.0f * UI_PAD, (float)NOTICE_H + line_step,
@@ -325,6 +349,7 @@ static void draw_objective_notice(int card_target, float card_y)
     }
 
     box_x = floorf(((float)SCREEN_W - (float)text_w) / 2.0f);
+    box_y = notice_y_below_minimap(box_y, card_target, card_y, text_w + 2 * UI_PAD);
 
     draw_panel(box_x - UI_PAD, box_y, (float)text_w + 2.0f * UI_PAD, (float)NOTICE_H,
         faded_color(UI_INK, alpha), faded_color(UI_AMBER, alpha));
@@ -358,6 +383,53 @@ void draw_phase_map(float x, float y, float h)
 
     al_use_transform(&saved);
     al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, h, MAP_VEIL);
+}
+
+// a instrucao do puzzle e o primeiro aviso da sala (level.c): o toast ganha o
+// prefixo "desafio: " e fica 5 s, em vez dos 2,5 s do feedback normal; outro
+// aviso na sala troca o da vez (raia ui1, 02/12)
+static char puzzle_room_toast[256];
+static const char* puzzle_room_source = NULL;
+static double puzzle_room_until = 0.0;
+static int puzzle_room_index = -1;
+
+static const char* room_kind_toast(const char* message)
+{
+    int room = level_current_room();
+    const RoomDef* def = level_room(room);
+
+    if (def == NULL || def->type != ROOM_PUZZLE)
+    {
+        puzzle_room_source = NULL;
+        puzzle_room_index = -1;
+        return message;
+    }
+
+    // entrada na sala: o primeiro aviso e a instrucao do desafio
+    if (message != NULL && message != puzzle_room_source && room != puzzle_room_index)
+    {
+        snprintf(puzzle_room_toast, sizeof(puzzle_room_toast), "desafio: %s", message);
+        puzzle_room_source = message;
+        puzzle_room_until = match_time + 5.0;
+        puzzle_room_index = room;
+        return puzzle_room_toast;
+    }
+
+    // outro aviso chegou: o desafio sai de cena
+    if (message != NULL && message != puzzle_room_source)
+    {
+        puzzle_room_source = NULL;
+        puzzle_room_index = -1;
+        return message;
+    }
+
+    // o feedback do gameplay ja venceu, mas a instrucao segue ate os 5 s
+    if (puzzle_room_source != NULL && match_time < puzzle_room_until)
+    {
+        return puzzle_room_toast;
+    }
+
+    return message;
 }
 
 void draw_game()
@@ -896,6 +968,11 @@ void draw_game()
     // feedback educacional curto da ultima decisao (#178), com placa de fundo;
     // so na fase: a pausa e as telas de fim nao herdam a placa (QA de 01/12)
     message = game_get_scene() == GAME_SCENE_GAME ? feedback_text() : NULL;
+
+    if (game_get_scene() == GAME_SCENE_GAME)
+    {
+        message = room_kind_toast(message);
+    }
 
     if (message != NULL)
     {

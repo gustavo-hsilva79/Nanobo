@@ -1180,8 +1180,9 @@ ALLEGRO_COLOR faded_color(ALLEGRO_COLOR color, float alpha)
 }
 
 // tampa de tecla: nome em ciano numa caixa de 28 px com borda ciano e fundo
-// de tinta, KEY_CAP_PAD de folga de cada lado; devolve a largura ocupada
-static float draw_key_cap(float x, float y, const char* name, float alpha)
+// de tinta, KEY_CAP_PAD de folga de cada lado; devolve a largura ocupada.
+// exportada para o HUD desenhar a tecla do Pulso (raia ui1, 02/12)
+float ui_key_cap(float x, float y, const char* name, float alpha)
 {
     float w = (float)(ui_text_width(name) + 2 * KEY_CAP_PAD);
 
@@ -1228,7 +1229,7 @@ static int draw_dialog_line(const char* line, float x, float y, ALLEGRO_COLOR ba
                 // tecla pela metade na maquina de escrever: a caixa cresce com o texto
                 if (length > 0)
                 {
-                    x = x + draw_key_cap(x, y, segment, a);
+                    x = x + ui_key_cap(x, y, segment, a);
                 }
             }
             else
@@ -1283,7 +1284,7 @@ static int draw_dialog_line(const char* line, float x, float y, ALLEGRO_COLOR ba
     {
         if (length > 0)
         {
-            draw_key_cap(x, y, segment, a);
+            ui_key_cap(x, y, segment, a);
         }
     }
     else

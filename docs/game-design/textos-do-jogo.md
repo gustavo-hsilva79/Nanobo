@@ -66,7 +66,9 @@
 | FB-48f | sala do ciclo sincronizado | `trate as hemácias com o <wS:Esquizonticida> antes do ciclo` | 55 | Task 9; 02/12: instrução de uma linha ao entrar |
 | FB-48g | sala da hifa rumo ao vaso | `destrua a colônia com a <wF:Perfuração> antes da hifa` | 51 | Task 9; 02/12: instrução de uma linha ao entrar |
 | FB-48h | sala de interceptação dos tripomastigotas | `intercepte os tripomastigotas antes das células marcadas` | 54 | Task 9; 02/12: instrução de uma linha ao entrar |
+| FB-48i | prefixo do toast da sala de puzzle (raia ui1, 02/12) | `desafio: %s` | 9 | o primeiro aviso da sala ganha o tipo e fica 5 s; o texto base é a FB-48b a FB-48h |
 | FB-49 | posto da sala 2: o aviso lista só o que o posto repôs (integridade, Reserva onde existe e Pulso coletado) | `posto: recarreguei a integridade, a Reserva e o Pulso` · `posto: recarreguei a integridade e a Reserva` · `posto: recarreguei a integridade e o Pulso` · `posto: recarreguei a Reserva e o Pulso` · `posto: recarreguei a integridade` · `posto: recarreguei a Reserva` · `posto: recarreguei o Pulso` · `posto: nada a recarregar` | 47 / 38 / 37 / 35 / 29 / 26 / 25 / 23 | Task 10, 30/11; 02/12: sem citar a Reserva nos órgãos que não a têm |
+| FB-50 | dica do Pulso, uma vez por partida, no HUD da fase (4 s) | `Q: o pulso destrói os tiros inimigos e afasta os invasores` | 58 | raia ui1, 02/12: com carga e 3 tiros inimigos a menos de 160 px ou integridade abaixo de 40 |
 
 **Hífen, não menos tipográfico.** "Gram-" usa hífen ASCII (U+002D). O "−" (U+2212) que a spec traz não existe na fonte embutida (Latin-1): na tela ele saía como `^`, visto no QA de 03/11 e corrigido no commit `5e7cc75`. Ao editar estes textos, não reintroduza U+2212.
 
@@ -790,7 +792,7 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | CT-36h | HUD, linha 0, arma do caso 3 | `<wS:Tripanocida> · tripomastigota` | 29 | task 6; spec 6.1 |
 | CT-36i | HUD, linha 0, item do órgão (tuberculose) | `<wS:Tratamento combinado> · bacilo de Koch` | 37 | task 6; spec 6.1 |
 | CT-47 | HUD, linha 0, a partir de x 200, com combo acima de 1 | `combo x%d` (`combo x4`) | 8 | task 6; spec 4.4 |
-| CT-48 | HUD, linha 1, depois do tempo; disco ciano apagado sem carga | `pulso %d` (`pulso 1`) | 7 | task 6; spec 6.2 |
+| CT-48 | HUD, linha 1, depois do tempo; tampa `[Q]` em ciano apagada sem carga, seguida do disco e de `pulso %d` | `pulso %d` (`pulso 1`) | 7 | task 6; spec 6.2; raia ui1, 02/12: a tecla do Pulso virou tampa do kit |
 | CT-38 a CT-41 | — | contadores e frase de revisão do painel de 04/11 | — | saíram com o relatório por objetivo (#210, #223); os textos atuais são as RR-01 a RR-10 da §2.2 |
 | CT-42 | — | `neutralize os vírus e vá ao destino` | — | Fase 2 mínima (04/11); encurtada em 15/11 (#243); saiu do HUD em 28/11 (HD-01): vira uma variante do aviso de objetivo OB-01 |
 | CT-42b | — | `elimine os fungos e vá ao destino` | — | #227; saiu do HUD em 28/11 (HD-01): vira uma variante do aviso de objetivo OB-01 |
@@ -891,6 +893,7 @@ Cena própria, aberta pelo botão COMO JOGAR (MN-01) do menu e da pausa; volta p
 | HW-01d | página 1, linha 4 | `[X]: defesa por 2 s. Contato não fere; toxinas, vírus e` | 53 | redesenho de 28/11 |
 | HW-01e | página 1, linha 5 | `esporos em voo se desfazem. A hifa passa. Recarga: 3 s.` | 55 | redesenho de 28/11 |
 | HW-01f | página 1, linha 6 | `[Esc]: pausa. [F11]: tela cheia.` | 28 | redesenho de 28/11 |
+| HW-01g | página 1, linha 7 | `[Q] pulso: destrói tiros e afasta invasores · 1 carga/órgão` | 57 | raia ui1, 02/12; a página passou a ter 7 linhas; `PULSE_CHARGES` 1 por órgão |
 | HW-02 | página 2, título | `Scanner` | 7 | redesenho de 28/11; título novo em 30/11 |
 | HW-02a | página 2, linha 1 | `[Botão direito] num agente: eu leio uma camada por vez.` | 53 | redesenho de 28/11 |
 | HW-02b | página 2, linha 2 | `Camada 1: a {forma}. Coco, bacilo, levedura, bolor...` | 51 | redesenho de 28/11; `forma` em âmbar |
