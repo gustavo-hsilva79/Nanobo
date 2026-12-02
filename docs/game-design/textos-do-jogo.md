@@ -69,6 +69,12 @@
 | FB-48i | prefixo do toast da sala de puzzle (raia ui1, 02/12) | `desafio: %s` | 9 | o primeiro aviso da sala ganha o tipo e fica 5 s; o texto base é a FB-48b a FB-48h |
 | FB-49 | posto da sala 2: o aviso lista só o que o posto repôs (integridade, Reserva onde existe e Pulso coletado) | `posto: recarreguei a integridade, a Reserva e o Pulso` · `posto: recarreguei a integridade e a Reserva` · `posto: recarreguei a integridade e o Pulso` · `posto: recarreguei a Reserva e o Pulso` · `posto: recarreguei a integridade` · `posto: recarreguei a Reserva` · `posto: recarreguei o Pulso` · `posto: nada a recarregar` | 47 / 38 / 37 / 35 / 29 / 26 / 25 / 23 | Task 10, 30/11; 02/12: sem citar a Reserva nos órgãos que não a têm |
 | FB-50 | dica do Pulso, uma vez por partida, no HUD da fase (4 s) | `Q: o pulso destrói os tiros inimigos e afasta os invasores` | 58 | raia ui1, 02/12: com carga e 3 tiros inimigos a menos de 160 px ou integridade abaixo de 40 |
+| FB-51 | broto cuspido pela levedura acerta o Nanobô (02/12) | `broto da levedura: <x:-6 de integridade>` | 36 | raia ia, 02/12 (ataque assinatura da levedura) |
+| FB-52 | tiro teleguiado do bacilo de Koch acerta o Nanobô (02/12) | `tiro do bacilo: <x:-6 de integridade>` | 33 | raia ia, 02/12 (ataque assinatura da micobactéria) |
+| FB-53 | virion do pulso do aglomerado de vírus acerta o Nanobô (02/12) | `vírus do aglomerado: <x:-6 de integridade>` | 38 | raia ia, 02/12 (ataque assinatura do vírus livre) |
+| FB-54 | a defesa ativa destrói o broto da levedura (02/12) | `a defesa destruiu o broto da levedura` | 37 | raia ia, 02/12 |
+| FB-55 | a defesa ativa destrói o tiro teleguiado (02/12) | `a defesa destruiu o tiro do bacilo` | 34 | raia ia, 02/12 |
+| FB-56 | a defesa ativa destrói o virion do aglomerado (02/12) | `a defesa destruiu o vírus do aglomerado` | 39 | raia ia, 02/12 |
 
 **Hífen, não menos tipográfico.** "Gram-" usa hífen ASCII (U+002D). O "−" (U+2212) que a spec traz não existe na fonte embutida (Latin-1): na tela ele saía como `^`, visto no QA de 03/11 e corrigido no commit `5e7cc75`. Ao editar estes textos, não reintroduza U+2212.
 

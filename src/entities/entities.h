@@ -200,6 +200,16 @@ typedef struct
     int doses_taken;
     bool misread; // a estacao de Gram exagerou o alcool: Gram+ lido como Gram- (#F7a)
     bool mdr; // bacilo multirresistente: a serie do combinado pede 6 doses (spec 01/12 §3)
+
+    // ataques assinatura (02/12): aviso em curso, recarga do ataque proprio,
+    // esconderijo do merozoito e a senoide do tripomastigota
+    float windup_total;     // duracao do aviso atual; 0 sem aviso
+    float recovery_timer;   // recuperacao do bacilo depois da investida
+    float special_timer;    // relogio do ataque proprio (aglomerado, broto, esconderijo)
+    float special_cooldown; // recarga do ataque proprio
+    int hide_cell;          // celula onde o merozoito se esconde; -1 sem alvo
+    float hidden_timer;     // segundos sem poder ser alvo (merozoito escondido)
+    float zig_timer;        // fase da senoide do tripomastigota
 } Agent;
 
 // composicao de uma fase: uma linha por agente que ela coloca no mundo (#M4)
@@ -369,7 +379,10 @@ typedef enum
     SHOT_TOXIN = 0,
     SHOT_SPORE = 1,
     SHOT_VIRION = 2,
-    SHOT_CASEUM = 3 // cuspe caseoso do linfonodo, com alcance (02/12)
+    SHOT_CASEUM = 3, // cuspe caseoso do linfonodo, com alcance (02/12)
+    SHOT_BUD = 4,    // broto cuspido pela levedura (02/12)
+    SHOT_HOMING = 5, // tiro teleguiado do bacilo de Koch (02/12)
+    SHOT_CLUMP = 6   // virion do pulso do aglomerado: e so tiro, nao vira virus (02/12)
 } EnemyShotKind;
 
 typedef struct

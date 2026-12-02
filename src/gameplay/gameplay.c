@@ -172,6 +172,20 @@ static float sfx_event_y = 0.0f;
 // ultimo alvo lido pelo scanner: o painel do HUD mostra so ele
 static int scan_target = -1;
 
+// ultimo ponto que o jogador mirou (clique de scan ou tiro): o merozoito se
+// esconde quando o cursor ou o scanner esta em cima dele (02/12)
+static float aim_point_x = 0.0f;
+static float aim_point_y = 0.0f;
+static bool aim_point_set = false;
+
+// guarda o ponto de mira para os ataques que reagem a ele (02/12)
+static void remember_aim(float x, float y)
+{
+    aim_point_x = x;
+    aim_point_y = y;
+    aim_point_set = true;
+}
+
 // agente com a dica "botao direito: escanear"; -1 com a dica escondida (#219)
 static int hint_target = -1;
 
@@ -1071,8 +1085,8 @@ int pick_target(float x, float y)
         float dist;
 
         // agente neutralizado nao e candidato do scanner; o virus de dentro se
-        // le pela celula (#87)
-        if (!agents[i].active || virus_inside(i))
+        // le pela celula (#87); o merozoito escondido some do scanner (02/12)
+        if (!agents[i].active || virus_inside(i) || agents[i].hidden_timer > 0.0f)
         {
             continue;
         }
@@ -1112,7 +1126,7 @@ int touching_agent()
         if (!agents[i].active || agents[i].species == SPECIES_CELL
             || agents[i].species == SPECIES_MACROPHAGE || virus_inside(i)
             || agents[i].species == SPECIES_SPORE || agents[i].ally
-            || agents[i].stage == STAGE_DORMANT)
+            || agents[i].stage == STAGE_DORMANT || agents[i].hidden_timer > 0.0f)
         {
             continue;
         }
@@ -1223,11 +1237,12 @@ bool hit_agent(int index)
     return false;
 }
 
-// dano de contato do primeiro orgao do caso: metade, para o jogador lento
-// aprender a sala sem morrer em 15 s (balanceamento de 02/12)
+// dano de contato: no primeiro orgao do caso e mais leve, para o jogador lento
+// aprender a sala sem morrer; nos outros orgaos pesa 20% a mais (02/12)
 static float contact_damage_amount(void)
 {
-    return first_organ_of_case() ? CONTACT_DAMAGE * 0.5f : CONTACT_DAMAGE;
+    return first_organ_of_case()
+        ? CONTACT_DAMAGE * CONTACT_FIRST_ORGAN : CONTACT_DAMAGE * CONTACT_LATER_ORGAN;
 }
 
 // tipo de ameaca do orgao atual, para o aviso de tiro na celula do paciente
@@ -1279,9 +1294,10 @@ static bool damage_player(float amount)
     }
 
     // no primeiro orgao do caso o respiro depois de um dano e maior, para o
-    // jogador lento nao morrer parado na sala de combate (balanceamento 02/12)
+    // jogador lento nao morrer parado na sala de combate (02/12)
     invulnerability_timer = first_organ_of_case()
-        ? (double)INVULNERABILITY_TIME * 2.5 : (double)INVULNERABILITY_TIME;
+        ? (double)INVULNERABILITY_TIME * INVULNERABILITY_FIRST_ORGAN
+        : (double)INVULNERABILITY_TIME;
     emit_sfx(SFX_EVENT_DAMAGE);
 
     return true;
@@ -1931,8 +1947,9 @@ static void hit_projectiles()
 
         for (j = 0; j < agents_count; j++)
         {
-            // o virus de dentro da celula nao leva tiro: quem leva e a celula (#88)
-            if (!agents[j].active || virus_inside(j))
+            // o virus de dentro da celula nao leva tiro: quem leva e a celula (#88);
+            // o merozoito escondido tambem nao (02/12)
+            if (!agents[j].active || virus_inside(j) || agents[j].hidden_timer > 0.0f)
             {
                 continue;
             }
@@ -2740,6 +2757,9 @@ int pick_target_at(float x, float y)
     int i;
     float best = 0;
 
+    // o clique tambem e o ponto de mira do merozoito (02/12)
+    remember_aim(x, y);
+
     for (i = 0; i < agents_count; i++)
     {
         float dist_cursor;
@@ -2747,8 +2767,8 @@ int pick_target_at(float x, float y)
         float tolerance;
 
         // agente neutralizado nao e candidato do scanner; o virus de dentro se
-        // le pela celula (#87)
-        if (!agents[i].active || virus_inside(i))
+        // le pela celula (#87); o merozoito escondido some do scanner (02/12)
+        if (!agents[i].active || virus_inside(i) || agents[i].hidden_timer > 0.0f)
         {
             continue;
         }
@@ -3047,6 +3067,9 @@ void shoot_toward(float x, float y)
     float dx = x - player.x;
     float dy = y - player.y;
     float dist = sqrtf(dx * dx + dy * dy);
+
+    // o ponto mirado fica guardado para os ataques que reagem a mira (02/12)
+    remember_aim(x, y);
 
     // cursor colado no nanobo: usa a direcao em que ele olha
     if (dist < AIM_DEAD_ZONE)
@@ -4790,6 +4813,12 @@ static int species_speed(Species species)
         return PLASMODIUM_DRIFT_SPEED;
     }
 
+    // a fuga do tripomastigota e 20% mais rapida desde 02/12
+    if (species == SPECIES_TRYPANOSOMA)
+    {
+        return TRYPANOSOMA_SPEED;
+    }
+
     if (species == SPECIES_MYCOBACTERIUM)
     {
         return MYCOBACTERIUM_SPEED;
@@ -4830,14 +4859,13 @@ static void unlock_case_concepts(CaseId c)
 }
 
 // tempo ate a proxima divisao: DIVISION_TIME com o sorteio de DIVISION_JITTER
-// (#217); no primeiro orgao do caso a bacteria divide 1,5x mais devagar, para a
-// sala de entrada nao virar uma parede de filhas (balanceamento de 02/12)
+// (#217); no primeiro orgao do caso a bacteria divide mais devagar (02/12)
 static float random_division_time(void)
 {
     float unit = (float)rand() / ((float)RAND_MAX + 1.0f);
     float time = DIVISION_TIME - DIVISION_JITTER + 2.0f * DIVISION_JITTER * unit;
 
-    return first_organ_of_case() ? time * 1.5f : time;
+    return first_organ_of_case() ? time * DIVISION_FIRST_ORGAN : time;
 }
 
 // visita nova: cada bacteria da sala recupera a sua unica divisao
@@ -4900,6 +4928,24 @@ static void reset_agent(int index)
     agents[index].attack_timer = BACILLUS_LUNGE_INTERVAL;
     agents[index].windup = 0.0f;
     agents[index].lunge_timer = 0.0f;
+
+    // ataques assinatura (02/12): levedura e micobacteria tem ritmo proprio
+    if (agents[index].species == SPECIES_YEAST)
+    {
+        agents[index].attack_timer = YEAST_SPIT_TIME;
+    }
+    else if (agents[index].species == SPECIES_MYCOBACTERIUM)
+    {
+        agents[index].attack_timer = MYCOBACTERIUM_SHOOT_TIME;
+    }
+
+    agents[index].windup_total = 0.0f;
+    agents[index].recovery_timer = 0.0f;
+    agents[index].special_timer = 0.0f;
+    agents[index].special_cooldown = 0.0f;
+    agents[index].hide_cell = -1;
+    agents[index].hidden_timer = 0.0f;
+    agents[index].zig_timer = 0.0f;
     agents[index].target_cell = -1;
     agents[index].colonizing = false;
     agents[index].colonize_time = 0.0f;
@@ -5274,9 +5320,139 @@ static void burst_cell(int index)
     set_feedback("a célula se rompeu: 6 vírus livres (ciclo lítico)");
 }
 
+// centro do aglomerado de virus livres a VIRUS_CLUMP_RADIUS do ponto, contando
+// o proprio; devolve quantos virus estao juntos (02/12)
+static int virus_clump_neighbors(int index, float* cx, float* cy)
+{
+    int i;
+    int n = 0;
+    float sx = 0.0f;
+    float sy = 0.0f;
+
+    for (i = 0; i < agents_count; i++)
+    {
+        if (!agents[i].active || agents[i].species != SPECIES_VIRUS
+            || agents[i].virus_state != VIRUS_FREE)
+        {
+            continue;
+        }
+
+        if (squared_distance(agents[i].x, agents[i].y, agents[index].x, agents[index].y)
+            > VIRUS_CLUMP_RADIUS * VIRUS_CLUMP_RADIUS)
+        {
+            continue;
+        }
+
+        sx = sx + agents[i].x;
+        sy = sy + agents[i].y;
+        n = n + 1;
+    }
+
+    if (n > 0)
+    {
+        *cx = sx / (float)n;
+        *cy = sy / (float)n;
+    }
+
+    return n;
+}
+
+// aglomerado de virus livres (02/12): tres ou mais a VIRUS_CLUMP_RADIUS, por
+// VIRUS_CLUMP_TIME, pulsam (anel de VIRUS_CLUMP_PULSE) e soltam
+// VIRUS_CLUMP_COUNT virions em cruz; os virions sao so tiros, o virus fica
+static void virus_clump(int index, double dt)
+{
+    Agent* a = &agents[index];
+    float cx = a->x;
+    float cy = a->y;
+    int i;
+    int neighbors;
+
+    if (a->special_cooldown > 0.0f)
+    {
+        a->special_cooldown -= (float)dt;
+    }
+
+    // pulso em curso: fecha o anel e, no fim, solta a cruz
+    if (a->windup > 0.0f)
+    {
+        int k;
+
+        a->windup -= (float)dt;
+
+        if (a->windup > 0.0f)
+        {
+            return;
+        }
+
+        a->windup = 0.0f;
+        a->windup_total = 0.0f;
+        neighbors = virus_clump_neighbors(index, &cx, &cy);
+
+        if (neighbors >= 3)
+        {
+            for (k = 0; k < VIRUS_CLUMP_COUNT; k++)
+            {
+                float angle = (float)k * 2.0f * (float)M_PI / (float)VIRUS_CLUMP_COUNT;
+
+                fire_enemy_shot(SHOT_CLUMP, cx, cy, cosf(angle), sinf(angle),
+                    VIRUS_CLUMP_SPEED, VIRION_DAMAGE);
+            }
+        }
+
+        a->special_cooldown = VIRUS_CLUMP_COOLDOWN;
+        return;
+    }
+
+    if (a->special_cooldown > 0.0f)
+    {
+        a->special_timer = 0.0f;
+        return;
+    }
+
+    neighbors = virus_clump_neighbors(index, &cx, &cy);
+
+    // o aglomerado so pulsa depois da calma do comeco da fase
+    if (neighbors < 3 || match_time < AI_GRACE_TIME)
+    {
+        a->special_timer = 0.0f;
+        return;
+    }
+
+    a->special_timer += (float)dt;
+
+    if (a->special_timer < VIRUS_CLUMP_TIME)
+    {
+        return;
+    }
+
+    // um aviso por aglomerado: o primeiro virus a completar puxa o pulso e os
+    // vizinhos entram em recarga para nao pulsarem junto
+    a->special_timer = 0.0f;
+    a->windup = VIRUS_CLUMP_PULSE;
+    a->windup_total = VIRUS_CLUMP_PULSE;
+    emit_sfx_at(SFX_EVENT_WARNING, a->x, a->y);
+
+    for (i = 0; i < agents_count; i++)
+    {
+        if (i == index || !agents[i].active || agents[i].species != SPECIES_VIRUS
+            || agents[i].virus_state != VIRUS_FREE)
+        {
+            continue;
+        }
+
+        if (squared_distance(agents[i].x, agents[i].y, a->x, a->y)
+            <= VIRUS_CLUMP_RADIUS * VIRUS_CLUMP_RADIUS)
+        {
+            agents[i].special_cooldown = VIRUS_CLUMP_COOLDOWN;
+            agents[i].special_timer = 0.0f;
+        }
+    }
+}
+
 // ciclo do virus da Fase 2 (#84, #85, #86): dentro da celula ele conta o
 // lisogenico, depois o eclipse, e no fim do eclipse a celula rompe; livre, ele
-// infecta a celula saudavel que tocar
+// infecta a celula saudavel que tocar e se aglomera com os outros (02/12)
 static void update_virus(int index, double dt)
 {
     int cell;
@@ -5289,6 +5465,13 @@ static void update_virus(int index, double dt)
     if (agents[index].virus_state == VIRUS_FREE)
     {
         infect_on_touch(index);
+
+        // enquanto livre, ele tambem se aglomera e pulsa (02/12)
+        if (agents[index].active && agents[index].virus_state == VIRUS_FREE)
+        {
+            virus_clump(index, dt);
+        }
+
         return;
     }
 
@@ -8299,13 +8482,40 @@ static float bacillus_ai(int index, float dx, float dy, float dist, float dt)
 {
     Agent* a = &agents[index];
 
+    // recuperacao depois da investida (02/12): anda devagar e vira alvo facil
+    if (a->recovery_timer > 0.0f)
+    {
+        a->recovery_timer -= dt;
+
+        if (a->recovery_timer < 0.0f)
+        {
+            a->recovery_timer = 0.0f;
+        }
+
+        if (dist > 0.001f)
+        {
+            a->dx = dx / dist;
+            a->dy = dy / dist;
+        }
+
+        return BACILLUS_CHASE_SPEED * BACILLUS_RECOVERY_SPEED;
+    }
+
     if (a->lunge_timer > 0.0f)
     {
         a->lunge_timer -= dt;
+
+        if (a->lunge_timer <= 0.0f)
+        {
+            a->lunge_timer = 0.0f;
+            a->recovery_timer = BACILLUS_RECOVERY;
+        }
+
         return BACILLUS_LUNGE_SPEED;
     }
 
-    // aviso: o bacilo para e encolhe antes da investida
+    // aviso: o bacilo para antes da investida; a direcao do quadro do aviso fica
+    // travada e a investida segue ela, entao da para desviar (02/12)
     if (a->windup > 0.0f)
     {
         a->windup -= dt;
@@ -8316,14 +8526,9 @@ static float bacillus_ai(int index, float dx, float dy, float dist, float dt)
         }
 
         a->windup = 0.0f;
+        a->windup_total = 0.0f;
         a->lunge_timer = BACILLUS_LUNGE_TIME;
         a->attack_timer = BACILLUS_LUNGE_INTERVAL;
-
-        if (dist > 0.001f)
-        {
-            a->dx = dx / dist;
-            a->dy = dy / dist;
-        }
 
         return BACILLUS_LUNGE_SPEED;
     }
@@ -8344,9 +8549,12 @@ static float bacillus_ai(int index, float dx, float dy, float dist, float dt)
 
     if (a->attack_timer <= 0.0f)
     {
-        // a primeira investida abre o card do flagelo (#235)
+        // a primeira investida abre o card do flagelo (#235); a pista no chao
+        // mostra a direcao travada enquanto o aviso dura (02/12)
         a->windup = WINDUP_TIME;
+        a->windup_total = WINDUP_TIME;
         queue_card(CARD_FLAGELLUM);
+        emit_sfx_at(SFX_EVENT_WARNING, a->x, a->y);
         return 0.0f;
     }
 
@@ -8450,8 +8658,9 @@ static int fire_enemy_shot(EnemyShotKind kind, float x, float y, float dx, float
     return -1;
 }
 
-// toxina do coco: com o nanobo a TOXIN_RANGE, avisa e solta uma toxina a cada
-// TOXIN_INTERVAL; colonizando ou nao, o coco se defende assim (#236)
+// leque de toxinas do coco (02/12): com o nanobo a TOXIN_RANGE, avisa por
+// WINDUP_TIME e solta TOXIN_FAN_COUNT toxinas abertas TOXIN_FAN_SPREAD para
+// cada lado; colonizando ou nao, o coco se defende assim (#236)
 static void coccus_toxin(int index, float dx, float dy, float dist, float dt)
 {
     Agent* a = &agents[index];
@@ -8463,6 +8672,7 @@ static void coccus_toxin(int index, float dx, float dy, float dist, float dt)
         if (a->windup <= 0.0f)
         {
             a->windup = 0.0f;
+            a->windup_total = 0.0f;
             a->attack_timer = TOXIN_INTERVAL;
 
             if (dist > 0.001f)
@@ -8473,6 +8683,8 @@ static void coccus_toxin(int index, float dx, float dy, float dist, float dt)
                 float tx = dx + player.vx * flight * TOXIN_LEAD;
                 float ty = dy + player.vy * flight * TOXIN_LEAD;
                 float td = sqrtf(tx * tx + ty * ty);
+                float aim;
+                int k;
 
                 if (td < 0.001f)
                 {
@@ -8481,8 +8693,17 @@ static void coccus_toxin(int index, float dx, float dy, float dist, float dt)
                     td = dist;
                 }
 
-                fire_enemy_shot(SHOT_TOXIN, a->x, a->y, tx / td, ty / td,
-                    TOXIN_SPEED, TOXIN_DAMAGE);
+                aim = atan2f(ty, tx);
+
+                for (k = 0; k < TOXIN_FAN_COUNT; k++)
+                {
+                    float spread = ((float)k - (float)(TOXIN_FAN_COUNT - 1) / 2.0f)
+                        * TOXIN_FAN_SPREAD * (float)M_PI / 180.0f;
+                    float angle = aim + spread;
+
+                    fire_enemy_shot(SHOT_TOXIN, a->x, a->y, cosf(angle), sinf(angle),
+                        TOXIN_SPEED, TOXIN_DAMAGE);
+                }
             }
         }
 
@@ -8499,6 +8720,7 @@ static void coccus_toxin(int index, float dx, float dy, float dist, float dt)
     if (a->attack_timer <= 0.0f)
     {
         a->windup = WINDUP_TIME;
+        a->windup_total = WINDUP_TIME;
     }
 }
 
@@ -8518,8 +8740,45 @@ static void update_enemy_shots(double dt)
         }
 
         {
-            float step_x = enemy_shots[i].dx * enemy_shots[i].speed * (float)dt;
-            float step_y = enemy_shots[i].dy * enemy_shots[i].speed * (float)dt;
+            float step_x;
+            float step_y;
+
+            // tiro teleguiado do bacilo de Koch: gira ate HOMING_SHOT_TURN por
+            // segundo atras do nanobo, sem encostar na parede para virar (02/12)
+            if (enemy_shots[i].kind == SHOT_HOMING)
+            {
+                float current = atan2f(enemy_shots[i].dy, enemy_shots[i].dx);
+                float wanted = atan2f(player.y - enemy_shots[i].y,
+                    player.x - enemy_shots[i].x);
+                float turn = wanted - current;
+                float limit = HOMING_SHOT_TURN * (float)M_PI / 180.0f * (float)dt;
+
+                while (turn > (float)M_PI)
+                {
+                    turn = turn - 2.0f * (float)M_PI;
+                }
+
+                while (turn < -(float)M_PI)
+                {
+                    turn = turn + 2.0f * (float)M_PI;
+                }
+
+                if (turn > limit)
+                {
+                    turn = limit;
+                }
+                else if (turn < -limit)
+                {
+                    turn = -limit;
+                }
+
+                current = current + turn;
+                enemy_shots[i].dx = cosf(current);
+                enemy_shots[i].dy = sinf(current);
+            }
+
+            step_x = enemy_shots[i].dx * enemy_shots[i].speed * (float)dt;
+            step_y = enemy_shots[i].dy * enemy_shots[i].speed * (float)dt;
 
             enemy_shots[i].x += step_x;
             enemy_shots[i].y += step_y;
@@ -8583,6 +8842,18 @@ static void update_enemy_shots(double dt)
             {
                 set_feedback("a defesa destruiu o cuspe caseoso");
             }
+            else if (enemy_shots[i].kind == SHOT_BUD)
+            {
+                set_feedback("a defesa destruiu o broto da levedura");
+            }
+            else if (enemy_shots[i].kind == SHOT_HOMING)
+            {
+                set_feedback("a defesa destruiu o tiro do bacilo");
+            }
+            else if (enemy_shots[i].kind == SHOT_CLUMP)
+            {
+                set_feedback("a defesa destruiu o vírus do aglomerado");
+            }
             else
             {
                 set_feedback("a defesa destruiu a toxina");
@@ -8609,6 +8880,18 @@ static void update_enemy_shots(double dt)
                 else if (enemy_shots[i].kind == SHOT_CASEUM)
                 {
                     set_feedback("cuspe caseoso: <x:-8 de integridade>");
+                }
+                else if (enemy_shots[i].kind == SHOT_BUD)
+                {
+                    set_feedback("broto da levedura: <x:-6 de integridade>");
+                }
+                else if (enemy_shots[i].kind == SHOT_HOMING)
+                {
+                    set_feedback("tiro do bacilo: <x:-6 de integridade>");
+                }
+                else if (enemy_shots[i].kind == SHOT_CLUMP)
+                {
+                    set_feedback("vírus do aglomerado: <x:-6 de integridade>");
                 }
                 else
                 {
@@ -8645,25 +8928,60 @@ static float update_bacteria_ai(int index, float dt)
 }
 
 // levedura: acorda a 200 px, avanca devagar no nanobo e volta a vagar ao perder
-// o alvo; o dano e o de contato (#228)
+// o alvo; o dano e o de contato, e a cada YEAST_SPIT_TIME ela incha e cospe um
+// broto no nanobo (02/12)
 static float yeast_ai(int index, float dt)
 {
-    float dx = player.x - agents[index].x;
-    float dy = player.y - agents[index].y;
+    Agent* a = &agents[index];
+    float dx = player.x - a->x;
+    float dy = player.y - a->y;
     float dist = sqrtf(dx * dx + dy * dy);
 
     update_alert(index, dist, dt);
 
-    if (agents[index].ai_state != AI_ALERT)
+    if (a->ai_state != AI_ALERT)
     {
+        a->windup = 0.0f;
+        a->windup_total = 0.0f;
         wander(index, dt);
-        return (float)agents[index].speed;
+        return (float)a->speed;
     }
 
     if (dist > 0.001f)
     {
-        agents[index].dx = dx / dist;
-        agents[index].dy = dy / dist;
+        a->dx = dx / dist;
+        a->dy = dy / dist;
+    }
+
+    // aviso do broto: a levedura incha e fica parada antes de cuspir
+    if (a->windup > 0.0f)
+    {
+        a->windup -= dt;
+
+        if (a->windup <= 0.0f)
+        {
+            a->windup = 0.0f;
+            a->windup_total = 0.0f;
+            a->attack_timer = YEAST_SPIT_TIME;
+
+            if (dist > 0.001f)
+            {
+                fire_enemy_shot(SHOT_BUD, a->x, a->y, a->dx, a->dy,
+                    YEAST_SPIT_SPEED, YEAST_SPIT_DAMAGE);
+            }
+        }
+
+        return 0.0f;
+    }
+
+    a->attack_timer -= dt;
+
+    if (a->attack_timer <= 0.0f && dist <= YEAST_SPIT_RANGE)
+    {
+        a->windup = TELEGRAPH_TIME;
+        a->windup_total = TELEGRAPH_TIME;
+        emit_sfx_at(SFX_EVENT_WARNING, a->x, a->y);
+        return 0.0f;
     }
 
     return YEAST_ALERT_SPEED;
@@ -8985,11 +9303,166 @@ static void update_rest_station(void)
     }
 }
 
-// merozoito livre: deriva devagar, como o virus livre, sem perseguir (#85)
+// celula do paciente saudavel mais perto de um ponto, dentro do alcance; -1
+// quando nao ha hemacia livre por perto (02/12)
+static int nearest_healthy_cell(float x, float y, float range)
+{
+    int i;
+    int best = -1;
+    float best_d = range * range;
+
+    for (i = 0; i < agents_count; i++)
+    {
+        float d;
+
+        if (!agents[i].active || agents[i].species != SPECIES_CELL || cell_virus(i) != -1)
+        {
+            continue;
+        }
+
+        d = squared_distance(x, y, agents[i].x, agents[i].y);
+
+        if (d <= best_d)
+        {
+            best = i;
+            best_d = d;
+        }
+    }
+
+    return best;
+}
+
+// merozoito livre (02/12): deriva devagar; quando o jogador mira nele e ha uma
+// hemacia saudavel a MEROZOITE_HIDE_RANGE, escorrega para a lateral dela, fica
+// MEROZOITE_HIDE_TIME sem poder ser alvo e volta. No ciclo da malaria fica quieto
 static float plasmodium_ai(int index, float dt)
 {
+    Agent* a = &agents[index];
+    float dx = player.x - a->x;
+    float dy = player.y - a->y;
+    int cell;
+
+    // em alerta como os outros invasores: o ataque so vale com o nanobo perto (02/12)
+    update_alert(index, sqrtf(dx * dx + dy * dy), dt);
+
+    // escondido: nao anda e nao pode ser alvo; ao sair, volta para o lado da celula
+    if (a->hidden_timer > 0.0f)
+    {
+        a->hidden_timer -= dt;
+
+        if (a->hidden_timer <= 0.0f)
+        {
+            a->hidden_timer = 0.0f;
+
+            if (a->hide_cell >= 0 && agents[a->hide_cell].active)
+            {
+                push_out_of_solids(&a->x, &a->y, agent_radius(index));
+            }
+
+            a->hide_cell = -1;
+            a->special_cooldown = MEROZOITE_HIDE_COOLDOWN;
+        }
+
+        return 0.0f;
+    }
+
+    // aviso do esconderijo: desliza para a lateral da celula durante o aviso
+    if (a->windup > 0.0f)
+    {
+        float remaining;
+
+        a->windup -= dt;
+        cell = a->hide_cell;
+
+        if (cell < 0 || !agents[cell].active || cell_virus(cell) != -1)
+        {
+            a->windup = 0.0f;
+            a->windup_total = 0.0f;
+            a->hide_cell = -1;
+        }
+        else
+        {
+            float ox = a->x - agents[cell].x;
+            float oy = a->y - agents[cell].y;
+            float od = sqrtf(ox * ox + oy * oy);
+            float side = agent_radius(cell) + agent_radius(index) + 1.0f;
+            float tx;
+            float ty;
+            float sdx;
+            float sdy;
+            float sd;
+
+            if (od < 0.001f)
+            {
+                ox = 1.0f;
+                oy = 0.0f;
+                od = 1.0f;
+            }
+
+            tx = agents[cell].x + ox / od * side;
+            ty = agents[cell].y + oy / od * side;
+
+            if (a->windup <= 0.0f)
+            {
+                a->windup = 0.0f;
+                a->windup_total = 0.0f;
+                a->x = tx;
+                a->y = ty;
+                a->hidden_timer = MEROZOITE_HIDE_TIME;
+                a->special_cooldown = MEROZOITE_HIDE_COOLDOWN;
+                return 0.0f;
+            }
+
+            sdx = tx - a->x;
+            sdy = ty - a->y;
+            sd = sqrtf(sdx * sdx + sdy * sdy);
+            remaining = a->windup > 0.001f ? a->windup : 0.001f;
+
+            if (sd > 0.5f)
+            {
+                a->dx = sdx / sd;
+                a->dy = sdy / sd;
+                return sd / remaining;
+            }
+
+            return 0.0f;
+        }
+    }
+
+    if (a->special_cooldown > 0.0f)
+    {
+        a->special_cooldown -= dt;
+    }
+
+    // no ciclo sincronizado ele fica quieto: o puzzle manda na sala (Task 9)
+    if (a->special_cooldown <= 0.0f && a->ai_state == AI_ALERT
+        && !puzzle_is(PUZZLE_CYCLE))
+    {
+        bool aimed = scan_target == index;
+
+        if (!aimed && aim_point_set)
+        {
+            aimed = squared_distance(aim_point_x, aim_point_y, a->x, a->y)
+                <= MEROZOITE_AIM_RANGE * MEROZOITE_AIM_RANGE;
+        }
+
+        if (aimed)
+        {
+            cell = nearest_healthy_cell(a->x, a->y, MEROZOITE_HIDE_RANGE);
+
+            if (cell != -1)
+            {
+                a->hide_cell = cell;
+                a->windup = TELEGRAPH_TIME;
+                a->windup_total = TELEGRAPH_TIME;
+                emit_sfx_at(SFX_EVENT_WARNING, a->x, a->y);
+                return 0.0f;
+            }
+        }
+    }
+
     wander(index, dt);
-    return (float)agents[index].speed;
+    return (float)a->speed;
 }
 
 // o gametócito encosta na borda de fora da sala quando esta a menos de um tile
@@ -9106,23 +9579,145 @@ static float gametocyte_ai(int index, float dt)
     return (float)GAMETOCYTE_SPEED;
 }
 
-// tripomastigota: persegue em arrancadas, com aviso e investida, e nao se
-// divide (spec §8.4); o bacilo_ai e o mesmo arquétipo, com outra especie
+// tripomastigota livre (02/12): zigue-zague de senoide de
+// TRYPANOSOMA_ZIG_AMPLITUDE e periodo TRYPANOSOMA_ZIG_PERIOD rumo a celula do
+// paciente mais perto (sem alerta) ou ao nanobo (em alerta); o dano e o contato
 static float trypanosoma_ai(int index, float dt)
 {
-    float dx = player.x - agents[index].x;
-    float dy = player.y - agents[index].y;
+    Agent* a = &agents[index];
+    float dx = player.x - a->x;
+    float dy = player.y - a->y;
+    float dist = sqrtf(dx * dx + dy * dy);
+    float vx;
+    float vy;
+    float speed;
+    float len;
+    float lateral;
+    float omega;
+    int cell = -1;
+
+    update_alert(index, dist, dt);
+
+    if (a->ai_state == AI_ALERT)
+    {
+        vx = dx;
+        vy = dy;
+        speed = BACILLUS_CHASE_SPEED;
+    }
+    else
+    {
+        cell = nearest_cell(index);
+
+        // sem celula do paciente, ele vaga como antes
+        if (cell == -1)
+        {
+            wander(index, dt);
+            return (float)a->speed;
+        }
+
+        vx = agents[cell].x - a->x;
+        vy = agents[cell].y - a->y;
+        speed = TRYPANOSOMA_SPEED;
+    }
+
+    len = sqrtf(vx * vx + vy * vy);
+
+    if (len < 0.001f)
+    {
+        wander(index, dt);
+        return speed;
+    }
+
+    vx = vx / len;
+    vy = vy / len;
+
+    // a senoide e a posicao lateral: a velocidade lateral e a derivada dela
+    a->zig_timer += dt;
+    omega = 2.0f * (float)M_PI / TRYPANOSOMA_ZIG_PERIOD;
+    lateral = TRYPANOSOMA_ZIG_AMPLITUDE * omega * cosf(omega * a->zig_timer);
+
+    // perpendicular de (vx, vy) e (-vy, vx): a senoide entra somada ao rumo
+    {
+        float zx = vx * speed - vy * lateral;
+        float zy = vy * speed + vx * lateral;
+
+        len = sqrtf(zx * zx + zy * zy);
+
+        if (len < 0.001f)
+        {
+            wander(index, dt);
+            return speed;
+        }
+
+        a->dx = zx / len;
+        a->dy = zy / len;
+    }
+
+    return len;
+}
+
+// bacilo de Koch livre: anda devagar; em alerta para por TELEGRAPH_TIME (anel)
+// e solta um tiro teleguiado a cada MYCOBACTERIUM_SHOOT_TIME (02/12); o MDR usa
+// o mesmo ataque, so muda o numero de doses
+static float mycobacterium_ai(int index, float dt)
+{
+    Agent* a = &agents[index];
+    float dx = player.x - a->x;
+    float dy = player.y - a->y;
     float dist = sqrtf(dx * dx + dy * dy);
 
     update_alert(index, dist, dt);
-    return bacillus_ai(index, dx, dy, dist, dt);
-}
 
-// bacilo de Koch livre: anda devagar e nao persegue (25 px/s, spec §8.5)
-static float mycobacterium_ai(int index, float dt)
-{
-    wander(index, dt);
-    return (float)agents[index].speed;
+    if (a->ai_state != AI_ALERT)
+    {
+        a->windup = 0.0f;
+        a->windup_total = 0.0f;
+        wander(index, dt);
+        return (float)a->speed;
+    }
+
+    if (dist > 0.001f)
+    {
+        a->dx = dx / dist;
+        a->dy = dy / dist;
+    }
+
+    // aviso: o bacilo para e o anel mostra o tiro chegando
+    if (a->windup > 0.0f)
+    {
+        a->windup -= dt;
+
+        if (a->windup <= 0.0f)
+        {
+            int s;
+
+            a->windup = 0.0f;
+            a->windup_total = 0.0f;
+            a->attack_timer = MYCOBACTERIUM_SHOOT_TIME;
+
+            s = fire_enemy_shot(SHOT_HOMING, a->x, a->y, a->dx, a->dy,
+                HOMING_SHOT_SPEED, HOMING_SHOT_DAMAGE);
+
+            if (s != -1)
+            {
+                enemy_shots[s].life = HOMING_SHOT_LIFE;
+            }
+        }
+
+        return 0.0f;
+    }
+
+    a->attack_timer -= dt;
+
+    if (a->attack_timer <= 0.0f && dist <= MYCOBACTERIUM_SHOOT_RANGE)
+    {
+        a->windup = TELEGRAPH_TIME;
+        a->windup_total = TELEGRAPH_TIME;
+        emit_sfx_at(SFX_EVENT_WARNING, a->x, a->y);
+        return 0.0f;
+    }
+
+    return (float)a->speed;
 }
 
 // celula do musculo mais perto: o macrofago infectado procura a celula do
