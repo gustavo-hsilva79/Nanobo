@@ -23,6 +23,8 @@ void items_start_organ(int organ);        // Reserva 2, Pulso 1, item do orgao a
 void items_update(float dt);              // coleta por contato (raio do nanobo + 10)
 int spawn_pickup(PickupKind kind, float x, float y);
 bool has_organ_item(void);
+bool organ_item_absent(void);             // orgao sem item proprio (o caso herdou)
+bool pedestal_pickup_active(void);        // o Pulso que substitui o pedestal esta no chao
 void grant_organ_item(void);             // entrega o item do orgao se ainda faltar (sala do chefe)                // o item do orgao atual ja foi pego
 bool case_has_item(OrganItem item);       // pego em algum orgao do caso (Bisturi vale no pulmao)
 int pulse_charges(void);

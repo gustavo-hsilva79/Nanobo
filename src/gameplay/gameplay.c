@@ -2373,6 +2373,13 @@ static void reveal_layer(int index)
     {
         agents[index].layers = agents[index].layers + 1;
         emit_sfx_at(SFX_EVENT_SCAN, agents[index].x, agents[index].y);
+
+        // a 1a camada abre a ficha do bicho no fichario (spec de conteudo,
+        // 01/12): o nome e a chave do codex.c, em toda especie e todo caso
+        if (agents[index].layers == 1)
+        {
+            codex_note(agents[index].name, 1);
+        }
     }
 
     // a primeira leitura de virus e de celula infectada abre os cards da Fase 2 (#87)
@@ -6173,7 +6180,7 @@ void reset_match()
     reset_announcements();
 
     // a rota volta para a ordem de hoje e fica pendente ate o fim da Fase 1 (D8c);
-    // os outros casos tem um orgao so
+    // os casos 2 a 4 tem dois orgaos e nenhuma rota (spec de conteudo, §1.1)
     phase_step = 0;
     route_chosen = false;
     case_wrong_before = 0;
@@ -6189,8 +6196,11 @@ void reset_match()
     }
     else
     {
+        int second = cases[run_case].organ_second;
+
         phase_order[0] = cases[run_case].organ_first;
-        run_length = 1;
+        phase_order[1] = second;
+        run_length = second >= 0 ? 2 : 1;
     }
 
     start_phase(phase_order[0]);

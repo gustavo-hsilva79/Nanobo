@@ -120,6 +120,10 @@ static unsigned int case_items = 0;
 // o item deste orgao ja foi pego
 static bool organ_item_taken = false;
 
+// vaga do Pulso que substitui o pedestal num orgao sem item; -1 sem ele
+static int pedestal_pickup = -1;
+static bool pedestal_pickup_taken = false;
+
 static int pulse_left = PULSE_CHARGES;
 
 // salas contidas seguidas sem drop: a chance sobe 15% por sala (piedade)
@@ -148,6 +152,8 @@ void items_reset_case(void)
     pulse_left = PULSE_CHARGES;
     rooms_without_drop = 0;
     items_organ = 0;
+    pedestal_pickup = -1;
+    pedestal_pickup_taken = false;
     clear_pickups();
 }
 
@@ -192,11 +198,15 @@ void items_start_organ(int organ)
     items_organ = organ;
 
     // orgaos ja vencidos entregam o item deles de novo; o item fica com o
-    // jogador ate o fim do caso, e o continue nao o tira
+    // jogador ate o fim do caso, e o continue nao o tira. um orgao sem item
+    // (o caso ja o herdou) nasce sem pedestal, e a sala 2 ganha um Pulso
     grant_completed_items(organ);
-    organ_item_taken = case_has_item(phases[organ].item);
+    organ_item_taken = phases[organ].item == ITEM_NONE
+        || case_has_item(phases[organ].item);
     pulse_left = PULSE_CHARGES;
     reserve_set(RESERVE_CHARGES);
+    pedestal_pickup = -1;
+    pedestal_pickup_taken = false;
     clear_pickups();
 }
 
@@ -249,6 +259,13 @@ static void collect(int i)
     }
 
     pickups[i].active = false;
+
+    // o Pulso do pedestal nao volta: o icone some junto com a coleta
+    if (i == pedestal_pickup)
+    {
+        pedestal_pickup_taken = true;
+    }
+
     pickup_events = pickup_events + 1;
     pickup_event_x = pickups[i].x;
     pickup_event_y = pickups[i].y;
@@ -265,7 +282,45 @@ static void place_organ_item(void)
     int col;
     int i;
 
-    if (organ_item_taken || phases[items_organ].item == ITEM_NONE || level_room_count() == 0)
+    if (level_room_count() == 0)
+    {
+        return;
+    }
+
+    r = level_current_room();
+    room = level_room(r);
+
+    if (room == NULL)
+    {
+        return;
+    }
+
+    // orgao sem item: o pedestal da sala 2 vira um Pulso, uma vez por orgao
+    if (organ_item_absent())
+    {
+        if (pedestal_pickup >= 0)
+        {
+            return;
+        }
+
+        for (row = 0; row < ROOM_ROWS; row++)
+        {
+            for (col = 0; col < ROOM_COLS; col++)
+            {
+                if (level_tile_kind(room->grid[row][col]) == TILE_PEDESTAL)
+                {
+                    pedestal_pickup = spawn_pickup(PICKUP_PULSE,
+                        level_room_origin_x(r) + (float)(col * TILE) + (float)TILE / 2.0f,
+                        level_room_origin_y(r) + (float)(row * TILE) + (float)TILE / 2.0f);
+                    return;
+                }
+            }
+        }
+
+        return;
+    }
+
+    if (organ_item_taken)
     {
         return;
     }
@@ -276,14 +331,6 @@ static void place_organ_item(void)
         {
             return;
         }
-    }
-
-    r = level_current_room();
-    room = level_room(r);
-
-    if (room == NULL)
-    {
-        return;
     }
 
     for (row = 0; row < ROOM_ROWS; row++)
@@ -338,6 +385,20 @@ void items_update(float dt)
 bool has_organ_item(void)
 {
     return organ_item_taken;
+}
+
+// o orgao atual nao tem item proprio: o caso ja herdou o do orgao vencido, e o
+// pedestal da sala 2 vira um coletavel de Pulso (spec de conteudo de 01/12)
+bool organ_item_absent(void)
+{
+    return phases[items_organ].item == ITEM_NONE;
+}
+
+// o Pulso do pedestal ainda esta no chao (o desenho troca o pedestal por ele)
+bool pedestal_pickup_active(void)
+{
+    return !pedestal_pickup_taken && pedestal_pickup >= 0 && pedestal_pickup < MAX_PICKUPS
+        && pickups[pedestal_pickup].active;
 }
 
 // a sala do chefe nunca abre sem a arma do item: quem pulou o pedestal da

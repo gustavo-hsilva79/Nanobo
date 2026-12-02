@@ -1349,6 +1349,12 @@ static const char* phase_short_name(int index)
             return "doença de Chagas";
         case 6:
             return "tuberculose no pulmão";
+        case 7:
+            return "malária no fígado";
+        case 8:
+            return "Chagas: porta de entrada";
+        case 9:
+            return "tuberculose no linfonodo";
         default:
             return "";
     }

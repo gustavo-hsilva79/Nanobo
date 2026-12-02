@@ -679,7 +679,10 @@ bool load_resources()
             "assets/sprites/chefes/pseudomembrana.png",
             "assets/sprites/chefes/esquizonte.png",
             "assets/sprites/chefes/ninho_amastigota.png",
-            "assets/sprites/chefes/granuloma.png"
+            "assets/sprites/chefes/granuloma.png",
+            "assets/sprites/chefes/merossomo.png",
+            "assets/sprites/chefes/chagoma.png",
+            "assets/sprites/chefes/linfonodo.png"
         };
 
         for (i = 0; i < BOSS_COUNT; i++)

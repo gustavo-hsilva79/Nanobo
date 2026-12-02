@@ -14,7 +14,8 @@ typedef struct
 
 // a ordem e a do encontro: bacterias do sangue, celulas, virus, fungos,
 // aliados do intestino, casos 2 a 4, as formas novas do 01/12, as fichas de
-// conceito e os dez chefes; o nome e a chave do agente na fase (codex_note)
+// conceito e os dez chefes (e, no fim, a celula da pele do segundo orgao do
+// Chagas); o nome e a chave do agente na fase (codex_note)
 static const CodexEntry codex_entries[] =
 {
     { "Staphylococcus aureus",
@@ -247,7 +248,13 @@ static const CodexEntry codex_entries[] =
       { "Linfonodo hilar com necrose caseosa e cápsula fibrosa.",
         "A cápsula só cai com doses do Combinado em ritmo, sem pausa.",
         "Drena bacilos pela linfa e cospe material caseoso.",
-        "Mesmo esquema combinado, com adesão até o fim." } }
+        "Mesmo esquema combinado, com adesão até o fim." } },
+    // a celula da derme, que o segundo orgao do Chagas usa nas salas
+    { "Célula da pele",
+      { "Célula da derme, entre as fibras de colágeno.",
+        "Eucarionte com núcleo; não tem parede.",
+        "Na porta de entrada, pode abrigar o T. cruzi.",
+        "O chagoma é a inflamação da entrada; preserve a célula." } }
 };
 
 int codex_agent_count(void)
