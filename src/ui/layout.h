@@ -39,6 +39,118 @@ _Static_assert(SCREEN_W % 32 == 0, "largura da tela precisa ser multipla de 32")
 #define BUTTON_W 320
 #define BUTTON_H 56
 
+// menu em duas linhas de duas vagas; a linha de cima fica 72 px acima
+#define MENU_ROW_A_Y (BUTTON_Y - 72)
+#define MENU_COL_STEP 360
+
+// 3.0: menu em coluna unica, centralizada, e os cartoes de CASOS
+#define MENU_Y0 150
+#define MENU_STEP 64
+
+#define CASE_CARD_X 44
+#define CASE_CARD_STEP 304
+#define CASE_CARD_Y 168
+#define CASE_CARD_W 280
+#define CASE_CARD_H 400
+
+// telas novas: paineis centrais
+#define OPTIONS_PANEL_X 240
+#define OPTIONS_PANEL_Y 112
+#define OPTIONS_PANEL_W 800
+#define OPTIONS_PANEL_H 448
+#define OPTIONS_ROW_Y0 160
+#define OPTIONS_ROW_STEP 64
+
+#define CODEX_PANEL_X 48
+#define CODEX_PANEL_Y 136
+#define CODEX_PANEL_W 1184
+#define CODEX_PANEL_H 520
+#define CODEX_ROW_STEP 32
+// ficha da direita (02/12): coluna da lista ate x 468, retrato de 128 na
+// cabeca e o texto abaixo dele, quebrado a esquerda e com rolagem
+#define CODEX_RIGHT_X (CODEX_PANEL_X + 436)
+#define CODEX_RIGHT_W (CODEX_PANEL_W - 452)
+#define CODEX_TEXT_X (CODEX_RIGHT_X + 24)
+#define CODEX_TEXT_W (CODEX_RIGHT_W - 48)
+#define CODEX_TEXT_TOP (CODEX_PANEL_Y + 172)
+#define CODEX_TEXT_BOTTOM (CODEX_PANEL_Y + CODEX_PANEL_H - 16)
+#define CODEX_PORTRAIT_PX 128
+#define CODEX_TIER_STEP 20
+#define CODEX_LINE_STEP 24
+
+_Static_assert(CODEX_TEXT_TOP < CODEX_TEXT_BOTTOM, "texto do fichario sem altura");
+
+// pausa (02/12): painel maior, o mapa do orgao com faixa propria e os botoes
+// fixos do ui_kit (472..592) logo abaixo dos objetivos
+#define PAUSE_PANEL_X 120
+#define PAUSE_PANEL_Y 60
+#define PAUSE_PANEL_W 1040
+#define PAUSE_PANEL_H 600
+#define PAUSE_MAP_X 192
+#define PAUSE_MAP_Y 158
+#define PAUSE_MAP_W 896
+#define PAUSE_MAP_H 200
+#define PAUSE_MAP_GAP_X 32
+#define PAUSE_MAP_GAP_Y 22
+#define PAUSE_LEGEND_Y (PAUSE_MAP_Y + PAUSE_MAP_H + 8)
+#define PAUSE_GOAL_Y 400
+
+_Static_assert(PAUSE_MAP_X >= PAUSE_PANEL_X && PAUSE_MAP_X + PAUSE_MAP_W <= PAUSE_PANEL_X + PAUSE_PANEL_W,
+    "mapa da pausa fora do painel");
+_Static_assert(PAUSE_LEGEND_Y + 20 <= PAUSE_GOAL_Y, "legenda da pausa encosta nos objetivos");
+_Static_assert(PAUSE_PANEL_Y + PAUSE_PANEL_H <= SCREEN_H, "painel da pausa sai da tela");
+_Static_assert(PAUSE_GOAL_Y + 3 * 24 <= 472, "objetivos da pausa encostam nos botoes");
+_Static_assert(632 + 24 <= PAUSE_PANEL_Y + PAUSE_PANEL_H, "rodape da pausa sai do painel");
+
+#define CONTINUE_PANEL_X 280
+#define CONTINUE_PANEL_Y 140
+#define CONTINUE_PANEL_W 720
+#define CONTINUE_PANEL_H 420
+
+// painel do diario (D8f): ate 13 linhas clicaveis; termina em y 512, acima da caixa de dialogo (y 528)
+#define DIARY_PANEL_X 160
+#define DIARY_PANEL_Y 24
+#define DIARY_PANEL_W 960
+#define DIARY_PANEL_H 488
+#define DIARY_LINE_Y0 (DIARY_PANEL_Y + 56)
+#define DIARY_LINE_STEP 28
+#define DIARY_LINE_H 24
+
+_Static_assert(DIARY_LINE_Y0 + CARD_COUNT * DIARY_LINE_STEP <= DIARY_PANEL_Y + DIARY_PANEL_H - 48,
+    "linhas do diario nao cabem no painel");
+
+// rota pelo corpo (D8c): corpo.png (160x320) em UI_SCALE a esquerda e a coluna
+// das escolhas a direita, centrada em ROUTE_COL_X, com ROUTE_COL_W de painel;
+// a maior linha tem 53 caracteres (848 px) e cabe entre o corpo e a borda
+#define ROUTE_BODY_X 48
+#define ROUTE_BODY_Y 40
+#define ROUTE_BODY_W 160
+#define ROUTE_BODY_H 320
+#define ROUTE_COL_X 832
+#define ROUTE_COL_W 880
+#define ROUTE_BUTTON_Y0 232
+#define ROUTE_BUTTON_Y1 416
+
+_Static_assert(ROUTE_BODY_Y + ROUTE_BODY_H * UI_SCALE <= SCREEN_H, "corpo da rota nao cabe na altura");
+_Static_assert(ROUTE_COL_X - ROUTE_COL_W / 2 > ROUTE_BODY_X + ROUTE_BODY_W * UI_SCALE
+    && ROUTE_COL_X + ROUTE_COL_W / 2 <= SCREEN_W, "coluna da rota fora do lugar");
+_Static_assert(53 * 8 * UI_SCALE + 32 <= ROUTE_COL_W, "linha de custo da rota nao cabe na coluna");
+
+// marcadores dos orgaos, em pixel do corpo.png (gerar_corpo.lua): coracao (o
+// sangue tratado), traqueia e bronquios (vias aereas) e os dois pulmoes
+#define ROUTE_MARK_HEART_X 87
+#define ROUTE_MARK_HEART_Y 142
+#define ROUTE_MARK_HEART_R 14
+#define ROUTE_MARK_AIRWAY_X 80
+#define ROUTE_MARK_AIRWAY_Y 88
+#define ROUTE_MARK_AIRWAY_RX 10
+#define ROUTE_MARK_AIRWAY_RY 40
+#define ROUTE_MARK_LUNG_LX 60
+#define ROUTE_MARK_LUNG_RX 100
+#define ROUTE_MARK_LUNG_Y 122
+#define ROUTE_MARK_LUNG_W 20
+#define ROUTE_MARK_LUNG_H 31
+
 // medidas do HUD: tudo derivado do painel, nunca coordenada magica.
 // duas linhas de 16 px separadas por 16 px, com 16 px em cima e embaixo (#243)
 #define HUD_MARGIN 16
@@ -52,10 +164,20 @@ _Static_assert(HUD_LINE_H >= 12 * UI_SCALE, "linha do HUD apertada demais para a
 _Static_assert((HUD_LINES - 1) * HUD_LINE_H + HUD_FONT_H + 2 * HUD_MARGIN <= PANEL_H,
     "HUD nao cabe no painel");
 
+// minimapa do orgao no canto de cima da faixa do mundo (raia ui1, 02/12):
+// 4x3 salas de 24x14 com 4 px de folga, 6 px de margem interna, 16 px da borda
+#define MINIMAP_MARGIN 16
+#define MINIMAP_W 120
+#define MINIMAP_H 62
+
 // ficha do scanner: tres linhas flutuando na faixa do mundo, so com alvo (#243)
 #define CARD_ROW_H 28
 #define CARD_H (3 * CARD_ROW_H + 16)
 #define CARD_MARGIN 16
+
+// retratos dos pacientes e da doutora: arte de 64x64, 2x na conversa e no
+// cartao de CASOS e 1,5x no recanto da ficha da abertura (#F2c)
+#define PORTRAIT_PX 64
 // retrato do agente a esquerda e o texto depois dele; marcador 12x12 por camada (SC-01)
 #define CARD_PORTRAIT 48
 #define CARD_TEXT_X 92

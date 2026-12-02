@@ -41,7 +41,7 @@ Decisões do dono em 13/11, que valem acima do texto de 11/11 abaixo:
 
 - **Composição (#89):**
   - 3 vírus lisogênicos, cada um dentro da sua célula do epitélio, e 2 células livres;
-  - cada célula livre nasce a 140 px de uma infectada (`NEIGHBOR_GAP`), do lado do meio do mapa, como no epitélio contínuo. Quando a infectada rompe, a rajada chega na vizinha;
+  - cada célula livre nasce a 140 px de uma infectada (`NEIGHBOR_GAP`), na mesma altura, como no epitélio contínuo. Quando a infectada rompe, a rajada chega na vizinha. Desde 28/11 (D7) quem faz isso é o modelo de encontro **V1** (infectada em −70, livre em +70 da âncora da faixa); a fase fecha em V1+V1+V2, e a regra antiga "do lado do meio do mapa" saiu do `start_phase`;
   - duas faixas de muco (y de 80 a 130 e de 345 a 395) levam o Nanobô e os vírus livres para a direita, rumo à garganta. As faixas seguem as correntes de muco desenhadas no mapa `mapa_fase2.png`.
 - **Estados (#84, #85):** `VIRUS_LYSOGENIC` e `VIRUS_ECLIPSE` ficam dentro da célula; `VIRUS_FREE` deriva no muco.
   - **Lisogênico:** **10 s** (`LYSOGENIC_TIME`, era 12; calibrado com os bots). Os três da fase começam escalonados em 10, 14 e 18 s (`LYSOGENIC_STAGGER` 4 s), para o jogador ter como chegar em cada um.

@@ -36,12 +36,23 @@ static void ui_begin_scaled(float x, float y, ALLEGRO_TRANSFORM* saved)
     al_use_transform(&scaled);
 }
 
+// a fonte de bitmap tem 12 linhas: 3 acima da maiuscula (para o acento) e a
+// linha de base na 9; a caixa de texto do jogo continua de 8 linhas, entao o
+// desenho sobe 3 e o acento invade a linha de cima (a embutida, de 8, nao sobe)
+#define FONT_BOX_ROWS 8
+#define FONT_RISE_ROWS 3
+
+static int font_rise(void)
+{
+    return al_get_font_line_height(font) > FONT_BOX_ROWS ? FONT_RISE_ROWS : 0;
+}
+
 void ui_text(ALLEGRO_COLOR color, float x, float y, int flags, const char* text)
 {
     ALLEGRO_TRANSFORM saved;
 
     ui_begin_scaled(x, y, &saved);
-    al_draw_text(font, color, 0.0f, 0.0f, flags, text);
+    al_draw_text(font, color, 0.0f, (float)(-font_rise()), flags, text);
     al_use_transform(&saved);
 }
 
@@ -50,9 +61,34 @@ int ui_text_width(const char* text)
     return al_get_text_width(font, text) * UI_SCALE;
 }
 
+// texto ampliado por scale alem do UI_SCALE: o carimbo da nota e o numero do
+// continuar usam o mesmo glifo sem borrar
+void ui_text_scaled(ALLEGRO_COLOR color, float x, float y, int flags, const char* text, float scale)
+{
+    ALLEGRO_TRANSFORM saved;
+    ALLEGRO_TRANSFORM scaled;
+    float amount = (float)UI_SCALE * scale;
+
+    al_copy_transform(&saved, al_get_current_transform());
+    al_identity_transform(&scaled);
+    al_scale_transform(&scaled, amount, amount);
+    al_translate_transform(&scaled, x, y);
+    al_compose_transform(&scaled, &saved);
+    al_use_transform(&scaled);
+    al_draw_text(font, color, 0.0f, 0.0f, flags, text);
+    al_use_transform(&saved);
+}
+
 int ui_line_height(void)
 {
-    return al_get_font_line_height(font) * UI_SCALE;
+    return FONT_BOX_ROWS * UI_SCALE;
+}
+
+// altura da linha do texto ampliado por scale, do jeito que ele e desenhado:
+// o carimbo da nota e o numero do continuar medem o layout por aqui (QA de 01/12)
+int ui_text_scaled_height(float scale)
+{
+    return (int)((float)al_get_font_line_height(font) * (float)UI_SCALE * scale + 0.5f);
 }
 
 void ui_bitmap(ALLEGRO_BITMAP* bitmap, float x, float y, int flags)
@@ -153,23 +189,54 @@ int button_hit(const UiButton* button, float x, float y)
 // botoes da tela atual: desenho e clique leem a mesma lista
 const UiButton* screen_buttons(int* count)
 {
+    // 3.0: titulo em coluna unica (JOGAR, FICHARIO, COMO JOGAR, RECORDES,
+    // OPCOES e SAIR)
     static const UiButton menu_items[] = {
-        { (float)BUTTON_X - 360.0f, (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "INICIAR" },
-        { (float)BUTTON_X, (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "COMO JOGAR" },
-        { (float)BUTTON_X + 360.0f, (float)BUTTON_Y, (float)BUTTON_W, (float)BUTTON_H, "RECORDES" }
+        { (float)BUTTON_X, (float)MENU_Y0, (float)BUTTON_W, (float)BUTTON_H, "JOGAR" },
+        { (float)BUTTON_X, (float)(MENU_Y0 + MENU_STEP), (float)BUTTON_W, (float)BUTTON_H, "FICHÁRIO" },
+        { (float)BUTTON_X, (float)(MENU_Y0 + 2 * MENU_STEP), (float)BUTTON_W, (float)BUTTON_H, "COMO JOGAR" },
+        { (float)BUTTON_X, (float)(MENU_Y0 + 3 * MENU_STEP), (float)BUTTON_W, (float)BUTTON_H, "RECORDES" },
+        { (float)BUTTON_X, (float)(MENU_Y0 + 4 * MENU_STEP), (float)BUTTON_W, (float)BUTTON_H, "OPÇÕES" },
+        { (float)BUTTON_X, (float)(MENU_Y0 + 5 * MENU_STEP), (float)BUTTON_W, (float)BUTTON_H, "SAIR" }
     };
     static const UiButton pause_items[] = {
-        { 304.0f, 444.0f, 320.0f, 56.0f, "CONTINUAR" },
-        { 656.0f, 444.0f, 320.0f, 56.0f, "COMO JOGAR" }
+        { 304.0f, 472.0f, 320.0f, 56.0f, "CONTINUAR" },
+        { 656.0f, 472.0f, 320.0f, 56.0f, "COMO JOGAR" },
+        { 304.0f, 536.0f, 320.0f, 56.0f, "FICHÁRIO" },
+        { 656.0f, 536.0f, 320.0f, 56.0f, "VOLTAR AO MENU" }
     };
+    // os resultados deixam a faixa de baixo livre para a caixa de dialogo
     static const UiButton results_items[] = {
-        { 480.0f, 618.0f, 320.0f, 56.0f, "CONTINUAR" }
+        { 856.0f, 336.0f, 360.0f, 56.0f, "CONTINUAR" }
+    };
+    // rota pelo corpo (D8c): o botao k leva a route_option(k)
+    static const UiButton route_items[] = {
+        { (float)ROUTE_COL_X - 160.0f, (float)ROUTE_BUTTON_Y0, (float)BUTTON_W, (float)BUTTON_H, "VIAS AEREAS" },
+        { (float)ROUTE_COL_X - 160.0f, (float)ROUTE_BUTTON_Y1, (float)BUTTON_W, (float)BUTTON_H, "PULMAO" }
     };
     static const UiButton victory_items[] = {
-        { 480.0f, 552.0f, 320.0f, 56.0f, "NOVA PARTIDA" }
+        { 480.0f, 600.0f, 320.0f, 56.0f, "VOLTAR AO MENU" }
     };
     static const UiButton over_items[] = {
-        { 480.0f, 432.0f, 320.0f, 56.0f, "NOVA PARTIDA" }
+        { 304.0f, 520.0f, 320.0f, 56.0f, "ESCOLHER CASO" },
+        { 656.0f, 520.0f, 320.0f, 56.0f, "MENU" }
+    };
+    // cartoes de CASOS: a ordem aqui e a dos cases[]
+    static const UiButton case_items[CASE_COUNT] = {
+        { (float)CASE_CARD_X, (float)CASE_CARD_Y, (float)CASE_CARD_W, (float)CASE_CARD_H, "" },
+        { (float)(CASE_CARD_X + CASE_CARD_STEP), (float)CASE_CARD_Y, (float)CASE_CARD_W, (float)CASE_CARD_H, "" },
+        { (float)(CASE_CARD_X + 2 * CASE_CARD_STEP), (float)CASE_CARD_Y, (float)CASE_CARD_W, (float)CASE_CARD_H, "" },
+        { (float)(CASE_CARD_X + 3 * CASE_CARD_STEP), (float)CASE_CARD_Y, (float)CASE_CARD_W, (float)CASE_CARD_H, "" }
+    };
+    static const UiButton options_items[] = {
+        { 480.0f, 620.0f, 320.0f, 56.0f, "VOLTAR" }
+    };
+    static const UiButton codex_items[] = {
+        { 1040.0f, 28.0f, 192.0f, 44.0f, "VOLTAR" }
+    };
+    static const UiButton continue_items[] = {
+        { 304.0f, 500.0f, 320.0f, 56.0f, "CONTINUAR" },
+        { 656.0f, 500.0f, 320.0f, 56.0f, "RECUSAR" }
     };
 
     *count = 1;
@@ -177,20 +244,39 @@ const UiButton* screen_buttons(int* count)
     switch (game_get_scene())
     {
         case GAME_SCENE_MENU:
-            *count = 3;
+            *count = 6;
             return menu_items;
 
-        case GAME_SCENE_PAUSE:
+        case GAME_SCENE_CASES:
+            *count = CASE_COUNT;
+            return case_items;
+
+        case GAME_SCENE_OPTIONS:
+            return options_items;
+
+        case GAME_SCENE_CODEX:
+            return codex_items;
+
+        case GAME_SCENE_CONTINUE:
             *count = 2;
+            return continue_items;
+
+        case GAME_SCENE_PAUSE:
+            *count = 4;
             return pause_items;
 
         case GAME_SCENE_RESULTS:
             return results_items;
 
+        case GAME_SCENE_ROUTE:
+            *count = 2;
+            return route_items;
+
         case GAME_SCENE_VICTORY:
             return victory_items;
 
         case GAME_SCENE_GAME_OVER:
+            *count = 2;
             return over_items;
 
         default:
@@ -252,32 +338,88 @@ void activate_button(int index)
     switch (game_get_scene())
     {
         case GAME_SCENE_MENU:
+            // a acao vem do rotulo, nao do lugar do botao na coluna
+            if (strcmp(buttons[index].label, "JOGAR") == 0)
+            {
+                game_set_scene(GAME_SCENE_CASES);
+                break;
+            }
+
+            if (strcmp(buttons[index].label, "FICHÁRIO") == 0)
+            {
+                game_set_scene(GAME_SCENE_CODEX);
+                break;
+            }
+
             // COMO JOGAR abre a cena propria, sempre na primeira pagina
-            if (index == 1)
+            if (strcmp(buttons[index].label, "COMO JOGAR") == 0)
             {
                 howto_page = 0;
                 game_set_scene(GAME_SCENE_HOWTO);
                 break;
             }
 
-            // RECORDES abre o painel do Top 10 por cima do menu (#197)
-            if (index == 2)
+            // RECORDES abre o painel com as abas dos casos por cima do menu
+            if (strcmp(buttons[index].label, "RECORDES") == 0)
             {
-                ranking_panel_open = true;
+                ranking_panel_show();
                 break;
             }
 
-            reset_match();
-            start_opening();
-            game_set_scene(GAME_SCENE_BRIEFING);
+            if (strcmp(buttons[index].label, "OPÇÕES") == 0)
+            {
+                game_set_scene(GAME_SCENE_OPTIONS);
+                break;
+            }
+
+            if (strcmp(buttons[index].label, "SAIR") == 0)
+            {
+                game_set_scene(GAME_SCENE_EXIT);
+            }
+            break;
+
+        case GAME_SCENE_CASES:
+            // o cartao escolhido abre a ficha e a conversa do caso
+            case_open((CaseId)index);
+            break;
+
+        case GAME_SCENE_OPTIONS:
+            options_leave();
+            break;
+
+        case GAME_SCENE_CODEX:
+            codex_back();
+            break;
+
+        case GAME_SCENE_CONTINUE:
+            if (index == 0)
+            {
+                continue_press();
+            }
+            else
+            {
+                continue_decline();
+            }
             break;
 
         case GAME_SCENE_PAUSE:
-            // COMO JOGAR: a partida fica parada e a volta cai na pausa
+            // 0 retoma, 1 como jogar, 2 fichario, 3 volta ao menu (#195)
             if (index == 1)
             {
                 howto_page = 0;
                 game_set_scene(GAME_SCENE_HOWTO);
+                break;
+            }
+
+            if (index == 2)
+            {
+                game_set_scene(GAME_SCENE_CODEX);
+                break;
+            }
+
+            if (index == 3)
+            {
+                game_set_scene(GAME_SCENE_MENU);
                 break;
             }
 
@@ -285,16 +427,27 @@ void activate_button(int index)
             break;
 
         case GAME_SCENE_RESULTS:
-            // com duas fases, continuar avança; na última, conclui a run (#M4)
-            if (has_next_phase())
+            // a ficha do chefe e modal: o primeiro ENTER so a fecha (02/12)
+            if (results_boss_sheet_open())
             {
-                start_next_phase();
-                game_set_scene(GAME_SCENE_GAME);
+                results_boss_sheet_dismiss();
+                break;
+            }
+
+            // depois do primeiro orgao do Leo, continuar abre a rota (D8c);
+            // com fases pela frente, avanca; na ultima, conclui o caso
+            if (game_results_continue())
+            {
+                break;
             }
             else
             {
+                // a alta do caso entra no progresso e libera o TB na terceira
+                case_mark_won(current_case());
+                progress_save();
+
                 // so a vitoria grava (#34): o nome e pedido quando a pontuacao
-                // entra no Top 10 (#81)
+                // entra no Top 10 do caso (#81)
                 name_entry_active = ranking_qualifies(score);
                 name_entry[0] = '\0';
                 name_entry_chars = 0;
@@ -304,12 +457,20 @@ void activate_button(int index)
             }
             break;
 
+        case GAME_SCENE_ROUTE:
+            // a fase escolhida vem agora; a outra fica por ultimo (D8c)
+            choose_route(route_option(index));
+            start_next_phase();
+            game_set_scene(GAME_SCENE_GAME);
+            break;
+
         case GAME_SCENE_VICTORY:
+            game_set_scene(GAME_SCENE_MENU);
+            break;
+
         case GAME_SCENE_GAME_OVER:
-            // briefing antes de toda partida, pulavel com ESC
-            reset_match();
-            start_opening();
-            game_set_scene(GAME_SCENE_BRIEFING);
+            // 0 volta aos casos, 1 ao menu
+            game_set_scene(index == 0 ? GAME_SCENE_CASES : GAME_SCENE_MENU);
             break;
 
         default:
@@ -581,6 +742,47 @@ static const DialogEntry diary_entries[CARD_COUNT] =
             }
         },
         true
+    },
+    // rota pelo corpo (D8c): vias aereas depois do pulmao
+    [CARD_INTERLUDE_2_LATE] =
+    {
+        "Enquanto isso, no hospital", 2,
+        {
+            {
+                "O {fungo} foi contido, mas, na enfermaria, Léo pegou um",
+                "{vírus respiratório}.",
+                NULL
+            },
+            {
+                "O Nanobô segue para as {vias aéreas} dele, onde o vírus",
+                "infecta as células que forram os brônquios.",
+                NULL
+            }
+        },
+        false
+    },
+    // rota pelo corpo (D8c): pulmao logo depois do sangue
+    [CARD_INTERLUDE_3_EARLY] =
+    {
+        "Enquanto isso, no hospital", 3,
+        {
+            {
+                "A infecção no sangue cedeu, mas Léo ficou com as {defesas} fracas.",
+                NULL,
+                NULL
+            },
+            {
+                "{Esporos de bolor}, que estão no ar,",
+                "chegam ao pulmão dele.",
+                NULL
+            },
+            {
+                "O Nanobô desce até o {pulmão} para agir antes que",
+                "o fungo se instale.",
+                NULL
+            }
+        },
+        false
     }
 };
 
@@ -754,6 +956,220 @@ void skip_card_dialog()
     sync_card_dialog();
 }
 
+// diario do menu (D8f): a lista das anotacoes lidas e, aberta uma delas, a
+// mesma caixa de dialogo da fase; o jogo e a pausa nao sao tocados
+bool diary_panel_open = false;
+static int diary_sel = 0;
+static bool diary_reading = false;
+static DialogState diary_dialog;
+static DialogEntry diary_shown;
+static char diary_shown_header[96];
+
+// cards desbloqueados na ordem do enum; devolve quantos
+static int diary_rows(ConceptCard rows[CARD_COUNT])
+{
+    int count = 0;
+    int c;
+
+    for (c = 0; c < CARD_COUNT; c++)
+    {
+        if (diary_unlocked((ConceptCard)c))
+        {
+            rows[count] = (ConceptCard)c;
+            count = count + 1;
+        }
+    }
+
+    return count;
+}
+
+// interludio: os quatro tem o mesmo cabecalho
+static bool diary_is_interlude(ConceptCard card)
+{
+    return card == CARD_INTERLUDE_2 || card == CARD_INTERLUDE_3
+        || card == CARD_INTERLUDE_2_LATE || card == CARD_INTERLUDE_3_EARLY;
+}
+
+// titulo na lista: o tema da anotacao; os interludios levam o que contam e a
+// ordem em que a fase foi jogada, para nao ficarem iguais
+static const char* diary_row_title(ConceptCard card)
+{
+    switch (card)
+    {
+        case CARD_INTERLUDE_2:
+            return "Enquanto isso, no hospital · vírus, fase 2";
+        case CARD_INTERLUDE_3:
+            return "Enquanto isso, no hospital · fungo, fase 3";
+        case CARD_INTERLUDE_2_LATE:
+            return "Enquanto isso, no hospital · vírus, fase 3";
+        case CARD_INTERLUDE_3_EARLY:
+            return "Enquanto isso, no hospital · fungo, fase 2";
+        default:
+            return diary_entries[card].header;
+    }
+}
+
+void diary_panel_show(void)
+{
+    diary_panel_open = true;
+    diary_reading = false;
+    diary_sel = 0;
+}
+
+void diary_panel_move(int step)
+{
+    ConceptCard rows[CARD_COUNT];
+    int count = diary_rows(rows);
+
+    if (diary_reading || count == 0)
+    {
+        return;
+    }
+
+    diary_sel = (diary_sel + step + count) % count;
+}
+
+// abre a anotacao escolhida na caixa; as paginas e o fim seguem o dialog_press
+static void diary_open_row(ConceptCard card)
+{
+    diary_shown = diary_entries[card];
+
+    // a anotacao leva o tema depois do nome do diario; o interludio fica como e
+    if (!diary_is_interlude(card))
+    {
+        snprintf(diary_shown_header, sizeof(diary_shown_header), "Nanobô · Diário · %s",
+            diary_entries[card].header);
+        diary_shown.header = diary_shown_header;
+    }
+
+    dialog_open_entry(&diary_dialog, &diary_shown);
+    diary_reading = true;
+}
+
+// enter ou espaco: abre a anotacao escolhida ou, lendo, completa e vira a pagina
+void diary_panel_enter(void)
+{
+    ConceptCard rows[CARD_COUNT];
+    int count = diary_rows(rows);
+
+    if (diary_reading)
+    {
+        dialog_press(&diary_dialog);
+
+        if (!diary_dialog.open)
+        {
+            diary_reading = false;
+        }
+
+        return;
+    }
+
+    if (count == 0)
+    {
+        diary_panel_open = false;
+        return;
+    }
+
+    if (diary_sel >= count)
+    {
+        diary_sel = count - 1;
+    }
+
+    diary_open_row(rows[diary_sel]);
+}
+
+// esc fecha a leitura e, na lista, o painel
+void diary_panel_back(void)
+{
+    if (diary_reading)
+    {
+        diary_reading = false;
+    }
+    else
+    {
+        diary_panel_open = false;
+    }
+}
+
+// clique: lendo, avanca a caixa; na lista, abre a linha ou fecha fora do painel
+void diary_panel_click(float lx, float ly)
+{
+    ConceptCard rows[CARD_COUNT];
+    int count = diary_rows(rows);
+    int line = (int)((ly - (float)DIARY_LINE_Y0) / (float)DIARY_LINE_STEP);
+
+    if (diary_reading)
+    {
+        diary_panel_enter();
+        return;
+    }
+
+    if (ly >= (float)DIARY_LINE_Y0 && line >= 0 && line < count
+        && ly <= (float)(DIARY_LINE_Y0 + line * DIARY_LINE_STEP + DIARY_LINE_H)
+        && lx >= (float)DIARY_PANEL_X && lx <= (float)(DIARY_PANEL_X + DIARY_PANEL_W))
+    {
+        diary_sel = line;
+        diary_open_row(rows[line]);
+    }
+    else if (lx < (float)DIARY_PANEL_X || lx > (float)(DIARY_PANEL_X + DIARY_PANEL_W)
+        || ly < (float)DIARY_PANEL_Y || ly > (float)(DIARY_PANEL_Y + DIARY_PANEL_H))
+    {
+        diary_panel_open = false;
+    }
+}
+
+// as letras da caixa aparecem aos poucos, como na fase
+void diary_panel_tick(float dt)
+{
+    if (diary_reading)
+    {
+        dialog_tick(&diary_dialog, dt);
+    }
+}
+
+// painel do diario por cima do menu e, lendo, a caixa por cima do painel
+void draw_diary_panel(void)
+{
+    ConceptCard rows[CARD_COUNT];
+    int count = diary_rows(rows);
+    float x = (float)DIARY_PANEL_X;
+    float w = (float)DIARY_PANEL_W;
+    int i;
+
+    al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H, UI_VEIL(0.85f));
+    draw_panel(x, (float)DIARY_PANEL_Y, w, (float)DIARY_PANEL_H, UI_INK, UI_FRAME);
+    ui_text(UI_AMBER, x + w / 2.0f, (float)DIARY_PANEL_Y + 16.0f, ALLEGRO_ALIGN_CENTRE, "Diário");
+
+    if (count == 0)
+    {
+        ui_text(UI_DIM, x + w / 2.0f, (float)(DIARY_PANEL_Y + DIARY_PANEL_H / 2), ALLEGRO_ALIGN_CENTRE,
+            "nenhuma anotação ainda");
+        draw_marked_text_aligned(x + w / 2.0f, (float)(DIARY_PANEL_Y + DIARY_PANEL_H - 40), UI_DIM,
+            ALLEGRO_ALIGN_CENTRE, "[enter] ou [esc] fecha");
+        return;
+    }
+
+    for (i = 0; i < count; i++)
+    {
+        float top = (float)(DIARY_LINE_Y0 + i * DIARY_LINE_STEP);
+        bool on = i == diary_sel;
+
+        al_draw_filled_rectangle(x + 16.0f, top, x + w - 16.0f, top + (float)DIARY_LINE_H,
+            on ? UI_HOVER : UI_PANEL);
+        al_draw_rectangle(x + 17.0f, top + 1.0f, x + w - 17.0f, top + (float)DIARY_LINE_H - 1.0f,
+            on ? UI_AMBER : UI_FRAME, 2.0f);
+        ui_text(on ? UI_AMBER : UI_TEXT, x + 32.0f, top + 4.0f, 0, diary_row_title(rows[i]));
+    }
+
+    draw_marked_text_aligned(x + w / 2.0f, (float)(DIARY_PANEL_Y + DIARY_PANEL_H - 40), UI_DIM,
+        ALLEGRO_ALIGN_CENTRE, "[setas] escolhem · [enter] abre · [esc] fecha");
+
+    if (diary_reading)
+    {
+        draw_dialog(&diary_shown, &diary_dialog);
+    }
+}
+
 // cor com o alfa multiplicado (o blender do allegro usa alfa pre-multiplicado)
 ALLEGRO_COLOR faded_color(ALLEGRO_COLOR color, float alpha)
 {
@@ -764,8 +1180,9 @@ ALLEGRO_COLOR faded_color(ALLEGRO_COLOR color, float alpha)
 }
 
 // tampa de tecla: nome em ciano numa caixa de 28 px com borda ciano e fundo
-// de tinta, KEY_CAP_PAD de folga de cada lado; devolve a largura ocupada
-static float draw_key_cap(float x, float y, const char* name, float alpha)
+// de tinta, KEY_CAP_PAD de folga de cada lado; devolve a largura ocupada.
+// exportada para o HUD desenhar a tecla do Pulso (raia ui1, 02/12)
+float ui_key_cap(float x, float y, const char* name, float alpha)
 {
     float w = (float)(ui_text_width(name) + 2 * KEY_CAP_PAD);
 
@@ -812,7 +1229,7 @@ static int draw_dialog_line(const char* line, float x, float y, ALLEGRO_COLOR ba
                 // tecla pela metade na maquina de escrever: a caixa cresce com o texto
                 if (length > 0)
                 {
-                    x = x + draw_key_cap(x, y, segment, a);
+                    x = x + ui_key_cap(x, y, segment, a);
                 }
             }
             else
@@ -867,7 +1284,7 @@ static int draw_dialog_line(const char* line, float x, float y, ALLEGRO_COLOR ba
     {
         if (length > 0)
         {
-            draw_key_cap(x, y, segment, a);
+            ui_key_cap(x, y, segment, a);
         }
     }
     else
@@ -1022,7 +1439,7 @@ void draw_dialog(const DialogEntry* e, const DialogState* d)
         UI_VEIL(0.6f));
     draw_panel((float)DIALOG_X, (float)DIALOG_Y, (float)DIALOG_W, (float)DIALOG_H, UI_INK, UI_AMBER);
 
-    // retrato: linha de frente do spritesheet, quadro ocioso 0
+    // retrato: o Nanobo na anotacao ou o paciente do caso na ficha da abertura
     if (e->portrait && nanobo)
     {
         float px = (float)(DIALOG_X + DIALOG_PAD);
@@ -1032,6 +1449,23 @@ void draw_dialog(const DialogEntry* e, const DialogState* d)
             UI_PANEL, UI_FRAME);
         ui_bitmap_region(nanobo, 0.0f, (float)(PLAYER_FACING_DOWN * PLAYER_FRAME),
             (float)PLAYER_FRAME, (float)PLAYER_FRAME, px, py, 0);
+    }
+    else if (e->patient_portrait)
+    {
+        // ficha dos casos 2 a 4: o retrato do paciente que estava sem margem
+        // nenhuma no canto da caixa (QA de 01/12)
+        ALLEGRO_BITMAP* patient = case_portrait(current_case());
+        float px = (float)(DIALOG_X + DIALOG_PAD);
+        float py = (float)(DIALOG_Y + DIALOG_PAD);
+        float size = (float)(PLAYER_FRAME * UI_SCALE);
+
+        if (patient != NULL)
+        {
+            draw_panel(px - 2.0f, py - 2.0f, size + 4.0f, size + 4.0f, UI_PANEL, UI_FRAME);
+            al_draw_scaled_bitmap(patient, 0.0f, 0.0f,
+                (float)al_get_bitmap_width(patient), (float)al_get_bitmap_height(patient),
+                px, py, size, size, 0);
+        }
     }
 
     ui_text(UI_DIM, (float)DIALOG_TEXT_X, (float)(DIALOG_Y + DIALOG_PAD), 0, e->header);
@@ -1086,11 +1520,12 @@ void draw_concept_card()
 
     shown = diary_entries[card_dialog_entry];
 
-    // a anotacao leva o numero da ordem em que abriu; o interludio fica sem numero
-    if (card_note_number(card_dialog_entry) > 0)
+    // a anotacao leva o numero do conceito, o mesmo do fichario (QA de 02/12);
+    // o interludio fica sem numero
+    if (card_note_number(card_dialog_entry) > 0 && card_concept_number(card_dialog_entry) > 0)
     {
         snprintf(header, sizeof(header), "Nanobô · Anotação %d · %s",
-            card_note_number(card_dialog_entry), diary_entries[card_dialog_entry].header);
+            card_concept_number(card_dialog_entry), diary_entries[card_dialog_entry].header);
         shown.header = header;
     }
 

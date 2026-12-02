@@ -37,7 +37,7 @@ Essas teclas **não existem no Release** (`#ifdef _DEBUG`). O Release foi testad
 ## 3. Regras puras (harness fora do repositório, em `../Nanobo-testes/`)
 
 - `../Nanobo-testes/harness_combate.c` roda contra uma cópia fresca de `src/gameplay/` e `src/entities/`, sem Allegro.
-- Comando: `bash ../Nanobo-testes/build_harness.sh` (copia as fontes para `%TEMP%\nanobo-harness` e compila com `/std:c11`).
+- Comando: `bash ../Nanobo-testes/build_harness.sh` (copia as fontes para `%TEMP%\nanobo-harness-<nome da árvore>` e compila com `/std:c11`).
 - **85 casos, 85 passaram, 0 falharam** (06/11/2026).
 - Cobre contato, dano, defesa, disparo/cooldown, resistência, pontuação, conclusão, bônus, bounce, clamp e as mensagens de feedback, incluindo os dois erros de arma por espécie.
 

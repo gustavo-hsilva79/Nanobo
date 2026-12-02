@@ -4,7 +4,22 @@ Este arquivo registra decisões já tomadas pela dupla. Quando uma decisão impo
 
 ## Decisões atuais
 
-### Nanobô 2.0 (13/11/2026)
+### Nanobô 3.0 (29–30/11/2026)
+
+> Decisões do dono que substituem o 2.0 onde conflitarem. O desenho completo é [`2026-11-29-nanobo3-design.md`](../superpowers/specs/2026-11-29-nanobo3-design.md) e o contrato é [`2026-11-29-nanobo3-contrato.md`](../superpowers/specs/2026-11-29-nanobo3-contrato.md). A visão resumida está no [`gdd.md`](gdd.md) (§"Nanobô 3.0") e o escopo em [`escopo.md`](escopo.md).
+
+- **Uma partida é um caso**, do começo ao fim, sem save. Quatro casos: Léo (4 órgãos), malária, Chagas e tuberculose. Os casos 1–3 abrem desde o início; o 4 abre quando os três primeiros forem vencidos. Progresso em `nanobo_progresso.txt`; a tecla `U` (Debug) libera tudo sem gravar.
+- **Salas de texto** de 40×20 tiles substituem o mapa contínuo e a `dungeon.c` de geometria fixa. Só a sala atual é simulada; sai a divisão mais lenta em sala não visitada (`UNVISITED_DIVISION_FACTOR`).
+- **Trava por tipo de sala**: combate trava ao entrar com ameaça e abre quando contida; puzzle trava a saída; entrada, item, posto e recompensa nunca travam. Ameaça escondida com relógio conta para a trava; a dormente sem relógio não conta.
+- **Item do órgão** no pedestal da sala 2, e ele fica com o jogador até o fim do caso. Nenhuma sala que trava exige o que o jogador ainda não tem; toda arena de chefe tem o item garantido.
+- **Arcade**: até três continues por partida; continuar recomeça o órgão atual, corta a pontuação pela metade e devolve os vitais com piso de 60. Recusar ou zerar os continues leva ao Game Over do caso.
+- **Pontuação**: +10 por ameaça inicial, −5 por resistência, bônus de vitais × 0,5, bônus de sala (tempo-alvo e sem dano), combo até ×4 e bônus de chefe. Cada órgão tem nota S/A/B/C.
+- **Top 10 por caso** em `nanobo_ranking_<caso>.txt`; o `nanobo_ranking.txt` antigo não é importado. Só a Vitória grava.
+- **Fichário** substitui o DIÁRIO: abas de agentes, armas e conversas, guardadas em `nanobo_diario.txt` v2. Opções em `nanobo_opcoes.txt` (música, efeitos, tela cheia, tremor e velocidade do texto).
+- **Sai**: Desafio do Dia, Protocolos opcionais, tempo de leitura do scanner (volta a ser instantâneo) e a divisão mais lenta em sala não visitada. **Fica**: scanner em duas camadas, duas barras, duas doses/6 s/resistência, trava de 2 s, orçamento de divisões, selos e o harness como portão de regras.
+- **Precisão biológica**: antibiótico não age em vírus, protozoário nem verme; a TB é BAAR e cora mal pelo Gram; o VSR não fica latente (o tempo dentro da célula é multiplicação antes da ruptura); Chagas se transmite pelas fezes do barbeiro; malária no Brasil é sobretudo *P. vivax*. Toda afirmação nova tem fonte em [`conteudo-biologico.md`](conteudo-biologico.md).
+
+### Nanobô 2.0 (13/11/2026, visão anterior)
 
 > Decisões do dono em 13/11, tomadas depois da auditoria (`docs/auditoria/auditoria-2026-11-13.md`) e em duas rodadas de arguição. Valem acima das decisões mais antigas deste arquivo onde conflitarem. A visão vigente está no [`gdd.md`](gdd.md) (§"Nanobô 2.0").
 
@@ -151,7 +166,7 @@ O que está decidido e o código ainda não faz — ou já faz desde o build de 
 | Armas com cor neutra; ícone e projétil por forma | RF-04 | **feito** — ícones neutros próprios (parede/anéis) e projétil por forma | M4 |
 | Disco cinza até a camada 1; sprite + anel depois | RF-03; `decisoes.md` | **feito** — disco cinza, sprite e anel roxo/vermelho depois da leitura | M4 |
 | Variação de sprites por espécie | `decisoes.md` (03/11, noite) | um sprite por espécie — #211 | M5 |
-| Pulso de 0,75 s com imobilização e cancelamento | RF-02; Spec "Dificuldade" | scan instantâneo — #209 | M5 |
+| Pulso de 0,75 s com imobilização e cancelamento | RF-02; Spec "Dificuldade" | implementado em 28/11 (pulso de 0,5 s, #209) e **removido em 29/11** (Nanobô 3.0, Tarefa 0): o scan voltou a ser instantâneo | removido |
 | Trava de 2 s + perseguição após arma errada | RF-06 | **feito** — trava de 2 s e perseguição a 60 px/s, em qualquer distância | M5 (antecipado no build de 04/11) |
 | Identificação condiciona a conclusão | D2.1 + D2.2 | ausente — #206 (trava) e #207 (9/9; 6/6 na Fase 2) no M5 | M5 |
 | Resumo por objetivo na tela de Resultados | RF-07 (#174) | **parcial** — contadores no painel; o texto por OA fica no M5 (#210) | M5 |
@@ -582,7 +597,7 @@ Decisão do dono, depois de uma sessão de perguntas sobre refatorar, otimizar e
 
 ## Pendências
 
-- Duração do pulso do scanner (0,75 s é valor inicial; implementação #209) e configuração de camadas por agente/fase no MVP.
+- Configuração de camadas por agente/fase no MVP (o pulso com duração do scanner foi removido em 29/11).
 - Conteúdo biológico detalhado e validado de cada agente.
 - Relação final entre dados do scanner e escolha da arma — o pulso 2 nomeia o grupo; validar no playtest se isso deixa a decisão trivial.
 - **D2.2 — resolvida em 05/11/2026: opção (a).** O projétil acerta mas não reduz a resistência até o agente ser identificado; a tela avisa e o agente continua escaneável (#206). As opções (b) e (c) foram descartadas.
@@ -590,3 +605,104 @@ Decisão do dono, depois de uma sessão de perguntas sobre refatorar, otimizar e
 - Regras de progressão entre fases.
 - Variação de sprites das bactérias (regra decidida em 03/11; quantidade no M5, #211).
 - Regras detalhadas da multiplicação limitada da Fase 2 — resolvidas em 11/11/2026, ver `fase2-virus.md`; falta balancear os números.
+
+## Evolução do relatório (28/11/2026)
+
+### Alerta compartilhado (D5b)
+
+- Quando um projétil acerta um invasor, os agentes ativos da mesma espécie a até `SHARED_ALERT_RANGE` (160 px) do atingido, em `AI_WANDER`, passam a `AI_ALERT` com `lost_timer` 0 (`alert_kin`, chamado em `hit_projectiles`).
+- Não acordam: outra espécie, célula, agente em `AI_HOLD` (bactéria do tutorial) e vírus dentro da célula. O alerta compartilhado respeita `AI_GRACE_TIME` como o alerta por proximidade; o atingido continua acordando como antes.
+- Bots (1000 partidas, valor 160 px, dentro da meta): Fase 1 leitor 66 % / chute 4 %; Fase 2 (77 vitais) 100 % / 7 %, (60) 98 % / 0 %; Fase 3 (70 vitais) 99 % / 7 %.
+
+### Pulso do scanner (D6, #209)
+
+- **Removido em 29/11 (Nanobô 3.0, Tarefa 0).** O clique válido de scan volta a revelar a camada na hora (`scan_at` chama `reveal_layer`); somem `SCAN_PULSE_TIME`, `scan_pulse_active/progress/target`, o cancelamento por dano, a imobilização do Nanobô, a recusa do disparo durante o pulso e a barra do cartão do scanner. O texto abaixo é o histórico de 28/11.
+- Histórico: pulso de `SCAN_PULSE_TIME` (0,5 s), com o Nanobô parado e sem atirar, cancelado por dano na integridade, alvo morto ou fora de `SCAN_RANGE`. A calibração do valor de 0,75 s da spec derrubava o leitor da Fase 1 para 0 %; ficou 0,5 s (leitor 62 % / chute 4 %).
+
+### Encontros compostos (D7)
+
+- Os 12 pontos fixos (`valid_points`, `NUM_VALID_POINTS` e o assert deles) saíram. O mundo tem três faixas de 640 px (`ROOM_COUNT`, `ROOM_W`), e cada fase recebe um encontro por faixa, sorteado dos modelos dela (`Phase.encounters`, em `entities.c`): Fase 1 A/B/C (A+A+A ou A+B+C), Fase 2 V1/V2 (V1+V1+V2), Fase 3 F1/F2 (F1+F1+F2). Os deslocamentos são os da spec; o desenho completo está em `gdd.md` §"De onde os agentes nascem".
+- O `place_agents` sorteia as âncoras (`rand()`, para a semente diária da Tarefa 9 reproduzir), sorteia um modelo por faixa até a soma dos papéis bater (`ENCOUNTER_TRIES` 64) e, sem sorte, percorre as trincas em ordem e embaralha a primeira que fecha: nunca falha em tempo de jogo, e o harness prova que toda fase tem combinação. Cada vaga recebe um membro sorteado do papel (`member_role`: bactéria pela forma, célula infectada se algum vírus a hospeda); `phases[].members` continua dando nomes, ids e hospedeiras. Todo agente fica a `ROOM_MARGIN` (`CELL_RADIUS` + 8) das bordas da faixa e do mundo.
+- O Nanobô nasce em (96, 256) (`PLAYER_START_X`/`Y`); a fase vira um caminho da esquerda para a direita. API nova: `agent_room()`, `room_anchor_x()`, `room_anchor_y()`.
+- Tutorial: a bactéria da primeira vaga de bactéria do modelo da faixa 0 (o coco do A ou do C, o primeiro bacilo do B) vai para o `TUTORIAL_OFFSET` do Nanobô, em `AI_HOLD`. A escolha segue a vaga do modelo, não a ordem de `phase_one_agents`: as 6 espécies aparecem em 1000 sementes (a primeira versão usava o menor índice da faixa 0, favorecia a *S. aureus* e nunca escolhia a *P. aeruginosa*). O vizinho do encontro que ficaria embaixo dela vai para a vaga que ela deixou. Com a dica tirada da primeira vaga, Fase 1 leitor 63 % / chute 4 % (1000 partidas).
+- Fase 2: o bloco "cada célula livre nasce vizinha de uma infectada, do lado do meio" saiu do `start_phase`; o V1 já põe a livre a `NEIGHBOR_GAP`.
+- Esporos da Fase 3: os 4 `spore_points` fixos (dois na divisa das faixas, x 640 e 1280) e a sobra dos `valid_points` viraram 6 pontos relativos às âncoras (centro e 130 px abaixo), livres nos dois modelos; a carga máxima de 4 cabe em 1000 sementes.
+- **Ajuste dos bots:** com a âncora em y 256 (spec), o leitor da Fase 1 caiu para 49–51 % (1000 partidas), mesmo com a rota nova. Testado (500 partidas cada): deslocamentos 1,4× (49 %), âncora da faixa 0 +40 px em x (53 %), y −40 (48 %), y +40 (63 %). Ficou **`ROOM_ANCHOR_Y` 296** (+40 px, dentro da folga de 40 px da tarefa): as bactérias de cima dos modelos saem da correnteza de y 140 a 190. A rota dos bots (`bot_route_x/y` no harness) agora passa 140 px antes e depois de cada âncora, 65 px acima dela, porque as células dos modelos das Fases 1 e 2 ficam na linha da âncora e são sólidas (na linha da âncora o bot travava 30 s atrás de uma célula).
+- Distância mínima ao nascimento: o bolor do F1 pode nascer a 94 px do Nanobô (a regra antiga de 100 px valia para os pontos fixos); nenhum agente nasce sobreposto.
+- Bots (1000 partidas): Fase 1 leitor 63 % / chute 4 % na versão final, com a dica tirada da primeira vaga (62 % / 4 % na primeira versão, que escolhia a dica pelo menor índice); Fase 2 (77) 100 % / 8 %, (60) 100 % / 0 %; Fase 3 (70) 94 % / 9 % (medidos na primeira versão).
+
+### Salas, paredes e portas (D8a)
+
+- Cada faixa de 640 px virou uma sala (`src/gameplay/dungeon.c`, arquivo novo no build). A geometria é uma tabela `static const`, igual nas três fases: paredes de 32 px (`WALL_THICK`) em x 624–656 e 1264–1296, cada uma com uma porta de 128 px (y 192–320, `DOOR_Y0`/`DOOR_Y1`); dois pilares de 64×64 por sala, em (96, 48), (448, 400), (736, 48), (1088, 400), (1376, 48) e (1728, 400). `solid_at` devolve paredes, pilares e portas fechadas, nessa ordem. API em `gameplay.h`: `dungeon_start_phase`, `dungeon_update`, `solid_count`/`solid_at`, `door_count`/`door_rect`/`door_closed`, `room_of`/`room_locked`/`room_contained`, `point_in_solid`, `circle_hits_solid`, `push_out_of_solids` e `show_feedback` (o aviso das salas pelo feedback de sempre).
+- **Pilar movido:** a spec punha o pilar de baixo da sala 2 em x0 + 352 (x 1632) para deixar o destino livre. Ali ele cruzava a célula do modelo B (x local até 388, y até 466) e o ponto de esporo de baixo (âncora + (0, 130)), então ficou em x0 + 448 (x 1728) como nas outras salas. O círculo do destino (1856, 448) fica 40 px à direita do pilar, e o corredor entre o pilar e a borda do mundo tem 128 px; o harness prova o destino alcançável. Nenhum agente nem o Nanobô nasce num sólido ou no vão de uma porta (1000 sementes × 3 fases, carga máxima de esporos na Fase 3).
+- Colisão: o Nanobô é empurrado para fora (círculo contra retângulo) depois do movimento e da correnteza, e de novo depois das colisões com célula e hifa; o agente sai pelo lado em que entrou e inverte o sentido que apontava para dentro (no `bounce_agent_off_bounds`, que roda depois de todo movimento e empurrão, então a investida do bacilo e o empurrão da defesa não atravessam a parede); projétil e tiro inimigo somem ao entrar num sólido (o vírus da rajada não cai livre, o esporo não pousa); a hifa não cresce quando o próximo segmento cairia num sólido (o tempo do segmento recomeça); `spawn_ground_spore` recusa o ponto em que o esporo encostaria num sólido. Filha e broto que cairiam num sólido ou na outra sala nascem em cima da mãe.
+- Trava e abertura: a sala trava quando o centro do Nanobô passa `ROOM_ENTER_MARGIN` (48 px) das faces de dentro das paredes dela e há ameaça com o centro na faixa dela (agentes que não são célula, mais vírus da rajada e esporos em voo). Ela fecha as duas portas, empurra para o lado da própria sala quem estava no vão e avisa `a sala se fechou: contenha a infecção`. Contida (sem ameaça, ou só resistentes com a Reserva zerada, como o D1 por sala), abre, avisa `sala contida: a passagem abriu` e nunca mais trava. Entrar numa sala sem ameaça a marca contida sem aviso. A sala 0 trava no primeiro quadro, porque o Nanobô nasce nela.
+- **Os avisos das salas esperam a vez:** na primeira versão o aviso de sala contida apagava, no mesmo quadro, o feedback da decisão que a conteve (`ameaça eliminada: +10 pontos`, o contato, a Reserva); nove casos antigos do harness pegaram isso. Agora, com uma mensagem na tela, o aviso fica numa vaga (`feedback_next`) e entra quando ela sai.
+- A conclusão da fase não mudou. A tecla F (Debug) elimina as ameaças e põe o Nanobô no destino; a sala travada fica sem ameaça e abre no quadro seguinte.
+- Desenho provisório (`world.c`, até o D8b): sólidos na cor do painel do HUD com moldura, porta fechada com uma barra vermelha, porta aberta só com o contorno.
+- **Bots:** a rota agora passa pelas portas (`bot_goto` alinha com o meio da porta, y 256, antes de atravessar e chega ao destino por cima do pilar da sala 2); na sala travada o bot patrulha os quatro pontos do encontro até ela abrir; a vista é bloqueada por parede, pilar e porta fechada (pela porta aberta ele vê a sala vizinha); e o recuo, que era em linha reta para longe do alvo, escorrega pela parede quando ela está logo atrás (`bot_away`), como faria quem joga. Sem esse recuo o leitor da Fase 1 caía a 14–36 %, encurralado nos cantos da sala.
+- **Calibração da Fase 1 (fora da meta):** com as salas, o leitor fica em **50 %** e o chute em 3 % (1000 partidas; antes do D8a, 63 % / 4 %). Testado, como manda a tarefa: porta de 128 px 50 %, de 160 px (176–336) 51 %, de 192 px (160–352) 49 %, ou seja, a altura da porta não muda nada, porque na luta a porta está fechada; deslocamentos dos modelos da Fase 1 ×1,25 caem a 39 %; ×0,8 dão 53 % e ×0,75 dão 54 % (com o coco do A mantido em −44, encostado na célula); ×0,8 em tudo dá 55 %, mas põe o coco do A dentro da célula no nascimento. Lutar da porta sem entrar na sala também não muda (49 %). Como nenhuma alavanca da tarefa chega à meta com folga, a porta ficou em 128 px e os deslocamentos ficaram os da spec. Causa medida (200 partidas dos dois bots, numa versão intermediária do bot): 77 % das mortes são em sala travada, a maioria na sala 2 com 7 a 8 ameaças dentro, porque as bactérias das salas ainda não visitadas se dividem enquanto o Nanobô limpa as anteriores e as paredes as mantêm juntas (sem paredes elas se espalhavam e chegavam aos poucos); o dano a mais é de contato (+37 % sobre a base). Diagnóstico, só no harness: sem divisão em sala ainda não alcançada o leitor vai a 98 % e o chute a 56 %, forte demais. O controlador aceitou os 50 % nesta tarefa e mandou recalibrar no fim da branch com a alavanca "divisão mais lenta em sala ainda não visitada": a calibração final (leitor 59 %, chute 4 %) está em §"Calibração final da Fase 1", no fim desta seção.
+- Fases 2 e 3 (1000 partidas): Fase 2 (77) 100 % / 10 %, (60) 100 % / 0 %; Fase 3 (70) 98 % / 10 %.
+
+### Protocolos (D8d)
+
+- **Removido em 29/11 (Nanobô 3.0, Tarefa 0).** Saem o painel PROTOCOLOS, o enum `Protocol`, `protocol_*`, os valores efetivos `division_time_base()`, `reserve_charges_max()`, `lysogenic_time_base()` e `hypha_time_base()` e o bônus de 25 % por protocolo na Vitória. O código passa a usar direto `DIVISION_TIME`, as 2 cargas da Reserva (`RESERVE_CHARGES`), `LYSOGENIC_TIME` e `HYPHA_TIME` (5 s). Ficam os selos (`seal_achieved`, só exibição) e `UNVISITED_DIVISION_FACTOR` (a Tarefa 2 o remove).
+- Histórico (28/11): quatro regras opcionais (divisão a cada 9 ± 3 s, uma carga de Reserva, lisogênico de 7 s, hifa a cada 3,5 ± 1 s), cada uma somando 25 % à pontuação final.
+- Bots depois das três remoções (29/11, 1000 partidas, harness 701 testes): Fase 1 leitor 80 % / chute 4 % (sem o pulso o leitor sobe de 59 % para 80 %; a Tarefa 2 recalibra), Fase 2 (77 vitais) 100 % / 10 %, Fase 3 (70) 97 % / 6 %. O bot leitor lê sem espera e deixou de se cobrir com a defesa durante a leitura, que só fazia sentido com o pulso.
+
+### Desafio do dia (D8e)
+
+- **Removido em 29/11 (Nanobô 3.0, Tarefa 0).** Saem `daily_seed`, `set_daily_challenge`, `daily_challenge`, `daily_day/month/year`, o botão DESAFIO DO DIA, a semeadura por data em `begin_match` e em `start_next_phase`, e a linha `desafio do dia DD/MM` do briefing e da Vitória. INICIAR e NOVA PARTIDA voltam a `reset_match()` + abertura + briefing; o sorteio é semeado uma vez, na abertura do jogo (`main.c`).
+
+### Diário no menu (D8f)
+
+- `src/gameplay/diary.c` (sem Allegro, o 12º arquivo compilado): `diary_unlock/unlocked/unlocked_count`, `diary_set_path`, `diary_load`, `diary_save`. O estado é um `bool` por `ConceptCard`, e o número gravado é o valor do enum, que por isso nunca muda de lugar (os dois interlúdios da rota trocada ficaram no fim, 11 e 12).
+- Desbloqueio em `dismiss_card()`: o card conta como lido quando sai da fila, seja pela última página, seja pelo ESC; o que ainda está na tela ou na fila não conta. `reset_match()` não toca no diário.
+- Arquivo `nanobo_diario.txt` na pasta do jogo (caminho relativo, como o ranking): `NANOBO-DIARIO 1` na primeira linha e um número de card por linha. A carga tolera arquivo ausente, vazio ou de outro formato (diário vazio, com a cópia `.bak` de uma gravação interrompida como segunda chance) e ignora linha com número fora de 0 a `CARD_COUNT - 1`, com lixo depois do número ou em branco; aceita CRLF. A gravação segue o ranking: `.tmp`, o antigo vira `.bak` durante a troca e volta se a troca falhar.
+- Quando grava (`main.c`): ao sair de `GAME` para `RESULTS` ou `GAME_OVER` e ao fechar o jogo, só se há alguma anotação lida (não cria arquivo à toa). Falha de gravação é silenciosa: o diário continua na memória e o próximo ponto tenta de novo. Carrega uma vez no início, depois do ranking.
+- Painel (`draw_diary_panel`, `ui_kit.c`): estado próprio (`diary_panel_open`, linha escolhida, `DialogState` e `DialogEntry` próprios), então nada da fila de cards, da partida ou da pausa muda; a caixa é a mesma `draw_dialog`, com cabeçalho `Nanobô · Diário · tema` nas anotações e o cabeçalho de sempre nos interlúdios. Como os quatro interlúdios têm o mesmo cabeçalho, a lista os distingue por `vírus` ou `fungo` e pela fase em que foram jogados (`fase 2` ou `fase 3`). Linhas na ordem do enum.
+- Menu: o DIARIO ocupa a vaga de baixo à direita. Desde 29/11 o menu tem 4 botões em duas linhas de duas vagas (colunas `BUTTON_X` ± 180; linha A em `BUTTON_Y - 72`, linha B em `BUTTON_Y`): INICIAR, COMO JOGAR / RECORDES, DIARIO; as setas cima e baixo andam 2 no foco. Corrigido de passagem em 28/11: `screen_buttons` devolvia a contagem errada de botões.
+- Instalador: `nanobo_diario*` entra na lista de proibidos de `montar_distribuicao.ps1` e o `release.md` registra que o arquivo fica depois da desinstalação, como o ranking.
+- Testes novos (12, harness 733): ausente, fila não desbloqueia, card lido, desbloqueio repetido ou fora da faixa, `reset_match`, gravar, reler, sem `.tmp`/`.bak`, arquivo vazio, cabeçalho errado, número fora da faixa (com CRLF e lixo) e carga que zera a memória. Os bots não mudam: nenhuma regra mexeu.
+
+### Rota pelo corpo (D8c)
+
+- Cena nova `GAME_SCENE_ROUTE` (entre `HOWTO` e `EXIT`). `RESULTS → ROUTE` só enquanto `route_choice_pending()` (Fase 1, rota não escolhida), e aí `RESULTS → GAME`/`VICTORY` são recusados; `ROUTE → GAME` é a única saída. Para isso `game.c` passa a incluir `gameplay.h` (a regra da pendência mora no gameplay).
+- Regras em `gameplay.c`: a ordem das fases é `phase_order[]` com o passo `phase_step`; `choose_route(p)` (só com a rota pendente, p = 1 vírus ou 2 fungos) põe p em 2º e a outra em 3º; `route_option(k)` liga os botões (0 → 1, 1 → 2); `phase_position(p)` dá 1, 2 ou 3; `has_next_phase()` e `start_next_phase()` seguem a ordem; `current_phase()` continua sendo o índice do órgão + 1.
+- Custo da espera: vírus em 3º com o lisogênico inicial `ROUTE_WAIT_LYSOGENIC` (3 s) mais curto, piso `ROUTE_WAIT_LYSOGENIC_FLOOR` (1 s; com os valores de hoje não chega nele); fungos em 3º com `ROUTE_WAIT_SPORES` (1) esporo a mais, no teto `SPORE_LOAD_MAX`.
+- **O esporo da espera só vale numa rota escolhida.** Sem escolha (o harness chama `start_next_phase()` direto), fica a ordem de hoje sem custo, e os testes antigos da carga de esporos seguem iguais. No jogo a escolha é sempre feita, então quem escolhe VIAS AEREAS paga o esporo, como diz o botão.
+- Carga de esporos: `vitals_end_phase2` virou `vitals_before_fungi`, gravado em `start_next_phase()` quando a próxima fase é a de fungos (vitais antes do piso de 60): os da Fase 1 com o pulmão em 2º, os da fase de vírus com ele em 3º.
+- Interlúdios: `CARD_INTERLUDE_2_LATE` (11) e `CARD_INTERLUDE_3_EARLY` (12) no fim do `ConceptCard`, para os números do diário (Tarefa 10) não mudarem. Como a fila servia os cards pela ordem do enum, o `pending_card()` agora serve primeiro qualquer interlúdio (`card_is_interlude`) e só depois as anotações; interlúdio nunca leva número de anotação.
+- Os Resultados dizem `a seguir: escolha a rota` depois da Fase 1 e o nome da fase que sobrou depois da segunda. Revisão da tarefa: o número mostrado ao jogador segue a ordem jogada (decisão do controlador): título dos Resultados `Fase %d concluída` e linha da pausa `Fase %d · órgão` usam `phase_position()`; o código e os documentos seguem chamando as fases pelo órgão.
+- **Revisão: o esporo da espera não é defesa fraca.** A primeira versão somava o esporo da espera na linha `esporos pela defesa fraca do Léo` do relatório, e um paciente com 100 de vitais que escolheu VIAS AEREAS lia "1", o contrário do CC-05c. Agora `spore_wait_current()` guarda a parte da espera (o que passa da carga da defesa, com a espera saindo primeiro se faltar ponto), e a linha mostra as duas partes: `esporos: 0 pela defesa fraca, +1 da espera`.
+- Tela: `corpo.png` (160×320, `../Nanobo-testes/gerar_corpo.lua`, carregado em `load_resources`) em escala 2 à esquerda, com anel verde no coração (sangue tratado) e anel âmbar no órgão do botão em foco ou sob o cursor; à direita, título, vitais, pergunta, os dois botões e uma linha de custo embaixo de cada um (textos RO-01 a RO-12).
+- Bots (1000 partidas; `bot2_game` e `bot3_game` chamam `choose_route(1)`, a ordem de hoje, antes da primeira troca de fase, então a Fase 3 dos bots ganha o esporo da espera): Fase 1 leitor 50 % / chute 3 % (igual à Tarefa 5); Fase 2 (77) 100 % / 10 %, (60) 100 % / 0 % (iguais); Fase 3 (70) 95 % / 6 % (antes 98 % / 10 %: o esporo a mais da espera; o leitor morre um pouco mais, 38 em vez de ~20, e o chute também).
+
+### Calibração final da Fase 1 (29/11, Tarefa 11)
+
+- **Regra nova:** numa sala em que o Nanobô ainda não entrou, o relógio da divisão de cada bactéria anda a 1/`UNVISITED_DIVISION_FACTOR` da velocidade (`update_division`, `gameplay.c`). A sala conta como visitada pela mesma regra da trava das portas: ela travou ou ficou contida (`room_visited()` em `dungeon.c`, que zera em `dungeon_start_phase`). O relógio desacelera, em vez de o sorteio do intervalo crescer, então a bactéria que já estava contando volta ao ritmo normal no ponto em que estava quando o Nanobô entra. O teto de 16 vivas e o orçamento de 15 divisões por fase não mudam.
+- **Valor:** `UNVISITED_DIVISION_FACTOR` **1,5** (12 ± 3 s viram 18 ± 4,5 s fora da vista), o menor fator testado que põe o leitor na meta de 55–75 % com o chute ≤ 10 %.
+- **Curva medida** (`harness.exe bots`, Fase 1, bot de hoje com salas, pulso e rota):
+
+| Fator | Partidas | Leitor | Chute |
+|---:|---:|---:|---:|
+| 1,0 (sem a regra) | 1000 | 50 % | 3 % |
+| 1,1 | 1000 | 48 % | 2 % |
+| 1,25 | 1000 | 48 % | 3 % |
+| 1,4 | 1000 | 50 % | 4 % |
+| 1,45 | 1000 / 2000 | 50 % / 51 % | 3 % / 3 % |
+| **1,5 (adotado)** | **1000 / 2000** | **59 % / 58 %** | **4 % / 3 %** |
+| 1,55 | 1000 | 58 % | 3 % |
+| 1,6 | 1000 | 63 % | 4 % |
+| 1,75 | 1000 | 71 % | 3 % |
+| 2,0 | 1000 | 84 % | 7 % |
+| 2,5 | 1000 | 94 % | 12 % |
+| 3,0 | 1000 | 95 % | 17 % |
+| sem divisão fora da vista (Tarefa 5) | 1000 | 98 % | 56 % |
+
+- **Leitura:** até 1,45 nada muda (48–51 %, dentro do ruído de ±1,6 ponto); entre 1,45 e 1,5 o leitor sobe 7 pontos, conferido em 2000 partidas, e daí cresce depressa (71 % em 1,75, 84 % em 2,0). Hipótese, não medida: com 1,5 a divisão mais rápida fora da vista (9 s × 1,5 = 13,5 s) passa a cair depois da hora em que o bot costuma entrar na sala 1. A folga de 1,5 sobre o piso da meta é pequena (3–4 pontos); se as partidas da dupla pedirem uma Fase 1 mais leve, 1,6 dá 63 %.
+- (O modo `PROTOCOLS=1` dos bots foi removido em 29/11 com os protocolos.)
+- **Efeito isolado das paredes** (pendência da Tarefa 5): numa cópia do harness com as regras de antes do D8a (sem sólidos, `dungeon_update` sem efeito e sem o fator, porque não há sala visitada), o bot de hoje vence 68 % e o chute 9 % (1000 partidas). Com as salas e sem o fator, 50 % / 3 %: as paredes e a trava custam cerca de 18 pontos ao leitor e 6 ao chute, e o fator 1,5 devolve 9 deles. A medição usa o bot com rota pelas portas, que continua válido sem paredes; não separa parede de trava.
+- **Fases 2 e 3** (não têm bactéria; números finais da branch, 1000 partidas): Fase 2 (77) 100 % / 10 %, (60) 100 % / 0 %; Fase 3 (70) 95 % / 6 %, (50) 87 % / 2 %.
+- **Testes novos** (harness 744): sala de partida visitada e as outras não, relógio mais lento na sala não visitada e normal na visitada, nenhuma divisão no intervalo normal e divisão no intervalo esticado, entrar na sala marca a visita e devolve o ritmo normal, fase nova zera as visitas, orçamento de 15 divisões inalterado na sala não visitada. O caso antigo "em 26 s cada bactéria se dividiu uma vez" virou dois: a sala visitada divide no tempo normal e as outras no tempo esticado.
+

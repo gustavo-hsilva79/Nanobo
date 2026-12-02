@@ -1,16 +1,47 @@
 // HUD do rodape e ficha do scanner que flutua na faixa do mundo
+#include "../gameplay/boss.h"
 #define _USE_MATH_DEFINES
 #include "ui.h"
+#include "../gameplay/level.h"
+#include "dialogue.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "../gameplay/items.h"
+#include "../gameplay/score.h"
+#include "../gameplay/puzzle.h"
+
+// tampa de tecla do kit (ui_kit.c): o HUD desenha a tecla do Pulso com ela
+float ui_key_cap(float x, float y, const char* name, float alpha);
+
 // y de cada linha do HUD, contando de cima para baixo dentro do painel
 static int hud_y(int line)
 {
     return SCAN_PANEL_Y + HUD_MARGIN + line * HUD_LINE_H;
+}
+
+// a sala conta ameaca no HUD? a sala do chefe nunca: a barra de vida e a medida
+// e os lacaios que ele solta mudariam o contador a cada segundo (QA de 01/12)
+// sala de chefe: a barra do chefe ocupa o alto e os contadores de ameaca saem
+// de cena, inclusive os identificados (02/12)
+static bool hud_in_boss_room(void)
+{
+    const RoomDef* room = level_room(level_current_room());
+
+    return room != NULL && room->type == ROOM_BOSS;
+}
+
+static bool hud_counts_threats(void)
+{
+    if (hud_in_boss_room())
+    {
+        return false;
+    }
+
+    return room_counts_threats();
 }
 
 // barra da recarga do ataque: segmento cheio quando o disparo esta liberado
@@ -40,7 +71,7 @@ void draw_stat(float x, float y, float right, const char* label, const char* val
 // painel do scanner: um instrumento, nao uma linha de log
 // ---------------------------------------------------------------
 
-static void draw_scan_swatch(Species species, float x, float y)
+static void draw_scan_swatch(Species species, bool misread, float x, float y)
 {
     // célula e vírus não têm coloração de Gram: sem amostra (#M4)
     if (species == SPECIES_CELL || species == SPECIES_VIRUS
@@ -50,7 +81,7 @@ static void draw_scan_swatch(Species species, float x, float y)
     }
 
     al_draw_filled_rectangle(x, y + 2.0f, x + 16.0f, y + 18.0f,
-        species == SPECIES_GRAM_POSITIVE ? UI_PURPLE : UI_PINK);
+        species == SPECIES_GRAM_POSITIVE && !misread ? UI_PURPLE : UI_PINK);
 }
 
 // alvo da ficha do scanner: o agente sob o cursor ou a ultima leitura, enquanto
@@ -99,6 +130,12 @@ int scan_card_target(bool* from_cursor)
 // de baixo, para nunca cobrir o agente que ela descreve (#243)
 float scan_card_y(int target)
 {
+    // com a barra do chefe no alto, a ficha fica sempre embaixo (Task 7)
+    if (boss_active())
+    {
+        return (float)(PLAY_H - CARD_MARGIN - CARD_H);
+    }
+
     if (view_y(agents[target].y) * WORLD_SCALE > (float)PLAY_H / 2.0f)
     {
         return (float)CARD_MARGIN;
@@ -124,7 +161,8 @@ static void draw_scan_portrait(int target, float x, float y)
 
         if (agents[target].layers >= MAX_LAYERS)
         {
-            tint = agents[target].species == SPECIES_GRAM_POSITIVE ? GRAM_POS_TINT : GRAM_NEG_TINT;
+            tint = agents[target].species == SPECIES_GRAM_POSITIVE && !agents[target].misread
+                ? GRAM_POS_TINT : GRAM_NEG_TINT;
         }
     }
     else
@@ -261,7 +299,8 @@ void draw_scan_card(int target, bool from_cursor, float card_y)
     }
 
     // camada 2: coloracao, estrutura e o que a celula e, sem indicar a arma (#214)
-    draw_scan_swatch(agents[target].species, (float)text_x, (float)row_info);
+    draw_scan_swatch(agents[target].species, agents[target].misread,
+        (float)text_x, (float)row_info);
     draw_marked_text((float)(text_x + 24), (float)row_info, UI_WARM,
         layer_two_text(target));
     ui_text(UI_WARM, (float)text_x, (float)row_action, 0,
@@ -295,6 +334,19 @@ static ALLEGRO_BITMAP* weapon_icon(Laser laser)
         return lyse_icon;
     case LASER_PERFORATE:
         return perforate_icon;
+    // itens e armas do 3.0 (icones da Task 12)
+    case LASER_SCALPEL:
+        return scalpel_icon;
+    case LASER_NARROW:
+        return narrow_icon;
+    case LASER_SCHIZONTICIDE:
+        return schizonticide_icon;
+    case LASER_RADICAL:
+        return radical_icon;
+    case LASER_TRYPANOCIDE:
+        return trypanocide_icon;
+    case LASER_COMBINED:
+        return combined_icon;
     case LASER_GRAM_NEGATIVE:
     default:
         return dissolution_icon;
@@ -315,6 +367,19 @@ static const char* weapon_label(Laser laser)
         return "<wT:Ataque T> · célula infectada";
     case LASER_PERFORATE:
         return "<wF:Perfuração> · antifúngico";
+    // armas dos itens do orgao (task 6); o nome segue a spec 6.1
+    case LASER_SCALPEL:
+        return "<wR:Bisturi> · corta amarras";
+    case LASER_NARROW:
+        return "<wN:Espectro estreito> · Gram+";
+    case LASER_SCHIZONTICIDE:
+        return "<wS:Esquizonticida> · dentro da hemácia";
+    case LASER_RADICAL:
+        return "<wS:Cura radical> · hipnozoíto";
+    case LASER_TRYPANOCIDE:
+        return "<wS:Tripanocida> · tripomastigota";
+    case LASER_COMBINED:
+        return "<wS:Tratamento combinado> · bacilo de Koch";
     case LASER_GRAM_NEGATIVE:
     case LASER_RESERVE:
     default:
@@ -322,25 +387,510 @@ static const char* weapon_label(Laser laser)
     }
 }
 
+// minimapa do orgao (spec §5.2) no canto de cima da faixa do mundo: a sala
+// atual, as visitadas, as contidas, as travadas, o item e o chefe; a grade e
+// 4x3 e a pausa amplia (Task 4). O simbolo do tipo so aparece quando a sala
+// foi visitada ou faz fronteira com uma visitada (raia ui1, 02/12)
+#define MINIMAP_PAD 6.0f
+#define MINIMAP_CELL_W 24.0f
+#define MINIMAP_CELL_H 14.0f
+#define MINIMAP_GAP 4.0f
+
+// a sala ja pode ser planejada? visitada ou vizinha de uma visitada (na grade
+// 4x3, vizinha e a que compartilha um lado)
+static bool minimap_room_known(int room)
+{
+    const RoomDef* def = level_room(room);
+    int i;
+
+    if (def == NULL)
+    {
+        return false;
+    }
+
+    if (level_room_visited(room))
+    {
+        return true;
+    }
+
+    for (i = 0; i < level_room_count(); i++)
+    {
+        const RoomDef* other = level_room(i);
+        int dx;
+        int dy;
+
+        if (other == NULL || !level_room_visited(i))
+        {
+            continue;
+        }
+
+        dx = def->gx - other->gx;
+        dy = def->gy - other->gy;
+
+        if (abs(dx) + abs(dy) == 1)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// simbolo de 10x10 no centro da sala: "?" no puzzle, "+" no posto, losango no
+// item e a caveira do chefe; a cor acompanha o alfa do pulso da sala atual
+static void draw_minimap_glyph(const RoomDef* def, float x, float y, float alpha)
+{
+    float cx = x + MINIMAP_CELL_W / 2.0f;
+    float cy = y + MINIMAP_CELL_H / 2.0f;
+
+    switch (def->type)
+    {
+    case ROOM_PUZZLE:
+        ui_text_scaled(faded_color(UI_AMBER, alpha), cx, cy - 5.0f,
+            ALLEGRO_ALIGN_CENTRE, "?", 0.625f);
+        break;
+    case ROOM_REST:
+        ui_text_scaled(faded_color(UI_GREEN, alpha), cx, cy - 5.0f,
+            ALLEGRO_ALIGN_CENTRE, "+", 0.625f);
+        break;
+    case ROOM_ITEM:
+        al_draw_filled_triangle(cx, cy - 5.0f, cx + 5.0f, cy, cx, cy + 5.0f,
+            faded_color(UI_CYAN, alpha));
+        al_draw_filled_triangle(cx, cy - 5.0f, cx - 5.0f, cy, cx, cy + 5.0f,
+            faded_color(UI_CYAN, alpha));
+        break;
+    case ROOM_BOSS:
+        al_draw_filled_circle(cx, cy, 5.0f, faded_color(UI_PURPLE, alpha));
+        al_draw_filled_rectangle(cx - 3.0f, cy - 1.0f, cx - 1.0f, cy + 1.0f,
+            faded_color(UI_INK, alpha));
+        al_draw_filled_rectangle(cx + 1.0f, cy - 1.0f, cx + 3.0f, cy + 1.0f,
+            faded_color(UI_INK, alpha));
+        break;
+    default:
+        break;
+    }
+}
+
+static void draw_minimap(void)
+{
+    int n = level_room_count();
+    float x0 = (float)SCREEN_W - (float)MINIMAP_MARGIN - (float)MINIMAP_W;
+    float y0 = (float)MINIMAP_MARGIN;
+    float pulse;
+    int i;
+
+    if (n <= 0)
+    {
+        return;
+    }
+
+    // a sala atual pulsa entre 0,6 e 1,0 em 1 s
+    pulse = 0.6f + 0.4f * (float)(0.5 + 0.5 * cos(match_time * 2.0 * M_PI));
+
+    draw_panel(x0, y0, (float)MINIMAP_W, (float)MINIMAP_H, UI_VEIL(0.72f), UI_FRAME);
+
+    for (i = 0; i < n; i++)
+    {
+        const RoomDef* def = level_room(i);
+        float x = x0 + MINIMAP_PAD + (float)def->gx * (MINIMAP_CELL_W + MINIMAP_GAP);
+        float y = y0 + MINIMAP_PAD + (float)def->gy * (MINIMAP_CELL_H + MINIMAP_GAP);
+        float alpha = i == level_current_room() ? pulse : 1.0f;
+        ALLEGRO_COLOR color = UI_SLOT;
+
+        if (i == level_current_room())
+        {
+            color = UI_AMBER;
+        }
+        else if (level_room_locked(i))
+        {
+            color = UI_RED;
+        }
+        else if (level_room_contained(i))
+        {
+            color = UI_GREEN;
+        }
+        else if (level_room_visited(i))
+        {
+            color = UI_DIM;
+        }
+        else if (def->type == ROOM_ITEM)
+        {
+            color = UI_CYAN;
+        }
+        else if (def->type == ROOM_BOSS)
+        {
+            color = UI_PURPLE;
+        }
+
+        al_draw_filled_rectangle(x, y, x + MINIMAP_CELL_W, y + MINIMAP_CELL_H,
+            faded_color(color, alpha));
+
+        if (i == level_current_room())
+        {
+            al_draw_rectangle(x - 1.0f, y - 1.0f,
+                x + MINIMAP_CELL_W + 1.0f, y + MINIMAP_CELL_H + 1.0f,
+                faded_color(UI_WARM, alpha), 1.0f);
+        }
+
+        if (minimap_room_known(i))
+        {
+            draw_minimap_glyph(def, x, y, alpha);
+        }
+    }
+}
+
+// ---------------------------------------------------------------
+// estacao de coloracao (Task 9): sobreposicao de 4 reagentes
+// ---------------------------------------------------------------
+
+#define STATION_PANEL_X 320.0f
+#define STATION_PANEL_Y 120.0f
+#define STATION_PANEL_W 640.0f
+#define STATION_PANEL_H 400.0f
+#define STATION_BTN_X 360.0f
+#define STATION_BTN_W 560.0f
+#define STATION_BTN_H 42.0f
+#define STATION_BTN_Y 200.0f
+#define STATION_BTN_GAP 10.0f
+
+static const char* station_labels[2][4] =
+{
+    {
+        "1 Cristal violeta",
+        "2 Iodo",
+        "3 Álcool (segure)",
+        "4 Safranina"
+    },
+    {
+        "1 Carbolfucsina",
+        "2 Calor",
+        "3 Álcool-ácido (segure)",
+        "4 Azul de metileno"
+    }
+};
+
+static void station_button(int i, float* x, float* y, float* w, float* h)
+{
+    *x = STATION_BTN_X;
+    *y = STATION_BTN_Y + (float)i * (STATION_BTN_H + STATION_BTN_GAP);
+    *w = STATION_BTN_W;
+    *h = STATION_BTN_H;
+}
+
+static int station_overlay_hit(float lx, float ly)
+{
+    int i;
+
+    for (i = 0; i < 4; i++)
+    {
+        float x;
+        float y;
+        float w;
+        float h;
+
+        station_button(i, &x, &y, &w, &h);
+
+        if (lx >= x && lx < x + w && ly >= y && ly < y + h)
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+bool station_overlay_click(int button, float lx, float ly)
+{
+    int hit;
+
+    if (!station_active())
+    {
+        return false;
+    }
+
+    // qualquer clique e da sobreposicao: o painel esta por cima do mundo
+    if (button != 1)
+    {
+        return true;
+    }
+
+    hit = station_overlay_hit(lx, ly);
+
+    if (hit == 2)
+    {
+        station_hold_decolor(true);
+        return true;
+    }
+
+    if (hit >= 0)
+    {
+        station_press(hit);
+        return true;
+    }
+
+    if (lx < STATION_PANEL_X || lx >= STATION_PANEL_X + STATION_PANEL_W
+        || ly < STATION_PANEL_Y || ly >= STATION_PANEL_Y + STATION_PANEL_H)
+    {
+        station_close();
+    }
+
+    return true;
+}
+
+void station_overlay_release(void)
+{
+    if (station_active())
+    {
+        station_hold_decolor(false);
+    }
+}
+
+static void draw_station_overlay(void)
+{
+    bool zn;
+    int step;
+    int i;
+    float x;
+    float y;
+    float w;
+    float h;
+
+    if (!station_active())
+    {
+        return;
+    }
+
+    zn = station_is_zn();
+    step = station_step();
+
+    draw_panel(STATION_PANEL_X, STATION_PANEL_Y, STATION_PANEL_W, STATION_PANEL_H,
+        UI_PANEL, UI_FRAME);
+    ui_text(UI_WARM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 16.0f, 0,
+        "Estação de coloração");
+    ui_text(UI_DIM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 42.0f, 0,
+        zn ? "Ziehl-Neelsen" : "Coloração de Gram");
+
+    // marcador dos 4 passos, no canto do titulo
+    for (i = 0; i < 4; i++)
+    {
+        float dx = STATION_PANEL_X + STATION_PANEL_W - 24.0f - (float)(4 - i) * 24.0f;
+        ALLEGRO_COLOR color = i < step ? UI_GREEN : (i == step ? UI_AMBER : UI_SLOT);
+
+        al_draw_filled_rectangle(dx, STATION_PANEL_Y + 18.0f, dx + 16.0f,
+            STATION_PANEL_Y + 34.0f, color);
+    }
+
+    for (i = 0; i < 4; i++)
+    {
+        station_button(i, &x, &y, &w, &h);
+
+        draw_panel(x, y, w, h, i == step ? UI_SLOT : UI_PANEL,
+            i == step ? UI_AMBER : UI_FRAME);
+        ui_text(i <= step ? UI_TEXT : UI_DIM, x + 12.0f, y + 13.0f, 0,
+            station_labels[zn ? 1 : 0][i]);
+
+        // barra do alcool segurado dentro do botao do passo
+        if (i == 2 && step == 2)
+        {
+            float fill = station_hold_progress();
+            float bx = x + w - 128.0f;
+
+            al_draw_filled_rectangle(bx, y + 15.0f, bx + 112.0f, y + 27.0f, UI_INK);
+            al_draw_filled_rectangle(bx, y + 15.0f, bx + 112.0f * fill, y + 27.0f,
+                station_overdone() ? UI_RED : UI_AMBER);
+            al_draw_rectangle(bx, y + 15.0f, bx + 112.0f, y + 27.0f, UI_FRAME, 1.0f);
+        }
+    }
+
+    ui_text(UI_DIM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 292.0f, 0,
+        "siga a ordem dos reagentes");
+
+    if (station_overdone())
+    {
+        ui_text(UI_RED, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 316.0f, 0,
+            "álcool demais: a Gram+ parece Gram-");
+    }
+    else
+    {
+        ui_text(UI_DIM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 316.0f, 0,
+            zn ? "no álcool-ácido, segure 0,5 a 1,5 s"
+                : "no álcool, segure 0,5 a 1,5 s");
+    }
+
+    ui_text(UI_DIM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 360.0f, 0,
+        "1 a 4 escolhem · E fecha");
+}
+
+// barra do chefe no alto da faixa do mundo (Task 7, spec secao 10): o nome so
+// aparece depois da 1a camada lida; antes dela, "?"
+static void draw_boss_bar(void)
+{
+    const char* name;
+    float x;
+    float y;
+    float w = 560.0f;
+    float h = 48.0f;
+    float fraction;
+    int filled;
+    int i;
+
+    if (!boss_active())
+    {
+        return;
+    }
+
+    name = boss.scanned_layers > 0 ? boss_name(boss.kind) : "?";
+
+    if (name == NULL || name[0] == '\0')
+    {
+        name = "?";
+    }
+
+    x = ((float)SCREEN_W - w) / 2.0f;
+    y = 12.0f;
+
+    draw_panel(x, y, w, h, UI_INK, UI_RED);
+    ui_text(UI_WARM, x + 16.0f, y + 6.0f, 0, name);
+
+    // vida em 10 segmentos, ambar ate a metade e vermelho depois
+    fraction = boss_hp_fraction();
+    filled = (int)ceilf(fraction * (float)LIFE_SEGMENTS);
+
+    for (i = 0; i < LIFE_SEGMENTS; i++)
+    {
+        float sx = x + 16.0f + (float)i * 52.0f;
+
+        al_draw_filled_rectangle(sx, y + 28.0f, sx + 48.0f, y + 38.0f,
+            i < filled ? (fraction > 0.5f ? UI_AMBER : UI_RED) : UI_SLOT);
+    }
+}
+
+// dica do Pulso, uma vez por partida (raia ui1, 02/12): fica 4 s acima da
+// ficha do scanner de baixo e do aviso de decisao
+static double pulse_hint_until = 0.0;
+
+// ECG do ciclo (02/12): P (0,85 a 0,95), QRS (0 a 0,05) e T (0,20 a 0,30) em
+// fase com o mundo, desenhado com traco de 1 px dentro da barra de 64x8
+static float ecg_wave(float phase)
+{
+    if (phase >= 0.85f && phase < 0.95f)
+    {
+        return 2.0f * sinf((phase - 0.85f) / 0.10f * (float)M_PI);
+    }
+
+    if (phase < 0.02f)
+    {
+        return -1.5f;
+    }
+
+    if (phase < 0.05f)
+    {
+        return 5.0f * sinf((phase - 0.02f) / 0.03f * (float)M_PI);
+    }
+
+    if (phase >= 0.20f && phase < 0.30f)
+    {
+        return 3.0f * sinf((phase - 0.20f) / 0.10f * (float)M_PI);
+    }
+
+    return 0.0f;
+}
+
+// a barra de ECG e arte 64x8 desenhada em UI_SCALE a partir de x 56; o traco
+// fica dentro dela, com o ponto de agora na borda direita
+static void draw_ecg_trace(float x, float y, float phase)
+{
+    const float inner_x0 = x + 6.0f;
+    const float inner_x1 = x + 122.0f;
+    const float mid_y = y + 8.0f;
+    float px;
+    float py = mid_y;
+
+    for (px = inner_x0; px <= inner_x1; px = px + 1.0f)
+    {
+        float back = (inner_x1 - px) / (inner_x1 - inner_x0);
+        float at = fmodf(phase - back + 2.0f, 1.0f);
+        float py_new = mid_y - ecg_wave(at);
+
+        if (px > inner_x0)
+        {
+            al_draw_line(px - 1.0f, py, px, py_new,
+                px >= inner_x1 - 1.0f ? UI_AMBER : UI_TEXT, 1.0f);
+        }
+
+        py = py_new;
+    }
+}
+
+static void draw_pulse_hint(void)
+{
+    static const char* text =
+        "Q: o pulso destrói os tiros inimigos e afasta os invasores";
+    int width;
+    float x;
+    float y = (float)PLAY_H - 150.0f;
+
+    // partida nova: match_time volta a zero e o prazo da anterior nao vale
+    if (pulse_hint_until > match_time + 4.0)
+    {
+        pulse_hint_until = 0.0;
+    }
+
+    if (pulse_hint_due())
+    {
+        pulse_hint_until = match_time + 4.0;
+    }
+
+    if (match_time >= pulse_hint_until)
+    {
+        return;
+    }
+
+    width = ui_text_width(text);
+    x = floorf(((float)SCREEN_W - (float)width) / 2.0f);
+    draw_panel(x - (float)UI_PAD, y - 8.0f, (float)width + 2.0f * (float)UI_PAD,
+        32.0f, UI_VEIL(0.92f), UI_KEY);
+    ui_text(UI_CYAN, x, y, 0, text);
+}
+
 void draw_hud()
 {
     int x;
     ALLEGRO_COLOR vitals_color;
-    float period;
-    double beat;
+    float phase;
     int heart_frame;
     int total_seconds;
     int x_weapon;
     int x_icon;
     int x_bar;
     int x_word;
+    int right_x;
     char line[96];
     char score_text[32];
     char timer_text[16];
     const char* state_text;
     const char* module_name;
     char reserve_text[40];
+    char combo_text[24];
+    char pulse_text[24];
     ALLEGRO_BITMAP* laser_icon;
+    int card_target;
+    bool card_from_cursor;
+    bool card_top;
+
+    // a fala do momento fica no alto da faixa do mundo, antes do painel; ela e
+    // desenhada pelo main so na cena GAME (QA de 01/12)
+    draw_boss_bar();
+
+    // o minimapa sobe para o canto de cima da faixa; com a ficha do scanner no
+    // alto (texto no pior caso nao cabe ao lado) ele espera a ficha fechar
+    card_target = scan_card_target(&card_from_cursor);
+    card_top = card_target != -1 && scan_card_y(card_target) < (float)PLAY_H / 2.0f;
+
+    if (!card_top)
+    {
+        draw_minimap();
+    }
 
     al_draw_filled_rectangle(0.0f, (float)SCAN_PANEL_Y, (float)SCREEN_W, (float)SCREEN_H, UI_INK);
     al_draw_line(0.0f, (float)SCAN_PANEL_Y - 1.0f, (float)SCREEN_W,
@@ -354,6 +904,13 @@ void draw_hud()
     ui_bitmap(nanobo_icon, (float)HUD_MARGIN, (float)(hud_y(0) - 8), 0);
     draw_life_bar(battery_bar, 56.0f, (float)hud_y(0),
         life_segments(player.health, PLAYER_MAX_HEALTH), UI_CYAN);
+
+    // combo do 3.0: decisoes certas seguidas, ate x4 (task 6)
+    if (combo_multiplier() > 1)
+    {
+        snprintf(combo_text, sizeof(combo_text), "combo x%d", combo_multiplier());
+        ui_text(UI_AMBER, 200.0f, (float)hud_y(0), 0, combo_text);
+    }
 
     // linha 1: vitais do paciente no ECG, na cor da faixa
     if (patient_vitals >= VITALS_MIN_BETWEEN)
@@ -369,15 +926,15 @@ void draw_hud()
         vitals_color = UI_RED;
     }
 
-    // coracao: batida (1), contracao (2) e repouso (0); bate mais rapido com vitais baixos
-    period = heart_period(patient_vitals);
-    beat = fmod(match_time, (double)period);
+    // coracao do ciclo (02/12): o QRS e o comeco da sistole, o T o fim dela;
+    // o icone pulsa no QRS e o traco do ECG acompanha o mesmo relogio
+    phase = cardiac_phase();
     heart_frame = 0;
-    if (beat < 0.15 * period)
+    if (phase < 0.05f)
     {
         heart_frame = 1;
     }
-    else if (beat < 0.30 * period)
+    else if (phase < 0.12f)
     {
         heart_frame = 2;
     }
@@ -385,6 +942,7 @@ void draw_hud()
         (float)HUD_MARGIN, (float)(hud_y(1) - 8), 0);
     draw_life_bar(ecg_bar, 56.0f, (float)hud_y(1),
         life_segments(patient_vitals, PATIENT_VITALS_MAX), vitals_color);
+    draw_ecg_trace(56.0f, (float)hud_y(1), phase);
 
     // linha 1, depois da coluna de vida: pontos e tempo a partir de x 200
     total_seconds = (int)match_time;
@@ -396,6 +954,65 @@ void draw_hud()
     ui_text(UI_DIM, (float)x, (float)hud_y(1), 0, "·");
     x += ui_text_width("·") + 8;
     ui_text(UI_DIM, (float)x, (float)hud_y(1), 0, timer_text);
+    x += ui_text_width(timer_text) + 12;
+
+    // a linha da direita entra na medida antes do Pulso: com 3 digitos nos dois
+    // contadores ela comeca cedo, e o pulso nao pode invadir (task 6, fix 1).
+    // na sala que nao conta ameaca (entrada, item, posto) so a identificacao fica
+    // a sala atual, com as filhas e os lacaios que nascem nela (02/12)
+    if (hud_counts_threats())
+    {
+        snprintf(line, sizeof(line), "ameaças %d/%d · identificados %d/%d",
+            room_threats_neutralized(), room_threats_total(),
+            identified_threats(), identification_threat_goal());
+    }
+    else if (hud_in_boss_room())
+    {
+        line[0] = '\0';
+    }
+    else
+    {
+        snprintf(line, sizeof(line), "identificados %d/%d",
+            identified_threats(), identification_threat_goal());
+    }
+
+    right_x = SCREEN_W - HUD_MARGIN - ui_text_width(line);
+
+    // o Pulso magnetico do 3.0: 1 carga por orgao, tecla [Q] para soltar
+    // (task 6); o conjunto fica apagado quando nao ha carga (raia ui1, 02/12)
+    {
+        ALLEGRO_COLOR pulse_color = pulse_charges() > 0 ? UI_CYAN : UI_SLOT;
+        float pulse_alpha = pulse_charges() > 0 ? 1.0f : 0.55f;
+        // o disco do pulso tem 16 px de arte, 32 na tela: a tampa da tecla vem
+        // depois dele, com 8 px de folga, e o texto depois da tampa
+        int icon_w = ui_bitmap_w(pulse_icon);
+        int cap_w = ui_text_width("Q") + 2 * KEY_CAP_PAD;
+        int text_x;
+        int pulse_w;
+
+        snprintf(pulse_text, sizeof(pulse_text), "pulso %d", pulse_charges());
+        pulse_w = icon_w + 8 + cap_w + 8 + ui_text_width(pulse_text);
+
+        // sem espaco para a palavra, fica o disco, a tecla e o numero; sem
+        // espaco nem para isso, o contador sai da linha 1
+        if (x + pulse_w > right_x - 8)
+        {
+            snprintf(pulse_text, sizeof(pulse_text), "%d", pulse_charges());
+            pulse_w = icon_w + 8 + cap_w + 8 + ui_text_width(pulse_text);
+        }
+
+        if (x + pulse_w <= right_x - 8)
+        {
+            float cap_x = (float)x + (float)icon_w + 8.0f;
+
+            ui_tinted_bitmap(pulse_icon,
+                pulse_charges() > 0 ? al_map_rgb(255, 255, 255) : UI_SLOT,
+                (float)x, (float)(hud_y(1) - 1), 0);
+            cap_x = cap_x + ui_key_cap(cap_x, (float)hud_y(1), "Q", pulse_alpha);
+            text_x = (int)(cap_x + 8.0f);
+            ui_text(pulse_color, (float)text_x, (float)hud_y(1), 0, pulse_text);
+        }
+    }
 
     // linha 0, a direita: a ferramenta com o alvo dela, o icone e a recarga,
     // tudo medido da borda
@@ -447,13 +1064,36 @@ void draw_hud()
     ui_text(UI_DIM, (float)x_word, (float)hud_y(0), 0, state_text);
 
     // linha 1, a direita: o objetivo saiu do HUD (vira o aviso de objetivo)
-    // ameacas com contador e identificados, que e o progresso do bonus
-    snprintf(line, sizeof(line), "ameaças %d/%d · identificados %d/%d",
-        threats_total() - threats_left(), threats_total(),
-        identified_count, identification_goal());
+    // ameacas com contador e as ameacas identificadas (QA de 01/12)
+    if (hud_counts_threats())
+    {
+        snprintf(line, sizeof(line), "ameaças %d/%d · identificados %d/%d",
+            room_threats_neutralized(), room_threats_total(),
+            identified_threats(), identification_threat_goal());
+    }
+    else if (hud_in_boss_room())
+    {
+        line[0] = '\0';
+    }
+    else
+    {
+        snprintf(line, sizeof(line), "identificados %d/%d",
+            identified_threats(), identification_threat_goal());
+    }
+
     ui_text(UI_DIM, (float)(SCREEN_W - HUD_MARGIN), (float)hud_y(1),
         ALLEGRO_ALIGN_RIGHT, line);
 
     // o quadro seguinte desenha o mundo no mesmo canvas: sem isso ele sai cortado
     al_reset_clipping_rectangle();
+
+    // a dica do Pulso fica na faixa do mundo, por cima do mundo congelado
+    draw_pulse_hint();
+
+    // a estacao de coloracao fica por cima do mundo e do HUD (Task 9)
+    draw_station_overlay();
+
+    // o cartao de entrada e a ultima camada: por cima da barra, dos avisos e
+    // das falas (Task 7)
+    draw_boss_card();
 }

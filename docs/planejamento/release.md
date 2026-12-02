@@ -17,7 +17,7 @@ O script `instalador/montar_distribuicao.ps1`:
 3. faz `Rebuild` de **Release | x64** com o MSBuild e **falha** se houver qualquer aviso ou erro (`warning`/`error` com código) ou se o código de saída não for 0;
 4. descobre as DLLs que o jogo realmente usa: fecho transitivo de `dumpbin /dependents` a partir do `Nanobo.exe`. DLLs que estão em `x64\Release` (Allegro) são copiadas dali; DLLs do runtime do Visual C++ (`vcruntime140*`, `msvcp140*`, `concrt140`, `vcomp140`) vêm do redistribuível do Visual Studio (`VC\Redist\MSVC\<versão mais nova>\x64\Microsoft.VC*.CRT`); o resto (`api-ms-win-crt-*`, `KERNEL32`, `USER32`, `OPENGL32`, `DSOUND`...) é do Windows e não é copiado;
 5. lê do código-fonte todo caminho `"assets/..."` entre aspas, confere que cada arquivo existe e copia só esses para `dist\Nanobo\assets\`;
-6. recusa a montagem se entrar `.pdb`, `.aseprite`, `.bak`, `.tmp`, `.log`, `.gitkeep`, `Nanobo-DESKTOP-*`, `nanobo_ranking*` ou `nanobo_hiscore*`;
+6. recusa a montagem se entrar `.pdb`, `.aseprite`, `.bak`, `.tmp`, `.log`, `.gitkeep`, `Nanobo-DESKTOP-*`, `nanobo_ranking*`, `nanobo_diario*` ou `nanobo_hiscore*`;
 7. grava `dist\manifesto.txt` (SHA-256, tamanho e caminho de cada arquivo, fora de `dist\Nanobo` para não entrar no instalador) e imprime o total.
 
 A pasta `dist/` está no `.gitignore`.
@@ -52,11 +52,11 @@ DLLs do Allegro enviadas (todas as que o `Nanobo.exe` importa, direta ou indiret
 
 ### Assets que não vão
 
-O jogo só abre os arquivos citados em `src/` (37 PNG/WAV). Ficam de fora, por não serem carregados por `load_resources()`: todos os `.aseprite`; `backgrounds/fundo_microscopico.png`; `sprites/nanobo.png`; `bacteria_gram_*` (4 PNG), `celula_propria*` (2), `virus_fase2*` (2) e `icone_laser_*` (2), que o `catalogo-recursos.md` lista como histórico; os `.gitkeep`, `assets/README.md` e `assets/catalogo-recursos.md`. Não há fonte em arquivo (o jogo usa a fonte embutida do Allegro), e `assets/fonts` e `assets/data` estão vazias.
+O jogo só abre os arquivos citados em `src/` (52 PNG/WAV). Ficam de fora, por não serem carregados por `load_resources()`: todos os `.aseprite`; `backgrounds/fundo_microscopico.png`; `sprites/nanobo.png`; `bacteria_gram_*` (4 PNG), `celula_propria*` (2), `virus_fase2*` (2) e `icone_laser_*` (2), que o `catalogo-recursos.md` lista como histórico; os `.gitkeep`, `assets/README.md` e `assets/catalogo-recursos.md`. Não há fonte em arquivo (o jogo usa a fonte embutida do Allegro), e `assets/fonts` e `assets/data` estão vazias.
 
 ### Arquivos gravados em tempo de execução
 
-O jogo grava `nanobo_ranking.txt` (e `.tmp`/`.bak` durante a troca) na pasta onde roda, por caminho relativo, como os assets. Por isso o instalador precisa instalar numa pasta onde o usuário escreve, por exemplo `%LOCALAPPDATA%\Programs\Nanobo`, e **não** em `Program Files`. O arquivo não faz parte da distribuição.
+O jogo grava `nanobo_ranking.txt` (e `.tmp`/`.bak` durante a troca) na pasta onde roda, por caminho relativo, como os assets. Por isso o instalador precisa instalar numa pasta onde o usuário escreve, por exemplo `%LOCALAPPDATA%\Programs\Nanobo`, e **não** em `Program Files`. O arquivo não faz parte da distribuição. O mesmo vale para o `nanobo_diario.txt` (anotações lidas, D8f), gravado no mesmo lugar e do mesmo modo.
 
 ## Verificação de reprodutibilidade (#154)
 
@@ -124,7 +124,7 @@ Sem administrador, num prompt comum:
 - Entrada de desinstalação `{F91E5166-9927-5AEA-8D40-B63C2748DD3F}`: `DisplayName` Nanobô, `DisplayVersion` 1.0.0, `Publisher` Nanobô.
 - O jogo aberto **pelo atalho do menu Iniciar** mostrou o menu ("nenhum recorde ainda"), o briefing e a Fase 1 com mapa, sprites e HUD. Os módulos carregados da pasta de instalação foram o exe, as 7 DLLs do Allegro e o `VCRUNTIME140.dll`; a `d3dx9_43.dll` veio de novo do `System32`.
 - Gravar e apagar um arquivo de teste na pasta de instalação funcionou sem permissão extra (é onde o ranking vai).
-- `msiexec /x dist\Nanobo-1.0.0.msi /qn /l*v uninstall.log` terminou com código **0**: a pasta `%LOCALAPPDATA%\Programs\Nanobo`, os dois atalhos e a entrada de desinstalação sumiram. Nesse teste nenhuma partida foi jogada até a Vitória, então não havia `nanobo_ranking.txt`. Se houver, ele **fica** na pasta depois da desinstalação (o arquivo não é do instalador), e a pasta também fica por causa dele. É aceitável: preserva os recordes numa reinstalação.
+- `msiexec /x dist\Nanobo-1.0.0.msi /qn /l*v uninstall.log` terminou com código **0**: a pasta `%LOCALAPPDATA%\Programs\Nanobo`, os dois atalhos e a entrada de desinstalação sumiram. Nesse teste nenhuma partida foi jogada até a Vitória, então não havia `nanobo_ranking.txt`. Se houver, ele **fica** na pasta depois da desinstalação (o arquivo não é do instalador), e a pasta também fica por causa dele. É aceitável: preserva os recordes numa reinstalação. O `nanobo_diario.txt` (D8f) se comporta igual: fica depois da desinstalação e preserva as anotações já lidas.
 - O assistente abre em português ("O Installer vai guiá-lo...", "Avançar >", "Cancelar"). No tema escuro do Windows 11 desta máquina, o título branco do banner não aparece e o botão "Avançar >" quebra a linha; são as telas padrão da extensão, só cosméticas.
 
 Logs e capturas (menu, briefing, fase 1 e o assistente) ficam em `.hermes/instalador-evidencia/` (ignorada pelo git).

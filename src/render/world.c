@@ -1,6 +1,12 @@
-// desenho da fase: mapa, correntes, perigos, agentes, projeteis, destino e mira
+// desenho da fase: mapa, correntes, perigos, agentes, projeteis, saida e mira
 #define _USE_MATH_DEFINES
 #include "../ui/ui.h"
+
+#include "tiles.h"
+#include "../gameplay/boss.h"
+#include "../gameplay/items.h"
+#include "../gameplay/level.h"
+#include "../gameplay/puzzle.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -11,10 +17,34 @@
 // variante 1 usa o segundo desenho da especie; qualquer outra, o primeiro (#211)
 ALLEGRO_BITMAP* species_sprite(Species species, int variant)
 {
+    int v = variant == 1 ? 1 : 0;
+
+    // casos 2 a 4 (Task 11): cada parasita tem o seu sprite; a micobacteria e
+    // bactéria, mas nao usa o coco cinza nem o tingimento de Gram
+    if (species == SPECIES_MYCOBACTERIUM)
+    {
+        return mycobacterium_sprite[v];
+    }
+
+    if (species == SPECIES_PLASMODIUM)
+    {
+        return plasmodium_sprite[v];
+    }
+
+    if (species == SPECIES_TRYPANOSOMA)
+    {
+        return trypanosoma_sprite[v];
+    }
+
+    if (species == SPECIES_MACROPHAGE)
+    {
+        return macrophage_sprite[v];
+    }
+
     // bacteria: o sprite cinza da forma; quem desenha usa o bacteria_sprite (#214)
     if (species_is_bacterium(species))
     {
-        return coccus_grey[variant == 1 ? 1 : 0];
+        return coccus_grey[v];
     }
 
     if (species == SPECIES_VIRUS)
@@ -73,61 +103,6 @@ float view_offset(float camera_coord)
     return -floorf(camera_coord * (float)WORLD_SCALE) / (float)WORLD_SCALE;
 }
 
-// quando o destino esta fora da faixa visivel, uma marca na borda mostra o caminho (#19);
-// top e bottom limitam a marca a parte livre da faixa, fora da ficha do scanner (#243)
-static void draw_destination_hint(float top, float bottom)
-{
-    float sx = view_x(DESTINATION_X) * WORLD_SCALE;
-    float sy = view_y(DESTINATION_Y) * WORLD_SCALE;
-    int label_w = ui_text_width("destino");
-    int label_h = ui_line_height();
-    float margin_x = (float)label_w / 2.0f + 4.0f;
-    float margin_y = 20.0f + (float)label_h + 12.0f;
-    float cx;
-    float cy;
-
-    if (sx >= 0.0f && sx <= (float)SCREEN_W && sy >= 0.0f && sy <= (float)PLAY_H)
-    {
-        return;
-    }
-
-    cx = sx;
-    cy = sy;
-
-    if (cx < margin_x)
-    {
-        cx = margin_x;
-    }
-
-    if (cx > (float)SCREEN_W - margin_x)
-    {
-        cx = (float)SCREEN_W - margin_x;
-    }
-
-    if (cy < top + margin_y)
-    {
-        cy = top + margin_y;
-    }
-
-    if (cy > bottom - margin_y)
-    {
-        cy = bottom - margin_y;
-    }
-
-    al_draw_filled_circle(cx, cy, 12.0f, UI_AMBER);
-
-    // na metade de baixo o rotulo sobe, para nao encostar na linha do painel
-    if (cy > (top + bottom) / 2.0f)
-    {
-        ui_text(UI_AMBER, cx, cy - 20.0f - (float)label_h,
-            ALLEGRO_ALIGN_CENTRE, "destino");
-    }
-    else
-    {
-        ui_text(UI_AMBER, cx, cy + 20.0f, ALLEGRO_ALIGN_CENTRE, "destino");
-    }
-}
-
 // quadro do spritesheet: 1-4 parado (220 ms), 5-8 andando (110 ms) (#30)
 static int player_frame()
 {
@@ -149,6 +124,33 @@ static int player_frame()
     return base + (int)(match_time / frame_time) % 4;
 }
 
+// linha da folha de tiros: uma por Laser do 3.0. Um Laser fora da folha
+// desenharia fora do bitmap e o tiro sumia (Chagas e TB, QA de 01/12)
+static float shot_row(Laser laser)
+{
+    int row = (int)laser;
+    int rows;
+
+    if (shots_sheet == NULL)
+    {
+        return 0.0f;
+    }
+
+    rows = al_get_bitmap_height(shots_sheet) / SHOT_FRAME;
+
+    if (row < 0)
+    {
+        row = 0;
+    }
+
+    if (row >= rows)
+    {
+        row = rows - 1;
+    }
+
+    return (float)(row * SHOT_FRAME);
+}
+
 // marcas do tratamento sobre a bacteria: o arco ambar esvazia ate a 2a dose
 // e a resistente ganha anel vermelho e um R (#215)
 static void draw_treatment_marks(int index)
@@ -167,7 +169,7 @@ static void draw_treatment_marks(int index)
     if (agents[index].resistant)
     {
         al_draw_circle(x, y, agent_radius(index) + 7.0f, UI_RED, 2.0f);
-        al_draw_text(font, UI_RED, x, y - agent_radius(index) - 18.0f,
+        al_draw_text(font, UI_RED, x, y - agent_radius(index) - 21.0f,
             ALLEGRO_ALIGN_CENTRE, "R");
     }
 
@@ -222,14 +224,37 @@ ALLEGRO_COLOR laser_color(Laser laser)
     }
 }
 
+// com a ficha do scanner no alto o minimapa sai de cena; sem ela, a placa
+// larga do objetivo desce para nao cobrir o minimapa do canto (raia ui1)
+static float notice_y_below_minimap(float y, int card_target, float card_y, int box_w)
+{
+    if (card_target != -1 && card_y < (float)PLAY_H / 2.0f)
+    {
+        return y;
+    }
+
+    if (y >= (float)(MINIMAP_MARGIN + MINIMAP_H))
+    {
+        return y;
+    }
+
+    if ((float)SCREEN_W / 2.0f + (float)box_w / 2.0f
+        <= (float)(SCREEN_W - MINIMAP_MARGIN - MINIMAP_W - 8))
+    {
+        return y;
+    }
+
+    return (float)(MINIMAP_MARGIN + MINIMAP_H + 8);
+}
+
 // aviso de objetivo (OB-01..OB-04): placa no topo do mundo, esmaece no ultimo
 // 0,5 s; com a ficha do scanner em cima, desce para logo abaixo dela
 static void draw_objective_notice(int card_target, float card_y)
 {
     static const char* phase_goals[] = {
-        "Objetivo: elimine as bactérias e chegue ao {destino}",
-        "Objetivo: elimine os vírus e chegue ao {destino}",
-        "Objetivo: elimine os fungos e chegue ao {destino}"
+        "Objetivo: elimine as bactérias e derrote o {chefe}",
+        "Objetivo: elimine os vírus e derrote o {chefe}",
+        "Objetivo: elimine os fungos e derrote o {chefe}"
     };
     float left = objective_notice_left();
     float alpha = 1.0f;
@@ -245,13 +270,37 @@ static void draw_objective_notice(int card_target, float card_y)
         return;
     }
 
-    if (objective_notice_goal() == GOAL_DESTINATION && resistant_isolation_pending())
+    // na luta do chefe a barra de vida e o cartao de entrada ja ocupam o alto da
+    // faixa: nenhum toast entra ali; o aviso volta depois da vitoria, com a
+    // saida aberta (QA de 01/12)
+    if (boss_active())
     {
-        text = "Sem {Reserva}: vá ao {destino}; a equipe isola as resistentes (-15 vitais cada)";
+        return;
+    }
+
+    if (boss_defeated() && level_exit_open())
+    {
+        text = "saída aberta: siga para a saída";
+    }
+    else if (objective_notice_goal() == GOAL_DESTINATION && resistant_isolation_pending())
+    {
+        text = "Sem {Reserva}: a equipe isola as resistentes (-15 vitais cada)";
+    }
+    else if (objective_notice_goal() == GOAL_DESTINATION
+        && level_room_contained(level_current_room()) && !level_exit_open())
+    {
+        // so a sala que estava travada avisa que esta contida; entrada, item e
+        // posto usam a meta do orgao (QA de 01/12)
+        text = "sala contida: siga para a próxima";
+    }
+    else if (objective_notice_goal() == GOAL_DESTINATION && !room_counts_threats())
+    {
+        text = phase >= 0 && phase < (int)(sizeof(phase_goals) / sizeof(phase_goals[0]))
+            ? phase_goals[phase] : "Ameaças eliminadas! Siga para a próxima sala";
     }
     else if (objective_notice_goal() == GOAL_DESTINATION)
     {
-        text = "Ameaças eliminadas! Agora vá ao {destino}";
+        text = "Ameaças eliminadas! Siga para a próxima sala";
     }
     else if (phase >= 0 && phase < (int)(sizeof(phase_goals) / sizeof(phase_goals[0])))
     {
@@ -287,6 +336,7 @@ static void draw_objective_notice(int card_target, float card_y)
             seal_label(0), seal_label(1), seal_label(2));
         seals_w = marked_text_width(seals);
         box_w = text_w > seals_w ? text_w : seals_w;
+        box_y = notice_y_below_minimap(box_y, card_target, card_y, box_w);
         box_x = floorf(((float)SCREEN_W - (float)box_w) / 2.0f);
 
         draw_panel(box_x - UI_PAD, box_y, (float)box_w + 2.0f * UI_PAD, (float)NOTICE_H + line_step,
@@ -299,6 +349,7 @@ static void draw_objective_notice(int card_target, float card_y)
     }
 
     box_x = floorf(((float)SCREEN_W - (float)text_w) / 2.0f);
+    box_y = notice_y_below_minimap(box_y, card_target, card_y, text_w + 2 * UI_PAD);
 
     draw_panel(box_x - UI_PAD, box_y, (float)text_w + 2.0f * UI_PAD, (float)NOTICE_H,
         faded_color(UI_INK, alpha), faded_color(UI_AMBER, alpha));
@@ -306,27 +357,191 @@ static void draw_objective_notice(int card_target, float card_y)
         faded_color(UI_WARM, alpha), text);
 }
 
-// mapa da fase atual com o tinte da fase e o veu azulado ate a altura h;
-// o jogo e os resultados desenham o mesmo fundo; x e y em pixels do mundo
+// fundo das telas antigas (Resultados e Rota, ate a Task 4): a sala atual em
+// tiles do atlas do orgao, com o veu azulado por cima. x e y sao o deslocamento
+// da camera em unidades do mundo.
 void draw_phase_map(float x, float y, float h)
 {
-    load_phase_map(current_phase());
+    ALLEGRO_TRANSFORM saved;
+    ALLEGRO_TRANSFORM scaled;
 
-    if (world_map)
+    al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H,
+        al_map_rgb(10, 12, 18));
+
+    tiles_load(current_phase() - 1);
+
+    al_copy_transform(&saved, al_get_current_transform());
+    al_identity_transform(&scaled);
+    al_scale_transform(&scaled, (float)WORLD_SCALE, (float)WORLD_SCALE);
+    al_compose_transform(&scaled, &saved);
+    al_use_transform(&scaled);
+
+    if (level_current_room() >= 0)
     {
-        ALLEGRO_TRANSFORM saved;
-        ALLEGRO_TRANSFORM scaled;
-
-        al_copy_transform(&saved, al_get_current_transform());
-        al_identity_transform(&scaled);
-        al_scale_transform(&scaled, (float)WORLD_SCALE, (float)WORLD_SCALE);
-        al_compose_transform(&scaled, &saved);
-        al_use_transform(&scaled);
-        al_draw_tinted_bitmap(world_map, phase_has_viruses() ? MAP_TINT_AIRWAY : MAP_TINT,
-            x, y, 0);
-        al_use_transform(&saved);
+        tiles_draw_room(level_current_room(), x, y);
     }
+
+    al_use_transform(&saved);
     al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, h, MAP_VEIL);
+}
+
+// a instrucao do puzzle e o primeiro aviso da sala (level.c): o toast ganha o
+// prefixo "desafio: " e fica 5 s, em vez dos 2,5 s do feedback normal; outro
+// aviso na sala troca o da vez (raia ui1, 02/12)
+static char puzzle_room_toast[256];
+static const char* puzzle_room_source = NULL;
+static double puzzle_room_until = 0.0;
+static int puzzle_room_index = -1;
+
+static const char* room_kind_toast(const char* message)
+{
+    int room = level_current_room();
+    const RoomDef* def = level_room(room);
+
+    if (def == NULL || def->type != ROOM_PUZZLE)
+    {
+        puzzle_room_source = NULL;
+        puzzle_room_index = -1;
+        return message;
+    }
+
+    // entrada na sala: o primeiro aviso e a instrucao do desafio
+    if (message != NULL && message != puzzle_room_source && room != puzzle_room_index)
+    {
+        snprintf(puzzle_room_toast, sizeof(puzzle_room_toast), "desafio: %s", message);
+        puzzle_room_source = message;
+        puzzle_room_until = match_time + 5.0;
+        puzzle_room_index = room;
+        return puzzle_room_toast;
+    }
+
+    // outro aviso chegou: o desafio sai de cena
+    if (message != NULL && message != puzzle_room_source)
+    {
+        puzzle_room_source = NULL;
+        puzzle_room_index = -1;
+        return message;
+    }
+
+    // o feedback do gameplay ja venceu, mas a instrucao segue ate os 5 s
+    if (puzzle_room_source != NULL && match_time < puzzle_room_until)
+    {
+        return puzzle_room_toast;
+    }
+
+    return message;
+}
+
+// cor do aviso de cada familia de ameaca (02/12)
+static ALLEGRO_COLOR threat_color(Species species)
+{
+    switch (species)
+    {
+    case SPECIES_GRAM_POSITIVE:
+        return UI_PURPLE;
+    case SPECIES_GRAM_NEGATIVE:
+        return UI_PINK;
+    case SPECIES_VIRUS:
+        return UI_CYAN;
+    case SPECIES_YEAST:
+    case SPECIES_MOLD:
+        return UI_AMBER;
+    default:
+        return UI_RED;
+    }
+}
+
+// aviso dos ataques assinatura (02/12): pista no chao para a investida, cone
+// para o leque de toxinas, anel para pulsos e o esconderijo do merozoito; o
+// alfa cresce de 0,35 a 0,8 enquanto o aviso corre
+static void draw_telegraphs(void)
+{
+    int i;
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        ALLEGRO_COLOR base;
+        ALLEGRO_COLOR color;
+        float ramp;
+        float alpha;
+        float x;
+        float y;
+
+        if (!agents[i].active || virus_inside(i) || agents[i].hidden_timer > 0.0f
+            || agents[i].windup <= 0.0f || agents[i].windup_total <= 0.0f)
+        {
+            continue;
+        }
+
+        base = threat_color(agents[i].species);
+        ramp = 1.0f - agents[i].windup / agents[i].windup_total;
+
+        if (ramp < 0.0f)
+        {
+            ramp = 0.0f;
+        }
+        else if (ramp > 1.0f)
+        {
+            ramp = 1.0f;
+        }
+
+        alpha = 0.35f + 0.45f * ramp;
+        color = al_map_rgba_f(base.r, base.g, base.b, alpha);
+        x = view_x(agents[i].x);
+        y = view_y(agents[i].y);
+
+        // bacilo (menos a micobacteria, que usa o anel do tiro): pista reta do
+        // tamanho da investida, na direcao travada no comeco do aviso
+        if (species_is_bacterium(agents[i].species)
+            && agents[i].species != SPECIES_MYCOBACTERIUM
+            && agents[i].shape == SHAPE_BACILLUS)
+        {
+            float length = BACILLUS_LUNGE_SPEED * BACILLUS_LUNGE_TIME;
+
+            al_draw_line(x, y, x + agents[i].dx * length, y + agents[i].dy * length,
+                color, 2.0f * agent_radius(i));
+            al_draw_line(x, y, x + agents[i].dx * length, y + agents[i].dy * length,
+                al_map_rgba_f(base.r, base.g, base.b, 0.9f), 1.0f);
+        }
+        // coco: cone do leque de toxinas (TOXIN_FAN_SPREAD para cada lado)
+        else if (agents[i].shape == SHAPE_COCCUS)
+        {
+            float aim = atan2f(player.y - agents[i].y, player.x - agents[i].x);
+            float spread = TOXIN_FAN_SPREAD * (float)M_PI / 180.0f;
+
+            al_draw_filled_triangle(x, y,
+                x + cosf(aim - spread) * TOXIN_RANGE, y + sinf(aim - spread) * TOXIN_RANGE,
+                x + cosf(aim + spread) * TOXIN_RANGE, y + sinf(aim + spread) * TOXIN_RANGE,
+                color);
+            al_draw_line(x, y, x + cosf(aim) * TOXIN_RANGE, y + sinf(aim) * TOXIN_RANGE,
+                al_map_rgba_f(base.r, base.g, base.b, 0.8f), 1.0f);
+        }
+        // virus aglomerado: anel que fecha sobre o aglomerado
+        else if (agents[i].species == SPECIES_VIRUS)
+        {
+            float ring = VIRUS_CLUMP_RADIUS * (1.0f - 0.35f * ramp);
+
+            al_draw_circle(x, y, agent_radius(i) + 6.0f + 5.0f * ramp, color, 2.0f);
+            al_draw_circle(x, y, ring, al_map_rgba_f(base.r, base.g, base.b, alpha * 0.4f),
+                1.0f);
+        }
+        // merozoito: linha curta ate a hemacia onde ele vai se esconder
+        else if (agents[i].species == SPECIES_PLASMODIUM)
+        {
+            if (agents[i].hide_cell >= 0 && agents[agents[i].hide_cell].active)
+            {
+                al_draw_line(x, y, view_x(agents[agents[i].hide_cell].x),
+                    view_y(agents[agents[i].hide_cell].y), color, 2.0f);
+            }
+
+            al_draw_circle(x, y, agent_radius(i) + 6.0f + 5.0f * ramp, color, 2.0f);
+        }
+        // bacilo de Koch: anel que abre antes do tiro teleguiado
+        else
+        {
+            al_draw_circle(x, y, agent_radius(i) + 6.0f + 7.0f * ramp, color, 2.0f);
+        }
+    }
 }
 
 void draw_game()
@@ -354,46 +569,23 @@ void draw_game()
     al_translate_transform(&shake, feel_offset_x() * WORLD_SCALE, feel_offset_y() * WORLD_SCALE);
     al_use_transform(&shake);
 
-    // mapa do mundo deslocado pela camera, atras de destino, agentes e nanobo
-    // recuado: escurecido e com um veu azulado, sem mudar o PNG (#220); a fase
-    // nova troca o mapa no primeiro quadro dela (#89)
-    draw_phase_map(view_offset(camera.x), view_offset(camera.y), (float)PLAY_H);
-
     // daqui ate o fim do mundo tudo e desenhado em pixels do mundo, ampliado
     al_identity_transform(&world);
     al_scale_transform(&world, (float)WORLD_SCALE, (float)WORLD_SCALE);
     al_compose_transform(&world, &shake);
     al_use_transform(&world);
 
-    // destino da fase: anel e rotulo visiveis desde o inicio (#26)
-    al_draw_filled_circle(view_x(DESTINATION_X), view_y(DESTINATION_Y), DESTINATION_RADIUS,
-        al_map_rgb(40, 34, 18));
-    al_draw_circle(view_x(DESTINATION_X), view_y(DESTINATION_Y), DESTINATION_RADIUS,
-        UI_AMBER, 3);
-    al_draw_text(font, UI_AMBER, view_x(DESTINATION_X),
-        view_y(DESTINATION_Y) - 40, ALLEGRO_ALIGN_CENTRE, "destino");
+    // a sala atual (e a vizinha durante o deslize) em tiles do atlas do orgao
+    tiles_load(current_phase() - 1);
 
-    // correnteza: tracos claros que andam na direcao do fluxo (#237)
+    if (level_transition_active())
     {
-        const Phase* ph = &phases[current_phase() - 1];
-        int c;
-        int k;
-
-        for (c = 0; c < ph->current_count; c++)
-        {
-            const Current* cur = &ph->currents[c];
-            float w = cur->x1 - cur->x0;
-            float h = cur->y1 - cur->y0;
-
-            for (k = 0; k < 40; k++)
-            {
-                float sx = cur->x0 + fmodf((float)(k * 97) + (float)match_time * cur->vx, w);
-                float sy = cur->y0 + fmodf((float)(k * 37), h);
-
-                al_draw_line(view_x(sx), view_y(sy), view_x(sx) + 6.0f, view_y(sy),
-                    al_map_rgba_f(0.18f, 0.18f, 0.2f, 0.18f), 1.0f);
-            }
-        }
+        tiles_draw_room(level_transition_from(), view_offset(camera.x), view_offset(camera.y));
+        tiles_draw_room(level_transition_to(), view_offset(camera.x), view_offset(camera.y));
+    }
+    else if (level_current_room() >= 0)
+    {
+        tiles_draw_room(level_current_room(), view_offset(camera.x), view_offset(camera.y));
     }
 
     // perigos: biofilme amarelado e nuvem de endotoxina arroxeada, por baixo dos agentes (#237)
@@ -423,6 +615,33 @@ void draw_game()
         }
     }
 
+    // pilus do plasmidio (Task 9): a linha visivel entre a doadora e as
+    // vizinhas, pulsando ate a resistencia passar; por baixo dos agentes
+    {
+        int pairs = puzzle_pilus_count();
+
+        for (i = 0; i < pairs; i++)
+        {
+            float x1;
+            float y1;
+            float x2;
+            float y2;
+
+            if (!puzzle_pilus_pair(i, &x1, &y1, &x2, &y2))
+            {
+                continue;
+            }
+
+            al_draw_line(view_x(x1), view_y(y1), view_x(x2), view_y(y2),
+                al_map_rgba_f(0.55f, 0.95f, 0.85f, 0.55f), 1.0f);
+            al_draw_filled_circle(view_x(x2), view_y(y2), 2.0f,
+                al_map_rgba_f(0.55f, 0.95f, 0.85f, 0.75f));
+        }
+    }
+
+    // avisos dos ataques assinatura ficam no chao, abaixo dos agentes (02/12)
+    draw_telegraphs();
+
     for (i = 0; i < agents_total(); i++)
     {
         // agente neutralizado sai do desenho; o virus de dentro da celula e
@@ -432,7 +651,10 @@ void draw_game()
             continue;
         }
 
-        is_bacteria = species_is_bacterium(agents[i].species);
+        // a micobacteria e bactéria para as regras, mas tem sprite e leitura
+        // proprios (BAAR): nao entra no caminho do coco cinza nem no Gram
+        is_bacteria = species_is_bacterium(agents[i].species)
+            && agents[i].species != SPECIES_MYCOBACTERIUM;
 
         // sombra de contato: o agente deixa de parecer colado no fundo (#220);
         // no tamanho de cada especie, do virus de 16 px a celula de 64 (#235)
@@ -458,7 +680,9 @@ void draw_game()
 
             if (stained)
             {
-                tint = agents[i].species == SPECIES_GRAM_POSITIVE ? GRAM_POS_TINT : GRAM_NEG_TINT;
+                // a leitura errada da estacao de Gram tinge a Gram+ de rosa (Task 9)
+                tint = agents[i].species == SPECIES_GRAM_POSITIVE && !agents[i].misread
+                    ? GRAM_POS_TINT : GRAM_NEG_TINT;
             }
 
             al_draw_tinted_bitmap(bacteria_sprite(agents[i].shape, agents[i].variant), tint,
@@ -469,7 +693,8 @@ void draw_game()
             {
                 al_draw_circle(view_x(agents[i].x), view_y(agents[i].y),
                     (float)AGENT_RADIUS + 2.0f,
-                    agents[i].species == SPECIES_GRAM_POSITIVE ? UI_PURPLE : UI_PINK, 1.0f);
+                    agents[i].species == SPECIES_GRAM_POSITIVE && !agents[i].misread
+                        ? UI_PURPLE : UI_PINK, 1.0f);
             }
 
             draw_treatment_marks(i);
@@ -508,12 +733,49 @@ void draw_game()
             else
             {
                 ALLEGRO_BITMAP* bmp = species_sprite(agents[i].species, agents[i].variant);
+                float w = (float)al_get_bitmap_width(bmp);
+                float h = (float)al_get_bitmap_height(bmp);
+                float scale = 1.0f;
 
-                al_draw_bitmap(bmp, view_x(agents[i].x) - (float)(al_get_bitmap_width(bmp) / 2),
-                    view_y(agents[i].y) - (float)(al_get_bitmap_height(bmp) / 2), 0);
+                // aviso do broto: a levedura incha de 1,0 a YEAST_SWELL (02/12)
+                if (agents[i].species == SPECIES_YEAST && agents[i].windup > 0.0f
+                    && agents[i].windup_total > 0.0f)
+                {
+                    float swell = 1.0f - agents[i].windup / agents[i].windup_total;
+
+                    scale = 1.0f + (YEAST_SWELL - 1.0f) * swell;
+                }
+
+                al_draw_scaled_bitmap(bmp, 0.0f, 0.0f, w, h,
+                    view_x(agents[i].x) - w * scale / 2.0f,
+                    view_y(agents[i].y) - h * scale / 2.0f,
+                    w * scale, h * scale, 0);
             }
 
             draw_fungus_marks(i);
+            continue;
+        }
+
+        // parasitas dos casos 2 a 4: silhueta ate a primeira leitura, depois o
+        // sprite pela especie (Task 11)
+        if ((agents[i].species == SPECIES_PLASMODIUM
+            || agents[i].species == SPECIES_TRYPANOSOMA
+            || agents[i].species == SPECIES_MYCOBACTERIUM) && agents[i].layers == 0)
+        {
+            draw_fungus_silhouette(i);
+            draw_treatment_marks(i);
+            continue;
+        }
+
+        // gametócito da malária: folha de 2 quadros de 16x16 (spec 01/12 §3)
+        if (agents[i].species == SPECIES_PLASMODIUM
+            && agents[i].stage == STAGE_GAMETOCYTE && gametocyte_sprite != NULL)
+        {
+            int frame = (int)(match_time / 0.3) % 2;
+
+            al_draw_bitmap_region(gametocyte_sprite, (float)(frame * 16), 0.0f, 16.0f, 16.0f,
+                view_x(agents[i].x) - 8.0f, view_y(agents[i].y) - 8.0f, 0);
+            draw_treatment_marks(i);
             continue;
         }
 
@@ -525,16 +787,85 @@ void draw_game()
                 + (agents[i].species == SPECIES_CELL ? 8.0f : 2.0f);
             ALLEGRO_COLOR tint = al_map_rgb_f(1.0f, 1.0f, 1.0f);
 
+            // hemacia com esquizonte: a arte propria da celula infectada
+            if (agents[i].species == SPECIES_CELL)
+            {
+                int p = cell_virus(i);
+
+                if (p != -1 && agents[p].species == SPECIES_PLASMODIUM
+                    && agents[i].layers > 0)
+                {
+                    bmp = infected_cell_sprite;
+                }
+            }
+
+            // macrofago infectado: a arte propria depois da primeira leitura
+            // (spec 01/12 §3)
+            if (agents[i].species == SPECIES_MACROPHAGE
+                && infected_macrophage_sprite != NULL && agents[i].layers > 0)
+            {
+                int p = cell_virus(i);
+
+                if (p != -1 && agents[p].species == SPECIES_TRYPANOSOMA)
+                {
+                    int frame = (int)(match_time / 0.3) % 2;
+
+                    al_draw_bitmap_region(infected_macrophage_sprite,
+                        (float)(frame * 32), 0.0f, 32.0f, 32.0f,
+                        view_x(agents[i].x) - 16.0f, view_y(agents[i].y) - 16.0f, 0);
+                    draw_treatment_marks(i);
+                    continue;
+                }
+            }
+
+            // o MDR é o mesmo bacilo, em tom mais escuro (spec 01/12 §3)
+            if (agents[i].species == SPECIES_MYCOBACTERIUM && agents[i].mdr)
+            {
+                tint = al_map_rgb_f(0.55f, 0.55f, 0.68f);
+            }
+
             al_draw_tinted_scaled_bitmap(bmp, tint, 0.0f, 0.0f,
                 (float)al_get_bitmap_width(bmp), (float)al_get_bitmap_height(bmp),
                 view_x(agents[i].x) - size / 2.0f, view_y(agents[i].y) - size / 2.0f,
                 size, size, 0);
         }
 
+        // ninho de amastigotas dentro da celula do musculo (Task 11): so depois
+        // de a celula ser lida, senao o ninho entregava a resposta
+        if (agents[i].species == SPECIES_CELL && cell_virus(i) != -1
+            && agents[cell_virus(i)].species == SPECIES_TRYPANOSOMA
+            && agents[i].layers > 0)
+        {
+            float nw = (float)al_get_bitmap_width(amastigote_nest_sprite);
+
+            al_draw_bitmap(amastigote_nest_sprite, view_x(agents[i].x) - nw / 2.0f,
+                view_y(agents[i].y) - nw / 2.0f, 0);
+        }
+
+        // bacilo de Koch dentro do macrofago: so aparece depois do Ziehl-Neelsen
+        if (agents[i].species == SPECIES_MACROPHAGE)
+        {
+            int b = cell_virus(i);
+
+            // o item Ziehl-Neelsen e o modulo do scanner: com ele, o BAAR
+            // aparece no macrofago mesmo fora da estacao (Task 11)
+            if (b != -1 && (agents[b].layers > 0 || case_has_item(ITEM_ZIEHL)))
+            {
+                ALLEGRO_BITMAP* mb = species_sprite(SPECIES_MYCOBACTERIUM, agents[b].variant);
+
+                al_draw_scaled_bitmap(mb, 0.0f, 0.0f,
+                    (float)al_get_bitmap_width(mb), (float)al_get_bitmap_height(mb),
+                    view_x(agents[i].x) - 8.0f, view_y(agents[i].y) - 8.0f,
+                    16.0f, 16.0f, 0);
+                draw_treatment_marks(b);
+            }
+        }
+
         // celula infectada (#85, #87): o virus pisca la dentro, no ritmo de
         // LYSOGENIC_BLINK; no eclipse ele ja fez copias e a celula pulsa vermelha,
         // o aviso de que vai romper; depois da leitura, o arco ambar mostra o tempo
-        if (agents[i].species == SPECIES_CELL && cell_virus(i) != -1)
+        if (agents[i].species == SPECIES_CELL && cell_virus(i) != -1
+            && agents[cell_virus(i)].species == SPECIES_VIRUS)
         {
             int v = cell_virus(i);
             float cx = view_x(agents[i].x);
@@ -582,6 +913,9 @@ void draw_game()
                 by + 3.0f, UI_RED);
         }
     }
+
+    // o chefe da sala fica por cima dos agentes e abaixo do nanobo (Task 7)
+    draw_boss();
 
     // dica do tutorial presa ao agente: some no primeiro scan, volta no tiro sem leitura (#219)
     if (tutorial_hint_target() != -1)
@@ -651,7 +985,7 @@ void draw_game()
         py = view_y(projectiles[i].y);
 
         al_draw_tinted_scaled_rotated_bitmap_region(shots_sheet,
-            (float)(frame * SHOT_FRAME), (float)((int)projectiles[i].laser * SHOT_FRAME),
+            (float)(frame * SHOT_FRAME), shot_row(projectiles[i].laser),
             (float)SHOT_FRAME, (float)SHOT_FRAME, al_map_rgb_f(1.0f, 1.0f, 1.0f),
             (float)SHOT_FRAME / 2.0f, (float)SHOT_FRAME / 2.0f, px, py, 1.0f, 1.0f,
             atan2f(projectiles[i].dy, projectiles[i].dx), 0);
@@ -684,6 +1018,39 @@ void draw_game()
             continue;
         }
 
+        // cuspe caseoso do linfonodo: a mesma gota, em tom caseoso (02/12)
+        if (enemy_shots[i].kind == SHOT_CASEUM)
+        {
+            al_draw_tinted_bitmap(toxin_sprite, al_map_rgb_f(0.86f, 0.82f, 0.62f),
+                px - 4.0f, py - 4.0f, 0);
+            continue;
+        }
+
+        // broto cuspido pela levedura: a gota em tom de levedura (02/12)
+        if (enemy_shots[i].kind == SHOT_BUD)
+        {
+            al_draw_tinted_bitmap(toxin_sprite, al_map_rgb_f(0.95f, 0.78f, 0.45f),
+                px - 4.0f, py - 4.0f, 0);
+            continue;
+        }
+
+        // tiro teleguiado do bacilo de Koch: a gota em tom de bacilo (02/12)
+        if (enemy_shots[i].kind == SHOT_HOMING)
+        {
+            al_draw_tinted_bitmap(toxin_sprite, al_map_rgb_f(0.92f, 0.55f, 0.55f),
+                px - 4.0f, py - 4.0f, 0);
+            continue;
+        }
+
+        // virion do aglomerado: o sprite do virus em voo, sem cair livre (02/12)
+        if (enemy_shots[i].kind == SHOT_CLUMP)
+        {
+            al_draw_scaled_bitmap(virus_sprite, 0.0f, 0.0f,
+                (float)al_get_bitmap_width(virus_sprite), (float)al_get_bitmap_height(virus_sprite),
+                px - 5.0f, py - 5.0f, 10.0f, 10.0f, 0);
+            continue;
+        }
+
         // toxina: a gota de 8x8 centrada no projetil (#241)
         al_draw_bitmap(toxin_sprite, px - 4.0f, py - 4.0f, 0);
     }
@@ -693,6 +1060,51 @@ void draw_game()
     // o resto da tela nao treme
     al_identity_transform(&shake);
     al_use_transform(&shake);
+
+    // avisos dos puzzles (Task 9), na tela: o termometro do ciclo, as cargas
+    // do Ataque T e a contagem do pilus
+    {
+        float cycle = puzzle_cycle_progress();
+        int charges = puzzle_hidden_charges();
+        char line[48];
+
+        if (cycle >= 0.0f)
+        {
+            float tx = (float)SCREEN_W - 96.0f;
+            float ty = 18.0f;
+            float th = 88.0f;
+            float warn = puzzle_cycle_warning();
+            float fill = fmaxf(fminf(cycle, 1.0f), 0.0f);
+            ALLEGRO_COLOR color = warn > 0.0f ? UI_RED : UI_AMBER;
+            float fh;
+
+            ui_text(UI_DIM, tx - 8.0f, ty - 2.0f, 0, "CICLO");
+            al_draw_filled_rectangle(tx, ty + 16.0f, tx + 12.0f, ty + th, UI_INK);
+            al_draw_rectangle(tx, ty + 16.0f, tx + 12.0f, ty + th, UI_FRAME, 1.0f);
+
+            fh = (th - 20.0f) * fill;
+            al_draw_filled_rectangle(tx + 2.0f, ty + th - 2.0f - fh, tx + 10.0f,
+                ty + th - 2.0f, color);
+
+            al_draw_filled_circle(tx + 6.0f, ty + th + 8.0f, 9.0f, color);
+            al_draw_circle(tx + 6.0f, ty + th + 8.0f, 9.0f, UI_FRAME, 1.0f);
+        }
+
+        if (charges >= 0)
+        {
+            snprintf(line, sizeof(line), "Ataque T: %d cargas", charges);
+            draw_panel(16.0f, 16.0f, (float)ui_text_width(line) + 24.0f, 30.0f,
+                UI_INK, UI_FRAME);
+            ui_text(charges > 0 ? UI_WARM : UI_RED, 28.0f, 23.0f, 0, line);
+        }
+        else if (puzzle_pilus_count() > 0)
+        {
+            snprintf(line, sizeof(line), "pilus: %d s", (int)ceilf(puzzle_pilus_left()));
+            draw_panel(16.0f, 16.0f, (float)ui_text_width(line) + 24.0f, 30.0f,
+                UI_INK, UI_FRAME);
+            ui_text(UI_WARM, 28.0f, 23.0f, 0, line);
+        }
+    }
 
     // flash vermelho curto na faixa do mundo ao levar dano (#221)
     if (feel_flash_time > 0.0f)
@@ -707,8 +1119,14 @@ void draw_game()
     card_target = scan_card_target(&card_from_cursor);
     card_y = card_target != -1 ? scan_card_y(card_target) : -1.0f;
 
-    // feedback educacional curto da ultima decisao (#178), com placa de fundo
-    message = feedback_text();
+    // feedback educacional curto da ultima decisao (#178), com placa de fundo;
+    // so na fase: a pausa e as telas de fim nao herdam a placa (QA de 01/12)
+    message = game_get_scene() == GAME_SCENE_GAME ? feedback_text() : NULL;
+
+    if (game_get_scene() == GAME_SCENE_GAME)
+    {
+        message = room_kind_toast(message);
+    }
 
     if (message != NULL)
     {
@@ -728,21 +1146,6 @@ void draw_game()
 
     // o aviso de objetivo fica no topo; o feedback continua embaixo (#246)
     draw_objective_notice(card_target, card_y);
-
-    // marca o destino quando ele esta fora da faixa visivel (#19), sem passar
-    // por baixo da ficha do scanner
-    if (card_target == -1)
-    {
-        draw_destination_hint(0.0f, (float)PLAY_H);
-    }
-    else if (card_y > (float)PLAY_H / 2.0f)
-    {
-        draw_destination_hint(0.0f, card_y);
-    }
-    else
-    {
-        draw_destination_hint(card_y + (float)CARD_H, (float)PLAY_H);
-    }
 
     // a ficha fica dentro do recorte do mundo: nada dela vaza para o HUD
     if (card_target != -1)

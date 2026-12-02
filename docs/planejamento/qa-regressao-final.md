@@ -105,3 +105,44 @@ Build testado: cópia limpa da branch `master`, clonada em 30/11/2026, no commit
 | Áudio | aprovado por escuta: música de fundo e os seis efeitos sonoros funcionam nos eventos correspondentes |
 
 Os resultados acima são relatos do teste manual realizado em 30/11/2026. Não substituem nem alteram os números do harness e dos roteiros automatizados descritos nas seções anteriores. Não foram registradas falhas durante essa rodada manual.
+
+## Branch feat/evolucao-relatorio (29/11)
+
+Regressão da branch que implementou o relatório de evolução (onze tarefas: bots da Fase 3, alerta compartilhado, pulso do scanner, encontros por sala, salas com portas, arte das paredes, rota pelo corpo, protocolos, desafio do dia, diário no menu e a calibração final). Build: `feat/evolucao-relatorio` em `a00ddcb` mais os documentos desta seção. Capturas em `.superpowers/sdd/2026-11-28-evolucao-relatorio/shots/T11/` (fora do git).
+
+### Portões
+
+| Portão | Resultado |
+|---|---|
+| `Debug\|x64` e `Release\|x64` (Rebuild) | 0 avisos de compilador; só o MSB8028 ambiental no Debug |
+| Harness (`../Nanobo-testes/build_harness.sh`) | **744 passaram, 0 falharam**; 0 avisos em /W4 |
+| Registro de textos (`conferir_textos.py`) | 0 literais sem linha, 0 linhas sem texto |
+| Bots, 1000 partidas, sem protocolos | Fase 1 leitor **59 %** / chute 4 % (meta 55–75 % e ≤ 10 %); Fase 2 (77) 100 % / 10 %, (60) 100 % / 0 %; Fase 3 (70) 95 % / 6 %, (50) 87 % / 2 % |
+| Bots, 1000 partidas, com os quatro protocolos | Fase 1 50 % / 1 %; Fase 2 (77) 100 % / 10 %, (60) 100 % / 0 %; Fase 3 (70) 91 % / 6 %, (50) 82 % / 2 % |
+| Memória do Release (`medir_memoria.ps1` antes do jogo) | pico **90,62 MB** na carga, ~74 MB na Fase 1 (meta ≤ 100 MB) |
+| Instalador (`gerar_instalador.ps1`) | Release sem avisos; `.vdproj` e `dist\Nanobo` conferem (60 arquivos, 16,63 MB); `Nanobo-1.0.0.msi` gerado (8,29 MB) |
+
+### Roteiro de telas (Debug, `qa_jogo.ps1`)
+
+| Critério | Resultado | Captura |
+|---|---|---|
+| Menu com seis botões em duas linhas, foco âmbar | ok: INICIAR, DESAFIO DO DIA, PROTOCOLOS / COMO JOGAR, RECORDES, DIARIO | `a01_menu` |
+| Painel PROTOCOLOS | ok: quatro linhas desligadas, bônus +0% | `a02_protocolos` |
+| Painel RECORDES (Top 10) | ok | `a03_recordes` |
+| Painel DIARIO vazio e com anotações | ok: "nenhuma anotação ainda"; depois da partida, dois interlúdios e a Anotação 1 | `a04_diario`, `b01_diario_cheio` |
+| Como jogar, página de armas pelo órgão | ok: `Sangue:`, `Vias aéreas:`, `Pulmão:` | `a13_comojogar_armas` |
+| Fase 1 com a sala 0 travada | ok: aviso "a sala se fechou", objetivo e selos | `a06_fase1` |
+| Resultados da Fase 1 e rota | ok: "a seguir: escolha a rota"; a rota mostra o corpo, os dois botões e o custo de cada um | `a08_resultados1`, `a09_rota`, `b02_rota_pulmao` |
+| Rota VIAS AEREAS até a Vitória | ok: interlúdio do vírus, pausa, "Fase 2 concluída", pulmão com o interlúdio e a Anotação 1, "Fase 3 concluída" com "+1 da espera", Vitória com nome e Top 10 (posição 2) | `a10` a `a20` |
+| Rota PULMAO | ok: pulmão em 2º ("Fase 2 concluída", "a seguir: vírus nas vias aéreas"), vias aéreas em 3º | `b03` a `b05` |
+| Game Over (`G`) e reinício | ok: Game Over com o motivo; NOVA PARTIDA abre a abertura do hospital | `b06_gameover`, `b07_reinicio` |
+
+O `nanobo_ranking.txt` foi copiado antes e restaurado depois; o `nanobo_diario.txt` criado pelo roteiro foi apagado (não existia antes).
+
+### O que não foi verificado
+
+- **Áudio de ouvido:** música e SFX não foram ouvidos nesta regressão.
+- **Jogo de verdade por uma pessoa:** as fases foram concluídas com `F`; o pulso do scanner, a trava das salas, a rota e os protocolos foram exercitados pelo harness e pelos bots, não por quem joga. A Fase 1 está calibrada para o bot (59 %, 3–4 pontos acima do piso); o dono deve confirmar a dificuldade jogando.
+- **Desafio do dia na tela:** coberto pelo harness (mesma semente, mesma disposição); não foi capturado.
+- **Máquina limpa e instalação do `.msi`:** o instalador foi gerado e conferido, mas não instalado numa máquina sem Visual Studio.
+- **Memória fora da Fase 1:** o Release não tem a tecla F, então a rota e as Fases 2 e 3 não entraram na medição.

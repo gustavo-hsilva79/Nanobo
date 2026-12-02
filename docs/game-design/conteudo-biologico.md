@@ -65,6 +65,153 @@ Este documento limita o conteúdo ao que apoia a decisão do jogador. Separa fat
 - **Bolor:** *Aspergillus fumigatus*, formado por filamentos (**hifas**) que crescem e soltam **esporos** (no texto do jogo, "esporo", não "conídio"), que viram colônias novas. O conjunto de hifas é o micélio (OpenStax, Fungi).
 - **Oportunismo:** os esporos estão no ar, a maioria das pessoas os inala sem adoecer, e a forma invasiva atinge sobretudo quem tem a defesa enfraquecida ([CDC, aspergilose](https://www.cdc.gov/aspergillosis/about/); [CDC, prevenção](https://www.cdc.gov/aspergillosis/prevention)). **Enquadramento correto (CC-05c): o risco vem da defesa fraca, não de mais esporos inalados**; a redação "quanto pior o paciente chega, mais esporos se instalam" inverte a causa e vira "quanto mais fraco o paciente, mais fácil para os esporos se instalarem" (**pendente de redação**). Em texto de criptococo, não escrever que ele "só" aproveita organismo enfraquecido: *C. gattii* também afeta pessoas saudáveis ([MSD Manual](https://www.msdmanuals.com/pt/casa/infec%C3%A7%C3%B5es/infec%C3%A7%C3%B5es-f%C3%BAngicas/criptococose); [Ministério da Saúde](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/c/criptococose)). No jogo, a carga inicial de esporos depende dos sinais vitais ao fim da Fase 2 e das cargas de Reserva gastas: é **regra de jogo**. O jogo **não afirma** que o antibiótico causa aspergilose; o CDC liga "doses altas de antibióticos" a risco fúngico em geral, não à aspergilose especificamente ([CDC, fatores de risco](https://www.cdc.gov/fungal/risk-factors/index.html)).
 
+## Nanobô 3.0 — casos, órgãos e chefes (30/11/2026)
+
+> **Vigente para o 3.0.** Base: a pesquisa de 29/11 em `.hermes/pesquisa-nanobo3-2026-11-29/biologia-fases-chefes.md` e as fontes já verificadas nas seções do 2.0 acima. O método da pesquisa: "(snippet)" é o que foi visto só no resumo de busca; o resto foi lido na página. As afirmações só com trecho de busca ou marcadas **NÃO verificado** não entram em texto do jogo com nome de remédio nem com mecanismo incerto, conforme a spec §8.6. O jogo apresenta toda arma como **regra do jogo, inspirada em** um remédio ou uma prática real; nenhuma arma recomenda tratamento.
+
+### Léo — coração e a vegetação da endocardite
+
+- **Como a vegetação nasce:** o endotélio lesado libera fator tecidual e o corpo monta uma vegetação estéril de plaquetas e fibrina; os micróbios aderem por adesinas, se multiplicam e a vegetação amadurece ([MSD Manual, endocardite infecciosa](https://www.msdmanuals.com/pt/profissional/doen%C3%A7as-cardiovasculares/endocardite/endocardite-infecciosa)).
+- **Biofilme:** muitos colonizadores produzem biofilmes de polissacarídeos que os protegem das defesas imunitárias e impedem a penetração de antibióticos (mesma página).
+- **Agentes:** *S. aureus* e estreptococos causam 80–90% dos casos; *S. aureus* é dos poucos que infectam válvulas normais. O lado esquerdo (aórtico, mitral) é o mais comum; o direito (tricúspide) é típico em usuários de droga injetável. Fragmentos viram êmbolos para rins, baço e cérebro (pulmão, no lado direito) (MSD).
+- **Tratamento real:** antibiótico IV prolongado (cerca de 2 a 8 semanas) e cirurgia quando necessário (desbridamento, reparo ou troca de válvula) (MSD). **Fibrinolítico não é tratamento de endocardite**; o Bisturi do jogo representa a cirurgia.
+- **Válvula e fluxo:** as válvulas garantem o fluxo unidirecional ([OpenStax A&P 2e, 19.1](https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy)).
+- **Coágulo:** a fibrina vem do fibrinogênio pela trombina, e a plasmina degrada a fibrina; um pedaço de trombo que se solta é um êmbolo ([OpenStax A&P 2e, 18.5](https://openstax.org/books/anatomy-and-physiology-2e/pages/18-5-hemostasis)).
+- **No jogo:** a arena abre e fecha no ritmo do coração e a corrente vai num sentido só; a armadura de plaquetas e fibrina só cai com o Bisturi (item do órgão), e o núcleo em biofilme pede 3 doses do antibiótico, com a regra de 2 doses e resistência. O chefe solta cocos; os êmbolos que chegam à saída custam vitais. **Regra do jogo**, com a cirurgia como inspiração.
+
+### Vias aéreas — VSR e o sincício
+
+- **Sincício:** a proteína de superfície do VSR funde células do hospedeiro em "multinucleated giant cells called syncytia". Quase todos se infectam até os 2 anos; é grave em bebês e, em adultos, costuma ser como um resfriado ([OpenStax Microbiology, 22.3](https://openstax.org/books/microbiology/pages/22-3-viral-infections-of-the-respiratory-tract)). A spec §8.6 acrescenta os idosos ao grupo de risco; o jogo diz "bebês e idosos".
+- **Proteína F e epitélio:** a proteína F na membrana da célula infectada promove a fusão célula-célula; a descamação do epitélio e a obstrução de bronquíolos aparecem em trecho de busca ([PMC3749528](https://pmc.ncbi.nlm.nih.gov/articles/PMC3749528)) — **snippet**, não usado como mecanismo no texto do jogo.
+- **Brasil:** o VSR causa cerca de 80% das bronquiolites em menores de 2 anos, e o SUS incorporou nirsevimabe para prematuros e vacina para gestantes (trecho de busca, [Agência Brasil](https://agenciabrasil.ebc.com.br/saude/noticia/2025-02/sus-incorpora-vacina-contra-virus-sincicial-respiratorio)) — **snippet**; o jogo não cita números nem vacinas.
+- **No Léo:** aos 16 anos a infecção costuma ser leve; no jogo ela pesa porque a defesa dele está fraca (spec §8.6). **No jogo:** o vírus livre é neutralizado por anticorpos; a célula infectada é destruída pelo Ataque T; o tempo do vírus dentro da célula representa a multiplicação antes da ruptura; o chefe é o sincício, com núcleos como ponto fraco e uma rajada de vírus com aviso. **Regra do jogo.**
+- **Latência:** o VSR não estabelece latência; no jogo, o tempo do vírus dentro da célula representa a multiplicação antes da ruptura. A comparação com a catapora (latência real, nos nervos) fica só na anotação 7 e não descreve o VSR.
+
+### Pulmão — Aspergillus invasivo
+
+- **Aspergiloma ≠ aspergilose invasiva:** o aspergiloma é uma bola fúngica pulmonar cavitária, muitas vezes sequela de uma condição prévia como a tuberculose; é uma massa de hifas que geralmente fica na cavidade, pode causar hemoptise e **não responde à terapia antifúngica sistêmica**; a cirurgia pode ser necessária. A aspergilose invasiva é angioinvasiva, ocorre em neutropênicos e é tratada com voriconazol ([MSD Manual, aspergilose](https://www.msdmanuals.com/pt/profissional/doen%C3%A7as-infecciosas/fungos/aspergilose)).
+- **Frequência:** cerca de 70% dos aspergilomas vêm de TB prévia, em trecho de busca ([PMC8560104](https://pmc.ncbi.nlm.nih.gov/articles/PMC8560104)) — **snippet**; não usado no jogo.
+- **Esporos:** estão em todo lugar e são inalados todo dia; a aspergilose **não passa de pessoa a pessoa** ([CDC, aspergilose](https://www.cdc.gov/aspergillosis/about/index.html)).
+- **Invasão:** conídios de *Aspergillus* de 2–3 µm escapam da depuração mucociliar; as hifas invadem o epitélio e depois os vasos, com trombose e necrose ([PMC4823921](https://pmc.ncbi.nlm.nih.gov/articles/PMC4823921/)).
+- **No Léo (defesa fraca):** o chefe é a **colônia invasiva** (a corrida da hifa até o vaso), não o aspergiloma de cavidade. **No jogo:** as hifas correm para o vaso, o Bisturi corta as amarras, a Perfuração fere o núcleo e o chefe solta leques de esporos. **Regra do jogo.**
+- **A Perfuração:** inspirada na anfotericina B, que se liga ao ergosterol e forma poros (ver §"Fase 3 — fungos no pulmão"). O jogo **não afirma** que a anfotericina B é o tratamento da aspergilose invasiva: a referência clínica acima cita o voriconazol, e a arma do jogo é uma regra inspirada no mecanismo dos poliênicos.
+
+### Intestino — *C. difficile* e a pseudomembrana
+
+- **Comensal que cresce demais:** o *C. difficile* cresce quando a microbiota normal é perturbada pelo uso prolongado de antibiótico; o transplante fecal tem mais de 90% de sucesso ([OpenStax Microbiology, 24.3](https://openstax.org/books/microbiology/pages/24-3-bacterial-infections-of-the-gastrointestinal-tract)).
+- **Risco e esporo:** o risco é até 10 vezes maior durante o antibiótico e no mês seguinte; a disrupção da microbiota pode durar meses; os esporos sobrevivem meses a anos ([CDC, *C. diff*](https://www.cdc.gov/c-diff/about/index.html)).
+- **Competição:** a microbiota residente compete por sítios de ligação e nutrientes ([OpenStax Microbiology, 17.1](https://openstax.org/books/microbiology/pages/17-1-physical-defenses)).
+- **Toxinas:** as toxinas TcdA e TcdB matam células epiteliais; a colite pseudomembranosa é uma pseudomembrana de fibrina, células mortas e leucócitos (OpenStax 24.3).
+- **Espectro estreito:** o antibiótico de espectro estreito que poupa a microbiota (exemplo citado na pesquisa) está **NÃO verificado**; o jogo não nomeia remédio e usa a classe como regra.
+- **No jogo:** a microbiota aliada cai com o antibiótico do caso, com a Reserva gasta e com tiros errados; o esporo germina nos lugares sem aliado (competição por espaço); a pseudomembrana é o chefe, com manchas de toxina que deixam o chão lento e esporos que acordam quando um aliado morre. **Regra do jogo.**
+
+### Malária — *Plasmodium vivax*
+
+- **Brasil:** cerca de 99,9% dos casos de 2023 estavam na Amazônia e o *P. vivax* respondia por 80–84% (trecho de busca, [Boletim Epidemiológico, MS](https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/boletins/epidemiologicos/edicoes/2024/boletim-epidemiologico-volume-55-no-01)) — **snippet**. A spec §8.6 fixa "no Brasil é sobretudo *P. vivax*"; o jogo não cita porcentagens.
+- **Vetor:** a malária é transmitida pela fêmea do *Anopheles*; o *P. vivax* domina fora da África subsaariana; há ACT para *P. falciparum* e as vacinas RTS,S e R21 ([OMS, malária](https://www.who.int/news-room/fact-sheets/detail/malaria)).
+- **Ciclo:** esporozoítos → fígado (esquizontes → merozoítos) → hemácias (o esquizonte rompe e libera merozoítos); gametócitos vão para o mosquito; *P. vivax* e *P. ovale* têm **hipnozoítos dormentes no fígado**, que causam recaídas ([CDC DPDx, malária](https://www.cdc.gov/dpdx/malaria/index.html)).
+- **Febre em ciclo:** a liberação sincronizada causa febre em ciclos de cerca de 2 dias (terçã, vivax/ovale) ou 3 dias (quartã, malariae) ([OpenStax Microbiology, 25.4](https://openstax.org/books/microbiology/pages/25-4-parasitic-infections-of-the-circulatory-and-lymphatic-systems)).
+- **Tratamento real:** o esquema do SUS para vivax (dois remédios, um deles para atingir os hipnozoítos, com teste de G6PD antes) está só em trecho de busca ([MS, esquemas de tratamento](https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/svsa/malaria/tratamento/esquemas-recomendados-para-o-tratamento-da-malaria-no-brasil.pdf)) — **snippet**; o jogo não nomeia esses remédios. A **Cura radical** é a regra do jogo para o hipnozoíto, inspirada no tratamento da fase hepática.
+- **No jogo:** salas do fígado com hepatócitos e hipnozoítos; salas do sangue com hemácias que estouram em ciclo e o termômetro da febre; chefe esquizonte com ondas de merozoítos; o hipnozoíto deixado para trás volta como recaída na 2ª fase do chefe. **Regra do jogo.**
+
+### Chagas — *Trypanosoma cruzi*
+
+- **Transmissão:** vetorial (fezes do barbeiro em ferida ou mucosa), oral (alimento ou bebida contaminados), congênita, transfusão/transplante e acidental. Fase aguda: febre prolongada e sinal na porta de entrada; fase crônica (anos depois): cardíaca ou digestiva. Tratamento: benznidazol (SUS), com nifurtimox como alternativa ([Ministério da Saúde, doença de Chagas](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/doenca-de-chagas)).
+- **Fases e eficácia:** nifurtimox e benznidazol são eficazes na fase aguda e muito menos na crônica; 20–30% desenvolvem a doença crônica (OpenStax 25.4).
+- **Ciclo:** tripomastigotas nas fezes do barbeiro entram pela lesão da picada ou pela mucosa, invadem células e viram amastigotas, que se multiplicam por divisão binária, viram tripomastigotas e vão ao sangue; **tripomastigotas do sangue não se replicam**; o músculo leva a megaesôfago, megacólon e cardiomiopatia ([CDC DPDx, tripanossomíase americana](https://www.cdc.gov/dpdx/trypanosomiasisamerican/index.html)).
+- **Via oral:** a transmissão oral por açaí e caldo de cana aparece como cerca de 70% dos casos agudos no Brasil em trecho de busca ([Afya](https://portal.afya.com.br/infectologia/acai-contaminado-trypanosoma-cruzi-doenca-de-chagas-e-encontrado-em-10-das-amostras-no-rj-e-pa)) — **snippet**; o jogo não cita o número, só a via oral do açaí.
+- **CD8:** o papel dos linfócitos T CD8 no controle do *T. cruzi* está **NÃO verificado** nesta pesquisa; não entra em texto.
+- **No jogo:** tripomastigotas rápidos que não se dividem; células do músculo com ninhos de amastigotas que estouram; chefe ninho de amastigotas no ritmo do coração, com o relógio de fase aguda para crônica (no jogo, depois de 90 s o Tripanocida vale metade). **Regra do jogo**, com o benznidazol como inspiração. O Ataque T no Chagas é só regra do jogo: o texto não liga o linfócito T citotóxico ao *T. cruzi* (o papel dos CD8 não foi verificado).
+
+### Tuberculose — *Mycobacterium tuberculosis*
+
+- **Bacilo e parede:** é um bastão "acid-fast", não esporulado, com parede rica em ácidos micólicos cerosos; sobrevive e se multiplica **dentro de macrófagos**; as lesões isoladas formam tubérculos (granulomas) com centro caseoso; a ruptura dissemina (TB miliar); lesões calcificadas (complexo de Ghon) guardam bactérias viáveis que podem reativar; o crescimento é lento. Drogas: isoniazida, rifampicina, etambutol e pirazinamida; existem MDR-TB e XDR-TB ([OpenStax Microbiology, 22.2](https://openstax.org/books/microbiology/pages/22-2-bacterial-infections-of-the-respiratory-tract)).
+- **Granuloma:** são "pockets of infected tissue walled off and surrounded by WBCs" quando a inflamação aguda falha ([OpenStax Microbiology, 17.5](https://openstax.org/books/microbiology/pages/17-5-inflammation-and-fever)). É **defesa do corpo**, não inimigo (spec §8.6).
+- **Ziehl-Neelsen:** carbolfucsina com calor → álcool-ácido → azul de metileno; os álcool-ácido-resistentes ficam vermelho/rosa e os outros ficam azuis, por causa dos ácidos micólicos ([OpenStax Microbiology, 2.4](https://openstax.org/books/microbiology/pages/2-4-staining-microscopic-specimens)).
+- **Gram:** a micobactéria cora mal ou de forma variável no Gram, em trecho de busca ([Microbe Online](https://microbeonline.com/mycobacterium-overview/)) — **snippet**; a spec §8.6 fixa a regra: é BAAR, não Gram−, e o texto diz "cora mal pelo Gram".
+- **Brasil:** "bacilo de Koch"; transmissão por aerossóis (tosse, fala); o tratamento "dura no mínimo 6 meses", é gratuito e só no SUS; tratamento irregular pode gerar TB resistente; BCG ao nascer; mais de 84 mil casos novos e cerca de 6 mil mortes por ano ([Ministério da Saúde, tuberculose](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/t/tuberculose)).
+- **No jogo:** na sala 1 o Gram falha ("inconclusivo") e a Ruptura e a Dissolução não fazem efeito, sem trava; na sala 2 a coloração de Ziehl-Neelsen libera o Tratamento combinado; a estação da sala 4 aplica a coloração a uma sala inteira; cada bacilo pede uma série de doses espaçadas, e parar no meio gera TB resistente (só a Reserva elimina). Chefe granuloma: muralha de macrófagos (descobrir quais carregam bacilo), centro caseoso que abre e núcleo. **Regra do jogo.**
+
+### Aliados — microbiota e macrófago
+
+- **Microbiota:** a residente compete por sítios de ligação e nutrientes (OpenStax 17.1); a maior parte das bactérias do corpo é inofensiva ou útil. No jogo ela é aliada: não é alvo, e o tiro nela custa vitais como o tiro numa célula (spec §8.1).
+- **Macrófago:** faz fagocitose e reconhecimento de patógenos ([OpenStax Microbiology, 17.4](https://openstax.org/books/microbiology/pages/17-4-pathogen-recognition-and-phagocytosis)); na TB pode abrigar o bacilo sem matá-lo (OpenStax 22.2). No jogo é aliado; o granuloma é uma muralha de macrófagos.
+- **Regra do jogo:** a carga inicial da microbiota do intestino cai com a Reserva gasta no caso e com tiros errados (`microbiota_start`, Task 10); o esporo do *C. difficile* só germina onde falta aliado.
+
+### Armas — regra do jogo, inspirada em
+
+| Arma | Regra do jogo | Inspiração real | Fonte |
+|---|---|---|---|
+| Ruptura | quebra a parede da Gram+ | antibióticos que impedem a montagem da parede, como a penicilina | [OpenStax 14.3](https://openstax.org/books/microbiology/pages/14-3-mechanisms-of-antibacterial-drugs) |
+| Dissolução | age na membrana externa da Gram- | polimixinas, que desorganizam a membrana externa | [OpenStax 14.3](https://openstax.org/books/microbiology/pages/14-3-mechanisms-of-antibacterial-drugs) |
+| Reserva | mata a resistente, com 2 cargas por órgão | antibióticos de reserva, usados quando os comuns falham | [Bull. WHO 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12706710/) |
+| Neutralização | prende o vírus livre | anticorpos neutralizantes | [SBI/Fiocruz](https://exposicaocovid19.sbi.org.br/imunidade/) |
+| Ataque T | destrói a célula infectada, custando vitais | linfócito T citotóxico | [OpenStax 6.2](https://openstax.org/books/microbiology/pages/6-2-the-viral-life-cycle) |
+| Perfuração | abre poros na membrana do fungo | anfotericina B, que se liga ao ergosterol | [Pharmacology 2e](https://pressbooks.pub/uwecpharmacology2e/chapter/3-15-antifungals/) |
+| Bisturi | corta fibrina e hifas | cirurgia: desbridamento e troca de válvula | [MSD, endocardite](https://www.msdmanuals.com/pt/profissional/doen%C3%A7as-cardiovasculares/endocardite/endocardite-infecciosa) |
+| Espectro estreito | acerta o *C. difficile* e poupa a microbiota | antibióticos de espectro estreito, que poupam a microbiota | classe: [OpenStax 24.3](https://openstax.org/books/microbiology/pages/24-3-bacterial-infections-of-the-gastrointestinal-tract); remédio específico **NÃO verificado** |
+| Esquizonticida | age no esquizonte dentro da hemácia | remédios antimaláricos que atuam no sangue | classe: [CDC DPDx](https://www.cdc.gov/dpdx/malaria/index.html); nomes do esquema do SUS são **snippet** e não entram |
+| Cura radical | atinge o hipnozoíto no fígado | tratamento da fase hepática da malária | [CDC DPDx](https://www.cdc.gov/dpdx/malaria/index.html); nomes são **snippet** e não entram |
+| Tripanocida | age no tripomastigota do sangue | benznidazol | [MS, Chagas](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/doenca-de-chagas) |
+| Tratamento combinado | 4 doses espaçadas no bacilo | isoniazida, rifampicina, etambutol e pirazinamida | [OpenStax 22.2](https://openstax.org/books/microbiology/pages/22-2-bacterial-infections-of-the-respiratory-tract) |
+
+### Prevenção nas altas
+
+- **Malária:** mosquiteiro, repelente e o mosquito *Anopheles*, que transmite pela picada da fêmea ([OMS](https://www.who.int/news-room/fact-sheets/detail/malaria)); a malária não passa por contato (spec §8.6).
+- **Chagas:** branqueamento do açaí e o barbeiro, que transmite pelas **fezes** ([MS](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/doenca-de-chagas); [CDC DPDx](https://www.cdc.gov/dpdx/trypanosomiasisamerican/index.html)).
+- **Tuberculose:** no mínimo 6 meses de tratamento, gratuito no SUS, e a vacina BCG ao nascer ([MS](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/t/tuberculose)).
+
+### Fichário — nomes canônicos das espécies
+
+Os nomes abaixo são os canônicos do fichário; o código usa exatamente estes em `phases[].members[].name` e em `codex_note` para as notas casarem. Revisão de 01/12: os cinco nomes de célula e parasita passaram a ser os do jogo, e não os da lista da Task 11 (`Hepatócito` no lugar de `Célula do fígado`, `Hemácia` no lugar de `Hemácia infectada`, `Merozoíto` no lugar de `Plasmódio`, `Tripomastigota` no lugar de `Trypanosoma cruzi` e `Bacilo de Koch` no lugar de `Mycobacterium tuberculosis`).
+
+- `Staphylococcus aureus`, `Streptococcus pyogenes`, `Clostridium tetani`, `Escherichia coli`, `Moraxella catarrhalis`, `Pseudomonas aeruginosa`;
+- `Célula endotelial`, `Célula epitelial`, `Célula alveolar`, `Célula intestinal`, `Hepatócito`, `Célula do músculo`;
+- `VSR`, `Levedura (Cryptococcus)`, `Bolor (Aspergillus)`, `Esporo de bolor`;
+- `Microbiota do intestino`, `Macrófago`, `Clostridioides difficile`, `Esporo de C. difficile`;
+- `Merozoíto`, `Esquizonte`, `Hipnozoíto`, `Esporozoíto`, `Gametócito`;
+- `Hemácia`, `Tripomastigota`, `Amastigota`, `Ninho de amastigotas`, `Macrófago infectado`;
+- `Bacilo de Koch`, `Bacilo MDR`.
+
+Os dez chefes são `Vegetação da endocardite`, `Sincício do VSR`, `Colônia de Aspergillus`, `Pseudomembrana do C. difficile`, `Esquizonte da malária`, `Ninho de amastigotas`, `Granuloma da tuberculose`, `Merossomo`, `Chagoma de inoculação` e `Linfonodo caseoso`; o nome é o de `boss_name(kind)`.
+
+### Fichário do 01/12 — formas e fichas de conceito
+
+Acrescenta o que as fichas novas afirmam, com a fonte ao lado. O que é **regra do jogo** está marcado assim.
+
+- **Esporozoíto e hipnozoíto:** o mosquito injeta esporozoítos; eles invadem hepatócitos e dão esquizontes hepáticos ou **hipnozoítos dormentes**, que causam recaída no *P. vivax* e no *P. ovale* ([CDC DPDx, malária](https://www.cdc.gov/dpdx/malaria/index.html)).
+- **Merossomo:** o esquizonte hepático libera merozoítos dentro de **merossomos**, vesículas que brotam do hepatócito e alcançam os sinusoides ([Sturm et al., *Science* 313, 2006](https://www.science.org/doi/10.1126/science.1129720)). É mecanismo, não texto de remédio: no jogo, o Merossomo é um chefe e a Cura radical é a arma que age nele (**regra do jogo**).
+- **Gametócito:** é a forma **sexual**, que não se replica no sangue humano; só o mosquito a leva e continua o ciclo ([CDC DPDx, malária](https://www.cdc.gov/dpdx/malaria/index.html)). Forma arredondada no *P. vivax*; no jogo não ataca e foge para a borda (**regra do jogo**).
+- **Chagoma de inoculação e sinal de Romaña:** o *T. cruzi* entra pela pele lesada ou pela mucosa; a porta de entrada pode inflamar e formar o **chagoma**, e na pálpebra o **sinal de Romaña** (edema palpebral unilateral) ([CDC DPDx, tripanossomíase americana](https://www.cdc.gov/dpdx/trypanosomiasisamerican/index.html)). No jogo, o chagoma tem nódulos que pedem leitura e Ataque T (**regra do jogo**).
+- **Amastigota e macrófago infectado:** tripomastigotas invadem células, entre elas macrófagos, viram amastigotas e se multiplicam por divisão binária; o macrófago não elimina o parasita ([CDC DPDx, tripanossomíase americana](https://www.cdc.gov/dpdx/trypanosomiasisamerican/index.html); [OpenStax 25.4](https://openstax.org/books/microbiology/pages/25-4-parasitic-infections-of-the-circulatory-and-lymphatic-systems)). No jogo, o macrófago infectado leva o ninho até a célula do músculo (**regra do jogo**).
+- **Complexo de Ghon e linfonodo caseoso:** a lesão pulmonar mais o linfonodo que a drena formam o **complexo de Ghon**; o centro é **caseoso**, a lesão é isolada por uma parede de células de defesa, e lesões calcificadas guardam bacilos viáveis que podem reativar ([OpenStax 22.2](https://openstax.org/books/microbiology/pages/22-2-bacterial-infections-of-the-respiratory-tract); [OpenStax 17.5](https://openstax.org/books/microbiology/pages/17-5-inflammation-and-fever)). No jogo, a cápsula do linfonodo só cai com doses do Tratamento combinado **em ritmo**, e a pausa longa a regenera (**regra do jogo**).
+- **MDR e adesão:** existem TB multirresistente (MDR-TB) e extensivamente resistente (XDR-TB) ([OpenStax 22.2](https://openstax.org/books/microbiology/pages/22-2-bacterial-infections-of-the-respiratory-tract)); o tratamento irregular pode gerar TB resistente, e o esquema dura no mínimo 6 meses, gratuito no SUS ([Ministério da Saúde, tuberculose](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/t/tuberculose)). No jogo, o bacilo MDR pede 6 doses seguidas e a pausa longa o torna resistente, com só a Reserva o eliminando (**regra do jogo**). **Adesão** é tomar as doses no ritmo prescrito até o fim; o jogo ensina isso e não simula dose nem prazo reais.
+- **BAAR:** a parede com ácidos micólicos retém o corante de Ziehl-Neelsen, e a micobactéria cora mal pelo Gram (ver §"Ziehl-Neelsen" e a regra da spec §8.6). A ficha não chama a micobactéria de Gram−.
+
+### O que foi cortado por falta de fonte
+
+- **CD8 no Chagas:** **NÃO verificado**; não entra em texto.
+- **Antibiótico de espectro estreito que poupa a microbiota (exemplo citado):** **NÃO verificado**; o jogo usa a classe, sem nomear remédio.
+- **Números da malária no Brasil (99,9% na Amazônia, 80–84% vivax):** **snippet**; o jogo só diz que o *P. vivax* é o mais comum.
+- **Esquema do SUS para vivax (nomes e teste de G6PD):** **snippet**; o jogo não nomeia os remédios.
+- **Cerca de 70% dos casos agudos de Chagas por via oral:** **snippet**; o jogo cita a via oral do açaí sem número.
+- **VSR no Brasil (80% das bronquiolites, nirsevimabe, vacina materna):** **snippet**; não entra no jogo.
+- **Cerca de 70% dos aspergilomas após TB:** **snippet**; não entra no jogo.
+- **PfEMP1 e "knobs" do *P. falciparum*:** **snippet**; não usado (o caso é vivax).
+- **"Eclipse" em virologia:** **NÃO verificado**; o 3.0 não usa o termo. A latência aparece só como comparação com a catapora, e o VSR é descrito como multiplicação dentro da célula antes da ruptura.
+- **Flagelo da *E. coli* e ausência de flagelo nos cocos:** **NÃO verificado** em fonte lida; o texto do fichário descreve o comportamento do jogo, não o flagelo real de cada espécie.
+- **Cápsula do *Cryptococcus* como proteção contra as 3 doses:** metáfora de jogo; a cápsula do *Cryptococcus* como proteção está **NÃO verificada** em fonte aberta, então o fichário não a cita.
+
+### Fontes da pesquisa de 29/11
+
+- [MSD Manual, endocardite infecciosa](https://www.msdmanuals.com/pt/profissional/doen%C3%A7as-cardiovasculares/endocardite/endocardite-infecciosa); [aspergilose](https://www.msdmanuals.com/pt/profissional/doen%C3%A7as-infecciosas/fungos/aspergilose).
+- [OpenStax A&P 2e, 18.5 hemostasia](https://openstax.org/books/anatomy-and-physiology-2e/pages/18-5-hemostasis) e [19.1 coração](https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy).
+- OpenStax Microbiology: [2.4 coloração](https://openstax.org/books/microbiology/pages/2-4-staining-microscopic-specimens), [17.1 defesas](https://openstax.org/books/microbiology/pages/17-1-physical-defenses), [17.4 fagocitose](https://openstax.org/books/microbiology/pages/17-4-pathogen-recognition-and-phagocytosis), [17.5 inflamação e febre](https://openstax.org/books/microbiology/pages/17-5-inflammation-and-fever), [22.2 bactérias respiratórias](https://openstax.org/books/microbiology/pages/22-2-bacterial-infections-of-the-respiratory-tract), [22.3 vírus respiratórios](https://openstax.org/books/microbiology/pages/22-3-viral-infections-of-the-respiratory-tract), [24.3 bactérias gastrointestinais](https://openstax.org/books/microbiology/pages/24-3-bacterial-infections-of-the-gastrointestinal-tract), [25.4 parasitoses do sangue](https://openstax.org/books/microbiology/pages/25-4-parasitic-infections-of-the-circulatory-and-lymphatic-systems).
+- CDC: [aspergilose](https://www.cdc.gov/aspergillosis/about/index.html), [*C. diff*](https://www.cdc.gov/c-diff/about/index.html), [DPDx malária](https://www.cdc.gov/dpdx/malaria/index.html), [DPDx tripanossomíase americana](https://www.cdc.gov/dpdx/trypanosomiasisamerican/index.html).
+- Ministério da Saúde: [Chagas](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/doenca-de-chagas), [tuberculose](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/t/tuberculose), [boletim de malária 2024](https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/boletins/epidemiologicos/edicoes/2024/boletim-epidemiologico-volume-55-no-01) (snippet), [esquemas de tratamento da malária](https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/svsa/malaria/tratamento/esquemas-recomendados-para-o-tratamento-da-malaria-no-brasil.pdf) (snippet).
+- [OMS, malária](https://www.who.int/news-room/fact-sheets/detail/malaria).
+- PMC: [3749528](https://pmc.ncbi.nlm.nih.gov/articles/PMC3749528) (snippet), [8560104](https://pmc.ncbi.nlm.nih.gov/articles/PMC8560104) (snippet), [4823921](https://pmc.ncbi.nlm.nih.gov/articles/PMC4823921/); [Afya, açaí e Chagas](https://portal.afya.com.br/infectologia/acai-contaminado-trypanosoma-cruzi-doenca-de-chagas-e-encontrado-em-10-das-amostras-no-rj-e-pa) (snippet); [Agência Brasil, VSR](https://agenciabrasil.ebc.com.br/saude/noticia/2025-02/sus-incorpora-vacina-contra-virus-sincicial-respiratorio) (snippet); [Microbe Online, Mycobacterium](https://microbeonline.com/mycobacterium-overview/) (snippet).
+
 ## Fase 1 — bactérias e células próprias
 
 | Agente | Tipo no jogo | Resistência do jogo | Informação curta para o scanner |

@@ -256,3 +256,28 @@ A #118 continua **aberta** até esses dois cenários serem medidos. Se ficarem p
 - **Leitura:** o pico de 90,07 MB fica 9,9 MB abaixo de 100 MB. Está 3,3 MB acima dos 86,78 MB do redesenho da interface (hipótese, não medida: os novos textos e selos são só desenho, sem bitmap novo, e a diferença seria variação da carga) e 0,12 MB acima da referência de 89,95 MB. A Fase 1 ficou em 75,2 MB, igual à medição anterior.
 - **Desvio declarado:** o roteiro cobre menu, Fase 1 e pausa; as Fases 2 e 3, os RESULTS e a Vitória (onde aparecem os selos) não entraram na medição do Release. Os selos não carregam recurso novo.
 - **CSV:** `release.csv`, em `.superpowers/sdd/2026-11-27-contencao-e-selos/mem/` (fora do git).
+
+## 28/11/2026 — arte das paredes e portas (D8b)
+
+- **Build:** branch `feat/evolucao-relatorio`, `Release|x64` com 0 avisos de compilador. Quatro PNG novos (três ladrilhos de 32×32 e a porta de 32×64), carregados de uma vez e mantidos na memória (alguns KB).
+- **Método:** `medir_memoria.ps1 -Seconds 40`, iniciado **antes** do jogo, gravando em `%TEMP%`; `qa_jogo.ps1` abre o menu, INICIAR, pula a abertura e anda na Fase 1. 63 amostras.
+
+| Build e situação | Amostras | Pico (MB) | Última (MB) | Observação |
+|---|---:|---:|---:|---|
+| **Release, paredes e portas com arte** | 63 | **90,13** | 75,63 | pico na carga; Fase 1 em ~75 MB, igual à medição anterior |
+
+- **Leitura:** o pico de 90,13 MB fica 9,87 MB abaixo de 100 MB e 0,06 MB acima da medição de 27/11 (90,07 MB): os ladrilhos não pesam. Fases 2 e 3 não entraram no roteiro do Release.
+
+## 29/11/2026 — fim da branch da evolução do relatório
+
+- **Build:** branch `feat/evolucao-relatorio` em `a00ddcb` (salas, rota, protocolos, desafio do dia, diário e a divisão mais lenta nas salas não visitadas), `Release|x64` com 0 avisos de compilador.
+- **Método:** `medir_memoria.ps1 -Seconds 60 -EveryMs 250`, iniciado **antes** do jogo, gravando em `%TEMP%`; `qa_jogo.ps1` abre o menu, os painéis PROTOCOLOS, RECORDES e DIARIO, INICIAR, pula a abertura, anda nas quatro direções na Fase 1, pausa e volta. 139 amostras.
+
+| Build e situação | Amostras | Pico (MB) | Privada no pico (MB) | Última (MB) | Observação |
+|---|---:|---:|---:|---:|---|
+| **Release, fim da branch** | 139 | **90,62** | 121,31 | 74,05 | pico na carga (t ≈ 6,5 s); Fase 1 em ~74 MB |
+
+- **Leitura:** o pico de 90,62 MB fica 9,38 MB abaixo de 100 MB e 0,49 MB acima da medição das paredes (90,13 MB, 28/11): o `corpo.png` da rota (160×320) e o diário não pesam. A Fase 1 ficou em ~74 MB, como antes.
+- **Desvio declarado:** no Release não há a tecla F, então a tela da rota e as Fases 2 e 3 não entraram na medição do Release (o mapa de cada fase é trocado, não somado, desde o `load_phase_map`).
+- **CSV:** `release-T11.csv`, em `.superpowers/sdd/2026-11-28-evolucao-relatorio/mem/` (fora do git).
+

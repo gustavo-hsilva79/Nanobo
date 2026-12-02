@@ -1,8 +1,29 @@
 # Nanobô — GDD
 
-> **Nanobô 2.0 (13/11/2026).** A seção abaixo é a visão vigente do jogo, decidida pelo dono em 13/11 depois da auditoria (`docs/auditoria/auditoria-2026-11-13.md`). As seções seguintes descrevem o MVP do M4 e valem só onde não conflitarem com ela. O detalhe pedagógico está em [`ensino-e-aprendizagem.md`](ensino-e-aprendizagem.md) (§"Nanobô 2.0"), o biológico em [`conteudo-biologico.md`](conteudo-biologico.md) e as decisões em [`decisoes.md`](decisoes.md) (§"Nanobô 2.0").
+> **Nanobô 3.0 (30/11/2026).** A seção abaixo é a visão vigente do jogo, decidida pelo dono em 29–30/11. As seções seguintes descrevem o 2.0, o MVP do M4 e a evolução do relatório e valem só onde não conflitarem com ela. O documento de desenho completo é [`docs/superpowers/specs/2026-11-29-nanobo3-design.md`](../superpowers/specs/2026-11-29-nanobo3-design.md) e o contrato de implementação é [`docs/superpowers/specs/2026-11-29-nanobo3-contrato.md`](../superpowers/specs/2026-11-29-nanobo3-contrato.md). O detalhe pedagógico está em [`ensino-e-aprendizagem.md`](ensino-e-aprendizagem.md), o biológico em [`conteudo-biologico.md`](conteudo-biologico.md) e as decisões em [`decisoes.md`](decisoes.md) (§"Nanobô 3.0").
 
-## Nanobô 2.0 — visão vigente (13/11/2026)
+## Nanobô 3.0 — visão vigente (30/11/2026)
+
+**A partida é um caso.** O jogador escolhe um paciente no menu e joga o caso do começo ao fim, sem save. São quatro casos:
+
+| Caso | Paciente | Órgãos | Duração-alvo |
+| --- | --- | --- | --- |
+| 1 | Léo Martins Ferreira, 16 anos | sangue → coração, vias aéreas, pulmão e intestino | ~25 min |
+| 2 | malária, paciente de 15 anos do Amazonas | uma dungeon (fígado e sangue) | ~7 min |
+| 3 | Chagas, paciente de 17 anos do Pará | uma dungeon (sangue e músculo do coração) | ~7 min |
+| 4 | tuberculose, paciente de 18 anos de São Paulo | uma dungeon; caso final | ~8 min |
+
+Os casos 1 a 3 abrem desde o início; o caso 4 abre quando os três primeiros forem vencidos uma vez. O progresso fica em `nanobo_progresso.txt`.
+
+**Dungeon de salas.** Cada órgão tem cinco salas mais o chefe no Léo e seis mais o chefe nos demais casos, mais um desvio opcional de recompensa. Cada sala ocupa uma tela de 640×320 unidades do mundo (40×20 tiles de 16 px) e é um arquivo de texto em `assets/salas/<caso>/`; a grade define a geometria, a colisão e as âncoras de encontro. Só a sala atual é simulada. Sala de combate trava ao entrar com ameaça e abre quando ela é contida; sala de puzzle trava a saída de avanço; entrada, item, posto e recompensa nunca travam.
+
+**Armas, itens e consequência.** Cada órgão tem as suas armas e o seu item, que fica com o jogador até o fim do caso (Ruptura/Dissolução/Reserva + Bisturi no sangue; Neutralização + Ataque T nas vias; Ruptura + Perfuração no pulmão; Ruptura + Espectro estreito no intestino; Esquizonticida + Cura radical na malária; Tripanocida + Ataque T no Chagas; Ruptura/Dissolução + Ziehl-Neelsen e Tratamento combinado na tuberculose). Duas doses em até 6 s, resistência na dose incompleta, trava de 2 s na arma errada e Pulsos magnéticos limitados continuam valendo.
+
+**Arcade.** Continues: até três por partida, recomeçando o órgão atual com a pontuação pela metade e os vitais com piso de 60. A pontuação mantém +10 por ameaça inicial, −5 por resistência e bônus de vitais (× 0,5), e ganha bônus de sala (tempo-alvo e sem dano), combo até ×4 e bônus de chefe. Cada órgão recebe uma nota S/A/B/C. O Top 10 é por caso, em `nanobo_ranking_<caso>.txt`, e só a Vitória grava.
+
+**Interface e narrativa.** O menu tem JOGAR (CASOS), FICHÁRIO, COMO JOGAR, RECORDES, OPÇÕES e SAIR. O FICHÁRIO substitui o DIÁRIO e guarda agentes, armas e conversas lidas em `nanobo_diario.txt` v2; as opções ficam em `nanobo_opcoes.txt`. Saíram o Desafio do Dia, os Protocolos opcionais, o tempo de leitura do scanner e a divisão mais lenta em sala não visitada; ficaram os selos, o scanner instantâneo em duas camadas, as duas barras e o orçamento de divisões.
+
+## Nanobô 2.0 — visão anterior (13/11/2026)
 
 ### Por que mudou
 
@@ -33,11 +54,12 @@ A história é contada pelo **Diário do Nanobô**: o Nanobô é um protótipo *
   1. **Fase 1:** a infecção no sangue melhora;
   2. **Fase 2:** na enfermaria, Léo pega um **vírus respiratório**;
   3. **Fase 3:** com a defesa enfraquecida, **esporos de mofo** chegam ao pulmão. O risco vem da defesa fraca, não de mais esporos.
+  Desde 28/11 (rota pelo corpo, D8c), o jogador escolhe depois da Fase 1 se as vias aéreas ou o pulmão vêm em 2º; com o pulmão primeiro, os interlúdios dos fungos e dos vírus têm textos próprios (IL-05 e IL-04 em `textos-do-jogo.md`).
   Os Interlúdios seguem mostrando os sinais vitais ("estável" ≥ 70, "em observação" 40–69, "grave" < 40) e anunciam o próximo invasor.
 - **Final:** **Vitória = alta** de Léo, com a página do diário **"O que anotei nesta fase"** no lugar do relatório de fim de fase.
 - **Game Over:** a equipe **retira o Nanobô** e Léo **segue o tratamento convencional**. **Ninguém morre.**
 - **As Anotações** são as antigas "cards de conceito" (IDs CC-01 a CC-09 mantidos): caixa de diálogo **paginada** (máquina de escrever de cerca de 40 caracteres por segundo; a mesma tecla completa e depois avança; ▼ piscando; "fechar" na última página; contador "2/4"; 0,2 s de debounce), **jogo pausado**, frases curtas e um termo-chave colorido por página. O conteúdo vem só do que os documentos sustentam ([`conteudo-biologico.md`](conteudo-biologico.md)). Entre elas, uma diz que as armas são regra do jogo, inspirada em antibióticos reais, e que no jogo todas as espécies aparecem juntas no sangue, por simplicidade.
-- **Fora do escopo de 02/12:** o menu para reler o diário.
+- **Reler o diário (D8f, 28/11):** toda anotação e interlúdio lido fica guardado e o botão **DIARIO** do menu abre a lista, para reler as páginas na mesma caixa de diálogo (detalhes em "Diário no menu" abaixo).
 - **Pendente:** os textos novos ainda serão redigidos para aprovação do dono; `textos-do-jogo.md` não mudou.
 
 ### O Nanobô é o único defensor
@@ -66,7 +88,7 @@ Cada fase tem mapa próprio; no build, as Fases 2 e 3 usam a partida e o destino
   - o antibiótico errado não faz efeito, e não cria resistência; ele trava o disparo por 2 s, o custo do chute (#215);
   - saída sem Reserva: se só sobram resistentes e as cargas acabaram, chegar ao destino faz a equipe isolá-las (-15 vitais cada, sem pontos) e a fase conclui, a menos que os vitais zerem.
 - **Divisão e crescimento:**
-  - as bactérias se dividem a cada cerca de 12 s (12 ± 3 s, calibrado na #238), com teto de 16 vivas e no máximo 15 divisões por fase;
+  - as bactérias se dividem a cada cerca de 12 s (12 ± 3 s, calibrado na #238), com teto de 16 vivas e no máximo 15 divisões por fase; numa sala em que o Nanobô ainda não entrou, o relógio da divisão anda 1,5 vez mais devagar (`UNVISITED_DIVISION_FACTOR`, 29/11);
   - as leveduras brotam a cada cerca de 20 s, com teto de 12;
   - a hifa do bolor cresce 1 segmento a cada cerca de 5 s, até 5 segmentos. Acertar a **base** mata a colônia, e acertar a ponta só corta um segmento. Com a hifa no tamanho máximo, a colônia solta esporos e nasce outra, até 4 colônias.
 - **Vírus (Fase 2):**
@@ -92,7 +114,7 @@ Cada fase tem mapa próprio; no build, as Fases 2 e 3 usam a partida e o destino
 
 A dificuldade vem do que cada invasor faz, e o comportamento ensina a biologia dele. Cada agente tem três estados:
 - **vagar**;
-- **alerta:** o Nanobô a 200 px, ou o agente levou tiro;
+- **alerta:** o Nanobô a 200 px, ou o agente levou tiro (e os da mesma espécie a até 160 px do atingido acordam junto, depois da calma do início);
 - **atacar.**
 
 O agente volta a vagar se o Nanobô ficar a mais de 320 px por 3 s. Todo ataque tem 0,4 s de aviso (pisca ou encolhe).
@@ -193,7 +215,7 @@ O scanner é uma mecânica central de investigação.
 - A ativação é o **botão direito** sobre o agente sob o cursor (tolerância de 24 px, alcance de 130 px); o teclado não escaneia no M4.
 - A leitura ocorre em **dois pulsos**: o pulso 1 mostra a amostra de cor, a coloração (**roxo** ou **vermelho**) e o **nome do agente**; o pulso 2 mostra o nome do grupo (`Gram+`/`Gram-`), a pista estrutural e a frase que explica por que aquele grupo se distingue.
 - O painel marca a origem da leitura: ` · alvo sob o cursor` quando há agente sob o cursor, ` · última leitura` quando mostra o último alvo lido; com agente sob o cursor, o painel segue esse agente.
-- **[Proposta para o M5]** durante os pulsos o Nanobô ficaria parado e sem atirar, e dano de contato cancelaria o pulso; no build de 04/11 o scan é instantâneo e não imobiliza o jogador.
+- O scan é instantâneo e não imobiliza o jogador: a ideia de um pulso com o Nanobô parado e sem atirar foi tentada em 28/11 e removida em 29/11 (Nanobô 3.0, Tarefa 0).
 - Cada agente possui identificação única, para evitar que a mesma identificação seja contabilizada repetidamente.
 - As informações obtidas apoiam a interpretação do agente e a decisão do jogador; o scanner não recomenda arma.
 
@@ -207,18 +229,49 @@ Os seis binômios do cenário são **identificação do agente**, não alegaçã
 
 O jogador deve usar as informações do scanner para interpretar o agente encontrado e escolher a ação correspondente.
 
-### Fase 1 — de onde os agentes podem nascer
+### De onde os agentes nascem: encontros por faixa (D7, 28/11)
 
-Os agentes nascem em pontos fixos do mundo, sorteados a cada partida sem repetir ponto (implementados em `src/gameplay/gameplay.c`, na tabela `valid_points`, com **12** coordenadas conferidas por `_Static_assert`). Um ponto válido respeita três regras:
+Os 12 pontos fixos (`valid_points`) saíram em 28/11/2026. O mundo de **1920×512** tem três faixas de 640 px (`ROOM_COUNT` 3, `ROOM_W` 640), e cada fase põe **um encontro por faixa** (`place_agents` em `src/gameplay/gameplay.c`; modelos em `src/entities/entities.c`):
 
-1. fica dentro do mundo de **1920×512** (3 telas de 640 px de largura), com margem das bordas;
-2. fica dentro da altura do mundo e não mais da faixa do painel: a câmera mostra 320 px por vez (256 até 15/11), então o painel do scanner deixou de limitar o nascimento — a tabela usa `y = 96`/`140` na metade de cima e `y = 380`/`420` na de baixo;
-3. fica a pelo menos **100 px** do ponto de nascimento do Nanobô `(960, 256)` — em 12/10/2026 um ponto a 22 px fazia um agente nascer já encostado (e, com a vida da #11, isso seria dano de graça no primeiro frame).
+1. **Âncora da faixa k:** x = 320 + 640·k e y = 296 (`ROOM_ANCHOR_Y`), cada eixo com sorteio de ±40 px. A spec pedia y 256; os bots pediram 40 px abaixo (ver `decisoes.md`).
+2. **Modelos** (deslocamentos a partir da âncora), sorteados por faixa até a soma dos papéis bater com a composição da fase (até 64 sorteios; depois, as trincas em ordem, embaralhadas):
+   - Fase 1: **A** "colônia na parede": célula (0, 0), coco (−44, 0), bacilo (90, −70); **B** "dupla de bacilos": bacilo (−70, −50), bacilo (70, 50), célula (0, 130); **C** "cocos em par": coco (−55, 0), coco (55, 0), célula (0, −130). Fecham em A+A+A ou A+B+C, em qualquer ordem;
+   - Fase 2: **V1**: célula infectada (−70, 0) e célula livre (70, 0), a `NEIGHBOR_GAP` 140 px; **V2**: célula infectada (0, 0). Fecha em V1+V1+V2;
+   - Fase 3: **F1**: bolor (−90, −60), célula (60, 60), levedura (90, −90); **F2**: levedura (−70, −40), levedura (70, 40), célula (0, −120). Fecha em F1+F1+F2.
+3. **Papéis:** coco e bacilo (qualquer Gram, pela forma), célula, célula infectada (hospeda um vírus), levedura e bolor. Cada vaga recebe um membro sorteado do papel dela, então a espécie varia mas a composição não (Fase 1: 3 Gram+ e 3 Gram−, 3 cocos e 3 bacilos, 3 células). O vírus não tem vaga: nasce dentro da hospedeira.
+4. **Margem:** todo agente nasce dentro da sua faixa e do mundo, a pelo menos `CELL_RADIUS` + 8 (36 px) das bordas. O agente mais perto do Nanobô no nascimento é o bolor do F1, a 94 px no pior caso; nenhum nasce sobreposto (harness, 1000 sementes por fase).
+5. **Nanobô:** nasce em (96, 256) (`PLAYER_START_X`/`Y`), na faixa 0, e anda para a direita até o destino em (1856, 448).
+6. **Tutorial:** a bactéria da dica é a que o sorteio pôs na primeira vaga de bactéria do modelo da faixa 0 (o coco do A ou do C, o primeiro bacilo do B), movida para o `TUTORIAL_OFFSET` do Nanobô e parada em `AI_HOLD`; deixou de ser sempre a *S. aureus*, e as 6 espécies da Fase 1 aparecem. Se um vizinho do encontro ficasse embaixo dela, ele ocupa a vaga que ela deixou.
+
+### Salas, paredes e portas (D8a, 28/11)
+
+Cada faixa de 640 px é uma **sala** (`src/gameplay/dungeon.c`). A geometria é a mesma nas três fases; o órgão muda só o desenho (D8b: `parede_fase1/2/3.png` por órgão, `porta.png` e `corpo.png`).
+
+1. **Paredes:** entre as salas, uma parede vertical de 32 px (`WALL_THICK`), em x 624–656 e 1264–1296, com uma **porta** de 128 px no meio (y 192–320, `DOOR_Y0`/`DOOR_Y1`). As bordas do mundo continuam sendo o limite.
+2. **Pilares:** dois de 64×64 por sala, nos cantos opostos à âncora: o de cima em (x0 + 96, 48) e o de baixo em (x0 + 448, 400), com x0 = 640·k. Ficam em (96, 48), (448, 400), (736, 48), (1088, 400), (1376, 48) e (1728, 400). A spec punha o de baixo da sala 2 em x0 + 352; ali ele cruzava a célula do modelo B e o ponto de esporo de baixo, então ficou em x0 + 448 como nas outras salas, 40 px à esquerda do círculo do destino (1856, 448).
+3. **Colisão (círculo contra retângulo):** o Nanobô é empurrado para fora de parede, pilar e porta fechada; o agente bate, sai pelo lado em que entrou e inverte o sentido que apontava para dentro; o projétil do Nanobô e o tiro inimigo somem ao entrar num sólido (o vírus da rajada não cai livre, o esporo não pousa); a hifa para de crescer quando o próximo segmento cairia num sólido; o esporo que pousaria num sólido não pousa. A filha da divisão e o broto que cairiam num sólido ou na outra sala nascem em cima da mãe.
+4. **Trava:** quando o centro do Nanobô passa 48 px (`ROOM_ENTER_MARGIN`) das faces de dentro das duas paredes laterais da sala (a borda do mundo nas salas das pontas) e a sala ainda não está contida, ela trava se houver ameaça dentro: as portas dela fecham (a da esquerda e a da direita) e aparece `a sala se fechou: contenha a infecção`. Quem estava no vão da porta é empurrado para o lado da sala em que o centro dele está. A sala 0 trava no primeiro quadro da fase, porque o Nanobô nasce nela.
+5. **Contida:** a sala está contida quando nenhuma ameaça tem o centro na faixa dela (agentes que não são célula, mais os vírus da rajada e esporos em voo), ou quando só restam bactérias resistentes e a Reserva acabou (o isolamento do D1, por sala). Contida, as portas abrem, aparece `sala contida: a passagem abriu` e ela nunca mais trava. Entrar numa sala sem ameaça a marca como contida, sem aviso. As duas mensagens esperam a mensagem da vez sair da tela, para não apagar o feedback da decisão.
+6. **Conclusão da fase:** não mudou (zero ameaças, ou o isolamento das resistentes, e o Nanobô no destino). A tecla F (Debug) elimina as ameaças e põe o Nanobô no destino: a sala travada abre no quadro seguinte.
+7. **Divisão nas salas ainda não visitadas (29/11):** a sala conta como visitada quando o Nanobô entra nela pela mesma regra da trava (ela trava ou fica contida). Até lá, a bactéria com o centro nela divide com o relógio a 1/1,5 da velocidade (`UNVISITED_DIVISION_FACTOR` 1,5, 12 ± 3 s viram 18 ± 4,5 s); depois da entrada, volta ao normal no ponto em que estava. O teto de 16 vivas e o orçamento de 15 divisões não mudam. Calibração em `decisoes.md`, §"Calibração final da Fase 1".
+
+### Diário no menu (D8f, 28/11)
+
+Toda anotação e todo interlúdio lido (fechado até o fim ou com ESC) fica desbloqueado e é guardado em `nanobo_diario.txt`, na pasta do jogo, junto do ranking. O botão **DIARIO** do menu (linha de baixo, à direita) abre um painel com a lista do que já foi lido: as setas escolhem, **ENTER** (ou o clique) abre as páginas na caixa de diálogo de sempre, **ESC** fecha a caixa e, depois, o painel. Sem nada lido a lista diz `nenhuma anotação ainda`. O diário vale entre partidas e entre execuções; uma partida nova não o apaga.
+
+### Rota pelo corpo (D8c, 28/11)
+
+1. **Cena ROTA:** depois dos Resultados da Fase 1, `CONTINUAR` abre a cena `ROUTE`: o corpo do Léo (`corpo.png`) com o sangue marcado como tratado (anel verde no coração), os vitais atuais e dois botões, **VIAS AEREAS** (vírus) e **PULMAO** (fungos). O órgão do botão em foco (ou sob o cursor) ganha um anel âmbar no corpo. A fase escolhida vem agora; a outra fica por último.
+2. **Custo da espera:** a fase de vírus jogada por último começa com o lisogênico de cada vírus `ROUTE_WAIT_LYSOGENIC` (3 s) mais curto, com piso de 1 s (com os valores de hoje, 7, 11 e 15 s em vez de 10, 14 e 18); a de fungos jogada por último ganha `ROUTE_WAIT_SPORES` (1) esporo a mais no chão, dentro do teto `SPORE_LOAD_MAX`. Cada botão mostra o custo da outra fase.
+3. **Carga de esporos:** usa os vitais do fim da fase anterior à de fungos, antes do piso de 60, venha ela em 2º (vitais da Fase 1) ou em 3º (vitais da fase de vírus).
+4. **Nomes:** o número que o jogador vê segue a **ordem jogada** (`phase_position`): o título dos Resultados é "Fase 2 concluída" depois da segunda fase jogada, qualquer que seja o órgão, e a pausa mostra o número com o órgão ("Fase 2 · fungos no pulmão" com o pulmão primeiro). Os documentos e o código continuam chamando de Fase 2 a das vias aéreas e de Fase 3 a do pulmão (`current_phase()` é o índice do órgão + 1); a página de armas do "como jogar" lista pelo nome do órgão (Sangue, Vias aéreas, Pulmão). A linha "a seguir" dos Resultados diz `escolha a rota` depois da Fase 1 e o nome da fase que sobrou depois da segunda.
+5. **Relatório:** o esporo da espera não é defesa fraca. A linha 4 do relatório da fase de fungos mostra a carga da defesa fraca e, quando há, o esporo da espera separado (`esporos: 0 pela defesa fraca, +1 da espera`).
+6. **Sem escolha** (só no harness, que chama `start_next_phase()` direto): vale a ordem de hoje, sem custo de espera.
 
 ### Fase 2 — vírus
 
 A Fase 2 do 2.0 entrou no build em 14/11 (#85–#89).
-- **Composição:** 3 vírus lisogênicos dentro de células do epitélio e 2 células livres, cada uma vizinha de uma infectada.
+- **Composição:** 3 vírus lisogênicos dentro de células do epitélio e 2 células livres, cada uma vizinha de uma infectada (modelo V1 dos encontros, a 140 px).
 - **Ciclo:** o vírus fica lisogênico (10, 14 e 18 s), entra no eclipse (2 s) e rompe a célula numa rajada de 6 vírus livres, que derivam no muco e infectam a célula livre que tocam.
 - **Armas:** a Neutralização prende o vírus livre; a Lise tira a célula infectada já lida (−5 vitais) antes de ela romper.
 - **Mapa:** o interior de um brônquio (`mapa_fase2.png`), com paredes de epitélio ciliado, as duas correntes de muco e a saída no destino.
@@ -281,7 +334,7 @@ O ataque e o scanner **não têm tecla** no M4 (#198).
 
 > **Estado em 04/11/2026:** os controles por cursor (#198), as armas **Ruptura**/**Dissolução** (#105), o conteúdo novo do scanner (#104), o briefing (#103/#106) e o resumo por contadores (#174/#202) **estão no build** e são o que o jogo faz. As duas bactérias usam **sprite neutro** até a camada 1 e ganham **anel colorido permanente** depois; "rosa" saiu da tela e fica como sinônimo nos documentos.
 >
-> **Ainda ausentes do build, no M5:** o pulso de 0,75 s com imobilização (#209) e a identificação como condição de conclusão (D2.1/D2.2, #206/#207). A trava de 2 s com perseguição (RF-06) entrou no build de 04/11. Ver `decisoes.md` e a Spec.
+> **Ainda ausente do build, no M5:** a identificação como condição de conclusão (D2.1/D2.2, #206/#207). A trava de 2 s com perseguição (RF-06) entrou no build de 04/11. Ver `decisoes.md` e a Spec.
 
 O HUD ocupa o rodapé de 40 px em duas linhas (#243, 15/11):
 - **Linha 0:** a integridade do Nanobô e os vitais do paciente, pontos, tempo e a arma ativa com o alvo (`Ruptura · parede`), o ícone, a recarga e o estado (`pronto`/`recarga`/`travado`/`defesa`/`esgotada`).
@@ -291,7 +344,7 @@ A ficha do scanner só aparece quando há alvo e flutua na faixa do mundo, longe
 
 ## Estados e fluxo
 
-O fluxo está implementado em `src/core/game.c` com sete estados — `MENU`, `BRIEFING`, `GAME`, `PAUSE`, `RESULTS`, `VICTORY` e `GAME OVER` — e `BRIEFING` fica entre o menu e a fase, em toda partida (#106). As transições permitidas e a regra de que só `GAME` atualiza a lógica estão em [Fluxo de estados](../planejamento/fluxo-estados.md).
+Depois dos Resultados da Fase 1, a cena `ROUTE` (rota pelo corpo, D8c) escolhe a ordem das Fases 2 e 3. O fluxo está implementado em `src/core/game.c` com nove estados — `MENU`, `BRIEFING`, `GAME`, `PAUSE`, `RESULTS`, `VICTORY`, `GAME OVER`, `HOWTO` e `ROUTE` — e `BRIEFING` fica entre o menu e a fase, em toda partida (#106). As transições permitidas e a regra de que só `GAME` atualiza a lógica estão em [Fluxo de estados](../planejamento/fluxo-estados.md).
 
 `GAME OVER` é alcançado por vida zerada; `RESULTS` é alcançado automaticamente quando a fase conclui (Fase 1: 6 bactérias neutralizadas; Fase 2: os vírus; Fase 3: os fungos, esporos inclusive; sempre com o Nanobô no destino); `VICTORY` vem de `RESULTS`; `VICTORY` e `GAME OVER` iniciam nova partida com reset completo. `F`, `G` e `H` são teclas de QA e existem somente no build Debug (#70, #76).
 
@@ -317,7 +370,7 @@ O MVP foi centrado na Fase 1 para garantir uma partida completa e jogável antes
 ## Pendências de design
 
 - Conteúdo biológico detalhado e validado de cada agente.
-- Duração do pulso do scanner e intervalo entre leituras.
+- Intervalo entre leituras.
 - Calibração dos números já implementados de vida, dano, ataque, defesa e resistência.
 - Regras de progressão entre fases.
 - Demais assets do M5: variação de sprites das bactérias, spritesheet e áudio.

@@ -57,9 +57,14 @@ Start-Sleep -Milliseconds 500
 # 2. rebuild Release x64, sem tolerar nenhum aviso
 if (-not $SemBuild)
 {
-    # apaga os intermediarios antigos (ignorados pelo git): restos de outro projeto na pasta geram o aviso MSB8028
-    $intermediarios = Join-Path $raiz 'Nanobo\x64\Release'
+    # apaga os intermediarios antigos (ignorados pelo git): o IntDir do
+    # Nanobo.vcxproj e build\<projeto>\<plataforma>\<configuracao>, e restos de
+    # outro projeto na pasta geram o aviso MSB8028 (QA de 01/12). A pasta
+    # Nanobo\x64\Release era o IntDir antigo e fica para tras em maquina velha
+    $intermediarios = Join-Path $raiz 'build'
     if (Test-Path $intermediarios) { Remove-Item $intermediarios -Recurse -Force }
+    $antigos = Join-Path $raiz 'Nanobo\x64\Release'
+    if (Test-Path $antigos) { Remove-Item $antigos -Recurse -Force }
     $msbuild = Achar-Msbuild
     Write-Host "MSBuild: $msbuild"
     Push-Location $raiz
@@ -110,11 +115,12 @@ while ($fila.Count -gt 0)
 Write-Host ('DLLs Allegro usadas: ' + (($locais | Sort-Object) -join ', '))
 Write-Host ('DLLs do runtime C++: ' + (($runtime | Sort-Object) -join ', '))
 
-# 4. recursos: todo "assets/..." citado entre aspas no codigo-fonte
-$citados = Get-ChildItem (Join-Path $raiz 'src') -Recurse -Include *.c, *.h |
-    Select-String -Pattern '"(assets/[^"]+)"' -AllMatches |
-    ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique
-if (-not $citados) { Falha 'nenhum recurso citado no codigo' }
+# 4. recursos: a mesma lista do instalador, gerada por gerar_lista_vdproj.py;
+# assim dist\Nanobo tem exatamente os arquivos que o .vdproj espera
+$lista = Join-Path $PSScriptRoot 'lista-assets.txt'
+if (-not (Test-Path $lista)) { Falha 'lista-assets.txt ausente: rode python instalador\gerar_lista_vdproj.py' }
+$citados = Get-Content $lista | Where-Object { $_ -and -not $_.StartsWith('#') } | ForEach-Object { $_.Trim() }
+if (-not $citados) { Falha 'lista-assets.txt vazia' }
 foreach ($a in $citados)
 {
     if (-not (Test-Path (Join-Path $raiz $a))) { Falha "recurso citado e ausente no disco: $a" }
@@ -143,9 +149,17 @@ foreach ($a in $citados)
     Copy-Item (Join-Path $raiz $a) $alvo
 }
 
-# 6. confere que nada proibido entrou
+# 6. confere que nada proibido entrou: fonte de edicao e dado do jogador
+# (progresso, opcoes, top 10 de cada caso e diario) nunca vao para a instalacao
 $proibidos = Get-ChildItem $destino -Recurse -File |
-    Where-Object { $_.Extension -in '.pdb', '.aseprite', '.bak', '.tmp', '.log', '.gitkeep' -or $_.Name -like 'Nanobo-DESKTOP-*' -or $_.Name -like 'nanobo_ranking*' -or $_.Name -like 'nanobo_hiscore*' }
+    Where-Object { $_.Extension -in '.pdb', '.aseprite', '.bak', '.tmp', '.log', '.gitkeep' -or
+        $_.Name -like 'Nanobo-DESKTOP-*' -or
+        $_.Name -like 'nanobo_progresso*' -or
+        $_.Name -like 'nanobo_opcoes*' -or
+        $_.Name -like 'nanobo_ranking*' -or
+        $_.Name -like 'ranking_*' -or
+        $_.Name -like 'nanobo_diario*' -or
+        $_.Name -like 'nanobo_hiscore*' }
 if ($proibidos) { Falha ('arquivo proibido na distribuicao: ' + ($proibidos.FullName -join ', ')) }
 
 # 7. manifesto (fora de dist\Nanobo, para nao entrar no instalador) e resumo
