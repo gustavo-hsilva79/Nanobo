@@ -1,10 +1,10 @@
 # Nanobô — One Sheet
 
-> Documento de visão rápida do projeto, atualizado em 30/11/2026 para refletir o escopo vigente do Nanobô 2.0 e o estado do build. Regras detalhadas permanecem no GDD e nos documentos de Game Design.
+> Visão rápida do Nanobô 3.0, atualizada em 02/12/2026. O GDD e a especificação do 3.0 são as fontes para regras detalhadas.
 
 ## High Concept
 
-Jogo educacional 2D desenvolvido em C com Allegro 5. O jogador controla o Nanobô, um nanorrobô em um ambiente microscópico inspirado no corpo humano, e precisa explorar, analisar organismos com o scanner, interpretar informações biológicas e escolher ações cujas consequências afetam o Nanobô, o paciente e a progressão.
+Jogo educacional 2D desenvolvido em C com Allegro 5. O jogador controla o Nanobô, um nanorrobô médico que explora o corpo de pacientes, investiga agentes infecciosos com um scanner e escolhe ferramentas de tratamento. Cada decisão tem consequências para os invasores, o Nanobô e os sinais vitais do paciente.
 
 ## Mantra
 
@@ -12,60 +12,63 @@ Jogo educacional 2D desenvolvido em C com Allegro 5. O jogador controla o Nanob�
 
 ## Objetivo educacional
 
-Promover a interpretação de informações biológicas por meio das mecânicas do jogo. O jogador não apenas memoriza nomes ou responde a um quiz: observa características dos organismos, relaciona essas informações às regras de tratamento e aprende também pelas consequências das próprias decisões.
+Ensinar conteúdos de Ciências e Biologia por meio das decisões do gameplay. O jogador precisa interpretar características biológicas, relacioná-las às ferramentas disponíveis e observar as consequências de suas escolhas. O jogo não se limita a apresentar nomes ou cobrar respostas em um quiz separado.
 
 ## Diretrizes centrais da experiência
 
-- **Aprendizagem pela ação:** o conteúdo biológico deve ter função nas decisões do gameplay.
-- **Escolhas com consequências:** decisões corretas e incorretas afetam combate, integridade, vitais e pontuação.
-- **Leitura antes da ação:** o scanner fornece pistas; não escolhe a arma pelo jogador.
-- **Coerência visual e mecânica:** formas, cores, animações e efeitos ajudam a distinguir os agentes e comunicar seus comportamentos.
+- **Aprendizagem pela ação:** o conteúdo biológico participa das mecânicas e dos desafios.
+- **Escolhas com consequências:** acertos, erros, resistência e dano influenciam a partida.
+- **Leitura antes da ação:** o scanner apresenta informações; não escolhe a ferramenta pelo jogador.
+- **Coerência entre tema e mecânica:** salas, inimigos, chefes, itens e recursos visuais representam os conteúdos de cada caso.
 
-> Estas diretrizes sintetizam princípios documentados no GDD; não substituem uma lista formal de pilares aprovada separadamente.
+> Estas diretrizes sintetizam o GDD; não substituem uma lista formal de pilares aprovada separadamente.
 
 ## Público-alvo
 
-O GDD relaciona o conteúdo aos temas de Ciências/Biologia do Ensino Médio. Uma faixa etária ou definição mais específica de público-alvo não está formalizada nos documentos vigentes e permanece pendente de confirmação pela dupla.
+O conteúdo é relacionado a temas de Ciências e Biologia do Ensino Médio. A faixa etária específica e a definição formal do público-alvo ainda dependem de confirmação da dupla.
+
+## Estrutura da experiência
+
+Uma partida corresponde a um caso completo, do início ao fim. O jogador escolhe um paciente, percorre os órgãos e salas daquele caso, enfrenta desafios e chefes e tenta concluir o tratamento com boa pontuação. Não há save de partida; o progresso de desbloqueio dos casos é persistido.
+
+| Caso | Paciente e conteúdo | Estrutura |
+|---|---|---|
+| **1 — Léo** | Léo, 16 anos; infecção bacteriana e desafios posteriores envolvendo vírus e fungos | Sangue, coração, vias aéreas, pulmão e intestino; o jogador escolhe a rota entre vias aéreas e pulmão |
+| **2 — Malária** | Paciente de 15 anos; *Plasmodium vivax* | Dungeon ligada ao fígado e ao sangue |
+| **3 — Chagas** | Paciente de 17 anos; doença de Chagas | Dungeon ligada ao sangue e ao músculo cardíaco |
+| **4 — Tuberculose** | Paciente de 18 anos; tuberculose | Caso final, desbloqueado após vencer os três primeiros |
+
+Os casos 1, 2 e 3 ficam disponíveis desde o início. O caso 4 é desbloqueado depois que os outros três forem vencidos ao menos uma vez.
 
 ## Núcleo de gameplay
 
-Exploração do ambiente → leitura do alvo com scanner em duas camadas → interpretação da forma e das características biológicas → escolha da arma/ação → consequência no agente, no Nanobô, nos vitais do paciente e na pontuação.
+- **Exploração:** cada órgão é organizado como uma dungeon de salas conectadas, com caminhos, portas, itens e desafios.
+- **Scanner:** leitura instantânea em duas camadas, que revela forma e características do agente. A identificação é registrada no Fichário.
+- **Decisão e combate:** o jogador escolhe entre armas e ferramentas específicas de cada órgão; a escolha correta depende da informação biológica.
+- **Salas e puzzles:** salas de combate podem travar as portas até a ameaça ser contida; cada órgão apresenta um puzzle e um item próprio.
+- **Chefes:** sete chefes possuem fases e ataques sinalizados, retomando conhecimentos e ferramentas apresentados no órgão.
+- **Consequências:** erros podem causar dano, resistência ou perda de pontos; os vitais do paciente também influenciam a conclusão.
 
-O Nanobô é o único defensor. O scanner informa características e não recomenda automaticamente a ação.
+O Nanobô é o único defensor. O scanner informa, mas não recomenda automaticamente a ferramenta.
 
-## Fases da entrega atual
+## Pontuação e progressão
 
-| Fase | Ambiente e conteúdo | Mecânica/objetivo |
-|---|---|---|
-| **1 — Bactérias** | Corrente sanguínea; bactérias Gram-positivas e Gram-negativas e células saudáveis do paciente | Interpretar a coloração e a estrutura bacteriana, escolher a ação adequada, preservar as células e chegar ao destino |
-| **2 — Vírus** | Vias aéreas; vírus respiratórios, células infectadas e células livres | Acompanhar os estados lisogênico/lítico, reconhecer a infecção e decidir entre neutralizar o vírus livre ou eliminar a célula infectada antes da ruptura |
-| **3 — Fungos** | Pulmão; leveduras, colônias de bolor, hifas e esporos | Diferenciar fungos de bactérias, compreender parede de quitina e membrana com ergosterol e usar a ação antifúngica adequada |
+A pontuação combina pontos por ameaça neutralizada, penalidade por resistência, bônus de vitais, bônus de sala, bônus de chefe e combo de decisões corretas (até ×4). Cada órgão recebe uma nota de S a C. O jogador pode usar até três continues por caso; cada continue reinicia o órgão atual, reduz a pontuação pela metade e mantém os vitais com piso de 60.
 
-As três fases estão presentes no build atual. A Fase 1 foi o núcleo inicial do MVP; as Fases 2 e 3 foram incorporadas posteriormente à entrega.
+Cada caso possui seu próprio Top 10. O progresso de desbloqueio, as opções e o conteúdo descoberto no Fichário são persistidos em arquivos locais.
 
-## Scanner
+## Interface e recursos
 
-- Seleciona um alvo válido dentro do alcance.
-- Opera em duas camadas: a primeira apresenta a forma do agente; a segunda revela coloração, estrutura ou outras características pertinentes à espécie.
-- Mantém a identificação única para não contabilizar o mesmo agente repetidamente.
-- Oferece informação para a decisão do jogador, sem indicar automaticamente qual arma usar.
+- Menu com seleção de casos, Fichário, Como Jogar, Recordes, Opções e Sair.
+- HUD com integridade, vitais, pontuação, tempo, ferramentas, combo e minimapa.
+- Pausa com mapa ampliado e acesso a opções de navegação.
+- Conversas entre o Nanobô e a médica por rádio, além de fichas e anotações biológicas no Fichário.
+- Música e efeitos sonoros próprios para os casos e eventos.
+- Controles por teclado e mouse: teclado para movimentação e ações; mouse para mirar, atacar e escanear.
 
-## Funcionalidades do build atual
+## Estado do projeto
 
-- Menu, fluxo de partida, Resultados, Vitória e Game Over.
-- Três fases jogáveis e progressão entre elas, preservando a pontuação.
-- Combate, defesa, scanner, identificação, integridade do Nanobô e vitais do paciente.
-- Pontuação e ranking persistente Top 10.
-- Música e efeitos sonoros.
-- Sprites e animações.
-- Build Release x64 e distribuição para Windows.
-- Pico de Working Set registrado abaixo do limite de 100 MB no QA de regressão de 28/11/2026 (90,01 MB).
-
-## Narrativa e itens ainda não concluídos
-
-A direção narrativa vigente apresenta o paciente Léo e organiza a progressão em três etapas: infecção bacteriana, vírus respiratório e fungos oportunistas quando a defesa está enfraquecida. No build atual há abertura narrativa, interlúdios e telas de resultado/vitória/derrota; o Diário do Nanobô com Anotações paginadas é uma evolução planejada, ainda pendente de implementação e aprovação dos novos textos.
-
-O público-alvo em faixa etária específica também permanece pendente de definição. Não se apresentam essas pendências como funcionalidades concluídas.
+O Nanobô 3.0 está integrado na branch `master` em 02/12/2026, mas ainda está em desenvolvimento e precisa de validação funcional da versão atual, incluindo regressão dos quatro casos, chefes, puzzles, progressão, pontuação, áudio, instalação e execução em ambiente limpo. A validação anterior do Nanobô 2.0 não deve ser tratada como aprovação automática do 3.0.
 
 ## Equipe
 
@@ -77,6 +80,5 @@ O público-alvo em faixa etária específica também permanece pendente de defin
 - [GDD](game-design/gdd.md)
 - [Escopo](game-design/escopo.md)
 - [Decisões de Game Design](game-design/decisoes.md)
-- [Fase 2 — vírus](game-design/fase2-virus.md)
-- [Fase 3 — fungos](game-design/fase3-fungos.md)
+- [Especificação do Nanobô 3.0](superpowers/specs/2026-11-29-nanobo3-design.md)
 - [README e estado do build](../README.md)
