@@ -4,6 +4,7 @@
 #include "dialogue.h"
 
 #include "ui.h"
+#include "../core/game.h"
 #include "../core/options.h"
 #include "../gameplay/boss.h"
 
@@ -371,13 +372,20 @@ static ALLEGRO_BITMAP* speaker_portrait(Speaker speaker, const char* id)
     return patient_portrait(id);
 }
 
+// o card da anotacao so e desenhado na fase: nos Resultados, na abertura e no
+// fichario ele nao pode segurar a conversa (02/12)
+static bool card_blocks_conversation(void)
+{
+    return pending_card() != CARD_NONE && game_get_scene() == GAME_SCENE_GAME;
+}
+
 void conversation_open(const char* id)
 {
     const Conversation* conversation;
 
     // o card da anotacao ja mostra o texto: a conversa espera o card fechar
     // (raia ui1, 02/12)
-    if (pending_card() != CARD_NONE)
+    if (card_blocks_conversation())
     {
         return;
     }
@@ -452,7 +460,7 @@ void conversation_tick(float dt)
         // com um card na tela, a conversa espera o card fechar (raia ui1)
         const char* id;
 
-        if (pending_card() != CARD_NONE)
+        if (card_blocks_conversation())
         {
             return;
         }

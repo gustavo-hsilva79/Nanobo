@@ -525,7 +525,7 @@ static const DialogEntry diary_entries[CARD_COUNT] =
         "Coloração de Gram", 4,
         {
             {
-                "Li uma bactéria até o fim! A forma não basta:",
+                "Li uma bactéria até o fim. A forma não basta:",
                 "existe coco <p:Gram+> e coco <r:Gram->. Quem mostra o grupo",
                 "é a {coloração de Gram}, um corante de laboratório."
             },
@@ -569,7 +569,7 @@ static const DialogEntry diary_entries[CARD_COUNT] =
             {
                 "A {Reserva} age na resistente, mas tem 2 cargas por fase.",
                 "Até ela pode deixar de funcionar se for usada à toa.",
-                "Vou guardar para quando precisar!"
+                "Vou guardar para quando precisar."
             }
         },
         true
@@ -579,7 +579,7 @@ static const DialogEntry diary_entries[CARD_COUNT] =
         "Flagelo", 3,
         {
             {
-                "Ei! Esse bacilo veio atrás de mim e me atacou!",
+                "Aquele bacilo veio atrás de mim e me atacou.",
                 "Ele tem {flagelo}, um chicote que gira e o faz nadar.",
                 NULL
             },
@@ -601,7 +601,7 @@ static const DialogEntry diary_entries[CARD_COUNT] =
         "Biofilme", 3,
         {
             {
-                "Fiquei preso numa gosma! Bactérias grudadas fazem",
+                "Fiquei preso numa gosma. Bactérias grudadas fazem",
                 "uma camada pegajosa: o {biofilme}.",
                 NULL
             },
@@ -623,7 +623,7 @@ static const DialogEntry diary_entries[CARD_COUNT] =
         "Endotoxina", 3,
         {
             {
-                "Ai, esta nuvem me fere! Ela veio de uma <r:Gram-> eliminada.",
+                "Ai, aquela nuvem me feriu. Ela veio de uma <r:Gram-> eliminada.",
                 "A membrana externa da <r:Gram-> guarda uma {toxina}.",
                 NULL
             },
@@ -634,7 +634,7 @@ static const DialogEntry diary_entries[CARD_COUNT] =
             },
             {
                 "Regra do jogo: a nuvem me fere enquanto dura.",
-                "Anotado: {sair da nuvem} bem rápido!",
+                "Anotado: {sair da nuvem} bem rápido.",
                 NULL
             }
         },
@@ -645,7 +645,7 @@ static const DialogEntry diary_entries[CARD_COUNT] =
         "Vírus não é célula", 4,
         {
             {
-                "Um {vírus}! Ele não é célula: não tem parede,",
+                "Um {vírus}. Ele não é célula: não tem parede,",
                 "nem metabolismo, nem ribossomos próprios.",
                 NULL
             },
@@ -672,7 +672,7 @@ static const DialogEntry diary_entries[CARD_COUNT] =
         "Lisogênico e lítico", 4,
         {
             {
-                "Esta célula do Léo tem um vírus escondido dentro!",
+                "Aquela célula do Léo tinha um vírus escondido dentro.",
                 "{Lisogênico}: o vírus fica na célula sem destruí-la ainda.",
                 NULL
             },
@@ -721,7 +721,7 @@ static const DialogEntry diary_entries[CARD_COUNT] =
         "Fungo", 4,
         {
             {
-                "Um fungo! Ele tem núcleo, como as células do Léo:",
+                "Um fungo. Ele tem núcleo, como as células do Léo:",
                 "é um {eucarionte}, bem diferente de uma bactéria.",
                 NULL
             },

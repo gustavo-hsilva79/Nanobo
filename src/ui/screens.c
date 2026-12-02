@@ -3114,12 +3114,12 @@ void draw_results()
 
     draw_panel(856.0f, 72.0f, 360.0f, 256.0f, UI_INK, UI_FRAME);
     ui_text(UI_AMBER, 1036.0f, 84.0f, ALLEGRO_ALIGN_CENTRE, "NOTA DO ÓRGÃO");
-    al_draw_rectangle(900.0f, 102.0f, 1172.0f, 258.0f, stamp, 4.0f);
+    al_draw_rectangle(900.0f, 102.0f, 1172.0f, 242.0f, stamp, 4.0f);
 
     // a letra e a maior que cabe dentro da moldura (8 px de folga): com a fonte
     // real o 8x passava da borda de baixo e cobria o tempo do orgao (QA de 01/12)
     {
-        float frame_h = 258.0f - 102.0f;
+        float frame_h = 242.0f - 102.0f;
         float letter_scale = 8.0f;
         float letter_h;
         float letter_y;
@@ -3138,13 +3138,13 @@ void draw_results()
 
     snprintf(line, sizeof(line), "tempo do órgão: %02d:%02d",
         (int)match_time / 60, (int)match_time % 60);
-    ui_text(UI_DIM, 1036.0f, 266.0f, ALLEGRO_ALIGN_CENTRE, line);
+    ui_text(UI_DIM, 1036.0f, 250.0f, ALLEGRO_ALIGN_CENTRE, line);
 
     // o mesmo contador do HUD e do game over: so as ameacas do orgao
     snprintf(line, sizeof(line), "ameaças lidas %d/%d",
         identified_threats(), identification_threat_goal());
-    ui_text(UI_DIM, 1036.0f, 288.0f, ALLEGRO_ALIGN_CENTRE, line);
-    ui_text(UI_DIM, 1036.0f, 310.0f, ALLEGRO_ALIGN_CENTRE,
+    ui_text(UI_DIM, 1036.0f, 272.0f, ALLEGRO_ALIGN_CENTRE, line);
+    ui_text(UI_DIM, 1036.0f, 294.0f, ALLEGRO_ALIGN_CENTRE,
         "tempo, vitais e erros");
 
     // o resumo educativo do orgao (#174, #202): "O que anotei"
