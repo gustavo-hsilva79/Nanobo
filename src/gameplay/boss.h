@@ -30,9 +30,19 @@ const char* boss_name(BossKind kind);             // "Vegetação da endocardite
 float boss_hp_fraction(void);
 void boss_reset(void);
 
+// QA da tecla F (02/12): marca o chefe como derrotado para a ficha dos
+// Resultados aparecer mesmo quando o teste pula a luta
+void boss_debug_defeat(void);
+
 // leitura para o HUD e o desenho (Task 7): ameacas que o chefe soltou e as
 // amarras do Aspergillus; -1 numa amarra cortada
 int boss_threats_spawned(void);
+
+// desenho dos tres chefes do segundo orgao (02/12): a janela aberta do
+// merossomo, os nodulos vivos do chagoma e o aviso do anel de 140 px
+float boss_merosome_open(void);          // segundos de membrana aberta, 0 fechada
+int boss_chagoma_nodules_left(void);
+bool boss_chagoma_swell_warn(void);      // o anel de inchaco esta no aviso
 
 // muralha do granuloma (Task 8): o tiro num macrofago da muralha; true consome
 // o tiro (macrofago com bacilo e o Ataque T ou o Tratamento combinado) e o

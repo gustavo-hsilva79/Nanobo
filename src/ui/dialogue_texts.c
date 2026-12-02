@@ -4,6 +4,7 @@
 #include "dialogue.h"
 
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 // abertura dos casos: o paciente conta o que sente e a medica explica
@@ -88,6 +89,28 @@ static const DialogueLine entrada_tb_lines[] =
     { SPEAKER_DOCTOR, "A micobactéria tem parede cerosa: o Gram fica inconclusivo." },
     { SPEAKER_DOCTOR, "Na sala 2 há uma coloração de Ziehl-Neelsen. Procure a estação." },
     { SPEAKER_NANOBO, "BAAR: álcool-ácido-resistente. Anotei o nome e a cor." }
+};
+
+// segundo orgao dos casos 2 a 4 (02/12): a biologia de cada um no spec §1.3
+static const DialogueLine entrada_malaria_figado_lines[] =
+{
+    { SPEAKER_DOCTOR, "Este é o fígado da Ana: os esporozoítos invadiram hepatócitos." },
+    { SPEAKER_DOCTOR, "O esquizonte hepático solta merozoítos em vesículas, os merossomos." },
+    { SPEAKER_NANOBO, "A Cura radical age nas formas do fígado. Vou anotar!" }
+};
+
+static const DialogueLine entrada_chagas_entrada_lines[] =
+{
+    { SPEAKER_DOCTOR, "Estamos na pele, na porta de entrada do T. cruzi." },
+    { SPEAKER_DOCTOR, "No local se forma o chagoma; na pálpebra, o sinal de Romaña." },
+    { SPEAKER_NANOBO, "O benznidazol, o Tripanocida, vale mais na fase aguda." }
+};
+
+static const DialogueLine entrada_tb_linfonodo_lines[] =
+{
+    { SPEAKER_DOCTOR, "O bacilo chegou ao linfonodo hilar dentro de macrófagos." },
+    { SPEAKER_DOCTOR, "O complexo de Ghon é o foco do pulmão mais este linfonodo." },
+    { SPEAKER_NANOBO, "A necrose caseosa e a cápsula fibrosa pedem o mesmo esquema." }
 };
 
 // item de cada orgao: ate 3 falas, e toda arma e regra do jogo inspirada em algo
@@ -471,6 +494,9 @@ static const Conversation conversations[] =
     CONVERSATION_ROW(entrada_malaria)
     CONVERSATION_ROW(entrada_chagas)
     CONVERSATION_ROW(entrada_tb)
+    CONVERSATION_ROW(entrada_malaria_figado)
+    CONVERSATION_ROW(entrada_chagas_entrada)
+    CONVERSATION_ROW(entrada_tb_linfonodo)
     CONVERSATION_ROW(item_leo_sangue)
     CONVERSATION_ROW(item_leo_vias)
     CONVERSATION_ROW(item_leo_pulmao)
@@ -562,6 +588,175 @@ static const char* const bark_texts[BARK_COUNT][BARK_VARIANTS] =
     [BARK_CARD] = { "anotação nova!",
                     "guardei uma anotação" }
 };
+
+// nome curto do caso e do orgao para o titulo do fichario
+static const char* case_title(const char* key)
+{
+    if (key == NULL)
+    {
+        return "";
+    }
+
+    if (strcmp(key, "leo") == 0)
+    {
+        return "Léo";
+    }
+
+    if (strcmp(key, "malaria") == 0)
+    {
+        return "Malária";
+    }
+
+    if (strcmp(key, "chagas") == 0)
+    {
+        return "Chagas";
+    }
+
+    if (strcmp(key, "tb") == 0)
+    {
+        return "TB";
+    }
+
+    return key;
+}
+
+static const char* organ_title(const char* key)
+{
+    if (key == NULL)
+    {
+        return "";
+    }
+
+    if (strcmp(key, "leo_sangue") == 0)
+    {
+        return "sangue";
+    }
+
+    if (strcmp(key, "leo_vias") == 0)
+    {
+        return "vias aéreas";
+    }
+
+    if (strcmp(key, "leo_pulmao") == 0)
+    {
+        return "pulmão";
+    }
+
+    if (strcmp(key, "leo_intestino") == 0)
+    {
+        return "intestino";
+    }
+
+    if (strcmp(key, "malaria") == 0)
+    {
+        return "sangue";
+    }
+
+    if (strcmp(key, "malaria_figado") == 0)
+    {
+        return "fígado";
+    }
+
+    if (strcmp(key, "chagas") == 0)
+    {
+        return "coração";
+    }
+
+    if (strcmp(key, "chagas_entrada") == 0)
+    {
+        return "porta de entrada";
+    }
+
+    if (strcmp(key, "tb") == 0)
+    {
+        return "pulmão";
+    }
+
+    if (strcmp(key, "tb_linfonodo") == 0)
+    {
+        return "linfonodo";
+    }
+
+    return key;
+}
+
+// a aba Conversas mostra o titulo, nunca o id cru (02/12)
+const char* conversation_title(const char* id)
+{
+    static char title[96];
+
+    if (id == NULL || id[0] == '\0')
+    {
+        return "Conversa";
+    }
+
+    if (strncmp(id, "abertura_", 9) == 0)
+    {
+        snprintf(title, sizeof(title), "Abertura · %s", case_title(id + 9));
+    }
+    else if (strncmp(id, "entrada_", 8) == 0)
+    {
+        snprintf(title, sizeof(title), "Entrada · %s", organ_title(id + 8));
+    }
+    else if (strncmp(id, "item_", 5) == 0)
+    {
+        snprintf(title, sizeof(title), "Item · %s", organ_title(id + 5));
+    }
+    else if (strncmp(id, "hospital_", 9) == 0)
+    {
+        snprintf(title, sizeof(title), "Alta do órgão · %s", organ_title(id + 9));
+    }
+    else if (strncmp(id, "chefe_", 6) == 0)
+    {
+        char organ[40];
+        const char* start = id + 6;
+        const char* end = strstr(start, "_inicio");
+        const char* when = "início";
+
+        if (end == NULL)
+        {
+            end = strstr(start, "_fim");
+            when = "fim";
+        }
+
+        if (end == NULL)
+        {
+            snprintf(organ, sizeof(organ), "%s", start);
+        }
+        else
+        {
+            size_t n = (size_t)(end - start);
+
+            if (n >= sizeof(organ))
+            {
+                n = sizeof(organ) - 1;
+            }
+
+            memcpy(organ, start, n);
+            organ[n] = '\0';
+        }
+
+        snprintf(title, sizeof(title), "Chefe · %s · %s", organ_title(organ), when);
+    }
+    else if (strncmp(id, "anotacao_", 9) == 0)
+    {
+        snprintf(title, sizeof(title), "Anotação %s", id + 9);
+    }
+    else if (strncmp(id, "alta_", 5) == 0)
+    {
+        snprintf(title, sizeof(title), "Alta · %s", case_title(id + 5));
+    }
+    else if (strncmp(id, "gameover_", 9) == 0)
+    {
+        snprintf(title, sizeof(title), "Game over · %s", case_title(id + 9));
+    }
+    else
+    {
+        snprintf(title, sizeof(title), "Conversa");
+    }
+
+    return title;
+}
 
 const Conversation* conversation_find(const char* id)
 {

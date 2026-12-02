@@ -13,6 +13,9 @@ typedef enum { SPEAKER_NANOBO, SPEAKER_DOCTOR, SPEAKER_PATIENT } Speaker;
 typedef struct { Speaker speaker; const char* text; } DialogueLine;
 typedef struct { const char* id; int count; const DialogueLine* lines; } Conversation;
 const Conversation* conversation_find(const char* id);   // NULL se nao existe
+// titulo do fichario: "Abertura · Léo", "Chefe · fígado · fim" (02/12); nunca
+// devolve o id cru (abertura_leo, anotacao_3)
+const char* conversation_title(const char* id);
 const char* bark_text(BarkId id, int variant);            // NULL se nao existe
 void conversation_open(const char* id);
 bool conversation_open_now(void);

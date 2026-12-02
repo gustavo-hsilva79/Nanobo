@@ -1485,6 +1485,10 @@ void render()
     else if (scene == GAME_SCENE_GAME)
     {
         draw_game();
+
+        // o card de conceito e a caixa modal da fase: por cima do HUD e do
+        // mundo, e o gameplay fica parado enquanto ele espera (contrato §1.7)
+        draw_concept_card();
         draw_conversation();
     }
     else if (scene == GAME_SCENE_PAUSE)
@@ -1606,6 +1610,16 @@ void handle_key_down(int key)
     // fora do jogo quem responde e a interface: foco e confirmacao
     if (scene != GAME_SCENE_GAME)
     {
+        // ficha do chefe nos resultados: enter, espaco ou esc fecham e a
+        // conversa da medica entra (02/12)
+        if (scene == GAME_SCENE_RESULTS && results_boss_sheet_open()
+            && (key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_PAD_ENTER
+                || key == ALLEGRO_KEY_SPACE || key == ALLEGRO_KEY_ESCAPE))
+        {
+            results_boss_sheet_dismiss();
+            return;
+        }
+
         // nome sendo digitado: enter ou esc confirmam; o resto e texto (#81)
         if (scene == GAME_SCENE_VICTORY && name_entry_active)
         {
@@ -2099,6 +2113,17 @@ void handle_mouse_click(int button, float x, float y)
     int count;
     const UiButton* buttons;
     int i;
+
+    // ficha do chefe nos resultados: o clique esquerdo fecha a ficha (02/12)
+    if (game_get_scene() == GAME_SCENE_RESULTS && results_boss_sheet_open())
+    {
+        if (button == 1)
+        {
+            results_boss_sheet_dismiss();
+        }
+
+        return;
+    }
 
     // conversa aberta: o clique nao atira nem confirma a tela de baixo (F2c)
     if (conversation_open_now()

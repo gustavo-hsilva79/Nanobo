@@ -127,6 +127,8 @@
 #define NODE_SPIT_TIME 6.0f
 #define NODE_SPIT_WINDUP 0.8f
 #define NODE_SPIT_VITALS 8.0f
+#define NODE_SPIT_RANGE 180.0f
+#define NODE_SPIT_SPEED 120.0f
 
 // ataque em preparo, por chefe (campo boss.attack)
 enum
@@ -215,8 +217,10 @@ static int chagoma_slots[CHAGOMA_RELEASE_CAP];
 static float chagoma_release_timer;
 static float chagoma_swell_timer;
 
-// linfonodo caseoso: a dose anterior (ritmo), a drenagem e o cuspe
+// linfonodo caseoso: a dose anterior (ritmo), a ultima regeneracao, a drenagem
+// e o cuspe; o cuspe tem alcance para o aviso de 0,8 s valer (02/12)
 static float node_last_dose;
+static float node_last_regen;
 static float node_drain_timer;
 static float node_spit_timer;
 static int node_slots[NODE_DRAIN_CAP];
@@ -390,14 +394,23 @@ static int spawn_boss_agent_named(Species species, const char* name, float x, fl
     // o chefe guarda a vaga para limpar tudo o que soltou quando cair
     boss_agents[slot] = true;
 
+    // o lacaio conta no total da run, como as filhas da divisao; os aliados da
+    // muralha do granuloma ficam de fora (02/12)
+    if (!ally)
+    {
+        run_progress.threats = run_progress.threats + 1;
+    }
+
     return slot;
 }
 
-// agente que o chefe solta: coco, embolo, esporo ou aliado
+// agente que o chefe solta: coco, embolo, esporo ou aliado; o nome e a chave
+// do fichario, para a ficha abrir no scan do minion (02/12)
 static int spawn_boss_agent(Species species, float x, float y, int stage, bool ally)
 {
-    const char* name = species == SPECIES_MICROBIOTA ? "microbiota"
-        : species == SPECIES_CDIFF_SPORE ? "C. difficile" : "coco";
+    const char* name = species == SPECIES_MICROBIOTA ? "Microbiota do intestino"
+        : species == SPECIES_CDIFF_SPORE ? "Esporo de C. difficile"
+        : "Staphylococcus aureus";
     int resistance = species == SPECIES_MICROBIOTA ? 1 : BACTERIA_RESISTANCE;
 
     return spawn_boss_agent_named(species, name, x, y, stage, ally,
@@ -708,6 +721,7 @@ static void boss_after_damage(void)
         boss.windup = 0.0f;
         boss.attack = BOSS_ATTACK_NONE;
         node_last_dose = boss_fight_time;
+        node_last_regen = boss_fight_time;
         node_drain_timer = 0.0f;
         node_spit_timer = 0.0f;
         progress.correct_decisions = progress.correct_decisions + 1;
@@ -826,6 +840,7 @@ static void vegetation_spawn_embolus(void)
     agents[slot].dy = dy / length;
     agents[slot].ai_state = AI_HOLD;
     agents[slot].name = "êmbolo";
+    agents[slot].species = SPECIES_GRAM_POSITIVE;
     veg_embolus_slot = slot;
     boss_threat_spawned = boss_threat_spawned + 1;
 }
@@ -1646,7 +1661,7 @@ static void nest_spawn_release(void)
     for (k = 0; k < NEST_RELEASE_COUNT; k++)
     {
         float angle = (float)k * 2.0f * 3.14159265f / (float)NEST_RELEASE_COUNT + 0.5f;
-        int slot = spawn_boss_agent_named(SPECIES_TRYPANOSOMA, "Trypanosoma cruzi",
+        int slot = spawn_boss_agent_named(SPECIES_TRYPANOSOMA, "Tripomastigota",
             boss.x + cosf(angle) * 64.0f, boss.y + sinf(angle) * 64.0f,
             STAGE_FREE, false, (int)TRYPOMASTIGOTE_SPEED, nest_chronic ? 2 : 1);
 
@@ -2161,7 +2176,7 @@ static void merosome_hit(Laser laser, float x, float y)
     }
 
     progress.wrong_decisions = progress.wrong_decisions + 1;
-    show_feedback("a membrana aberta pede a <wC:Cura radical>");
+    show_feedback("a membrana aberta pede a <wR:Cura radical>");
 }
 
 // ---------------------------------------------------------------
@@ -2501,12 +2516,39 @@ static void node_drain(void)
     }
 }
 
-// cuspe caseoso: -8 de integridade, direto no nanobo
+// cuspe caseoso: projetil de 180 px, lento o bastante para o aviso de 0,8 s
+// valer; a defesa ativa tambem o destroi (02/12)
 static void node_spit(void)
 {
-    player.health = fmaxf(player.health - NODE_SPIT_VITALS, 0.0f);
-    gameplay_sfx(SFX_EVENT_DAMAGE);
-    show_feedback("o cuspe caseoso acertou: <x:-8 de integridade>");
+    float dx = player.x - boss.x;
+    float dy = player.y - boss.y;
+    float len = sqrtf(dx * dx + dy * dy);
+    int i;
+
+    if (len < 0.001f)
+    {
+        dx = 1.0f;
+        dy = 0.0f;
+        len = 1.0f;
+    }
+
+    for (i = 0; i < MAX_ENEMY_SHOTS; i++)
+    {
+        if (!enemy_shots[i].active)
+        {
+            enemy_shots[i].active = true;
+            enemy_shots[i].kind = SHOT_CASEUM;
+            enemy_shots[i].x = boss.x;
+            enemy_shots[i].y = boss.y;
+            enemy_shots[i].dx = dx / len;
+            enemy_shots[i].dy = dy / len;
+            enemy_shots[i].speed = NODE_SPIT_SPEED;
+            enemy_shots[i].damage = NODE_SPIT_VITALS;
+            enemy_shots[i].life = NODE_SPIT_RANGE / NODE_SPIT_SPEED;
+            gameplay_sfx(SFX_EVENT_WARNING);
+            return;
+        }
+    }
 }
 
 static void node_fire(void)
@@ -2525,12 +2567,13 @@ static void node_fire(void)
 
 static void node_update(float dt)
 {
-    // a capsula volta 1 por pausa de 6 s sem dose (adesao ao tratamento)
+    // a capsula volta 1 por pausa de 6 s sem dose (adesao ao tratamento); a
+    // regeneracao nao conta como dose, entao o ritmo continua do ultimo tiro
     if (boss.phase == 0 && boss.hp < boss.hp_max
-        && boss_fight_time - node_last_dose >= NODE_STOP_TIME)
+        && boss_fight_time - fmaxf(node_last_dose, node_last_regen) >= NODE_STOP_TIME)
     {
         boss.hp = fminf(boss.hp + 1.0f, boss.hp_max);
-        node_last_dose = boss_fight_time;
+        node_last_regen = boss_fight_time;
         bark_emit(BARK_TB_STOPPED);
         gameplay_sfx(SFX_EVENT_WARNING);
         show_feedback("pausa longa: a cápsula fibrosa regenerou 1");
@@ -2590,6 +2633,14 @@ static void node_hit(Laser laser, float x, float y)
 // ---------------------------------------------------------------
 // interface do contrato
 // ---------------------------------------------------------------
+
+void boss_debug_defeat(void)
+{
+    boss.active = false;
+    boss.defeated = true;
+    boss.windup = 0.0f;
+    boss.attack = BOSS_ATTACK_NONE;
+}
 
 void boss_start(BossKind kind, float x, float y)
 {
@@ -2712,6 +2763,7 @@ void boss_start(BossKind kind, float x, float y)
             boss.hp_max = NODE_CAPSULE_HP;
             boss.hp = NODE_CAPSULE_HP;
             node_last_dose = -NODE_DOSE_GAP;
+            node_last_regen = -NODE_DOSE_GAP;
             node_drain_timer = 0.0f;
             node_spit_timer = 0.0f;
             break;
@@ -3004,6 +3056,23 @@ int boss_threats_spawned(void)
     return boss_threat_spawned;
 }
 
+// desenho dos chefes do segundo orgao (02/12)
+float boss_merosome_open(void)
+{
+    return boss.kind == BOSS_MEROSOME ? mero_open_timer : 0.0f;
+}
+
+int boss_chagoma_nodules_left(void)
+{
+    return boss.kind == BOSS_CHAGOMA ? chagoma_nodules_left() : 0;
+}
+
+bool boss_chagoma_swell_warn(void)
+{
+    return boss.kind == BOSS_CHAGOMA && boss.windup > 0.0f
+        && boss.attack == BOSS_ATTACK_SWELL;
+}
+
 // leitura das amarras do Aspergillus para o desenho (boss_draw.c)
 int boss_mooring_count(void)
 {
@@ -3149,6 +3218,7 @@ void boss_reset(void)
     }
 
     node_last_dose = -NODE_DOSE_GAP;
+    node_last_regen = -NODE_DOSE_GAP;
     node_drain_timer = 0.0f;
     node_spit_timer = 0.0f;
 }

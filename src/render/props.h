@@ -58,7 +58,8 @@ static inline unsigned int room_prop_next(unsigned int* state)
     return x;
 }
 
-// chao livre a pelo menos 2 tiles de tudo o que e reservado
+// chao livre a pelo menos 3 tiles de tudo o que e reservado: a arte do adereco
+// sobe 2 a 3 tiles acima do pe, e o posto S nao pode ficar coberto (02/12)
 static inline bool room_prop_free(const char* grid, int row, int col)
 {
     int dr;
@@ -69,9 +70,9 @@ static inline bool room_prop_free(const char* grid, int row, int col)
         return false;
     }
 
-    for (dr = -1; dr <= 1; dr++)
+    for (dr = -2; dr <= 2; dr++)
     {
-        for (dc = -1; dc <= 1; dc++)
+        for (dc = -2; dc <= 2; dc++)
         {
             int r = row + dr;
             int c = col + dc;

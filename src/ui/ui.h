@@ -137,6 +137,10 @@ void continue_decline(void);
 
 void results_enter(void);
 
+// ficha do chefe nos resultados (02/12): ela abre antes da conversa da medica
+bool results_boss_sheet_open(void);
+void results_boss_sheet_dismiss(void);
+
 void ranking_panel_show(void);
 void ranking_panel_move(int step);
 void ranking_panel_close(void);

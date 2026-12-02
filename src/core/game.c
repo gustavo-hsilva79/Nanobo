@@ -24,6 +24,31 @@ GameScene game_codex_origin(void)
     return codex_origin;
 }
 
+// o caminho dos Resultados (02/12): rota depois do 1o orgao do Leo, proximo
+// orgao nos casos de dois, e false quando so resta a Vitoria
+bool game_results_continue(void)
+{
+    if (current_scene != GAME_SCENE_RESULTS)
+    {
+        return false;
+    }
+
+    if (route_choice_pending())
+    {
+        game_set_scene(GAME_SCENE_ROUTE);
+        return true;
+    }
+
+    if (has_next_phase())
+    {
+        start_next_phase();
+        game_set_scene(GAME_SCENE_GAME);
+        return true;
+    }
+
+    return false;
+}
+
 // troca a cena atual, mas so se a transicao existir no fluxo
 // (docs/planejamento/fluxo-estados.md, 3.0)
 void game_set_scene(GameScene scene)

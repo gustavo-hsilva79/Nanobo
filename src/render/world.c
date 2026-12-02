@@ -817,6 +817,14 @@ void draw_game()
             continue;
         }
 
+        // cuspe caseoso do linfonodo: a mesma gota, em tom caseoso (02/12)
+        if (enemy_shots[i].kind == SHOT_CASEUM)
+        {
+            al_draw_tinted_bitmap(toxin_sprite, al_map_rgb_f(0.86f, 0.82f, 0.62f),
+                px - 4.0f, py - 4.0f, 0);
+            continue;
+        }
+
         // toxina: a gota de 8x8 centrada no projetil (#241)
         al_draw_bitmap(toxin_sprite, px - 4.0f, py - 4.0f, 0);
     }

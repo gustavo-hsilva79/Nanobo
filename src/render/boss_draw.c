@@ -323,5 +323,85 @@ void draw_boss(void)
         {
             draw_carrier_marks();
         }
+        else if (boss.kind == BOSS_MEROSOME)
+        {
+            // membrana aberta: anel partido e pulsante; fechada: anel fechado
+            float open = boss_merosome_open();
+
+            if (open > 0.0f)
+            {
+                float pulse = 0.5f + 0.5f * sinf((float)match_time * 12.0f);
+                float ring = boss.radius + 10.0f + 4.0f * pulse;
+
+                al_draw_arc(view_x(boss.x), view_y(boss.y), ring, 0.4f,
+                    (float)ALLEGRO_PI * 1.6f, al_map_rgba_f(1.0f, 0.55f, 0.2f,
+                        0.55f + 0.35f * pulse), 3.0f);
+            }
+            else
+            {
+                al_draw_circle(view_x(boss.x), view_y(boss.y), boss.radius + 10.0f,
+                    al_map_rgba_f(0.62f, 0.60f, 0.72f, 0.65f), 2.0f);
+            }
+        }
+        else if (boss.kind == BOSS_CHAGOMA)
+        {
+            int nodules = boss_chagoma_nodules_left();
+            int k;
+
+            // um nodulo vivo por circulo, em volta do corpo
+            for (k = 0; k < nodules; k++)
+            {
+                float angle = -1.2f + (float)k * 1.2f;
+                float nx = view_x(boss.x) + cosf(angle) * (boss.radius + 10.0f);
+                float ny = view_y(boss.y) + sinf(angle) * (boss.radius + 10.0f);
+
+                al_draw_filled_circle(nx, ny, 6.0f, al_map_rgba_f(0.86f, 0.42f, 0.38f, 0.9f));
+                al_draw_circle(nx, ny, 6.0f, al_map_rgb_f(0.98f, 0.86f, 0.72f), 1.0f);
+            }
+
+            // anel de inchaco: mostra os 140 px do golpe durante o aviso
+            if (boss_chagoma_swell_warn())
+            {
+                float pulse = 0.5f + 0.5f * sinf((float)match_time * 16.0f);
+
+                al_draw_filled_circle(view_x(boss.x), view_y(boss.y), 140.0f,
+                    al_map_rgba_f(0.40f * (0.25f + 0.15f * pulse), 0.06f, 0.06f,
+                        0.18f + 0.10f * pulse));
+                al_draw_circle(view_x(boss.x), view_y(boss.y), 140.0f,
+                    al_map_rgba_f(1.0f, 0.35f, 0.35f, 0.55f + 0.35f * pulse), 2.0f);
+            }
+        }
+        else if (boss.kind == BOSS_CASEOUS_NODE)
+        {
+            // capsula fibrosa (fase 0) contra nucleo caseoso exposto (fase 1)
+            if (boss.phase == 0)
+            {
+                int k;
+
+                al_draw_circle(view_x(boss.x), view_y(boss.y), boss.radius + 8.0f,
+                    al_map_rgba_f(0.86f, 0.84f, 0.66f, 0.8f), 3.0f);
+
+                // 5 marcas da capsula: cada dose apaga uma
+                for (k = 0; k < 5; k++)
+                {
+                    float angle = -2.4f + (float)k * 1.2f;
+
+                    al_draw_filled_circle(view_x(boss.x) + cosf(angle) * (boss.radius + 8.0f),
+                        view_y(boss.y) + sinf(angle) * (boss.radius + 8.0f), 3.0f,
+                        k < (int)boss.hp ? al_map_rgb_f(0.92f, 0.86f, 0.58f)
+                            : al_map_rgb_f(0.20f, 0.18f, 0.16f));
+                }
+            }
+            else
+            {
+                float pulse = 0.5f + 0.5f * sinf((float)match_time * 10.0f);
+
+                al_draw_filled_circle(view_x(boss.x), view_y(boss.y), boss.radius + 4.0f,
+                    al_map_rgba_f(0.55f * (0.2f + 0.15f * pulse), 0.30f * (0.2f + 0.15f * pulse),
+                        0.12f, 0.25f + 0.15f * pulse));
+                al_draw_circle(view_x(boss.x), view_y(boss.y), boss.radius + 6.0f,
+                    al_map_rgba_f(0.95f, 0.55f, 0.25f, 0.7f), 2.0f);
+            }
+        }
     }
 }

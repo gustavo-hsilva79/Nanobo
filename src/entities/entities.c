@@ -2,6 +2,7 @@
 
 // NULL da tabela de correntezas das fases sem correnteza (#237)
 #include <stddef.h>
+#include <string.h>
 
 // composicao da Fase 1: 3 bacterias Gram+, 3 Gram- e 3 celulas do paciente
 // as formas se cruzam com o Gram: 2 cocos e 1 bacilo Gram+, 1 coco e 2 bacilos Gram- (#214)
@@ -464,7 +465,7 @@ static const char* const linfonodo_rooms[] =
 // para o build passar; a Task 11 preenche membros e encontros
 static const PhaseAgent placeholder_agents[] =
 {
-    { SPECIES_CELL, "Célula do paciente", 1, 0, SHAPE_NONE }
+    { SPECIES_CELL, "Célula endotelial", 1, 0, SHAPE_NONE }
 };
 
 static const Encounter placeholder_encounters[] =
@@ -560,6 +561,96 @@ const CaseInfo cases[CASE_COUNT] =
     { "chagas", "João Pedro Almeida", 17, "interior do Pará", 8, 2, 5 },
     { "tb", "Gabriel Rocha", 18, "São Paulo", 6, 2, 9 }
 };
+
+// chaves do fichario na ordem das fichas do codex.c (29/11, addendum de 02/12):
+// o codex.c guarda so os textos, por indice; o nome que o jogo usa em todo
+// agente e chefe e esta chave. Um nome que nasce sem chave fica sem ficha no
+// FICHARIO, e o t3 confere as duas pontas
+static const char* const codex_keys[] =
+{
+    "Staphylococcus aureus",
+    "Streptococcus pyogenes",
+    "Clostridium tetani",
+    "Escherichia coli",
+    "Moraxella catarrhalis",
+    "Pseudomonas aeruginosa",
+    "Célula endotelial",
+    "VSR",
+    "Célula epitelial",
+    "Levedura (Cryptococcus)",
+    "Bolor (Aspergillus)",
+    "Célula alveolar",
+    "Microbiota do intestino",
+    "Macrófago",
+    "Clostridioides difficile",
+    "Esporo de C. difficile",
+    "Merozoíto",
+    "Hemácia",
+    "Tripomastigota",
+    "Ninho de amastigotas",
+    "Bacilo de Koch",
+    "Esporo de bolor",
+    "Hepatócito",
+    "Célula do músculo",
+    "Célula intestinal",
+    "Esporozoíto",
+    "Esquizonte",
+    "Hipnozoíto",
+    "Gametócito",
+    "Amastigota",
+    "Macrófago infectado",
+    "Bacilo MDR",
+    "BAAR",
+    "MDR e adesão",
+    "Sinal de Romaña",
+    "Complexo de Ghon",
+    "Vegetação da endocardite",
+    "Sincício do VSR",
+    "Colônia de Aspergillus",
+    "Pseudomembrana do C. difficile",
+    "Esquizonte da malária",
+    "Granuloma da tuberculose",
+    "Merossomo",
+    "Chagoma de inoculação",
+    "Linfonodo caseoso",
+    "Célula da pele",
+    "êmbolo"
+};
+
+int codex_key_count(void)
+{
+    return (int)(sizeof(codex_keys) / sizeof(codex_keys[0]));
+}
+
+const char* codex_key_name(int i)
+{
+    if (i < 0 || i >= codex_key_count())
+    {
+        return NULL;
+    }
+
+    return codex_keys[i];
+}
+
+int codex_key_index(const char* name)
+{
+    int i;
+
+    if (name == NULL)
+    {
+        return -1;
+    }
+
+    for (i = 0; i < codex_key_count(); i++)
+    {
+        if (strcmp(codex_keys[i], name) == 0)
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
 
 // o array nasce vazio: start_phase() preenche os slots da fase em cada run
 Agent agents[MAX_AGENTS];

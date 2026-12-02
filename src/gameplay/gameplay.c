@@ -80,6 +80,10 @@ static int phase_threats = 0;
 // ameacas efetivamente neutralizadas no orgao: so sobe no acerto que mata
 static int phase_kills = 0;
 
+// abates por sala: o HUD mostra a sala atual (com as filhas e os lacaios que
+// nascem nela), e os Resultados/Game Over mostram o orgao (QA de 02/12)
+static int room_kills[LEVEL_MAX_ROOMS];
+
 // membros do orgao que sairam de cena sem leitura: bitmask pelo indice do
 // membro, para a mesma especie lida em salas diferentes nao contar duas vezes
 static unsigned int bonus_excluded_mask = 0;
@@ -120,6 +124,13 @@ static int phase_order[RUN_MAX_ORGANS] = { 0, PHASE_VIRUSES, PHASE_FUNGI, PHASE_
 static int run_length = RUN_MAX_ORGANS;
 static int phase_step = 0;
 static bool route_chosen = false;
+
+// o primeiro orgao do caso recebe o balanceamento de entrada (02/12): dano de
+// contato pela metade, divisao mais lenta e corrente que nao prende o jogador
+static bool first_organ_of_case(void)
+{
+    return phase_position(phase_index) == 1;
+}
 
 // caso da partida: reset_match repete o ultimo escolhido (o Leo no comeco)
 static CaseId run_case = CASE_LEO;
@@ -1157,6 +1168,12 @@ bool hit_agent(int index)
         agents[index].dose_timer = 0.0f;
         phase_kills = phase_kills + 1;
 
+        // o HUD conta a sala atual, e a sala guarda os abates dela entre visitas
+        if (level_current_room() >= 0 && level_current_room() < LEVEL_MAX_ROOMS)
+        {
+            room_kills[level_current_room()] = room_kills[level_current_room()] + 1;
+        }
+
         // hipnozoito tratado (ou eliminado): nao volta como recaida (Task 11)
         if (agents[index].species == SPECIES_PLASMODIUM
             && agents[index].stage == STAGE_DORMANT && hypnozoites_alive > 0)
@@ -1199,6 +1216,13 @@ bool hit_agent(int index)
     return false;
 }
 
+// dano de contato do primeiro orgao do caso: metade, para o jogador lento
+// aprender a sala sem morrer em 15 s (balanceamento de 02/12)
+static float contact_damage_amount(void)
+{
+    return first_organ_of_case() ? CONTACT_DAMAGE * 0.5f : CONTACT_DAMAGE;
+}
+
 // dano na integridade do nanobo, respeitando a invulnerabilidade da #11;
 // devolve se o dano aconteceu (#218, #234)
 static bool damage_player(float amount)
@@ -1220,7 +1244,10 @@ static bool damage_player(float amount)
         player.health = 0.0f;
     }
 
-    invulnerability_timer = INVULNERABILITY_TIME;
+    // no primeiro orgao do caso o respiro depois de um dano e maior, para o
+    // jogador lento nao morrer parado na sala de combate (balanceamento 02/12)
+    invulnerability_timer = first_organ_of_case()
+        ? (double)INVULNERABILITY_TIME * 2.5 : (double)INVULNERABILITY_TIME;
     emit_sfx(SFX_EVENT_DAMAGE);
 
     return true;
@@ -1341,8 +1368,12 @@ static void queue_card(ConceptCard card)
 
     card_shown[card] = true;
 
-    // a anotacao nao pausa mais o combate: vira conversa na proxima transicao
-    // e a fala avisa na hora (F2c); o fichario registra a pagina pelo contrato
+    // o card espera a vez e congela a partida ate ser lido (contrato §1.7);
+    // sem esta linha ele nasce marcado como ja mostrado e nunca aparece
+    card_waiting[card] = true;
+
+    // o card congela a partida ate ser lido (contrato §1.7, 02/12); a fila
+    // toca na vez e o fichario registra a pagina pelo id do conceito
     if (!card_is_interlude(card))
     {
         card_notes_given = card_notes_given + 1;
@@ -3104,7 +3135,61 @@ static int build_tools(Laser list[TOOL_SLOTS])
         }
     }
 
+    // toda arma alcancavel ja foi obtida: o fichario guarda a marca
+    for (o = 0; o < n; o++)
+    {
+        const char* id = laser_codex_id(list[o]);
+
+        if (id != NULL)
+        {
+            codex_hear(id);
+        }
+    }
+
     return n;
+}
+
+// chave do fichario de cada arma; a aba Armas so mostra o nome das que o caso
+// ja entregou (02/12)
+const char* laser_codex_id(Laser laser)
+{
+    switch (laser)
+    {
+        case LASER_GRAM_POSITIVE:
+            return "arma_ruptura";
+        case LASER_GRAM_NEGATIVE:
+            return "arma_dissolucao";
+        case LASER_RESERVE:
+            return "arma_reserva";
+        case LASER_NEUTRALIZE:
+            return "arma_neutralizacao";
+        case LASER_LYSE:
+            return "arma_ataque_t";
+        case LASER_PERFORATE:
+            return "arma_perfuracao";
+        case LASER_SCALPEL:
+            return "arma_bisturi";
+        case LASER_NARROW:
+            return "arma_espectro";
+        case LASER_SCHIZONTICIDE:
+            return "arma_esquizonticida";
+        case LASER_RADICAL:
+            return "arma_cura_radical";
+        case LASER_TRYPANOCIDE:
+            return "arma_tripanocida";
+        case LASER_COMBINED:
+            return "arma_combinado";
+        default:
+            return NULL;
+    }
+}
+
+// a arma ja foi obtida? a marca entra no fichario junto com a ferramenta
+bool laser_obtained(Laser laser)
+{
+    const char* id = laser_codex_id(laser);
+
+    return id != NULL && codex_heard(id);
 }
 
 // teclas 1, 2 e 3 escolhem a ferramenta da fase, e a tecla 4 o item do orgao
@@ -4625,12 +4710,41 @@ static int species_speed(Species species)
     return AGENT_SPEED;
 }
 
-// tempo ate a proxima divisao: DIVISION_TIME com o sorteio de DIVISION_JITTER (#217)
+// fichas de conceito que nao tem bicho para escanear: abrem junto com o caso ou
+// com o orgao que as apresenta, para nenhuma ficha ficar sem caminho (02/12)
+static void unlock_case_concepts(CaseId c)
+{
+    if (c == CASE_MALARIA)
+    {
+        codex_note("Esporozoíto", 1);
+    }
+    else if (c == CASE_CHAGAS)
+    {
+        codex_note("Sinal de Romaña", 1);
+    }
+    else if (c == CASE_TB)
+    {
+        codex_note("BAAR", 1);
+        codex_note("MDR e adesão", 1);
+        codex_note("Complexo de Ghon", 1);
+    }
+
+    // o esporo do bolor aparece no pulmao e no terceiro orgao, se a rota trocar
+    if (phase_has_fungi())
+    {
+        codex_note("Esporo de bolor", 1);
+    }
+}
+
+// tempo ate a proxima divisao: DIVISION_TIME com o sorteio de DIVISION_JITTER
+// (#217); no primeiro orgao do caso a bacteria divide 1,5x mais devagar, para a
+// sala de entrada nao virar uma parede de filhas (balanceamento de 02/12)
 static float random_division_time(void)
 {
     float unit = (float)rand() / ((float)RAND_MAX + 1.0f);
+    float time = DIVISION_TIME - DIVISION_JITTER + 2.0f * DIVISION_JITTER * unit;
 
-    return DIVISION_TIME - DIVISION_JITTER + 2.0f * DIVISION_JITTER * unit;
+    return first_organ_of_case() ? time * 1.5f : time;
 }
 
 // visita nova: cada bacteria da sala recupera a sua unica divisao
@@ -4930,24 +5044,9 @@ static void spawn_free_virus(float x, float y)
     }
 }
 
-// nome do bolor da fase, para o esporo e a colonia que nasce dele (#229)
-static const char* phase_mold_name(void)
-{
-    int i;
-
-    for (i = 0; i < phases[phase_index].count; i++)
-    {
-        if (phases[phase_index].members[i].species == SPECIES_MOLD)
-        {
-            return phases[phase_index].members[i].name;
-        }
-    }
-
-    return phases[phase_index].members[0].name;
-}
-
 // esporo que pousou (D5): ameaca no chao numa vaga de fora da composicao, que
-// germina em colonia depois de GERMINATE_TIME (#229)
+// germina em colonia depois de GERMINATE_TIME (#229); o nome e a chave do
+// fichario, para a ficha do esporo abrir no scan
 int spawn_ground_spore(float x, float y)
 {
     int slot;
@@ -4968,7 +5067,7 @@ int spawn_ground_spore(float x, float y)
         return -1;
     }
 
-    agents[slot].name = phase_mold_name();
+    agents[slot].name = "Esporo de bolor";
     agents[slot].id = 100 + slot;
     agents[slot].species = SPECIES_SPORE;
     agents[slot].shape = SHAPE_NONE;
@@ -5378,19 +5477,48 @@ bool room_counts_threats(void)
 int threats_total()
 {
     int boss_threats = boss_threats_spawned();
+    int placed = phase_threats + boss_threats;
 
-    if (!phase_room_counts_threats(level_current_room()))
+    // o total nunca fica abaixo do que o jogador ja abateu, nem nas salas que
+    // nao contam (um bicho da entrada morto tambem e um abate do orgao)
+    if (phase_kills > placed)
     {
-        return phase_threats + boss_threats;
+        placed = phase_kills;
     }
 
-    return phase_threats + threats_in_flight() + boss_threats;
+    // na sala que trava, o vivo entra: os lacaios limpos na derrota do chefe e
+    // as salas puladas pelo QA nao podem encolher o total (02/12)
+    if (phase_room_counts_threats(level_current_room()))
+    {
+        int seen = phase_kills + threats_left();
+
+        if (seen > placed)
+        {
+            placed = seen;
+        }
+    }
+
+    return placed;
 }
 
 // abates do orgao, somados em todas as salas
 int threats_neutralized(void)
 {
     return phase_kills;
+}
+
+// HUD (02/12): abates e total da sala atual; a sala inclui as filhas e os
+// lacaios nascidos nela, e os abates dela sobrevivem a ida e volta
+int room_threats_neutralized(void)
+{
+    int room = level_current_room();
+
+    return room >= 0 && room < LEVEL_MAX_ROOMS ? room_kills[room] : 0;
+}
+
+int room_threats_total(void)
+{
+    return room_threats_neutralized() + threats_left();
 }
 
 // hipnozoitos dormentes ainda vivos no orgao (a recaida do chefe, Task 8):
@@ -5930,6 +6058,7 @@ static void start_phase(int index)
     // ameacas da fase: cada sala que trava soma as suas quando e colocada
     phase_threats = 0;
     phase_kills = 0;
+    memset(room_kills, 0, sizeof(room_kills));
     bonus_excluded_mask = 0;
     hypnozoites_alive = 0;
     hypnozoite_room = -2;
@@ -6024,6 +6153,12 @@ static void start_phase(int index)
         queue_card(CARD_WEAKENED);
     }
 
+    // as fichas de conceito do caso entram sem depender de um bicho no mapa
+    if (!same_organ)
+    {
+        unlock_case_concepts(phases[index].case_id);
+    }
+
     key_up = false;
     key_down = false;
     key_left = false;
@@ -6080,6 +6215,17 @@ static void start_phase(int index)
     else
     {
         player.laser = LASER_GRAM_POSITIVE;
+    }
+
+    // as ferramentas com que o orgao comeca ja estao no fichario
+    for (i = 0; i < phases[index].tool_count; i++)
+    {
+        const char* weapon_id = laser_codex_id(phases[index].tools[i]);
+
+        if (weapon_id != NULL)
+        {
+            codex_hear(weapon_id);
+        }
     }
 
     // fase nova comeca sem projetil na tela; os dos invasores ja sairam (#236)
@@ -6192,7 +6338,12 @@ void reset_match()
         phase_order[1] = PHASE_VIRUSES;
         phase_order[2] = PHASE_FUNGI;
         phase_order[3] = PHASE_INTESTINE;
-        run_length = RUN_MAX_ORGANS;
+        run_length = cases[CASE_LEO].organ_count;
+
+        if (run_length > RUN_MAX_ORGANS)
+        {
+            run_length = RUN_MAX_ORGANS;
+        }
     }
     else
     {
@@ -6523,9 +6674,9 @@ static void collide_boss_body(void)
     player.x = boss.x + dx / dist * (reach + 0.5f);
     player.y = boss.y + dy / dist * (reach + 0.5f);
 
-    if (damage_player(CONTACT_DAMAGE))
+    if (damage_player(contact_damage_amount()))
     {
-        set_feedback("o corpo do chefe fere: <x:-10 de integridade>");
+        set_feedback("o corpo do chefe fere: <x:perdi integridade>");
     }
 }
 
@@ -7115,7 +7266,10 @@ static void apply_currents(double dt)
             y0 = oy + (float)row * (float)TILE;
             y1 = y0 + (float)TILE;
 
-            if (player.x >= x0 && player.x < x1 && player.y >= y0 && player.y < y1)
+            // no primeiro orgao do caso a corrente nao empurra o jogador na sala
+            // que trava: ela nao pode leva-lo a um bolsao sem saida (02/12)
+            if (player.x >= x0 && player.x < x1 && player.y >= y0 && player.y < y1
+                && !(first_organ_of_case() && phase_room_counts_threats(level_current_room())))
             {
                 player.x += def->current_vx * (float)dt;
                 player.y += def->current_vy * (float)dt;
@@ -7508,6 +7662,10 @@ static void update_enemy_shots(double dt)
             {
                 set_feedback("a defesa destruiu o esporo");
             }
+            else if (enemy_shots[i].kind == SHOT_CASEUM)
+            {
+                set_feedback("a defesa destruiu o cuspe caseoso");
+            }
             else
             {
                 set_feedback("a defesa destruiu a toxina");
@@ -7530,6 +7688,10 @@ static void update_enemy_shots(double dt)
                 else if (enemy_shots[i].kind == SHOT_SPORE)
                 {
                     set_feedback("esporo do bolor: <x:-8 de integridade>");
+                }
+                else if (enemy_shots[i].kind == SHOT_CASEUM)
+                {
+                    set_feedback("cuspe caseoso: <x:-8 de integridade>");
                 }
                 else
                 {
@@ -8387,9 +8549,9 @@ void update_match(double dt)
         && defense_timer <= 0.0)
     {
         // contato a cada quadro nao pode reescrever a mensagem sem dano novo (#178)
-        if (damage_player(CONTACT_DAMAGE))
+        if (damage_player(contact_damage_amount()))
         {
-            set_feedback("contato com invasor: <x:-10 de integridade>");
+            set_feedback("contato com invasor: <x:perdi integridade>");
         }
     }
 
@@ -8558,6 +8720,10 @@ void debug_complete_phase(bool identify)
     {
         enemy_shots[i].active = false;
     }
+
+    // a ficha do chefe nos Resultados e da luta vencida: a tecla F a vence
+    // junto com o orgao (02/12)
+    boss_debug_defeat();
 
     level_contain_room(level_current_room());
 
