@@ -1502,6 +1502,31 @@ static void draw_minimap(float x, float y, float w, float h)
     }
 }
 
+// linha de teclas da pausa: so as armas que o orgao tem agora (02/12)
+static const char* pause_tool_hint(void)
+{
+    int keys = phase_tool_keys();
+    bool item = organ_item_key_available();
+
+    if (keys >= 3)
+    {
+        return item
+            ? "[X] defesa · [1] [2] [3]: arma · [4]: item · [Q] pulso"
+            : "[X] defesa · [1] [2] [3]: arma · [Q] pulso";
+    }
+
+    if (keys == 2)
+    {
+        return item
+            ? "[X] defesa · [1] [2]: arma · [4]: item · [Q] pulso"
+            : "[X] defesa · [1] [2]: arma · [Q] pulso";
+    }
+
+    return item
+        ? "[X] defesa · [1]: arma · [4]: item · [Q] pulso"
+        : "[X] defesa · [1]: arma · [Q] pulso";
+}
+
 // pausa: o jogo fica visivel e congelado atras do painel
 void draw_pause()
 {
@@ -1561,7 +1586,7 @@ void draw_pause()
     }
 
     draw_marked_text(192.0f, 414.0f, UI_DIM, "[WASD] mover · [clique] dispara · [botão direito] lê");
-    draw_marked_text(192.0f, 438.0f, UI_DIM, "[X] defesa · [1] [2] [3] ou [roda]: arma · [Q] pulso");
+    draw_marked_text(192.0f, 438.0f, UI_DIM, pause_tool_hint());
 
     draw_buttons(buttons, count);
     draw_marked_text_aligned(SCREEN_W / 2, 640, UI_DIM, ALLEGRO_ALIGN_CENTRE, "[esc] continua");
@@ -1677,8 +1702,8 @@ void draw_howto()
             "Identificar todos os agentes da fase vale <g:+15 pontos>."
         },
         {
-            "[1], [2], [3] ou [roda do mouse]: trocar de arma.",
-            "Sangue: [1] <wR:Ruptura> · [2] <wD:Dissolução> · [3] <wS:Reserva>",
+            "[1], [2] e [3]: armas da fase. [4]: item do órgão.",
+            "[roda do mouse]: passa por todas as armas.",
             "O item do órgão vem na sala 2 e vale até o fim do caso.",
             "Bisturi corta coágulo; Perfuração vence a quitina do fungo.",
             "Cada bactéria pede 2 doses, a segunda em até 6 segundos.",
@@ -1813,6 +1838,66 @@ static void results_report_line(int row, char* line, size_t size)
         else
         {
             snprintf(line, size, "anotei: vírus sem parede nem ribossomos");
+        }
+
+        return;
+    }
+
+    // casos 2 a 4 (02/12): o relatório do órgão usa os contadores da ameaça
+    // daquele caso (protozoário, bacilo) no lugar das linhas de bactéria do Léo
+    if (current_phase() >= 5 && current_phase() <= PHASE_COUNT)
+    {
+        int organ = current_phase() - 1;
+
+        if (row == 0)
+        {
+            snprintf(line, size, "li %d de %d ameaças do órgão",
+                identified_threats(), identification_threat_goal());
+        }
+        else if (row == 1)
+        {
+            snprintf(line, size, "errei a arma %d vezes", progress.wrong_decisions);
+        }
+        else if (row == 2)
+        {
+            snprintf(line, size, "perdi %d células do paciente", progress.cells_lost);
+        }
+        // malária: o hipnozoíto esquecido e o gametócito que chegou ao mosquito
+        else if (organ == 4 || organ == 7)
+        {
+            if (row == 3)
+            {
+                snprintf(line, size, "hipnozoítos ainda no fígado: %d", hypnozoites_left());
+            }
+            else
+            {
+                snprintf(line, size, "gametócitos escaparam: %d",
+                    progress.gametocytes_escaped);
+            }
+        }
+        // Chagas: o ninho que estourou no músculo e o erro na célula do corpo
+        else if (organ == 5 || organ == 8)
+        {
+            if (row == 3)
+            {
+                snprintf(line, size, "ninhos estouraram no músculo: %d", progress.cells_burst);
+            }
+            else
+            {
+                snprintf(line, size, "acertei %d células do paciente por engano",
+                    progress.cell_attacks);
+            }
+        }
+        // TB: a Reserva do órgão e o MDR tratado ou resistente
+        else if (row == 3)
+        {
+            snprintf(line, size, "<wS:Reserva>: %d cargas gastas",
+                progress.reserve_on_resistant + progress.reserve_on_common);
+        }
+        else
+        {
+            snprintf(line, size, "MDR: %d tratados, %d resistentes",
+                progress.mdr_treated, progress.mdr_resistant);
         }
 
         return;
@@ -2318,7 +2403,8 @@ void draw_route()
     ui_text(UI_TEXT, ROUTE_COL_X, 56, ALLEGRO_ALIGN_CENTRE, "Rota pelo corpo");
     draw_rule((float)ROUTE_COL_X, 84.0f, 400.0f, UI_FRAME);
 
-    snprintf(line, sizeof(line), "vitais do Léo: %s (%d)", state, vitals);
+    snprintf(line, sizeof(line), "vitais d%s %s: %s (%d)",
+        cases[current_case()].article, cases[current_case()].first_name, state, vitals);
     ui_text(UI_DIM, ROUTE_COL_X, 100, ALLEGRO_ALIGN_CENTRE, line);
     ui_text(UI_TEXT, ROUTE_COL_X, 144, ALLEGRO_ALIGN_CENTRE, "Qual órgão o Nanobô trata agora?");
     ui_text(UI_DIM, ROUTE_COL_X, 176, ALLEGRO_ALIGN_CENTRE, "O outro espera, e a infecção dele avança.");
@@ -2359,8 +2445,9 @@ void draw_victory()
     ui_text(UI_TEXT, SCREEN_W / 2, 36, ALLEGRO_ALIGN_CENTRE, "Vitória");
     draw_rule((float)SCREEN_W / 2, 64.0f, 400.0f, UI_FRAME);
 
-    // a alta do caso: o paciente volta para casa e o Nanobo encerra a missao
-    snprintf(line, sizeof(line), "O %s recebeu alta e vai para casa.", info->patient);
+    // a alta do caso: o artigo do paciente entra na frase (02/12)
+    snprintf(line, sizeof(line), "%s %s recebeu alta e vai para casa.",
+        info->article[0] == 'a' ? "A" : "O", info->patient);
     ui_text(UI_TEXT, SCREEN_W / 2, 76, ALLEGRO_ALIGN_CENTRE, line);
     ui_text(UI_CYAN, SCREEN_W / 2, 108, ALLEGRO_ALIGN_CENTRE,
         "Anotei tudo o que aprendi. Obrigado por me guiar!");

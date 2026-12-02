@@ -556,10 +556,10 @@ const Phase phases[PHASE_COUNT] =
 // cada um joga dois orgaos (o novo primeiro), sem tela de rota
 const CaseInfo cases[CASE_COUNT] =
 {
-    { "leo", "Léo Martins Ferreira", 16, "", 0, 4, -1 },
-    { "malaria", "Ana Beatriz Souza", 15, "comunidade ribeirinha do Amazonas", 7, 2, 4 },
-    { "chagas", "João Pedro Almeida", 17, "interior do Pará", 8, 2, 5 },
-    { "tb", "Gabriel Rocha", 18, "São Paulo", 6, 2, 9 }
+    { "leo", "Léo Martins Ferreira", 16, "", 0, 4, -1, "o", "Léo" },
+    { "malaria", "Ana Beatriz Souza", 15, "comunidade ribeirinha do Amazonas", 7, 2, 4, "a", "Ana" },
+    { "chagas", "João Pedro Almeida", 17, "interior do Pará", 8, 2, 5, "o", "João" },
+    { "tb", "Gabriel Rocha", 18, "São Paulo", 6, 2, 9, "o", "Gabriel" }
 };
 
 // chaves do fichario na ordem das fichas do codex.c (29/11, addendum de 02/12):

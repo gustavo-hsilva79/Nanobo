@@ -1389,6 +1389,32 @@ static void clear_transients(void)
     }
 }
 
+// instrucao de uma linha de cada puzzle, mostrada ao entrar na sala (02/12):
+// o que fazer e com qual tecla ou arma; a sala de puzzle nao fica so no aviso
+// generico de "resolva o desafio"
+static const char* puzzle_instruction(int puzzle)
+{
+    switch ((PuzzleKind)puzzle)
+    {
+        case PUZZLE_GRAM:
+            return "na estação: [E]; 1, 2, segure o 3 no álcool e o 4 conclui";
+        case PUZZLE_ZN:
+            return "na estação: [E]; 1, 2, segure o 3 e o 4 revela o BAAR";
+        case PUZZLE_HIDDEN:
+            return "use o <wT:Ataque T> nas células infectadas desta sala";
+        case PUZZLE_PLASMID:
+            return "corte o pilus com o <wR:Bisturi> antes da passagem";
+        case PUZZLE_CYCLE:
+            return "trate as hemácias com o <wS:Esquizonticida> antes do ciclo";
+        case PUZZLE_HYPHA:
+            return "destrua a colônia com a <wF:Perfuração> antes da hifa";
+        case PUZZLE_INTERCEPT:
+            return "intercepte os tripomastigotas antes das células marcadas";
+        default:
+            return "resolva o desafio da sala para seguir";
+    }
+}
+
 static void enter_room(int room)
 {
     if (room_index(room) == -1)
@@ -1470,7 +1496,7 @@ static void enter_room(int room)
         {
             room_state[room].locked = true;
             gameplay_sfx(SFX_EVENT_DOOR);
-            show_feedback("resolva o desafio da sala para seguir");
+            show_feedback(puzzle_instruction(rooms[room].puzzle));
         }
 
         return;
@@ -1949,6 +1975,9 @@ static void finish_transition(void)
     transition_active = false;
     transition_time = 0.0f;
     enter_room(to);
+
+    // a sala do chefe acorda ao entrar: afasta o nanobo do corpo e da a folga
+    boss_entry_grace();
 }
 
 void level_update(float dt)

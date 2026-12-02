@@ -18,8 +18,7 @@
 | FB-05 | antibiótico errado depois de ler só a forma (camada 1) | `a forma não define o grupo: veja a coloração` | 44 | #215 (FB2-02) |
 | FB-06 | Dissolução em Gram+ | `a <p:Gram+> não tem membrana externa para a <wD:Dissolução>` | 50 | #215 (FB2-04) |
 | FB-07 | Ruptura em Gram- | `a membrana externa barrou a <wR:Ruptura>` | 35 | #215 (FB2-03) |
-| FB-08 | célula do Léo ferida por qualquer arma (-15 vitais), Fases 1 e 2 (na 2 não há caminho) | `você <x:feriu> uma célula do Léo: ela tem núcleo, não é bactéria` | 60 | #218 (FB2-01); "do Léo" no redesenho de 28/11 |
-| FB-08b | célula do Léo ferida na Fase 3 (Perfuração ou Ruptura), escolhida por `phase_has_fungi()` | `você <x:feriu> uma célula do Léo: é célula do corpo, não fungo` | 58 | redesenho de 28/11: o fungo também tem núcleo |
+| FB-08 | célula do paciente ferida por qualquer arma (-15 vitais); o aviso nomeia o paciente do caso e a ameaça do órgão (02/12) | `você <x:feriu> uma célula d%s %s: é célula do corpo, não é %s` | 61 | casos 1 a 4: `cases[].article` e `cases[].first_name`; o último `%s` vem de `organ_threat_reason()`: bactéria, vírus, fungo, protozoário ou bacilo |
 | FB-11 | Reserva elimina uma resistente | `a <wS:Reserva> eliminou a resistente: <g:+10 pontos>` | 43 | #216 |
 | FB-12 | Reserva gasta numa bactéria comum | `<wS:Reserva> numa bactéria comum: guarde para a resistente` | 53 | #216 (uso racional) |
 | FB-13 | disparo da Reserva sem carga | `<wS:Reserva> esgotada` | 16 | #216 (FB2-07) |
@@ -59,8 +58,15 @@
 | FB-45 | o Nanobô entra numa sala com ameaça: as portas dela fecham (`src/gameplay/level.c`; com outra mensagem na tela, espera ela sair) | `a sala se fechou: contenha a infecção` | 37 | D8a, 28/11 |
 | FB-46 | a sala travada fica sem ameaça (ou só com resistentes e sem Reserva): as portas abrem (espera a mensagem da vez, como a FB-45; `src/gameplay/level.c`) | `sala contida: a passagem abriu` | 30 | D8a, 28/11 |
 | FB-47 | sala de combate contida que não é a sala da saída: o caminho segue para a próxima | `sala contida: siga para a próxima` | 33 | Task 2, 30/11 |
-| FB-48 | sala de puzzle trancada até o desafio ser resolvido | `resolva o desafio da sala para seguir` | 37 | Task 2, 30/11 |
-| FB-49 | posto da sala 2: tocar no H enche a Reserva e o Pulso e repara a integridade | `posto: integridade, Reserva e Pulso recarregados` | 48 | Task 10, 30/11; spec §5.1 |
+| FB-48 | sala de puzzle trancada até o desafio ser resolvido (aviso genérico, sem puzzle identificado) | `resolva o desafio da sala para seguir` | 37 | Task 2, 30/11 |
+| FB-48b | sala de puzzle da coloração de Gram | `na estação: [E]; 1, 2, segure o 3 no álcool e o 4 conclui` | 58 | Task 9; 02/12: instrução de uma linha ao entrar |
+| FB-48c | sala de puzzle do Ziehl-Neelsen | `na estação: [E]; 1, 2, segure o 3 e o 4 revela o BAAR` | 51 | Task 9; 02/12: instrução de uma linha ao entrar |
+| FB-48d | sala das células escondidas | `use o <wT:Ataque T> nas células infectadas desta sala` | 49 | Task 9; 02/12: instrução de uma linha ao entrar |
+| FB-48e | sala da ponte de plasmídeo | `corte o pilus com o <wR:Bisturi> antes da passagem` | 47 | Task 9; 02/12: instrução de uma linha ao entrar |
+| FB-48f | sala do ciclo sincronizado | `trate as hemácias com o <wS:Esquizonticida> antes do ciclo` | 55 | Task 9; 02/12: instrução de uma linha ao entrar |
+| FB-48g | sala da hifa rumo ao vaso | `destrua a colônia com a <wF:Perfuração> antes da hifa` | 51 | Task 9; 02/12: instrução de uma linha ao entrar |
+| FB-48h | sala de interceptação dos tripomastigotas | `intercepte os tripomastigotas antes das células marcadas` | 54 | Task 9; 02/12: instrução de uma linha ao entrar |
+| FB-49 | posto da sala 2: o aviso lista só o que o posto repôs (integridade, Reserva onde existe e Pulso coletado) | `posto: recarreguei a integridade, a Reserva e o Pulso` · `posto: recarreguei a integridade e a Reserva` · `posto: recarreguei a integridade e o Pulso` · `posto: recarreguei a Reserva e o Pulso` · `posto: recarreguei a integridade` · `posto: recarreguei a Reserva` · `posto: recarreguei o Pulso` · `posto: nada a recarregar` | 47 / 38 / 37 / 35 / 29 / 26 / 25 / 23 | Task 10, 30/11; 02/12: sem citar a Reserva nos órgãos que não a têm |
 
 **Hífen, não menos tipográfico.** "Gram-" usa hífen ASCII (U+002D). O "−" (U+2212) que a spec traz não existe na fonte embutida (Latin-1): na tela ele saía como `^`, visto no QA de 03/11 e corrigido no commit `5e7cc75`. Ao editar estes textos, não reintroduza U+2212.
 
@@ -98,7 +104,7 @@ Depois dos Resultados da Fase 1. O corpo do Léo (`corpo.png`, 160×320 em escal
 | ID | Local | Texto | Caracteres | Origem |
 |---|---|---|---|---|
 | RO-01 | título da coluna (y 56) | `Rota pelo corpo` | 15 | D8c |
-| RO-02 | vitais (y 100, `UI_DIM`) | `vitais do Léo: %s (%d)` (estados da RS-01, já com o piso de 60) | até 34 | D8c; mesmo formato da RS-02 |
+| RO-02 | vitais (y 100, `UI_DIM`) | `vitais d%s %s: %s (%d)`; artigo e primeiro nome do caso (estados da RS-01, já com o piso de 60) | até 36 | D8c; 02/12: a rota usa o paciente do caso; ex.: `vitais do Léo: estável (72)` |
 | RO-03 | pergunta (y 144) | `Qual órgão o Nanobô trata agora?` | 32 | D8c |
 | RO-04 | a espera (y 176, `UI_DIM`) | `O outro espera, e a infecção dele avança.` | 41 | D8c |
 | RO-05 | botão de cima | `VIAS AEREAS` | 11 | D8c |
@@ -824,14 +830,13 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | PA-03h | pausa, objetivo da Fase 3, linha 2 | `Antibiótico não tem alvo no fungo: use a <wF:Perfuração>.` | 52 | redesenho de 28/11 |
 | PA-03i | pausa, objetivo da Fase 3, linha 3 | `No bolor, mire na base da colônia, não na hifa.` | 47 | redesenho de 28/11; RT-18 |
 | PA-04a | pausa, lembrete de teclas, linha 1 (`UI_DIM`, y 180) | `[WASD] mover · [clique] dispara · [botão direito] lê` | 46 | redesenho de 28/11 |
-| PA-04b | pausa, lembrete de teclas, linha 2 (y 196) | `[X] defesa · [1] [2] [3] ou [roda]: arma` | 30 | redesenho de 28/11 |
 | PA-05 | pausa, segundo botão (x 328, y 222, ao lado do CONTINUAR em x 152) | `COMO JOGAR` | 10 | redesenho de 28/11; o mesmo literal da MN-01; de volta do como jogar, o foco cai nele |
 | PA-06 | pausa, rodapé (y 264) | `[esc] continua` | 12 | redesenho de 28/11; substitui a CT-54 |
 | CT-55 | — | `INICIAR` | — | varredura de 05/11; saiu em 30/11: o botão virou `JOGAR` e abre CASOS |
 | CT-56 | pausa/resultados, botão | `CONTINUAR` | 9 | varredura de 05/11 |
 | CT-57 | — | `NOVA PARTIDA` | — | varredura de 05/11; saiu em 30/11: a vitória volta ao menu e o game over escolhe o caso ou o menu |
 | CT-58 | — | `o paciente recebeu alta: missão cumprida` | — | #244; saiu em 28/11: substituída pela VI-02 |
-| VI-02 | vitória, subtítulo centrado (y 76), sobre o quarto de dia (`hospital_vitoria.png` com véu de alfa 150) | `O %s recebeu alta e vai para casa.` (`O Léo Martins Ferreira recebeu alta e vai para casa.`) | até 60 | em 30/11 a alta usa `cases[current_case()].patient` e vale para os quatro casos |
+| VI-02 | vitória, subtítulo centrado (y 76), sobre o quarto de dia (`hospital_vitoria.png` com véu de alfa 150) | `%s %s recebeu alta e vai para casa.`; o artigo vem de cases[].article no início da frase | até 60 | em 30/11 a alta usa `cases[current_case()].patient` e vale para os quatro casos; 02/12: artigo e gênero (`a Ana`); ex.: `O Léo Martins Ferreira recebeu alta e vai para casa.` |
 | VI-03 | vitória, linha do Nanobô em ciano, centrada (y 54) | `Anotei tudo o que aprendi. Obrigado por me guiar!` | 49 | redesenho de 28/11 (VI-01), voz do Nanobô por decisão do dono; os painéis desceram 16 px (y 58 → 74) e o botão de 268 para 276 |
 | VI-04 | vitória, painel do nome, sob a caixa (y 240), só com a entrada ativa | `até 10 letras · [backspace] apaga` | 31 | redesenho de 28/11 (VI-01); o nome aceita qualquer caractere do Latin-1 |
 | CT-59 | vitória, linha de estatística | `pontuação final` | 15 | varredura de 05/11 |
@@ -894,8 +899,8 @@ Cena própria, aberta pelo botão COMO JOGAR (MN-01) do menu e da pausa; volta p
 | HW-02e | página 2, linha 5 | `Com as duas camadas lidas, o agente está identificado.` | 54 | redesenho de 28/11 |
 | HW-02f | página 2, linha 6 | `Identificar todos os agentes da fase vale <g:+15 pontos>.` | 53 | redesenho de 28/11; o 15 é o `IDENTIFICATION_BONUS` |
 | HW-03 | página 3, título | `Armas e itens` | 13 | redesenho de 28/11; título novo em 30/11 |
-| HW-03a | página 3, linha 1 | `[1], [2], [3] ou [roda do mouse]: trocar de arma.` | 41 | redesenho de 28/11 |
-| HW-03b | página 3, linha 2 | `Sangue: [1] <wR:Ruptura> · [2] <wD:Dissolução> · [3] <wS:Reserva>` | 44 | redesenho de 28/11; órgão no lugar do número em 29/11 |
+| HW-03a | página 3, linha 1 | `[1], [2] e [3]: armas da fase. [4]: item do órgão.` | 49 | redesenho de 28/11; 02/12: a tecla 4 é sempre o item do órgão |
+| HW-03b | página 3, linha 2 | `[roda do mouse]: passa por todas as armas.` | 44 | redesenho de 28/11; 02/12: a roda percorre as armas e os itens |
 | HW-03c | página 3, linha 3 | `O item do órgão vem na sala 2 e vale até o fim do caso.` | 54 | 3.0, 30/11 |
 | HW-03d | página 3, linha 4 | `Bisturi corta coágulo; Perfuração vence a quitina do fungo.` | 59 | 3.0, 30/11 |
 | HW-03e | página 3, linha 5 | `Cada bactéria pede 2 doses, a segunda em até 6 segundos.` | 56 | redesenho de 28/11 |
@@ -1016,6 +1021,15 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | RR-13 | 3, fase de fungos | `gastei %d tiros de antibiótico em fungo` | 39 | `antibiotic_on_fungus`: tiro em levedura, colônia, hifa ou esporo (#232) |
 | RR-14 | 4, fase de fungos | `esporos pela defesa fraca do paciente: %d` / com o esporo da espera da rota `esporos: %d pela defesa fraca, +%d da espera` | 41 / 42 | a carga da abertura sem a espera, `spore_load_current() - spore_wait_current()` (#231, #232); a variante sai quando o pulmão ficou por último numa rota escolhida (D8c); em 30/11 deixou de citar o Léo |
 | RR-15 | 5, fase de fungos | `anotei: fungo tem quitina e ergosterol` | 38 | — (frase fixa) |
+| RR-16 | 1, órgão dos casos 2 a 4 | `li %d de %d ameaças do órgão` | 28 | `identified_threats()`, `identification_threat_goal()`; 02/12 |
+| RR-17 | 2, órgão dos casos 2 a 4 | `errei a arma %d vezes` | 20 | `wrong_decisions`; 02/12 |
+| RR-18 | 3, órgão dos casos 2 a 4 | `perdi %d células do paciente` | 27 | `cells_lost`; 02/12 |
+| RR-19 | 4, malária (sangue e fígado) | `hipnozoítos ainda no fígado: %d` | 30 | `hypnozoites_left()`; a recaída do chefe; 02/12 |
+| RR-20 | 5, malária (sangue e fígado) | `gametócitos escaparam: %d` | 25 | `gametocytes_escaped`; 02/12 |
+| RR-21 | 4, Chagas (porta de entrada e sangue) | `ninhos estouraram no músculo: %d` | 32 | `cells_burst`; 02/12 |
+| RR-22 | 5, Chagas (porta de entrada e sangue) | `acertei %d células do paciente por engano` | 40 | `cell_attacks`; mesma RR-05; 02/12 |
+| RR-23 | 4, TB (pulmão e linfonodo) | `<wS:Reserva>: %d cargas gastas` | 27 | `reserve_on_resistant` + `reserve_on_common`; 02/12 |
+| RR-24 | 5, TB (pulmão e linfonodo) | `MDR: %d tratados, %d resistentes` | 30 | `mdr_treated`, `mdr_resistant`; 02/12 |
 
 **Leitura dos contadores:** um tratamento completo é uma bactéria eliminada com as duas doses do antibiótico certo. A Reserva não conta como tratamento, e o relatório a separa entre a gasta numa resistente e a gasta numa bactéria comum. `shape_guesses` conta o antibiótico errado dado depois de ler só a forma (FB-05).
 
@@ -1228,7 +1242,7 @@ Registro das telas de casos, opções, fichário, continuar e dos textos que pas
 | UI2-07 | CONTINUAR? | `CONTINUAR?` · `continues restantes: %d` · `continuar recomeça o órgão atual com a pontuação pela metade` · `os vitais do paciente voltam ao piso de 60` · `[enter] continua · [esc] recusa` | 10 / 22 / 62 / 42 / 28 | 3.0, 30/11; `draw_continue` |
 | UI2-08 | abertura dos casos 2 a 4 e conversa do hospital | `hospital_%s` · `Paciente: %s, %d anos.` · `Cidade: %s.` · `não informada` · `Órgão em foco: %s.` · `A equipe prepara o {Nanobô} para examinar o foco da infecção.` · `A conversa de abertura apresenta o caso; [enter] segue para o órgão.` | 11 / 21 / 11 / 13 / 17 / 59 / 61 | 3.0, 30/11; `start_opening` e `results_enter` |
 | UI2-09 | pausa, nome curto do órgão nos casos novos | `bactérias no intestino` · `malária no sangue` · `tuberculose no pulmão` | 21 / 17 / 22 | 3.0, 30/11; `phase_short_name` |
-| UI2-10 | pausa, objetivos genéricos e minimapa | `Elimine as ameaças do órgão e derrote o chefe.` · `Leia antes de disparar e use a arma certa.` · `A sala trava ao entrar com ameaça; contenha a infecção.` · `mapa do órgão` · `[X] defesa · [1] [2] [3] ou [roda]: arma · [Q] pulso` | 46 / 43 / 52 / 13 / 49 | 3.0, 30/11; `draw_pause`; 3.0 (01/12): o órgão termina no chefe |
+| UI2-10 | pausa, objetivos genéricos e minimapa | `Elimine as ameaças do órgão e derrote o chefe.` · `Leia antes de disparar e use a arma certa.` · `A sala trava ao entrar com ameaça; contenha a infecção.` · `mapa do órgão` · `[X] defesa · [1] [2] [3]: arma · [4]: item · [Q] pulso` · `[X] defesa · [1] [2] [3]: arma · [Q] pulso` · `[X] defesa · [1] [2]: arma · [4]: item · [Q] pulso` · `[X] defesa · [1] [2]: arma · [Q] pulso` · `[X] defesa · [1]: arma · [4]: item · [Q] pulso` · `[X] defesa · [1]: arma · [Q] pulso` | 46 / 43 / 52 / 13 / 55 / 43 / 50 / 40 / 45 / 34 | 3.0, 30/11; `draw_pause`; 02/12: só as teclas de arma que o órgão tem (`phase_tool_keys()`, `organ_item_key_available()`) |
 | UI2-11 | resultados do órgão | `Órgão %d concluído · %s` · `vitais do paciente: %s (%d) · a seguir: %s` · `vitais do paciente: %s (%d)` · `Pontos do órgão` · `pontos do órgão` · `ameaças eliminadas` · `bônus de sala` · `combo` · `bônus de chefe` · `vitais do paciente` · `bônus pelos vitais` · `bônus de identificação` · `não obtido` · `erros de arma` · `Selos da fase: %d/%d` · `NOTA DO ÓRGÃO` · `tempo do órgão: %02d:%02d` · `tempo, vitais e erros` · `LÉO` · `MALÁRIA` · `CHAGAS` · `TB` · `vença um caso para entrar aqui` · `esporos pela defesa fraca do paciente: %d` · `acertei %d células do paciente por engano` | 25 / 39 / 27 / 16 / 16 / 18 / 13 / 5 / 14 / 18 / 18 / 22 / 10 / 13 / 21 / 13 / 26 / 23 / 3 / 7 / 6 / 2 / 30 / 41 / 40 | 3.0, 30/11; `draw_results` |
 | UI2-12 | vitória e game over dos casos | `O %s recebeu alta e vai para casa.` · `[enter] volta ao menu` · `Os vitais do paciente caíram demais: a equipe retirou o Nanobô.` · `O paciente segue no tratamento convencional do hospital.` · `[enter] também escolhe o caso` | 34 / 20 / 62 / 55 / 29 | 3.0, 30/11; `draw_victory` e `draw_game_over` |
 | UI2-13 | botões das telas novas | `JOGAR` · `FICHÁRIO` · `OPÇÕES` · `SAIR` · `VOLTAR AO MENU` · `ESCOLHER CASO` · `VOLTAR` · `RECUSAR` | 5 / 8 / 6 / 4 / 14 / 13 / 6 / 7 | 3.0, 30/11; `screen_buttons` |
@@ -1327,7 +1341,7 @@ O termômetro do ciclo (`CICLO`) e a contagem do pilus (`pilus: %d s`) dividem o
 | AR-38 | feedback, TB resistente | `tratamento interrompido: o bacilo ficou <x:resistente>; só a <wS:Reserva>` | 64 | Task 11; casos 2 a 4; lição do tratamento longo |
 | AR-39 | scanner, camada 1, gametócito | `gametócito · forma sexual, arredondada` | 38 | spec 01/12 §3; inimigo novo da malária |
 | AR-40 | scanner, camada 2, gametócito | `gametócito · a forma que o mosquito ingere` | 42 | spec 01/12 §3; a forma sexual no sangue |
-| AR-41 | scanner, motivo da camada 2, gametócito | `eucarionte · a forma que o mosquito ingere` | 42 | spec 01/12 §3; transmissão ao mosquito |
+| AR-41 | scanner, motivo da camada 2, gametócito | `forma sexual: só a <wR:Cura radical> elimina` | 45 | 02/12: a camada 2 diz o que a forma sexual significa, sem repetir o texto da AR-40 |
 | AR-42 | scanner, camada 1, macrófago infectado | `macrófago infectado · amastigotas no interior` | 45 | spec 01/12 §3; Chagas |
 | AR-43 | scanner, camada 2, macrófago infectado | `macrófago com amastigotas no interior: não é saudável` | 53 | spec 01/12 §3; o Ataque T age nele |
 | AR-44 | scanner, motivo da camada 2, macrófago infectado | `eucarionte · o parasita vive dentro do macrófago` | 48 | spec 01/12 §3 |
