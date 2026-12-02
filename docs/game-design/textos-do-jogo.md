@@ -1296,7 +1296,7 @@ Registro das falas dos puzzles, do HUD novo e da sobreposição da estação de 
 | PZ-36 | estação, dica | `no álcool, segure 0,5 a 1,5 s` | 29 | Task 9; tempo do reagente 3 no Gram |
 | PZ-37 | estação, rodapé | `1 a 4 escolhem · E fecha` | 24 | Task 9; teclas da sobreposição |
 | PZ-38 | feedback | `o Ataque T está sem cargas nesta sala` | 38 | Task 9, fix round 1; tiro recusado sem gastar a recarga |
-| PZ-39 | feedback | `um ninho ficou sem tratamento: a sala recomeçou` | 45 | Task 9, fix round 1; ninho sem tripomastigota livre |
+| PZ-39 | feedback | `um ninho rompeu: um tripomastigota escapou de novo` | 50 | Task 9, fix round 1; revisado em 02/12: ninho sem tripomastigota livre nao recomeca a sala, o mais antigo rompe e custa 10 vitais |
 | PZ-40 | nome do agente no scanner | `Merozoíto` | 9 | Task 9, fix round 1; ameaça solta pelo estouro do ciclo |
 
 O termômetro do ciclo (`CICLO`) e a contagem do pilus (`pilus: %d s`) dividem o canto superior com o contador de cargas; a sobreposição da estação ocupa a faixa do mundo e fecha com [E].
