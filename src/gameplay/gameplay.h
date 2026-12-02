@@ -423,6 +423,28 @@ bool organ_item_key_available(void);
 const char* laser_codex_id(Laser laser);
 bool laser_obtained(Laser laser);
 
+// roda de armas (02/12): as fatias sao as armas do orgao atual nas teclas 1 a
+// 4, com angulo fixo (1 em cima, 2 a direita, 3 embaixo, 4 a esquerda). A
+// tecla 1 a 3 pega as armas da fase e a 4 a arma do orgao; slot ausente e
+// fatia ausente, nunca cinza. Puro: sem Allegro e sem desenho.
+#define WHEEL_SLOTS 4
+#define WHEEL_PHASE_KEYS 3
+#define WHEEL_NONE 0
+#define WHEEL_HINT_OPENS 3
+#define WHEEL_HINT_RETURNS 2
+int wheel_slot_for_vector(float dx, float dy, float deadzone_px);
+int wheel_build_slots(const Laser* tools, int tool_count, bool organ_present,
+    Laser out[WHEEL_SLOTS]);
+int wheel_slots_now(Laser out[WHEEL_SLOTS]);
+int wheel_next_slot(const Laser slots[WHEEL_SLOTS], int current, int step);
+const char* wheel_mechanism_text(Laser laser);
+bool wheel_hint_open(int organ, int wrong_now);
+bool wheel_hint_open_now(void);
+void wheel_observe(Laser current);
+Laser wheel_quick_swap(Laser current);
+void wheel_memory_reset(void);
+float wheel_time_scale(bool open, bool pause_mode);
+
 // fase com virus: as ferramentas sao os anticorpos e a Lise (#88)
 bool phase_has_viruses(void);
 

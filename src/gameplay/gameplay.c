@@ -11107,3 +11107,229 @@ bool pulse_hint_due(void)
 
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// roda de armas (02/12): fatia pela direcao do mouse, lista das armas do orgao,
+// linha do mecanismo que some com o uso e memoria da arma anterior. Puro: sem
+// Allegro, sem desenho e sem estado de tela.
+// ---------------------------------------------------------------------------
+
+// fatia da tecla 1 a 4 na direcao do vetor (0,0 no centro da roda); 0 quando o
+// vetor ainda esta dentro da zona morta, para o toque no centro nao escolher
+int wheel_slot_for_vector(float dx, float dy, float deadzone_px)
+{
+    if (dx * dx + dy * dy < deadzone_px * deadzone_px)
+    {
+        return WHEEL_NONE;
+    }
+
+    // o eixo maior decide; a tela tem o y para baixo, entao embaixo e a tecla 3
+    if (fabsf(dx) > fabsf(dy))
+    {
+        return dx > 0.0f ? 2 : 4;
+    }
+
+    return dy > 0.0f ? 3 : 1;
+}
+
+// monta as fatias a partir da lista do build_tools: as teclas 1 a 3 pegam as
+// armas da fase e a tecla 4 a arma do orgao, quando o caso ja a carrega
+int wheel_build_slots(const Laser* tools, int tool_count, bool organ_present,
+    Laser out[WHEEL_SLOTS])
+{
+    int count = 0;
+    int i;
+
+    for (i = 0; i < WHEEL_SLOTS; i++)
+    {
+        out[i] = LASER_NONE;
+    }
+
+    for (i = 0; i < WHEEL_PHASE_KEYS && tools != NULL && i < tool_count; i++)
+    {
+        out[i] = tools[i];
+    }
+
+    if (organ_present && tools != NULL && tool_count > WHEEL_PHASE_KEYS)
+    {
+        out[WHEEL_PHASE_KEYS] = tools[WHEEL_PHASE_KEYS];
+    }
+
+    for (i = 0; i < WHEEL_SLOTS; i++)
+    {
+        if (out[i] != LASER_NONE)
+        {
+            count = count + 1;
+        }
+    }
+
+    return count;
+}
+
+// a roda do orgao de agora: as mesmas armas que as teclas alcancam
+int wheel_slots_now(Laser out[WHEEL_SLOTS])
+{
+    Laser list[TOOL_SLOTS];
+    int n = build_tools(list);
+
+    return wheel_build_slots(list, n, organ_item_key_available(), out);
+}
+
+// proxima fatia presente na direcao step (+1 adianta, -1 volta), circulando;
+// devolve a tecla 1 a 4 ou current quando nao ha nenhuma
+int wheel_next_slot(const Laser slots[WHEEL_SLOTS], int current, int step)
+{
+    int i;
+
+    if (step == 0)
+    {
+        return current;
+    }
+
+    for (i = 1; i <= WHEEL_SLOTS; i++)
+    {
+        int key = (current - 1) + (step > 0 ? i : -i);
+        int slot;
+
+        key = ((key % WHEEL_SLOTS) + WHEEL_SLOTS) % WHEEL_SLOTS;
+        slot = slots == NULL ? LASER_NONE : slots[key];
+
+        if (slot != LASER_NONE)
+        {
+            return key + 1;
+        }
+    }
+
+    return current;
+}
+
+// uma linha do mecanismo por arma, ate 34 caracteres e sem alvo nenhum: nada de
+// Gram+, de especie ou de "funciona em"; a fonte e o codex_weapon_text (02/12)
+const char* wheel_mechanism_text(Laser laser)
+{
+    switch (laser)
+    {
+        case LASER_GRAM_POSITIVE:
+            return "rompe a parede";
+        case LASER_GRAM_NEGATIVE:
+            return "dissolve a membrana externa";
+        case LASER_RESERVE:
+            return "mata a resistente";
+        case LASER_NEUTRALIZE:
+            return "anticorpo: prende o vírus livre";
+        case LASER_LYSE:
+            return "destrói a célula infectada lida";
+        case LASER_PERFORATE:
+            return "abre poros no fungo";
+        case LASER_SCALPEL:
+            return "corta fibrina e hifas";
+        case LASER_NARROW:
+            return "poupa a microbiota";
+        case LASER_SCHIZONTICIDE:
+            return "age no esquizonte";
+        case LASER_RADICAL:
+            return "atinge o hipnozoíto";
+        case LASER_TRYPANOCIDE:
+            return "age no tripomastigota";
+        case LASER_COMBINED:
+            return "4 doses combinadas";
+        default:
+            return NULL;
+    }
+}
+
+// estado da linha do mecanismo, por orgao: as 3 primeiras aberturas mostram,
+// depois ela some; um erro novo em wrong_decisions a traz de volta por 2
+static struct
+{
+    int organ;
+    int opens;
+    int show_left;
+    int wrong_last;
+} wheel_hint = { -1, 0, 0, 0 };
+
+bool wheel_hint_open(int organ, int wrong_now)
+{
+    if (organ != wheel_hint.organ)
+    {
+        wheel_hint.organ = organ;
+        wheel_hint.opens = 0;
+        wheel_hint.show_left = 0;
+        wheel_hint.wrong_last = wrong_now;
+    }
+
+    wheel_hint.opens = wheel_hint.opens + 1;
+
+    if (wheel_hint.opens <= WHEEL_HINT_OPENS)
+    {
+        wheel_hint.wrong_last = wrong_now;
+        return true;
+    }
+
+    // o jogador errou de novo desde a ultima abertura: a linha volta
+    if (wrong_now > wheel_hint.wrong_last)
+    {
+        wheel_hint.show_left = WHEEL_HINT_RETURNS;
+    }
+
+    wheel_hint.wrong_last = wrong_now;
+
+    if (wheel_hint.show_left <= 0)
+    {
+        return false;
+    }
+
+    wheel_hint.show_left = wheel_hint.show_left - 1;
+    return true;
+}
+
+bool wheel_hint_open_now(void)
+{
+    return wheel_hint_open(phase_index, progress.wrong_decisions);
+}
+
+// memoria da arma anterior: cada troca de arma avisa a roda, que guarda a que
+// saiu de cena para o toque em Tab
+static Laser wheel_seen = LASER_NONE;
+static Laser wheel_previous = LASER_NONE;
+
+void wheel_observe(Laser current)
+{
+    if (current != wheel_seen)
+    {
+        wheel_previous = wheel_seen;
+        wheel_seen = current;
+    }
+}
+
+Laser wheel_quick_swap(Laser current)
+{
+    Laser back = wheel_previous;
+
+    if (back == LASER_NONE || back == current)
+    {
+        return current;
+    }
+
+    wheel_previous = current;
+    wheel_seen = back;
+    return back;
+}
+
+void wheel_memory_reset(void)
+{
+    wheel_seen = LASER_NONE;
+    wheel_previous = LASER_NONE;
+}
+
+// tempo do mundo com a roda aberta: 30% (desacelerar), parado (pausar) ou
+// inteiro com a roda fechada
+float wheel_time_scale(bool open, bool pause_mode)
+{
+    if (!open)
+    {
+        return 1.0f;
+    }
+
+    return pause_mode ? 0.0f : 0.3f;
+}

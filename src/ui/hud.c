@@ -1041,3 +1041,169 @@ void draw_hud()
     // das falas (Task 7)
     draw_boss_card();
 }
+
+// ---------------------------------------------------------------
+// roda de armas (02/12): anel com as armas do orgao nas teclas 1 a 4 e a
+// linha do mecanismo da destacada logo abaixo. O alvo nunca aparece.
+// ---------------------------------------------------------------
+
+// centro do anel acima do meio da faixa, para a ficha do scanner (em cima ou
+// embaixo) continuar visivel; o painel do mecanismo cai antes da ficha de baixo
+#define WHEEL_CX ((float)SCREEN_W / 2.0f)
+#define WHEEL_CY 288.0f
+#define WHEEL_INFO_X 300.0f
+#define WHEEL_INFO_Y 470.0f
+#define WHEEL_INFO_W 680.0f
+#define WHEEL_INFO_H 52.0f
+
+// nome da arma sozinho na fatia (o laser_name do screens.c e estatico de la)
+static const char* wheel_name(Laser laser)
+{
+    switch (laser)
+    {
+    case LASER_GRAM_POSITIVE:
+        return "Ruptura";
+    case LASER_GRAM_NEGATIVE:
+        return "Dissolução";
+    case LASER_RESERVE:
+        return "Reserva";
+    case LASER_NEUTRALIZE:
+        return "Neutralização";
+    case LASER_LYSE:
+        return "Ataque T";
+    case LASER_PERFORATE:
+        return "Perfuração";
+    case LASER_SCALPEL:
+        return "Bisturi";
+    case LASER_NARROW:
+        return "Espectro estreito";
+    case LASER_SCHIZONTICIDE:
+        return "Esquizonticida";
+    case LASER_RADICAL:
+        return "Cura radical";
+    case LASER_TRYPANOCIDE:
+        return "Tripanocida";
+    case LASER_COMBINED:
+        return "Combinado";
+    default:
+        return "";
+    }
+}
+
+// posicao do nome da fatia: fora do anel, no lado da direcao dela
+static void wheel_name_at(int key, float* x, float* y, int* flags)
+{
+    *flags = ALLEGRO_ALIGN_CENTRE;
+    *x = WHEEL_CX;
+    *y = WHEEL_CY - 8.0f;
+
+    if (key == 1)
+    {
+        *y = WHEEL_CY - WHEEL_RADIUS - 20.0f;
+    }
+    else if (key == 2)
+    {
+        *flags = 0;
+        *x = WHEEL_CX + WHEEL_RADIUS + 8.0f;
+    }
+    else if (key == 3)
+    {
+        *y = WHEEL_CY + WHEEL_RADIUS + 18.0f;
+    }
+    else if (key == 4)
+    {
+        *flags = ALLEGRO_ALIGN_RIGHT;
+        *x = WHEEL_CX - WHEEL_RADIUS - 8.0f;
+    }
+}
+
+void draw_wheel(const Laser slots[WHEEL_SLOTS], int highlight, bool show_hint)
+{
+    const float quarter = (float)(M_PI / 4.0);
+    ALLEGRO_COLOR slice_fill = faded_color(UI_SLOT, 0.55f);
+    ALLEGRO_COLOR hover_fill = faded_color(UI_HOVER, 0.85f);
+    Laser picked = LASER_NONE;
+    int k;
+
+    if (slots == NULL)
+    {
+        return;
+    }
+
+    // veu leve: o mundo e a ficha do scanner continuam legiveis por baixo
+    al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H, UI_VEIL(0.35f));
+    al_draw_filled_circle(WHEEL_CX, WHEEL_CY, WHEEL_RADIUS, faded_color(UI_INK, 0.86f));
+
+    for (k = 0; k < WHEEL_SLOTS; k++)
+    {
+        Laser laser = slots[k];
+        bool on = highlight == k + 1;
+        float angle = (float)(-M_PI / 2.0 + (double)k * M_PI / 2.0);
+        float dir_x = cosf(angle);
+        float dir_y = sinf(angle);
+        float nx;
+        float ny;
+        int nflags;
+        ALLEGRO_BITMAP* icon;
+        char key_text[4];
+
+        // fatia vazia e ausente, nunca cinza: nem fundo, nem icone, nem nome
+        if (laser == LASER_NONE)
+        {
+            continue;
+        }
+
+        if (on)
+        {
+            picked = laser;
+        }
+
+        // destaque e borda grossa mais preenchimento, sem pulsar nem girar
+        al_draw_filled_pieslice(WHEEL_CX, WHEEL_CY, WHEEL_RADIUS,
+            angle - quarter, quarter * 2.0f, on ? hover_fill : slice_fill);
+        al_draw_pieslice(WHEEL_CX, WHEEL_CY, WHEEL_RADIUS, angle - quarter,
+            quarter * 2.0f, on ? UI_AMBER : UI_FRAME, on ? 4.0f : 2.0f);
+
+        icon = weapon_icon(laser);
+        ui_bitmap(icon, WHEEL_CX + dir_x * 86.0f - (float)ui_bitmap_w(icon) / 2.0f,
+            WHEEL_CY + dir_y * 86.0f - (float)ui_bitmap_h(icon) / 2.0f, 0);
+
+        // a tecla sempre aparece: icone, nome e numero, nunca so a cor
+        snprintf(key_text, sizeof(key_text), "%d", k + 1);
+        ui_key_cap(WHEEL_CX + dir_x * 52.0f - 14.0f, WHEEL_CY + dir_y * 52.0f - 8.0f,
+            key_text, on ? 1.0f : 0.72f);
+
+        wheel_name_at(k + 1, &nx, &ny, &nflags);
+        ui_text(on ? UI_TEXT : UI_DIM, nx, ny, nflags, wheel_name(laser));
+    }
+
+    // abaixo do anel: o mecanismo da arma destacada e o estado da recarga
+    draw_panel(WHEEL_INFO_X, WHEEL_INFO_Y, WHEEL_INFO_W, WHEEL_INFO_H,
+        faded_color(UI_INK, 0.92f), UI_FRAME);
+
+    if (picked != LASER_NONE)
+    {
+        const char* line = wheel_mechanism_text(picked);
+        char state[32];
+
+        if (picked == LASER_RESERVE)
+        {
+            snprintf(state, sizeof(state), "reserva %d de %d",
+                reserve_charges_left(), RESERVE_CHARGES);
+        }
+        else
+        {
+            snprintf(state, sizeof(state), "%s", attack_ready() ? "pronto" : "recarga");
+        }
+
+        if (show_hint && line != NULL)
+        {
+            ui_text(UI_TEXT, WHEEL_CX, WHEEL_INFO_Y + 6.0f, ALLEGRO_ALIGN_CENTRE, line);
+            ui_text(UI_DIM, WHEEL_CX, WHEEL_INFO_Y + 30.0f, ALLEGRO_ALIGN_CENTRE, state);
+        }
+        else
+        {
+            ui_text(UI_DIM, WHEEL_CX, WHEEL_INFO_Y + 18.0f, ALLEGRO_ALIGN_CENTRE, state);
+        }
+    }
+}

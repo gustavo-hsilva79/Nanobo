@@ -1396,6 +1396,283 @@ void draw_perf_readout()
     font = game_font;
 }
 
+// ---------------------------------------------------------------
+// roda de armas (02/12): segurar o Tab abre a roda do orgao atual; um toque
+// em Tab volta a arma anterior. A opcao "alternar" troca o segurar pelo toque,
+// e a roda fica aberta ate confirmar.
+// ---------------------------------------------------------------
+
+// segurar o Tab por este tempo abre a roda; menos que isso e um toque
+#define WHEEL_HOLD_TIME 0.18
+
+static bool wheel_open = false;             // a roda esta escolhendo agora
+static bool wheel_down = false;             // Tab apertado (filtra a repeticao)
+static double wheel_down_at = 0.0;          // quando o Tab desceu
+static int wheel_highlight = 0;             // tecla 1 a 4 destacada; 0 sem nenhuma
+static Laser wheel_slots[WHEEL_SLOTS];
+static Laser wheel_before = LASER_NONE;     // arma de antes de abrir, para cancelar
+static float wheel_dx = 0.0f;               // vetor do mouse desde o centro
+static float wheel_dy = 0.0f;
+static bool wheel_hint_counted = false;     // a abertura ja entrou na conta da linha
+static bool wheel_show_hint = false;
+static bool wheel_mouse_hidden = false;
+static float wheel_mouse_x = 0.0f;          // mira guardada para devolver ao fechar
+static float wheel_mouse_y = 0.0f;
+
+// a roda pode abrir? so na fase, sem card ou conversa, estacao de coloracao,
+// inventario ou transicao de sala pela frente (02/12)
+static bool wheel_can_open(void)
+{
+    return game_get_scene() == GAME_SCENE_GAME
+        && pending_card() == CARD_NONE
+        && !conversation_open_now()
+        && !station_active()
+        && !level_transition_active();
+}
+
+static void wheel_close(void)
+{
+    wheel_open = false;
+    wheel_highlight = 0;
+    wheel_dx = 0.0f;
+    wheel_dy = 0.0f;
+    wheel_hint_counted = false;
+    wheel_show_hint = false;
+}
+
+// a roda esta na tela de fato: no segurar, so depois do tempo; no alternar, do
+// toque em diante. Fora da fase, ou com card, conversa, estacao ou transicao
+// entrando, ela se fecha e deixa a caixa mandar no quadro seguinte
+static bool wheel_active(void)
+{
+    if (!wheel_open)
+    {
+        return false;
+    }
+
+    if (!wheel_can_open())
+    {
+        wheel_close();
+        return false;
+    }
+
+    if (options.wheel_toggle)
+    {
+        return true;
+    }
+
+    return wheel_down && al_get_time() - wheel_down_at >= WHEEL_HOLD_TIME;
+}
+
+// a fatia escolhida vira a arma atual na hora, para o HUD e o mundo seguirem;
+// cancelar devolve a de antes
+static void wheel_apply(void)
+{
+    if (wheel_highlight >= 1 && wheel_highlight <= WHEEL_SLOTS
+        && wheel_slots[wheel_highlight - 1] != LASER_NONE)
+    {
+        player.laser = wheel_slots[wheel_highlight - 1];
+    }
+}
+
+// esconde a mira enquanto a roda esta na tela: o movimento do mouse e dela
+static void wheel_hide_mouse(void)
+{
+    if (wheel_mouse_hidden)
+    {
+        return;
+    }
+
+    wheel_mouse_x = mouse_x;
+    wheel_mouse_y = mouse_y;
+    wheel_mouse_hidden = true;
+    mouse_x = -10000.0f;
+    mouse_y = -10000.0f;
+}
+
+static void wheel_restore_mouse(void)
+{
+    if (!wheel_mouse_hidden)
+    {
+        return;
+    }
+
+    mouse_x = wheel_mouse_x;
+    mouse_y = wheel_mouse_y;
+    wheel_mouse_hidden = false;
+}
+
+// tecla 1 a 4 da arma que esta na mao, para a roda abrir apontando para ela
+static int wheel_key_of(Laser laser)
+{
+    int i;
+
+    for (i = 0; i < WHEEL_SLOTS; i++)
+    {
+        if (wheel_slots[i] == laser)
+        {
+            return i + 1;
+        }
+    }
+
+    for (i = 0; i < WHEEL_SLOTS; i++)
+    {
+        if (wheel_slots[i] != LASER_NONE)
+        {
+            return i + 1;
+        }
+    }
+
+    return 0;
+}
+
+static void wheel_begin(void)
+{
+    if (!wheel_can_open() || wheel_slots_now(wheel_slots) <= 0)
+    {
+        return;
+    }
+
+    wheel_open = true;
+    wheel_before = player.laser;
+    wheel_highlight = wheel_key_of(player.laser);
+    wheel_dx = 0.0f;
+    wheel_dy = 0.0f;
+    wheel_hint_counted = false;
+    wheel_show_hint = false;
+}
+
+static void wheel_confirm(void)
+{
+    if (!wheel_open)
+    {
+        return;
+    }
+
+    wheel_apply();
+    wheel_close();
+}
+
+static void wheel_cancel(void)
+{
+    if (!wheel_open)
+    {
+        return;
+    }
+
+    if (wheel_before != LASER_NONE)
+    {
+        player.laser = wheel_before;
+    }
+
+    wheel_close();
+}
+
+// Tab desceu: no alternar ele abre e confirma; no segurar so marca a hora
+static void wheel_key_down(void)
+{
+    if (wheel_down)
+    {
+        return;   // repeticao do teclado
+    }
+
+    wheel_down = true;
+    wheel_down_at = al_get_time();
+
+    if (options.wheel_toggle)
+    {
+        if (wheel_open)
+        {
+            wheel_confirm();
+        }
+        else
+        {
+            wheel_begin();
+        }
+
+        return;
+    }
+
+    if (!wheel_open)
+    {
+        wheel_begin();
+    }
+}
+
+// Tab subiu: no segurar, um toque antes do tempo volta a arma anterior e o
+// segurar confirma a fatia destacada; no alternar, quem fecha e o segundo Tab
+static void wheel_key_up(void)
+{
+    if (!wheel_down)
+    {
+        return;
+    }
+
+    wheel_down = false;
+
+    if (!wheel_open)
+    {
+        return;
+    }
+
+    if (options.wheel_toggle)
+    {
+        return;
+    }
+
+    if (game_get_scene() != GAME_SCENE_GAME)
+    {
+        wheel_cancel();
+        return;
+    }
+
+    if (al_get_time() - wheel_down_at < WHEEL_HOLD_TIME)
+    {
+        Laser back;
+
+        // toque: fecha sem escolher e alterna para a arma anterior
+        wheel_cancel();
+        back = wheel_quick_swap(player.laser);
+        player.laser = back;
+        return;
+    }
+
+    wheel_confirm();
+}
+
+// movimento e roda do mouse com a roda aberta: a direcao escolhe a fatia
+static void wheel_mouse_axes(float dx, float dy, int dz)
+{
+    int slot;
+
+    if (dz != 0)
+    {
+        wheel_highlight = wheel_next_slot(wheel_slots, wheel_highlight, dz > 0 ? 1 : -1);
+        wheel_apply();
+    }
+
+    if (dx == 0.0f && dy == 0.0f)
+    {
+        return;
+    }
+
+    if (screen_scale <= 0.0f)
+    {
+        return;
+    }
+
+    wheel_dx = wheel_dx + dx / screen_scale;
+    wheel_dy = wheel_dy + dy / screen_scale;
+
+    slot = wheel_slot_for_vector(wheel_dx, wheel_dy, WHEEL_RADIUS * WHEEL_DEADZONE);
+
+    if (slot != WHEEL_NONE && wheel_slots[slot - 1] != LASER_NONE)
+    {
+        wheel_highlight = slot;
+        wheel_apply();
+    }
+}
+
 void render()
 {
     GameScene scene = game_get_scene();
@@ -1522,6 +1799,19 @@ void render()
     else if (scene == GAME_SCENE_GAME)
     {
         draw_game();
+
+        // roda de armas (02/12): por cima do mundo e do HUD; a linha do
+        // mecanismo entra na conta na primeira vez que ela aparece no quadro
+        if (wheel_active())
+        {
+            if (!wheel_hint_counted)
+            {
+                wheel_hint_counted = true;
+                wheel_show_hint = wheel_hint_open_now();
+            }
+
+            draw_wheel(wheel_slots, wheel_highlight, wheel_show_hint);
+        }
 
         // o card de conceito e a caixa modal da fase: por cima do HUD e do
         // mundo, e o gameplay fica parado enquanto ele espera (contrato §1.7)
@@ -1880,6 +2170,24 @@ void handle_key_down(int key)
         return;
     }
 
+    // roda de armas (02/12): Tab abre ou confirma; com ela aberta o esc cancela
+    // em vez de pausar e as outras teclas nao atravessam a roda
+    if (key == ALLEGRO_KEY_TAB)
+    {
+        wheel_key_down();
+        return;
+    }
+
+    if (wheel_active())
+    {
+        if (key == ALLEGRO_KEY_ESCAPE)
+        {
+            wheel_cancel();
+        }
+
+        return;
+    }
+
     // caixa do diario na tela: enter ou espaco avancam, esc fecha a entrada;
     // as setas e o WASD continuam registrados, para o movimento nao se perder (#222)
     if (pending_card() != CARD_NONE)
@@ -2061,6 +2369,14 @@ void handle_key_down(int key)
 // solta ali deixaria o nanobo andando sozinho ao voltar pro jogo
 void handle_key_up(int key)
 {
+    // roda de armas (02/12): o soltar do Tab fecha ou troca; vale em qualquer
+    // cena, para a roda nao ficar presa depois de uma pausa
+    if (key == ALLEGRO_KEY_TAB)
+    {
+        wheel_key_up();
+        return;
+    }
+
     if (key == ALLEGRO_KEY_UP || key == ALLEGRO_KEY_W)
     {
         key_up = false;
@@ -2662,7 +2978,27 @@ int main()
                     }
                     else
                     {
-                        update_match(deltaTime);
+                        // roda de armas (02/12): esconde a mira e desacelera o
+                        // mundo; em "pausar" a escala e zero e o scanner nao
+                        // avanca, porque os cliques sao da roda
+                        if (wheel_active())
+                        {
+                            wheel_hide_mouse();
+                        }
+                        else
+                        {
+                            wheel_restore_mouse();
+                        }
+
+                        update_match(deltaTime
+                            * (double)wheel_time_scale(wheel_active(), options.wheel_pause));
+
+                        // a troca de arma feita fora da roda alimenta a memoria
+                        // do toque em Tab (02/12)
+                        if (!wheel_active())
+                        {
+                            wheel_observe(player.laser);
+                        }
 
                         if (player.health <= 0.0f || patient_vitals <= 0.0f)
                         {
@@ -2781,6 +3117,21 @@ int main()
                 break;
 
             case ALLEGRO_EVENT_MOUSE_BUTTON_DOWN:
+                // roda de armas aberta: o clique e dela, nao do mundo (02/12)
+                if (wheel_active())
+                {
+                    if (event.mouse.button == 1)
+                    {
+                        wheel_confirm();
+                    }
+                    else if (event.mouse.button == 2)
+                    {
+                        wheel_cancel();
+                    }
+
+                    break;
+                }
+
                 handle_mouse_click(event.mouse.button, event.mouse.x, event.mouse.y);
                 break;
 
@@ -2789,6 +3140,14 @@ int main()
                 break;
 
             case ALLEGRO_EVENT_MOUSE_AXES:
+                // roda de armas aberta: o movimento vira o vetor dela e a
+                // roda do mouse gira o destaque (02/12)
+                if (wheel_active())
+                {
+                    wheel_mouse_axes((float)event.mouse.dx, (float)event.mouse.dy, event.mouse.dz);
+                    break;
+                }
+
                 // hover: guarda o pixel da janela, quem desenha converte
                 mouse_x = event.mouse.x;
                 mouse_y = event.mouse.y;

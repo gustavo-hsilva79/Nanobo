@@ -10,7 +10,7 @@
 
 #define OPTIONS_HEADER "NANOBO-OPCOES 1"
 
-Options options = { 80, 80, false, false, 1 };
+Options options = { 80, 80, false, false, 1, false, false };
 
 static char options_path[512] = "nanobo_opcoes.txt";
 
@@ -29,6 +29,8 @@ static void options_defaults(void)
     options.fullscreen = false;
     options.reduced_shake = false;
     options.text_speed = 1;
+    options.wheel_toggle = false;
+    options.wheel_pause = false;
 }
 
 // le um inteiro de min a max; false com lixo ou fora da faixa
@@ -96,6 +98,22 @@ static void apply_line(const char* line)
             options.text_speed = value;
         }
     }
+    // roda de armas (02/12): 0 = segurar, 1 = alternar; e o tempo na roda,
+    // 0 = desacelerar, 1 = pausar; arquivo antigo sem a chave fica no padrao
+    else if (key_len == 4 && strncmp(line, "roda", 4) == 0)
+    {
+        if (parse_int(space + 1, 0, 1, &value))
+        {
+            options.wheel_toggle = value == 1;
+        }
+    }
+    else if (key_len == 10 && strncmp(line, "roda_tempo", 10) == 0)
+    {
+        if (parse_int(space + 1, 0, 1, &value))
+        {
+            options.wheel_pause = value == 1;
+        }
+    }
 }
 
 void options_load(void)
@@ -143,9 +161,10 @@ bool options_save(void)
         return false;
     }
 
-    ok = fprintf(file, "%s\nmusica %d\nefeitos %d\ntela_cheia %d\ntremor_reduzido %d\ntexto %d\n",
+    ok = fprintf(file, "%s\nmusica %d\nefeitos %d\ntela_cheia %d\ntremor_reduzido %d\ntexto %d\nroda %d\nroda_tempo %d\n",
         OPTIONS_HEADER, options.music_volume, options.sfx_volume, options.fullscreen ? 1 : 0,
-        options.reduced_shake ? 1 : 0, options.text_speed) > 0;
+        options.reduced_shake ? 1 : 0, options.text_speed,
+        options.wheel_toggle ? 1 : 0, options.wheel_pause ? 1 : 0) > 0;
     ok = fclose(file) == 0 && ok;
 
     if (!ok)

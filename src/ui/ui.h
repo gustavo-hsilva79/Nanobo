@@ -98,6 +98,14 @@ void draw_hud();
 bool station_overlay_click(int button, float lx, float ly);
 void station_overlay_release(void);
 
+// roda de armas (02/12): anel de 145 px no meio da tela, com a zona morta a
+// 22% do raio (o vetor do mouse so escolhe uma fatia depois dela)
+#define WHEEL_RADIUS 145.0f
+#define WHEEL_DEADZONE 0.22f
+// desenho da roda: as fatias por tecla, a tecla destacada (0 sem destaque) e a
+// linha do mecanismo quando ela entra nesta abertura
+void draw_wheel(const Laser slots[WHEEL_SLOTS], int highlight, bool show_hint);
+
 // dialogue.c (3.0): zera a fala corrente ao trocar de orgao ou sair da fase
 void barks_reset(void);
 
