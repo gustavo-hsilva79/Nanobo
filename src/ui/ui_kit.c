@@ -427,16 +427,18 @@ void activate_button(int index)
             break;
 
         case GAME_SCENE_RESULTS:
-            // depois do primeiro orgao do Leo, continuar abre a rota (D8c)
-            if (route_choice_pending())
+            // a ficha do chefe e modal: o primeiro ENTER so a fecha (02/12)
+            if (results_boss_sheet_open())
             {
-                game_set_scene(GAME_SCENE_ROUTE);
+                results_boss_sheet_dismiss();
+                break;
             }
-            // com fases pela frente, continuar avanca; na ultima, conclui o caso
-            else if (has_next_phase())
+
+            // depois do primeiro orgao do Leo, continuar abre a rota (D8c);
+            // com fases pela frente, avanca; na ultima, conclui o caso
+            if (game_results_continue())
             {
-                start_next_phase();
-                game_set_scene(GAME_SCENE_GAME);
+                break;
             }
             else
             {

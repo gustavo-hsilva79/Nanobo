@@ -24,7 +24,7 @@
 | FB-12 | Reserva gasta numa bactéria comum | `<wS:Reserva> numa bactéria comum: guarde para a resistente` | 53 | #216 (uso racional) |
 | FB-13 | disparo da Reserva sem carga | `<wS:Reserva> esgotada` | 16 | #216 (FB2-07) |
 | FB-14 | uma bactéria se dividiu | `uma bactéria se dividiu em duas` | 31 | #217 (FB2-13) |
-| FB-10 | contato com invasor (bactéria ou vírus) | `contato com invasor: <x:-10 de integridade>` | 39 | #11; #218; #234 (duas barras) |
+| FB-10 | contato com invasor (bactéria ou vírus) | `contato com invasor: <x:perdi integridade>` | 39 | #11; #218; #234 (duas barras) |
 | FB-15 | célula do paciente perdida (colonizada ou rompida) | `uma célula do paciente foi <x:destruída>: <x:-20 vitais>` | 48 | #234; "do Léo" no redesenho de 28/11; texto geral em 30/11 (casos 2 a 4) |
 | FB-16 | toxina do coco acerta o Nanobô | `toxina do coco: <x:-8 de integridade>` | 33 | #236 |
 | FB-17 | a defesa destrói um projétil inimigo | `a defesa destruiu a toxina` | 26 | #236 |
@@ -320,7 +320,7 @@ A barra fica no alto da faixa do mundo (`src/ui/hud.c`); o cartão de entrada, o
 | CH-21n | granuloma, arma errada no núcleo | `o núcleo do granuloma pede o <wS:Tratamento combinado>` | 49 | Task 8 |
 | CH-21o | granuloma, dose antes do espaço mínimo | `espace as doses: pelo menos 1,5 s` | 33 | Task 8 |
 | CH-21p | sutura do scanner, macrófago com bacilo | `aliado · carrega bacilo da TB` | 30 | Task 8; a linha 2 do macrófago na muralha |
-| CH-22 | qualquer chefe: o corpo encosta no Nanobô (a colisão empurra e o toque custa a integridade de um contato) | `o corpo do chefe fere: <x:-10 de integridade>` | 44 | QA de 01/12; vale para os sete chefes |
+| CH-22 | qualquer chefe: o corpo encosta no Nanobô (a colisão empurra e o toque custa a integridade de um contato) | `o corpo do chefe fere: <x:perdi integridade>` | 44 | QA de 01/12; vale para os sete chefes |
 
 ### Cenas no hospital (`hospital_<orgao>`)
 
@@ -1363,7 +1363,7 @@ Spec de conteúdo de 01/12, §1 e §2. O segundo órgão entra na frente do órg
 | OR-13 | feedback, anel do inchaço longe | `o anel inflamado passou longe` | 29 | spec 01/12 §2 |
 | OR-14 | feedback, arma do núcleo do chagoma | `o núcleo do chagoma pede o <wS:Tripanocida>` | 38 | spec 01/12 §2 |
 | OR-15 | feedback, cápsula regenerada | `pausa longa: a cápsula fibrosa regenerou 1` | 42 | spec 01/12 §2; adesão ao tratamento |
-| OR-16 | feedback, cuspe caseoso | `o cuspe caseoso acertou: <x:-8 de integridade>` | 42 | spec 01/12 §2 |
+| OR-16 | feedback, cuspe caseoso | `cuspe caseoso: <x:-8 de integridade>` | 42 | spec 01/12 §2 |
 | OR-17 | feedback, cápsula do linfonodo | `a cápsula do linfonodo pede o <wS:Tratamento combinado>` | 50 | spec 01/12 §2 |
 | OR-18 | feedback, núcleo caseoso | `o núcleo caseoso pede o <wS:Tratamento combinado>` | 44 | spec 01/12 §2 |
 | OR-19 | feedback, ritmo das doses | `espace as doses: pelo menos 1,5 s` | 33 | spec 01/12 §2 |
@@ -1391,3 +1391,46 @@ Spec de conteúdo de 01/12, §1 e §2. O segundo órgão entra na frente do órg
 | OR-41 | Célula da pele · tier 2 | `Eucarionte com núcleo; não tem parede.` | 38 | spec 01/12 §3 |
 | OR-42 | Célula da pele · tier 3 | `Na porta de entrada, pode abrigar o T. cruzi.` | 45 | spec 01/12 §3 |
 | OR-43 | Célula da pele · tier 4 | `O chagoma é a inflamação da entrada; preserve a célula.` | 55 | spec 01/12 §3 |
+
+
+## 1.6 Fichário e balanceamento de 02/12
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| FXA2-01 | chave da arma no fichário | `arma_ruptura` | 12 | 02/12; aba Armas (laser_codex_id) |
+| FXA2-02 | chave da arma no fichário | `arma_dissolucao` | 15 | 02/12; aba Armas (laser_codex_id) |
+| FXA2-03 | chave da arma no fichário | `arma_reserva` | 12 | 02/12; aba Armas (laser_codex_id) |
+| FXA2-04 | chave da arma no fichário | `arma_neutralizacao` | 18 | 02/12; aba Armas (laser_codex_id) |
+| FXA2-05 | chave da arma no fichário | `arma_ataque_t` | 13 | 02/12; aba Armas (laser_codex_id) |
+| FXA2-06 | chave da arma no fichário | `arma_perfuracao` | 15 | 02/12; aba Armas (laser_codex_id) |
+| FXA2-07 | chave da arma no fichário | `arma_bisturi` | 12 | 02/12; aba Armas (laser_codex_id) |
+| FXA2-08 | chave da arma no fichário | `arma_espectro` | 13 | 02/12; aba Armas (laser_codex_id) |
+| FXA2-09 | chave da arma no fichário | `arma_esquizonticida` | 19 | 02/12; aba Armas (laser_codex_id) |
+| FXA2-10 | chave da arma no fichário | `arma_cura_radical` | 17 | 02/12; aba Armas (laser_codex_id) |
+| FXA2-11 | chave da arma no fichário | `arma_tripanocida` | 16 | 02/12; aba Armas (laser_codex_id) |
+| FXA2-12 | chave da arma no fichário | `arma_combinado` | 14 | 02/12; aba Armas (laser_codex_id) |
+| FB3-20 | contato com invasor no 1º órgão | `contato com invasor: <x:perdi integridade>` | 38 | 02/12; o dano cai pela metade |
+| CH-22b | qualquer chefe: o corpo encosta no Nanobô | `o corpo do chefe fere: <x:perdi integridade>` | 40 | 02/12; o dano cai pela metade no 1º órgão |
+| OR-16 | cuspe caseoso acerta o Nanobô | `cuspe caseoso: <x:-8 de integridade>` | 32 | 02/12; agora é projétil de 180 px |
+| OR-17 | defesa ativa destrói o cuspe caseoso | `a defesa destruiu o cuspe caseoso` | 33 | 02/12 |
+| FX2-01 | ficha do êmbolo · o que era | `Coágulo que se solta da vegetação e viaja na corrente.` | 54 | 02/12; codex.c |
+| FX2-02 | ficha do êmbolo · composição | `Plaquetas, fibrina e bactérias presas umas nas outras.` | 54 | 02/12; codex.c |
+| FX2-03 | ficha do êmbolo · risco | `Leva a infecção a outro ponto do corpo; a corrente o carrega.` | 61 | 02/12; codex.c |
+| FX2-04 | ficha do êmbolo · tratamento | `Na endocardite, o êmbolo é uma complicação grave.` | 49 | 02/12; codex.c |
+| EN-08a | `entrada_malaria_figado` · fala 1 | `Este é o fígado da Ana: os esporozoítos invadiram hepatócitos.` | 62 | 02/12; spec de conteúdo §1.3 |
+| EN-08b | `entrada_malaria_figado` · fala 2 | `O esquizonte hepático solta merozoítos em vesículas, os merossomos.` | 67 | 02/12; spec de conteúdo §1.3 |
+| EN-08c | `entrada_malaria_figado` · fala 3 | `A Cura radical age nas formas do fígado. Vou anotar!` | 52 | 02/12; spec de conteúdo §1.3 |
+| EN-09a | `entrada_chagas_entrada` · fala 1 | `Estamos na pele, na porta de entrada do T. cruzi.` | 49 | 02/12; spec de conteúdo §1.3 |
+| EN-09b | `entrada_chagas_entrada` · fala 2 | `No local se forma o chagoma; na pálpebra, o sinal de Romaña.` | 60 | 02/12; spec de conteúdo §1.3 |
+| EN-09c | `entrada_chagas_entrada` · fala 3 | `O benznidazol, o Tripanocida, vale mais na fase aguda.` | 54 | 02/12; spec de conteúdo §1.3 |
+| EN-10a | `entrada_tb_linfonodo` · fala 1 | `O bacilo chegou ao linfonodo hilar dentro de macrófagos.` | 56 | 02/12; spec de conteúdo §1.3 |
+| EN-10b | `entrada_tb_linfonodo` · fala 2 | `O complexo de Ghon é o foco do pulmão mais este linfonodo.` | 58 | 02/12; spec de conteúdo §1.3 |
+| EN-10c | `entrada_tb_linfonodo` · fala 3 | `A necrose caseosa e a cápsula fibrosa pedem o mesmo esquema.` | 60 | 02/12; spec de conteúdo §1.3 |
+| CT-01 | título da conversa no fichário | `Abertura · %s` | 13 | 02/12; conversation_title |
+| CT-02 | título da conversa no fichário | `Entrada · %s` | 12 | 02/12; conversation_title |
+| CT-03 | título da conversa no fichário | `Item · %s` | 9 | 02/12; conversation_title |
+| CT-04 | título da conversa no fichário | `Alta do órgão · %s` | 18 | 02/12; conversation_title |
+| CT-05 | título da conversa no fichário | `Chefe · %s · %s` | 15 | 02/12; conversation_title |
+| CT-06 | título da conversa no fichário | `Anotação %s` | 11 | 02/12; conversation_title |
+| CT-07 | título da conversa no fichário | `Alta · %s` | 9 | 02/12; conversation_title |
+| CT-08 | título da conversa no fichário | `Game over · %s` | 14 | 02/12; conversation_title |

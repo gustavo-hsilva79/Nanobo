@@ -284,6 +284,13 @@ extern const char* const gametocyte_name;
 extern const char* const infected_macrophage_name;
 extern const char* const mdr_bacillus_name;
 
+// chaves do fichario: o nome que o jogo usa em todo agente e no chefe e a chave
+// da ficha no codex.c. A tabela mora aqui (sem Allegro) para o t3 conferir que
+// todo nome que pode nascer tem ficha e que toda ficha tem como abrir
+int codex_key_count(void);
+const char* codex_key_name(int i);
+int codex_key_index(const char* name);
+
 // ficha do caso: paciente, idade, cidade e a faixa de orgaos que ele joga; o
 // segundo orgao dos casos 2 a 4 fica em organ_second (-1 nos outros)
 typedef struct { const char* key; const char* patient; int age; const char* city;
@@ -353,7 +360,8 @@ typedef enum
 {
     SHOT_TOXIN = 0,
     SHOT_SPORE = 1,
-    SHOT_VIRION = 2
+    SHOT_VIRION = 2,
+    SHOT_CASEUM = 3 // cuspe caseoso do linfonodo, com alcance (02/12)
 } EnemyShotKind;
 
 typedef struct

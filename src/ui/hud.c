@@ -22,11 +22,18 @@ static int hud_y(int line)
 
 // a sala conta ameaca no HUD? a sala do chefe nunca: a barra de vida e a medida
 // e os lacaios que ele solta mudariam o contador a cada segundo (QA de 01/12)
-static bool hud_counts_threats(void)
+// sala de chefe: a barra do chefe ocupa o alto e os contadores de ameaca saem
+// de cena, inclusive os identificados (02/12)
+static bool hud_in_boss_room(void)
 {
     const RoomDef* room = level_room(level_current_room());
 
-    if (room != NULL && room->type == ROOM_BOSS)
+    return room != NULL && room->type == ROOM_BOSS;
+}
+
+static bool hud_counts_threats(void)
+{
+    if (hud_in_boss_room())
     {
         return false;
     }
@@ -756,11 +763,16 @@ void draw_hud()
     // a linha da direita entra na medida antes do Pulso: com 3 digitos nos dois
     // contadores ela comeca cedo, e o pulso nao pode invadir (task 6, fix 1).
     // na sala que nao conta ameaca (entrada, item, posto) so a identificacao fica
+    // a sala atual, com as filhas e os lacaios que nascem nela (02/12)
     if (hud_counts_threats())
     {
         snprintf(line, sizeof(line), "ameaças %d/%d · identificados %d/%d",
-            threats_neutralized(), threats_total(),
+            room_threats_neutralized(), room_threats_total(),
             identified_threats(), identification_threat_goal());
+    }
+    else if (hud_in_boss_room())
+    {
+        line[0] = '\0';
     }
     else
     {
@@ -854,8 +866,12 @@ void draw_hud()
     if (hud_counts_threats())
     {
         snprintf(line, sizeof(line), "ameaças %d/%d · identificados %d/%d",
-            threats_neutralized(), threats_total(),
+            room_threats_neutralized(), room_threats_total(),
             identified_threats(), identification_threat_goal());
+    }
+    else if (hud_in_boss_room())
+    {
+        line[0] = '\0';
     }
     else
     {

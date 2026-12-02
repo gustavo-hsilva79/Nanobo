@@ -944,16 +944,18 @@ static void draw_codex_weapons(void)
     {
         int index = top + row;
 
-        snprintf(label, sizeof(label), "%s", laser_name((Laser)index));
+        // so a arma que o caso ja entregou mostra o nome (02/12)
+        snprintf(label, sizeof(label), "%s",
+            laser_obtained((Laser)index) ? laser_name((Laser)index) : "???");
         codex_list_row((float)CODEX_PANEL_X + 16.0f,
             (float)CODEX_PANEL_Y + 20.0f + (float)row * (float)CODEX_ROW_STEP,
             388.0f, label, index == selected);
     }
 
     ui_text(UI_AMBER, right_x + 24.0f, (float)CODEX_PANEL_Y + 28.0f, 0,
-        laser_name((Laser)selected));
+        laser_obtained((Laser)selected) ? laser_name((Laser)selected) : "???");
 
-    text = codex_weapon_text((Laser)selected);
+    text = laser_obtained((Laser)selected) ? codex_weapon_text((Laser)selected) : NULL;
 
     if (text == NULL)
     {
@@ -991,11 +993,12 @@ static void draw_codex_conversations(void)
 
         codex_list_row((float)CODEX_PANEL_X + 16.0f,
             (float)CODEX_PANEL_Y + 20.0f + (float)row * (float)CODEX_ROW_STEP,
-            388.0f, id != NULL ? id : "???", index == selected);
+            388.0f, id != NULL ? conversation_title(id) : "???", index == selected);
     }
 
     ui_text(UI_AMBER, right_x + 24.0f, (float)CODEX_PANEL_Y + 28.0f, 0,
-        codex_heard_id(selected) != NULL ? codex_heard_id(selected) : "???");
+        codex_heard_id(selected) != NULL
+            ? conversation_title(codex_heard_id(selected)) : "???");
     draw_wrapped_centered(right_x + 24.0f + (right_w - 48.0f) / 2.0f,
         (float)CODEX_PANEL_Y + 78.0f, right_w - 48.0f, 24.0f, UI_TEXT,
         "a conversa escolhida volta na caixa de diálogo com [enter]");
@@ -1175,8 +1178,17 @@ void draw_continue(void)
         "[enter] continua · [esc] recusa");
 }
 
-// a conversa do hospital entra ao abrir os resultados do orgao (Task 5 toca)
-void results_enter(void)
+// a ficha do chefe derrotado abre antes da conversa da medica: ela e um painel
+// proprio e a conversa espera a ficha fechar (02/12)
+static bool boss_sheet_open = false;
+
+bool results_boss_sheet_open(void)
+{
+    return boss_sheet_open;
+}
+
+// abre a conversa do hospital do orgao concluido
+static void open_results_conversation(void)
 {
     char id[64];
 
@@ -1187,6 +1199,35 @@ void results_enter(void)
 
     snprintf(id, sizeof(id), "hospital_%s", phases[current_phase() - 1].key);
     conversation_open(id);
+}
+
+// fecha a ficha do chefe e deixa a conversa da medica entrar
+void results_boss_sheet_dismiss(void)
+{
+    if (!boss_sheet_open)
+    {
+        return;
+    }
+
+    boss_sheet_open = false;
+    open_results_conversation();
+}
+
+// a conversa do hospital entra ao abrir os resultados do orgao (Task 5 toca);
+// com o chefe derrotado, a ficha vem primeiro
+void results_enter(void)
+{
+    if (current_phase() < 1 || current_phase() > PHASE_COUNT)
+    {
+        return;
+    }
+
+    boss_sheet_open = boss_defeated();
+
+    if (!boss_sheet_open)
+    {
+        open_results_conversation();
+    }
 }
 
 
@@ -1330,7 +1371,7 @@ void draw_briefing()
         "[enter] ou [clique] avança · [esc] pula");
 }
 
-// nome curto do orgao pelo indice da fase (0..6)
+// nome curto do orgao pelo indice da fase (0..9)
 static const char* phase_short_name(int index)
 {
     switch (index)
@@ -1707,7 +1748,7 @@ void draw_howto()
 // com os numeros da partida, sem os codigos internos dos objetivos (#223)
 static void results_report_line(int row, char* line, size_t size)
 {
-    int neutralized = threats_total() - threats_left() - progress.resistants_isolated;
+    int neutralized = threats_neutralized() - progress.resistants_isolated;
     int reserve_spent = progress.reserve_on_resistant + progress.reserve_on_common;
 
     line[0] = '\0';
@@ -2062,8 +2103,12 @@ void draw_results()
     draw_marked_text_aligned(1036.0f, 404.0f, UI_DIM, ALLEGRO_ALIGN_CENTRE,
         "[enter] também continua");
 
-    // a ficha do chefe derrotado, no lugar da caixa de dialogo (spec §4)
-    draw_boss_sheet(phase);
+    // a ficha do chefe derrotado, num painel proprio; a conversa da medica so
+    // entra depois que ela fecha (spec §4, 02/12)
+    if (boss_sheet_open)
+    {
+        draw_boss_sheet(phase);
+    }
 
 #ifdef _DEBUG
     // contadores da #200 fora da interface normal: F1 liga e desliga (#202)
@@ -2326,7 +2371,13 @@ void draw_victory()
     snprintf(value, sizeof(value), "%d", score);
     draw_stat(left, 168.0f, right, "pontuação final", value, UI_AMBER);
 
-    snprintf(value, sizeof(value), "%d/%d", run_progress.neutralized, run_progress.threats);
+    // o total da run nunca fica abaixo do que foi eliminado (02/12)
+    {
+        int run_total = run_progress.threats > run_progress.neutralized
+            ? run_progress.threats : run_progress.neutralized;
+
+        snprintf(value, sizeof(value), "%d/%d", run_progress.neutralized, run_total);
+    }
     draw_stat(left, 204.0f, right, "ameaças eliminadas", value, UI_TEXT);
 
     snprintf(value, sizeof(value), "%d/%d", run_progress.identified, run_progress.agents);

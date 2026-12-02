@@ -25,7 +25,7 @@ int spawn_pickup(PickupKind kind, float x, float y);
 bool has_organ_item(void);
 bool organ_item_absent(void);             // orgao sem item proprio (o caso herdou)
 bool pedestal_pickup_active(void);        // o Pulso que substitui o pedestal esta no chao
-void grant_organ_item(void);             // entrega o item do orgao se ainda faltar (sala do chefe)                // o item do orgao atual ja foi pego
+void grant_organ_item(void);             // entrega o item do orgao se ainda faltar (sala do chefe)
 bool case_has_item(OrganItem item);       // pego em algum orgao do caso (Bisturi vale no pulmao)
 int pulse_charges(void);
 bool use_pulse(void);                     // tecla Q: destroi enemy_shots e empurra agentes da sala

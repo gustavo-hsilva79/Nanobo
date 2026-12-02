@@ -369,6 +369,11 @@ void shoot_toward(float x, float y);
 void toggle_module();
 void select_tool(int slot);
 
+// fichario (02/12): a chave da arma e se o caso ja a entregou (a aba Armas
+// esconde o nome das que ainda nao apareceram)
+const char* laser_codex_id(Laser laser);
+bool laser_obtained(Laser laser);
+
 // fase com virus: as ferramentas sao os anticorpos e a Lise (#88)
 bool phase_has_viruses(void);
 
@@ -427,8 +432,13 @@ int threats_total();
 // nao contam (QA de 01/12)
 bool room_counts_threats(void);
 
-// abates do orgao, somados em todas as salas; o HUD mostra kills/total
+// abates do orgao, somados em todas as salas; o HUD mostra a sala atual
 int threats_neutralized(void);
+
+// HUD (02/12): abates e total da sala atual, incluindo as filhas da divisao e
+// os lacaios do chefe que nascem nela
+int room_threats_neutralized(void);
+int room_threats_total(void);
 
 // meta do bonus de identificacao: os agentes iniciais, menos a celula infectada
 // que saiu de cena sem leitura e o virus dela (fase2-virus.md, 13/11)
