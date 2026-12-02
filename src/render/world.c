@@ -432,6 +432,118 @@ static const char* room_kind_toast(const char* message)
     return message;
 }
 
+// cor do aviso de cada familia de ameaca (02/12)
+static ALLEGRO_COLOR threat_color(Species species)
+{
+    switch (species)
+    {
+    case SPECIES_GRAM_POSITIVE:
+        return UI_PURPLE;
+    case SPECIES_GRAM_NEGATIVE:
+        return UI_PINK;
+    case SPECIES_VIRUS:
+        return UI_CYAN;
+    case SPECIES_YEAST:
+    case SPECIES_MOLD:
+        return UI_AMBER;
+    default:
+        return UI_RED;
+    }
+}
+
+// aviso dos ataques assinatura (02/12): pista no chao para a investida, cone
+// para o leque de toxinas, anel para pulsos e o esconderijo do merozoito; o
+// alfa cresce de 0,35 a 0,8 enquanto o aviso corre
+static void draw_telegraphs(void)
+{
+    int i;
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        ALLEGRO_COLOR base;
+        ALLEGRO_COLOR color;
+        float ramp;
+        float alpha;
+        float x;
+        float y;
+
+        if (!agents[i].active || virus_inside(i) || agents[i].hidden_timer > 0.0f
+            || agents[i].windup <= 0.0f || agents[i].windup_total <= 0.0f)
+        {
+            continue;
+        }
+
+        base = threat_color(agents[i].species);
+        ramp = 1.0f - agents[i].windup / agents[i].windup_total;
+
+        if (ramp < 0.0f)
+        {
+            ramp = 0.0f;
+        }
+        else if (ramp > 1.0f)
+        {
+            ramp = 1.0f;
+        }
+
+        alpha = 0.35f + 0.45f * ramp;
+        color = al_map_rgba_f(base.r, base.g, base.b, alpha);
+        x = view_x(agents[i].x);
+        y = view_y(agents[i].y);
+
+        // bacilo (menos a micobacteria, que usa o anel do tiro): pista reta do
+        // tamanho da investida, na direcao travada no comeco do aviso
+        if (species_is_bacterium(agents[i].species)
+            && agents[i].species != SPECIES_MYCOBACTERIUM
+            && agents[i].shape == SHAPE_BACILLUS)
+        {
+            float length = BACILLUS_LUNGE_SPEED * BACILLUS_LUNGE_TIME;
+
+            al_draw_line(x, y, x + agents[i].dx * length, y + agents[i].dy * length,
+                color, 2.0f * agent_radius(i));
+            al_draw_line(x, y, x + agents[i].dx * length, y + agents[i].dy * length,
+                al_map_rgba_f(base.r, base.g, base.b, 0.9f), 1.0f);
+        }
+        // coco: cone do leque de toxinas (TOXIN_FAN_SPREAD para cada lado)
+        else if (agents[i].shape == SHAPE_COCCUS)
+        {
+            float aim = atan2f(player.y - agents[i].y, player.x - agents[i].x);
+            float spread = TOXIN_FAN_SPREAD * (float)M_PI / 180.0f;
+
+            al_draw_filled_triangle(x, y,
+                x + cosf(aim - spread) * TOXIN_RANGE, y + sinf(aim - spread) * TOXIN_RANGE,
+                x + cosf(aim + spread) * TOXIN_RANGE, y + sinf(aim + spread) * TOXIN_RANGE,
+                color);
+            al_draw_line(x, y, x + cosf(aim) * TOXIN_RANGE, y + sinf(aim) * TOXIN_RANGE,
+                al_map_rgba_f(base.r, base.g, base.b, 0.8f), 1.0f);
+        }
+        // virus aglomerado: anel que fecha sobre o aglomerado
+        else if (agents[i].species == SPECIES_VIRUS)
+        {
+            float ring = VIRUS_CLUMP_RADIUS * (1.0f - 0.35f * ramp);
+
+            al_draw_circle(x, y, agent_radius(i) + 6.0f + 5.0f * ramp, color, 2.0f);
+            al_draw_circle(x, y, ring, al_map_rgba_f(base.r, base.g, base.b, alpha * 0.4f),
+                1.0f);
+        }
+        // merozoito: linha curta ate a hemacia onde ele vai se esconder
+        else if (agents[i].species == SPECIES_PLASMODIUM)
+        {
+            if (agents[i].hide_cell >= 0 && agents[agents[i].hide_cell].active)
+            {
+                al_draw_line(x, y, view_x(agents[agents[i].hide_cell].x),
+                    view_y(agents[agents[i].hide_cell].y), color, 2.0f);
+            }
+
+            al_draw_circle(x, y, agent_radius(i) + 6.0f + 5.0f * ramp, color, 2.0f);
+        }
+        // bacilo de Koch: anel que abre antes do tiro teleguiado
+        else
+        {
+            al_draw_circle(x, y, agent_radius(i) + 6.0f + 7.0f * ramp, color, 2.0f);
+        }
+    }
+}
+
 void draw_game()
 {
     int i;
@@ -527,6 +639,9 @@ void draw_game()
         }
     }
 
+    // avisos dos ataques assinatura ficam no chao, abaixo dos agentes (02/12)
+    draw_telegraphs();
+
     for (i = 0; i < agents_total(); i++)
     {
         // agente neutralizado sai do desenho; o virus de dentro da celula e
@@ -618,9 +733,23 @@ void draw_game()
             else
             {
                 ALLEGRO_BITMAP* bmp = species_sprite(agents[i].species, agents[i].variant);
+                float w = (float)al_get_bitmap_width(bmp);
+                float h = (float)al_get_bitmap_height(bmp);
+                float scale = 1.0f;
 
-                al_draw_bitmap(bmp, view_x(agents[i].x) - (float)(al_get_bitmap_width(bmp) / 2),
-                    view_y(agents[i].y) - (float)(al_get_bitmap_height(bmp) / 2), 0);
+                // aviso do broto: a levedura incha de 1,0 a YEAST_SWELL (02/12)
+                if (agents[i].species == SPECIES_YEAST && agents[i].windup > 0.0f
+                    && agents[i].windup_total > 0.0f)
+                {
+                    float swell = 1.0f - agents[i].windup / agents[i].windup_total;
+
+                    scale = 1.0f + (YEAST_SWELL - 1.0f) * swell;
+                }
+
+                al_draw_scaled_bitmap(bmp, 0.0f, 0.0f, w, h,
+                    view_x(agents[i].x) - w * scale / 2.0f,
+                    view_y(agents[i].y) - h * scale / 2.0f,
+                    w * scale, h * scale, 0);
             }
 
             draw_fungus_marks(i);
@@ -894,6 +1023,31 @@ void draw_game()
         {
             al_draw_tinted_bitmap(toxin_sprite, al_map_rgb_f(0.86f, 0.82f, 0.62f),
                 px - 4.0f, py - 4.0f, 0);
+            continue;
+        }
+
+        // broto cuspido pela levedura: a gota em tom de levedura (02/12)
+        if (enemy_shots[i].kind == SHOT_BUD)
+        {
+            al_draw_tinted_bitmap(toxin_sprite, al_map_rgb_f(0.95f, 0.78f, 0.45f),
+                px - 4.0f, py - 4.0f, 0);
+            continue;
+        }
+
+        // tiro teleguiado do bacilo de Koch: a gota em tom de bacilo (02/12)
+        if (enemy_shots[i].kind == SHOT_HOMING)
+        {
+            al_draw_tinted_bitmap(toxin_sprite, al_map_rgb_f(0.92f, 0.55f, 0.55f),
+                px - 4.0f, py - 4.0f, 0);
+            continue;
+        }
+
+        // virion do aglomerado: o sprite do virus em voo, sem cair livre (02/12)
+        if (enemy_shots[i].kind == SHOT_CLUMP)
+        {
+            al_draw_scaled_bitmap(virus_sprite, 0.0f, 0.0f,
+                (float)al_get_bitmap_width(virus_sprite), (float)al_get_bitmap_height(virus_sprite),
+                px - 5.0f, py - 5.0f, 10.0f, 10.0f, 0);
             continue;
         }
 

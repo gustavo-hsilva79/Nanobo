@@ -92,15 +92,48 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 #define AI_GRACE_TIME 5.0f
 #define LOSE_RANGE 320.0f
 #define LOSE_TIME 3.0f
-#define WINDUP_TIME 0.4f
-#define BACILLUS_CHASE_SPEED 70.0f
+#define WINDUP_TIME 0.6f
+#define BACILLUS_CHASE_SPEED 84.0f // 70 x 1,2 (02/12)
 #define BACILLUS_LUNGE_SPEED 150.0f
 #define BACILLUS_LUNGE_TIME 0.4f
 #define BACILLUS_LUNGE_INTERVAL 2.5f
+#define BACILLUS_RECOVERY 0.8f       // recuperacao do bacilo depois da investida (02/12)
+#define BACILLUS_RECOVERY_SPEED 0.35f // fracao da perseguicao durante a recuperacao
 #define COCCUS_DRIFT_SPEED 20.0f
 
+// ataques assinatura (02/12): todo ataque novo avisa por TELEGRAPH_TIME antes
+// de qualquer dano, sempre visivel (lane, ring ou cone em world.c)
+#define TELEGRAPH_TIME 0.6f          // aviso minimo de qualquer ataque
+#define TOXIN_FAN_COUNT 3            // toxinas do leque do coco
+#define TOXIN_FAN_SPREAD 18.0f       // abertura do leque, graus para cada lado
+#define VIRUS_CLUMP_RADIUS 60.0f     // raio do aglomerado de virus livres
+#define VIRUS_CLUMP_TIME 1.5f        // tempo juntos antes do pulso
+#define VIRUS_CLUMP_PULSE 0.8f       // aviso do pulso do aglomerado
+#define VIRUS_CLUMP_COOLDOWN 6.0f    // espera do aglomerado depois do pulso
+#define VIRUS_CLUMP_COUNT 4          // virions soltos em cruz
+#define VIRUS_CLUMP_SPEED 70.0f      // velocidade dos virions do pulso
+#define YEAST_SPIT_RANGE 200.0f      // alcance do broto da levedura
+#define YEAST_SPIT_TIME 5.0f         // intervalo do broto da levedura
+#define YEAST_SPIT_SPEED 70.0f       // velocidade do broto
+#define YEAST_SPIT_DAMAGE 6.0f       // dano do broto
+#define YEAST_SWELL 1.2f             // escala do sprite no aviso do broto
+#define MEROZOITE_HIDE_RANGE 80.0f   // celula saudavel perto o bastante para o merozoito
+#define MEROZOITE_AIM_RANGE 40.0f    // cursor ou alvo do scanner em cima do merozoito
+#define MEROZOITE_HIDE_TIME 2.0f     // tempo escondido, sem poder ser alvo
+#define MEROZOITE_HIDE_COOLDOWN 5.0f // espera entre dois esconderijos
+#define TRYPANOSOMA_SPEED 36         // fuga do tripomastigota (30 x 1,2)
+#define TRYPANOSOMA_ZIG_AMPLITUDE 24.0f // amplitude da senoide do tripomastigota
+#define TRYPANOSOMA_ZIG_PERIOD 0.8f  // periodo da senoide do tripomastigota
+#define MYCOBACTERIUM_SHOOT_RANGE 260.0f // alcance do tiro teleguiado de Koch
+#define MYCOBACTERIUM_SHOOT_TIME 6.0f    // intervalo do tiro teleguiado
+#define HOMING_SHOT_SPEED 60.0f          // velocidade do tiro teleguiado
+#define HOMING_SHOT_TURN 90.0f           // giro do tiro teleguiado, graus por segundo
+#define HOMING_SHOT_LIFE 4.0f            // vida do tiro teleguiado
+#define HOMING_SHOT_DAMAGE 6.0f          // dano do tiro teleguiado
+
 // toxina do coco (#236): alcance, intervalo, voo e dano; some sozinha depois
-// de ENEMY_SHOT_LIFE; a defesa ativa destroi o que toca o escudo
+// de ENEMY_SHOT_LIFE; a defesa ativa destroi o que toca o escudo. desde 02/12
+// sai em leque de TOXIN_FAN_COUNT, aberto TOXIN_FAN_SPREAD para cada lado
 #define TOXIN_RANGE 180.0f
 #define TOXIN_INTERVAL 3.0f
 #define TOXIN_SPEED 90.0f
@@ -160,7 +193,7 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 #define YEAST_SPEED 15
 
 // levedura: em alerta avanca no nanobo; brota a cada 20 +- 3 s ate 12 vivas
-#define YEAST_ALERT_SPEED 35.0f
+#define YEAST_ALERT_SPEED 42.0f // 35 x 1,2 (02/12)
 #define YEAST_BUD_TIME 20.0f
 #define YEAST_BUD_JITTER 3.0f
 #define YEAST_CAP 12
@@ -204,7 +237,7 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 // inimigos novos (spec 01/12 §3): o gametócito foge para a borda da sala e
 // escapa em 2 s encostado nela; o macrófago infectado leva a amastigota ate a
 // célula do músculo; o MDR pede seis doses do combinado
-#define GAMETOCYTE_SPEED 45
+#define GAMETOCYTE_SPEED 54 // 45 x 1,2 (02/12)
 #define GAMETOCYTE_EDGE_TIME 2.0f
 #define GAMETOCYTE_EDGE_GAP 2.0f
 #define GAMETOCYTE_ESCAPE_VITALS 10.0f
@@ -218,6 +251,10 @@ int hypnozoites_left(void);
 // duas barras (#234): a integridade do nanobo (player.health) cai com o que
 // o fere; os vitais do paciente caem quando uma celula dele e perdida ou ferida.
 // nao ha drenagem por tempo: a pressao vem dos invasores (revisao de 14/11)
+#define CONTACT_FIRST_ORGAN 0.75f    // dano de contato no primeiro orgao do caso (02/12)
+#define CONTACT_LATER_ORGAN 1.2f     // dano de contato nos outros orgaos (02/12)
+#define INVULNERABILITY_FIRST_ORGAN 1.5f // respiro depois do dano no primeiro orgao (02/12)
+#define DIVISION_FIRST_ORGAN 1.25f   // tempo de divisao no primeiro orgao (02/12)
 #define CONTACT_DAMAGE 10.0f
 #define PATIENT_VITALS_MAX 100.0f
 #define CELL_SHOT_VITALS 15.0f

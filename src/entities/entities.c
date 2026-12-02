@@ -186,18 +186,25 @@ static const PhaseAgent phase_seven_agents[] =
 // E = merozoito sozinho; F = hipnozoito sozinho (teste e sala segura);
 // G = duas hemacias infectadas, uma saudavel e um merozoito (puzzle do ciclo);
 // H = gametocito + hemacia; I = dois gametocitos (spec 01/12 §3)
+// 02/12: os modelos das salas 3 e 5 (B, C, D, H, I) ganham um parasita a mais;
+// A e G ficam com o puzzle do ciclo, que conta celulas no t_level
 static const Encounter phase_five_encounters[] =
 {
     { 2, { { ROLE_INFECTED_CELL, 0.0f, 0.0f }, { ROLE_CELL, 60.0f, 0.0f } } },
-    { 3, { { ROLE_INFECTED_CELL, -50.0f, 0.0f }, { ROLE_PARASITE_FREE, 50.0f, 0.0f }, { ROLE_CELL, 0.0f, 20.0f } } },
-    { 3, { { ROLE_CELL, 0.0f, 0.0f }, { ROLE_SPORE_DORMANT, 0.0f, 0.0f }, { ROLE_PARASITE_FREE, 50.0f, 0.0f } } },
-    { 3, { { ROLE_CELL, 0.0f, 0.0f }, { ROLE_SPORE_DORMANT, -30.0f, 0.0f }, { ROLE_SPORE_DORMANT, 30.0f, 0.0f } } },
+    { 4, { { ROLE_INFECTED_CELL, -50.0f, 0.0f }, { ROLE_PARASITE_FREE, 50.0f, 0.0f }, { ROLE_CELL, 0.0f, 20.0f },
+           { ROLE_PARASITE_FREE, 50.0f, -60.0f } } },
+    { 4, { { ROLE_CELL, 0.0f, 0.0f }, { ROLE_SPORE_DORMANT, 0.0f, 0.0f }, { ROLE_PARASITE_FREE, 50.0f, 0.0f },
+           { ROLE_PARASITE_FREE, 0.0f, 70.0f } } },
+    { 4, { { ROLE_CELL, 0.0f, 0.0f }, { ROLE_SPORE_DORMANT, -30.0f, 0.0f }, { ROLE_SPORE_DORMANT, 30.0f, 0.0f },
+           { ROLE_SPORE_DORMANT, 0.0f, -40.0f } } },
     { 1, { { ROLE_PARASITE_FREE, 0.0f, 0.0f } } },
     { 1, { { ROLE_SPORE_DORMANT, 0.0f, 0.0f } } },
     { 4, { { ROLE_INFECTED_CELL, -60.0f, 0.0f }, { ROLE_INFECTED_CELL, 0.0f, 0.0f },
            { ROLE_CELL, 60.0f, 0.0f }, { ROLE_PARASITE_FREE, 0.0f, 30.0f } } },
-    { 2, { { ROLE_GAMETOCYTE, 0.0f, 0.0f }, { ROLE_CELL, 60.0f, 0.0f } } },
-    { 2, { { ROLE_GAMETOCYTE, -40.0f, 0.0f }, { ROLE_GAMETOCYTE, 40.0f, 0.0f } } }
+    { 3, { { ROLE_GAMETOCYTE, 0.0f, 0.0f }, { ROLE_CELL, 60.0f, 0.0f },
+           { ROLE_GAMETOCYTE, -60.0f, 40.0f } } },
+    { 3, { { ROLE_GAMETOCYTE, -40.0f, 0.0f }, { ROLE_GAMETOCYTE, 40.0f, 0.0f },
+           { ROLE_GAMETOCYTE, 0.0f, 60.0f } } }
 };
 
 // Fase 6, Chagas: A = celula com ninho e vizinha; B = tripomastigota e celula;
@@ -205,19 +212,25 @@ static const Encounter phase_five_encounters[] =
 // sozinho; F = ninho sozinho; G = interceptar (livres e celulas);
 // H = macrofago infectado + 2 celulas do musculo; I = macrofago infectado +
 // tripomastigota (spec 01/12 §3)
+// 02/12: os modelos das salas 3 e 5 (B, C, D, H, I) ganham um tripomastigota a
+// mais; A e G ficam com o puzzle do interceptar
 static const Encounter phase_six_encounters[] =
 {
     { 2, { { ROLE_INFECTED_CELL, 0.0f, 0.0f }, { ROLE_CELL, 60.0f, 0.0f } } },
-    { 2, { { ROLE_PARASITE_FREE, -40.0f, 0.0f }, { ROLE_CELL, 40.0f, 0.0f } } },
-    { 2, { { ROLE_PARASITE_FREE, -40.0f, -20.0f }, { ROLE_PARASITE_FREE, 40.0f, 20.0f } } },
-    { 2, { { ROLE_INFECTED_CELL, 0.0f, 0.0f }, { ROLE_PARASITE_FREE, 50.0f, 0.0f } } },
+    { 3, { { ROLE_PARASITE_FREE, -40.0f, 0.0f }, { ROLE_CELL, 40.0f, 0.0f },
+           { ROLE_PARASITE_FREE, 0.0f, 70.0f } } },
+    { 3, { { ROLE_PARASITE_FREE, -40.0f, -20.0f }, { ROLE_PARASITE_FREE, 40.0f, 20.0f },
+           { ROLE_PARASITE_FREE, 0.0f, 60.0f } } },
+    { 3, { { ROLE_INFECTED_CELL, 0.0f, 0.0f }, { ROLE_PARASITE_FREE, 50.0f, 0.0f },
+           { ROLE_PARASITE_FREE, -50.0f, 50.0f } } },
     { 1, { { ROLE_PARASITE_FREE, 0.0f, 0.0f } } },
     { 1, { { ROLE_INFECTED_CELL, 0.0f, 0.0f } } },
     { 4, { { ROLE_PARASITE_FREE, -60.0f, 0.0f }, { ROLE_PARASITE_FREE, 0.0f, 0.0f },
            { ROLE_CELL, 40.0f, 40.0f }, { ROLE_CELL, -40.0f, 40.0f } } },
-    { 3, { { ROLE_INFECTED_MACROPHAGE, 0.0f, 0.0f }, { ROLE_CELL, 60.0f, 0.0f },
-           { ROLE_CELL, -60.0f, 0.0f } } },
-    { 2, { { ROLE_INFECTED_MACROPHAGE, 0.0f, 0.0f }, { ROLE_PARASITE_FREE, 60.0f, 0.0f } } }
+    { 4, { { ROLE_INFECTED_MACROPHAGE, 0.0f, 0.0f }, { ROLE_CELL, 60.0f, 0.0f },
+           { ROLE_CELL, -60.0f, 0.0f }, { ROLE_PARASITE_FREE, 0.0f, 70.0f } } },
+    { 3, { { ROLE_INFECTED_MACROPHAGE, 0.0f, 0.0f }, { ROLE_PARASITE_FREE, 60.0f, 0.0f },
+           { ROLE_PARASITE_FREE, -60.0f, 0.0f } } }
 };
 
 // Fase 7, tuberculose: A = bacilo livre com macrofago; B = macrofago com
@@ -225,20 +238,25 @@ static const Encounter phase_six_encounters[] =
 // bacilos (estacao de Ziehl-Neelsen); E = dois bacilos livres; F = macrofago;
 // G = bacilo livre sozinho; H = MDR + macrofago; I = MDR + bacilo livre
 // (spec 01/12 §3)
+// 02/12: os modelos das salas 3 e 5 ganham um bacilo livre a mais; em D, que ja
+// tem as 4 vagas, um macrofago vira o bacilo (a contagem de hostis sobe 1)
 static const Encounter phase_seven_encounters[] =
 {
-    { 2, { { ROLE_PARASITE_FREE, 0.0f, 0.0f }, { ROLE_MACROPHAGE, 50.0f, 0.0f } } },
-    { 3, { { ROLE_MACROPHAGE, -40.0f, 0.0f }, { ROLE_HOST_PARASITE, 0.0f, 0.0f },
-           { ROLE_PARASITE_FREE, 40.0f, 20.0f } } },
-    { 3, { { ROLE_MACROPHAGE, -50.0f, 0.0f }, { ROLE_MACROPHAGE, 50.0f, 0.0f },
-           { ROLE_HOST_PARASITE, 0.0f, 0.0f } } },
-    { 4, { { ROLE_MACROPHAGE, -60.0f, 0.0f }, { ROLE_MACROPHAGE, 60.0f, 0.0f },
+    { 3, { { ROLE_PARASITE_FREE, 0.0f, 0.0f }, { ROLE_MACROPHAGE, 50.0f, 0.0f },
+           { ROLE_PARASITE_FREE, 0.0f, 70.0f } } },
+    { 4, { { ROLE_MACROPHAGE, -40.0f, 0.0f }, { ROLE_HOST_PARASITE, 0.0f, 0.0f },
+           { ROLE_PARASITE_FREE, 40.0f, 20.0f }, { ROLE_PARASITE_FREE, -50.0f, 60.0f } } },
+    { 4, { { ROLE_MACROPHAGE, -50.0f, 0.0f }, { ROLE_MACROPHAGE, 50.0f, 0.0f },
+           { ROLE_HOST_PARASITE, 0.0f, 0.0f }, { ROLE_PARASITE_FREE, 0.0f, 70.0f } } },
+    { 4, { { ROLE_MACROPHAGE, -60.0f, 0.0f }, { ROLE_PARASITE_FREE, 60.0f, 0.0f },
            { ROLE_HOST_PARASITE, -60.0f, 0.0f }, { ROLE_HOST_PARASITE, 60.0f, 0.0f } } },
     { 2, { { ROLE_PARASITE_FREE, -40.0f, 0.0f }, { ROLE_PARASITE_FREE, 40.0f, 0.0f } } },
     { 1, { { ROLE_MACROPHAGE, 0.0f, 0.0f } } },
     { 1, { { ROLE_PARASITE_FREE, 0.0f, 0.0f } } },
-    { 2, { { ROLE_MDR, 0.0f, 0.0f }, { ROLE_MACROPHAGE, 60.0f, 0.0f } } },
-    { 2, { { ROLE_MDR, 0.0f, 0.0f }, { ROLE_PARASITE_FREE, 60.0f, 0.0f } } }
+    { 3, { { ROLE_MDR, 0.0f, 0.0f }, { ROLE_MACROPHAGE, 60.0f, 0.0f },
+           { ROLE_PARASITE_FREE, -60.0f, 0.0f } } },
+    { 3, { { ROLE_MDR, 0.0f, 0.0f }, { ROLE_PARASITE_FREE, 60.0f, 0.0f },
+           { ROLE_PARASITE_FREE, -60.0f, 60.0f } } }
 };
 
 // Figado (segundo orgao da malaria, spec de conteudo de 01/12 §1.3 e §3):
@@ -263,14 +281,16 @@ static const PhaseAgent phase_liver_agents[] =
 // A = hepatocito com hipnozoito + merozoito; B = esquizonte hepatico (o
 // hepatocito infectado) + hepatocito; C = 2 hipnozoitos dormentes; D =
 // merozoito sozinho; E = hepatocito com hipnozoito (puzzle); F = o dormente
-// sozinho (sala segura e teste)
+// sozinho (sala segura e teste). 02/12: um parasita a mais nas salas 3 e 5
 static const Encounter phase_liver_encounters[] =
 {
-    { 3, { { ROLE_CELL, -40.0f, 0.0f }, { ROLE_HOST_PARASITE, -40.0f, 0.0f },
-           { ROLE_PARASITE_FREE, 40.0f, 0.0f } } },
-    { 2, { { ROLE_INFECTED_CELL, -40.0f, 0.0f }, { ROLE_CELL, 40.0f, 0.0f } } },
-    { 2, { { ROLE_SPORE_DORMANT, -40.0f, 0.0f }, { ROLE_SPORE_DORMANT, 40.0f, 0.0f } } },
-    { 1, { { ROLE_PARASITE_FREE, 0.0f, 0.0f } } },
+    { 4, { { ROLE_CELL, -40.0f, 0.0f }, { ROLE_HOST_PARASITE, -40.0f, 0.0f },
+           { ROLE_PARASITE_FREE, 40.0f, 0.0f }, { ROLE_PARASITE_FREE, 40.0f, 70.0f } } },
+    { 3, { { ROLE_INFECTED_CELL, -40.0f, 0.0f }, { ROLE_CELL, 40.0f, 0.0f },
+           { ROLE_HOST_PARASITE, 0.0f, 70.0f } } },
+    { 3, { { ROLE_SPORE_DORMANT, -40.0f, 0.0f }, { ROLE_SPORE_DORMANT, 40.0f, 0.0f },
+           { ROLE_SPORE_DORMANT, 0.0f, 60.0f } } },
+    { 2, { { ROLE_PARASITE_FREE, 0.0f, 0.0f }, { ROLE_PARASITE_FREE, 70.0f, 0.0f } } },
     { 2, { { ROLE_CELL, 0.0f, 0.0f }, { ROLE_HOST_PARASITE, 0.0f, 0.0f } } },
     { 1, { { ROLE_SPORE_DORMANT, 0.0f, 0.0f } } }
 };
@@ -295,13 +315,17 @@ static const PhaseAgent phase_entry_agents[] =
 // A = tripomastigota + celula; B = 2 tripomastigotas; C = macrofago infectado
 // + celula; D = ninho + tripomastigota (a celula que abriga o ninho entra
 // junto); E = tripomastigota sozinho; F = interceptar (2 livres e 2 celulas)
+// 02/12: um tripomastigota a mais nas salas 3 e 5; E e F ficam com o puzzle
 static const Encounter phase_entry_encounters[] =
 {
-    { 2, { { ROLE_PARASITE_FREE, -40.0f, 0.0f }, { ROLE_CELL, 40.0f, 0.0f } } },
-    { 2, { { ROLE_PARASITE_FREE, -40.0f, -20.0f }, { ROLE_PARASITE_FREE, 40.0f, 20.0f } } },
-    { 2, { { ROLE_INFECTED_MACROPHAGE, 0.0f, 0.0f }, { ROLE_CELL, 60.0f, 0.0f } } },
-    { 3, { { ROLE_CELL, -40.0f, 0.0f }, { ROLE_HOST_PARASITE, -40.0f, 0.0f },
-           { ROLE_PARASITE_FREE, 40.0f, 0.0f } } },
+    { 3, { { ROLE_PARASITE_FREE, -40.0f, 0.0f }, { ROLE_CELL, 40.0f, 0.0f },
+           { ROLE_PARASITE_FREE, 0.0f, 70.0f } } },
+    { 3, { { ROLE_PARASITE_FREE, -40.0f, -20.0f }, { ROLE_PARASITE_FREE, 40.0f, 20.0f },
+           { ROLE_PARASITE_FREE, 0.0f, 60.0f } } },
+    { 3, { { ROLE_INFECTED_MACROPHAGE, 0.0f, 0.0f }, { ROLE_CELL, 60.0f, 0.0f },
+           { ROLE_PARASITE_FREE, -60.0f, 60.0f } } },
+    { 4, { { ROLE_CELL, -40.0f, 0.0f }, { ROLE_HOST_PARASITE, -40.0f, 0.0f },
+           { ROLE_PARASITE_FREE, 40.0f, 0.0f }, { ROLE_PARASITE_FREE, 40.0f, 70.0f } } },
     { 1, { { ROLE_PARASITE_FREE, 0.0f, 0.0f } } },
     { 4, { { ROLE_PARASITE_FREE, -60.0f, 0.0f }, { ROLE_PARASITE_FREE, 0.0f, 0.0f },
            { ROLE_CELL, 40.0f, 40.0f }, { ROLE_CELL, -40.0f, 40.0f } } }
@@ -327,13 +351,17 @@ static const PhaseAgent phase_node_agents[] =
 // A = macrofago com bacilo + bacilo livre; B = 2 macrofagos; C = MDR +
 // macrofago; D = 2 bacilos livres; E = estacao ZN (2 macrofagos com bacilo);
 // F = macrofago sozinho (sala de recompensa)
+// 02/12: um bacilo livre a mais nas salas 3 e 5; E e F ficam com o puzzle
 static const Encounter phase_node_encounters[] =
 {
-    { 3, { { ROLE_MACROPHAGE, -40.0f, 0.0f }, { ROLE_HOST_PARASITE, -40.0f, 0.0f },
-           { ROLE_PARASITE_FREE, 40.0f, 0.0f } } },
-    { 2, { { ROLE_MACROPHAGE, -50.0f, 0.0f }, { ROLE_MACROPHAGE, 50.0f, 0.0f } } },
-    { 2, { { ROLE_MDR, 0.0f, 0.0f }, { ROLE_MACROPHAGE, 60.0f, 0.0f } } },
-    { 2, { { ROLE_PARASITE_FREE, -40.0f, 0.0f }, { ROLE_PARASITE_FREE, 40.0f, 0.0f } } },
+    { 4, { { ROLE_MACROPHAGE, -40.0f, 0.0f }, { ROLE_HOST_PARASITE, -40.0f, 0.0f },
+           { ROLE_PARASITE_FREE, 40.0f, 0.0f }, { ROLE_PARASITE_FREE, 40.0f, 70.0f } } },
+    { 3, { { ROLE_MACROPHAGE, -50.0f, 0.0f }, { ROLE_MACROPHAGE, 50.0f, 0.0f },
+           { ROLE_PARASITE_FREE, 0.0f, -70.0f } } },
+    { 3, { { ROLE_MDR, 0.0f, 0.0f }, { ROLE_MACROPHAGE, 60.0f, 0.0f },
+           { ROLE_PARASITE_FREE, -60.0f, 60.0f } } },
+    { 3, { { ROLE_PARASITE_FREE, -40.0f, 0.0f }, { ROLE_PARASITE_FREE, 40.0f, 0.0f },
+           { ROLE_PARASITE_FREE, 0.0f, 70.0f } } },
     { 4, { { ROLE_MACROPHAGE, -60.0f, 0.0f }, { ROLE_MACROPHAGE, 60.0f, 0.0f },
            { ROLE_HOST_PARASITE, -60.0f, 0.0f }, { ROLE_HOST_PARASITE, 60.0f, 0.0f } } },
     { 1, { { ROLE_MACROPHAGE, 0.0f, 0.0f } } }
