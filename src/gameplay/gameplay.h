@@ -154,7 +154,7 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 #define BIOFILM_LINGER 10.0f
 #define ENDOTOXIN_RADIUS 36.0f
 #define ENDOTOXIN_TIME 2.5f
-#define ENDOTOXIN_DPS 10.0f
+#define ENDOTOXIN_DPS 6.0f
 #define COLONIZE_DAMAGE 5.0f
 #define COLONIZE_REACH 2.0f
 
@@ -651,9 +651,14 @@ bool dialog_page_complete(const DialogState* d);
 bool dialog_last_page(const DialogState* d);
 void dialog_press(DialogState* d);
 
-// card esperando a vez; com card na tela a partida fica parada (#222)
+// card esperando a vez; com card na tela a partida fica parada (#222).
+// a anotacao so abre fora de combate (02/12): em sala travada ela espera a
+// luta acabar e, nesse meio tempo, nao congela o mundo
 ConceptCard pending_card(void);
 void dismiss_card(void);
+
+// QA de 02/12: poe um card na fila para os testes de t3 (area fxqa5)
+void qa_queue_card(ConceptCard card);
 
 // diario (D8f): toda anotacao ou interludio lido fica desbloqueado e vale entre
 // partidas; o arquivo e nanobo_diario.txt, na pasta do jogo (diary.c)

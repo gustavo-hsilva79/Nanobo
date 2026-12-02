@@ -353,6 +353,51 @@ static ALLEGRO_BITMAP* weapon_icon(Laser laser)
     }
 }
 
+// nome da arma sozinho, sem o alvo: na luta do chefe o HUD troca o alvo pelo
+// corpo vulneravel dele (02/12)
+static const char* weapon_title(Laser laser)
+{
+    switch (laser)
+    {
+    case LASER_GRAM_POSITIVE:
+        return "<wR:Ruptura>";
+    case LASER_NEUTRALIZE:
+        return "<wN:Neutralização>";
+    case LASER_LYSE:
+        return "<wT:Ataque T>";
+    case LASER_PERFORATE:
+        return "<wF:Perfuração>";
+    case LASER_SCALPEL:
+        return "<wR:Bisturi>";
+    case LASER_NARROW:
+        return "<wN:Espectro estreito>";
+    case LASER_SCHIZONTICIDE:
+        return "<wS:Esquizonticida>";
+    case LASER_RADICAL:
+        return "<wS:Cura radical>";
+    case LASER_TRYPANOCIDE:
+        return "<wS:Tripanocida>";
+    case LASER_COMBINED:
+        return "<wS:Tratamento combinado>";
+    case LASER_GRAM_NEGATIVE:
+    case LASER_RESERVE:
+    default:
+        return "<wD:Dissolução>";
+    }
+}
+
+// alvo do HUD na luta do chefe: o chefe, nao o bicho comum da fase (no chagoma,
+// "Tripanocida · Chagoma de inoculação"); sem acesso ao texto da fase, o nome
+// do chefe basta (02/12)
+static const char* boss_weapon_label(Laser laser)
+{
+    static char label[96];
+
+    snprintf(label, sizeof(label), "%s · %s", weapon_title(laser),
+        boss_name(boss.kind));
+    return label;
+}
+
 // nome da arma e o que ela atinge, na cor dela (<wX:...>); a Reserva monta o
 // proprio texto com as cargas no draw_hud
 static const char* weapon_label(Laser laser)
@@ -905,11 +950,13 @@ void draw_hud()
     draw_life_bar(battery_bar, 56.0f, (float)hud_y(0),
         life_segments(player.health, PLAYER_MAX_HEALTH), UI_CYAN);
 
-    // combo do 3.0: decisoes certas seguidas, ate x4 (task 6)
+    // combo do 3.0: decisoes certas seguidas, ate x4 (task 6); ele e desenhado
+    // depois do nome da arma, que na luta do chefe fica mais largo (02/12)
+    combo_text[0] = '\0';
+
     if (combo_multiplier() > 1)
     {
         snprintf(combo_text, sizeof(combo_text), "combo x%d", combo_multiplier());
-        ui_text(UI_AMBER, 200.0f, (float)hud_y(0), 0, combo_text);
     }
 
     // linha 1: vitais do paciente no ECG, na cor da faixa
@@ -1033,9 +1080,11 @@ void draw_hud()
         state_text = "recarga";
     }
 
-    // o HUD diz a arma pelo nome e o que ela atinge (#199, #243)
+    // o HUD diz a arma pelo nome e o que ela atinge (#199, #243); com um chefe
+    // em luta o alvo e o chefe, e a Reserva (que nao mira chefe) fica de fora
     laser_icon = weapon_icon(player.laser);
-    module_name = weapon_label(player.laser);
+    module_name = boss_active() && player.laser != LASER_RESERVE
+        ? boss_weapon_label(player.laser) : weapon_label(player.laser);
 
     // Reserva: nome com as cargas e a palavra de estado quando acabam (#216)
     if (player.laser == LASER_RESERVE)
@@ -1054,6 +1103,14 @@ void draw_hud()
     x_bar = x_word - 12 - UI_BAR_W;
     x_icon = x_bar - 8 - ui_bitmap_w(laser_icon);
     x_weapon = x_icon - 8 - marked_text_width(module_name);
+
+    // o combo so entra se nao encostar no nome da arma; com o alvo do chefe o
+    // rotulo e mais longo e o combo sai de cena em vez de sobrepor (02/12)
+    if (combo_text[0] != '\0'
+        && 200 + ui_text_width(combo_text) <= x_weapon - 8)
+    {
+        ui_text(UI_AMBER, 200.0f, (float)hud_y(0), 0, combo_text);
+    }
 
     // o nome da arma sai na cor dela (<wX:...>)
     draw_marked_text((float)x_weapon, (float)hud_y(0), UI_TEXT, module_name);

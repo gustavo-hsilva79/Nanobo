@@ -362,7 +362,7 @@ A barra fica no alto da faixa do mundo (`src/ui/hud.c`); o cartão de entrada, o
 
 | ID | Local | Texto | Caracteres | Origem |
 |---|---|---|---|---|
-| AN-01a | `anotacao_1` · fala 1 | `Li uma bactéria até o fim! A forma não basta:` | 45 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-01a | `anotacao_1` · fala 1 | `Li uma bactéria até o fim. A forma não basta:` | 45 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-01b | `anotacao_1` · fala 2 | `existe coco Gram+ e coco Gram-. Quem mostra o grupo` | 51 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-01c | `anotacao_1` · fala 3 | `é a coloração de Gram, um corante de laboratório.` | 49 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-01d | `anotacao_1` · fala 4 | `Parede grossa segura o roxo; parede fina perde e fica rosa.` | 59 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
@@ -370,7 +370,7 @@ A barra fica no alto da faixa do mundo (`src/ui/hud.c`); o cartão de entrada, o
 | AN-02b | `anotacao_2` · fala 2 | `A bactéria resistiu: o mesmo antibiótico não age mais nela.` | 59 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-02c | `anotacao_2` · fala 3 | `Na vida real, o tratamento mal feito seleciona as resistentes.` | 62 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-02d | `anotacao_2` · fala 4 | `A Reserva age na resistente, mas tem só 2 cargas por fase.` | 58 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
-| AN-03a | `anotacao_3` · fala 1 | `Este bacilo veio atrás de mim! Ele tem flagelo:` | 47 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-03a | `anotacao_3` · fala 1 | `Aquele bacilo veio atrás de mim. Ele tem flagelo:` | 49 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-03b | `anotacao_3` · fala 2 | `um chicote que gira e o faz nadar.` | 34 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-03c | `anotacao_3` · fala 3 | `No jogo, o coco não nada: gruda no tecido.` | 42 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-03d | `anotacao_3` · fala 4 | `Na natureza há exceções; aqui, todo bacilo nada.` | 48 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
@@ -378,11 +378,11 @@ A barra fica no alto da faixa do mundo (`src/ui/hud.c`); o cartão de entrada, o
 | AN-04b | `anotacao_4` · fala 2 | `Bactérias grudadas fazem uma camada pegajosa.` | 45 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-04c | `anotacao_4` · fala 3 | `Dentro dela o antibiótico entra devagar e age menos.` | 52 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-04d | `anotacao_4` · fala 4 | `Regra do jogo: no biofilme a bactéria pede uma dose a mais.` | 59 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
-| AN-05a | `anotacao_5` · fala 1 | `Ai! Esta nuvem veio de uma Gram- eliminada.` | 43 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-05a | `anotacao_5` · fala 1 | `Ai! Aquela nuvem veio de uma Gram- eliminada.` | 45 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-05b | `anotacao_5` · fala 2 | `A membrana externa dela guarda uma toxina.` | 42 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-05c | `anotacao_5` · fala 3 | `Ela causa inflamação e febre no corpo.` | 38 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
-| AN-05d | `anotacao_5` · fala 4 | `Inflamação é defesa do corpo, não inimiga. Saia da nuvem!` | 57 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
-| AN-06a | `anotacao_6` · fala 1 | `Um vírus! Ele não é célula: sem parede nem ribossomos próprios.` | 63 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-05d | `anotacao_5` · fala 4 | `Inflamação é defesa do corpo, não inimiga. Melhor sair da nuvem!` | 64 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-06a | `anotacao_6` · fala 1 | `Um vírus. Ele não é célula: sem parede nem ribossomos próprios.` | 63 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-06b | `anotacao_6` · fala 2 | `Só se multiplica dentro de uma célula, usando os ribossomos dela.` | 65 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-06c | `anotacao_6` · fala 3 | `Antibiótico não age nele: não trata gripe nem resfriado.` | 56 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-06d | `anotacao_6` · fala 4 | `A Neutralização leva anticorpos que prendem o vírus livre.` | 58 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
@@ -394,7 +394,7 @@ A barra fica no alto da faixa do mundo (`src/ui/hud.c`); o cartão de entrada, o
 | AN-08b | `anotacao_8` · fala 2 | `A maioria das pessoas respira esporos e não adoece.` | 51 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-08c | `anotacao_8` · fala 3 | `O risco vem da defesa fraca, não de respirar mais esporos.` | 58 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-08d | `anotacao_8` · fala 4 | `Regra do jogo: defesa fraca aparece como mais esporos no chão.` | 62 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
-| AN-09a | `anotacao_9` · fala 1 | `Um fungo! Ele tem núcleo, como as células do corpo.` | 51 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-09a | `anotacao_9` · fala 1 | `Um fungo. Ele tem núcleo, como as células do corpo.` | 51 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-09b | `anotacao_9` · fala 2 | `A parede dele é de quitina: antibiótico de bactéria não tem alvo.` | 65 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-09c | `anotacao_9` · fala 3 | `A membrana tem ergosterol; a nossa tem colesterol.` | 50 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-09d | `anotacao_9` · fala 4 | `A Perfuração se inspira na anfotericina B e abre poros.` | 55 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
@@ -797,6 +797,7 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | CT-36g | HUD, linha 0, item do órgão (malária) | `<wS:Cura radical> · hipnozoíto` | 25 | task 6; spec 6.1 |
 | CT-36h | HUD, linha 0, arma do caso 3 | `<wS:Tripanocida> · tripomastigota` | 29 | task 6; spec 6.1 |
 | CT-36i | HUD, linha 0, item do órgão (tuberculose) | `<wS:Tratamento combinado> · bacilo de Koch` | 37 | task 6; spec 6.1 |
+| CT-36j | HUD, linha 0, à direita, na luta do chefe (a Reserva fica de fora) | `%s · %s`: a arma da CT-36 a CT-36i com o nome do chefe (`Tripanocida` + `Chagoma de inoculação`) | 7 | fim do card, 02/12; sem o texto da fase, vale o nome do chefe |
 | CT-47 | HUD, linha 0, a partir de x 200, com combo acima de 1 | `combo x%d` (`combo x4`) | 8 | task 6; spec 4.4 |
 | CT-48 | HUD, linha 1, depois do tempo; tampa `[Q]` em ciano apagada sem carga, seguida do disco e de `pulso %d` | `pulso %d` (`pulso 1`) | 7 | task 6; spec 6.2; raia ui1, 02/12: a tecla do Pulso virou tampa do kit |
 | CT-38 a CT-41 | — | contadores e frase de revisão do painel de 04/11 | — | saíram com o relatório por objetivo (#210, #223); os textos atuais são as RR-01 a RR-10 da §2.2 |
@@ -1067,7 +1068,7 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 
 | ID | Card / quando aparece | Linha | Car. |
 |---|---|---|---:|
-| CC-01a | Nanobô · Anotação 1 · Coloração de Gram · 1ª leitura completa de bactéria · página 1 de 4 | Li uma bactéria até o fim! A forma não basta: | 45 |
+| CC-01a | Nanobô · Anotação 1 · Coloração de Gram · 1ª leitura completa de bactéria · página 1 de 4 | Li uma bactéria até o fim. A forma não basta: | 45 |
 | CC-01b |  | existe coco <p:Gram+> e coco <r:Gram->. Quem mostra o grupo | 51 |
 | CC-01c |  | é a {coloração de Gram}, um corante de laboratório. | 49 |
 | CC-01d | página 2 de 4 | O corante roxo fica preso ou sai conforme a parede. | 51 |
@@ -1090,8 +1091,8 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | CC-02i |  | {siga a prescrição até o fim}. | 28 |
 | CC-02j | página 4 de 4 | A {Reserva} age na resistente, mas tem 2 cargas por fase. | 55 |
 | CC-02k |  | Até ela pode deixar de funcionar se for usada à toa. | 52 |
-| CC-02l |  | Vou guardar para quando precisar! | 33 |
-| CC-03a | Nanobô · Anotação 6 · Vírus não é célula · 1ª leitura de vírus ou 1º antibiótico em vírus · página 1 de 4 | Um {vírus}! Ele não é célula: não tem parede, | 43 |
+| CC-02l |  | Vou guardar para quando precisar. | 33 |
+| CC-03a | Nanobô · Anotação 6 · Vírus não é célula · 1ª leitura de vírus ou 1º antibiótico em vírus · página 1 de 4 | Um {vírus}. Ele não é célula: não tem parede, | 43 |
 | CC-03b |  | nem metabolismo, nem ribossomos próprios. | 41 |
 | CC-03c | página 2 de 4 | Ele só se multiplica {dentro de uma célula}, | 42 |
 | CC-03d |  | usando os ribossomos dela. | 26 |
@@ -1100,7 +1101,7 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | CC-03g | página 4 de 4 | A <wN:Neutralização> leva {anticorpos}: eles se prendem ao vírus | 57 |
 | CC-03h |  | livre e o impedem de entrar nas células. | 40 |
 | CC-03i |  | No corpo, quem faz anticorpos são os linfócitos B. | 50 |
-| CC-04a | Nanobô · Anotação 7 · Lisogênico e lítico · 1ª leitura de célula infectada · página 1 de 4 | Esta célula do Léo tem um vírus escondido dentro! | 49 |
+| CC-04a | Nanobô · Anotação 7 · Lisogênico e lítico · 1ª leitura de célula infectada · página 1 de 4 | Aquela célula do Léo tinha um vírus escondido dentro. | 53 |
 | CC-04b |  | {Lisogênico}: o vírus fica na célula sem destruí-la ainda. | 56 |
 | CC-04c | página 2 de 4 | {Lítico}: o vírus faz cópias, a célula se rompe | 45 |
 | CC-04d |  | e libera vírus novos, que infectam outras células. | 50 |
@@ -1117,7 +1118,7 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | CC-05e |  | O risco vem da defesa fraca, não de respirar mais esporos. | 58 |
 | CC-05f | página 3 de 3 | O Léo está com a {defesa} fraca. Regra do jogo: aqui, | 51 |
 | CC-05g |  | defesa mais fraca aparece como mais esporos no chão. | 52 |
-| CC-06a | Nanobô · Anotação 9 · Fungo · 1ª leitura de fungo · página 1 de 4 | Um fungo! Ele tem núcleo, como as células do Léo: | 49 |
+| CC-06a | Nanobô · Anotação 9 · Fungo · 1ª leitura de fungo · página 1 de 4 | Um fungo. Ele tem núcleo, como as células do Léo: | 49 |
 | CC-06b |  | é um {eucarionte}, bem diferente de uma bactéria. | 47 |
 | CC-06c | página 2 de 4 | A parede dele é de {quitina}, não de peptidoglicano. | 50 |
 | CC-06d |  | Antibiótico de bactéria não tem alvo nele. | 42 |
@@ -1127,24 +1128,24 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | CC-06h | página 4 de 4 | A {Perfuração} se inspira na anfotericina B: ela se prende | 56 |
 | CC-06i |  | ao ergosterol e abre poros na membrana do fungo. | 48 |
 | CC-06j |  | Esse remédio de verdade também pode fazer mal ao paciente. | 58 |
-| CC-07a | Nanobô · Anotação 3 · Flagelo · 1ª investida de um bacilo (14/11; no código desde a #235) · página 1 de 3 | Ei! Esse bacilo veio atrás de mim e me atacou! | 46 |
+| CC-07a | Nanobô · Anotação 3 · Flagelo · 1ª investida de um bacilo (14/11; no código desde a #235) · página 1 de 3 | Aquele bacilo veio atrás de mim e me atacou. | 44 |
 | CC-07b |  | Ele tem {flagelo}, um chicote que gira e o faz nadar. | 51 |
 | CC-07c | página 2 de 3 | O coco não nada sozinho: ele {gruda} no tecido | 44 |
 | CC-07d |  | e fica ali, soltando toxinas que ferem as células. | 50 |
 | CC-07e | página 3 de 3 | Anotado: na natureza há {exceções}. Aqui, todo bacilo | 51 |
 | CC-07f |  | do jogo nada e todo coco gruda. | 31 |
-| CC-08a | Nanobô · Anotação 4 · Biofilme · 1º contato do Nanobô com um biofilme (14/11; no código desde a #237) · página 1 de 3 | Fiquei preso numa gosma! Bactérias grudadas fazem | 49 |
+| CC-08a | Nanobô · Anotação 4 · Biofilme · 1º contato do Nanobô com um biofilme (14/11; no código desde a #237) · página 1 de 3 | Fiquei preso numa gosma. Bactérias grudadas fazem | 49 |
 | CC-08b |  | uma camada pegajosa: o {biofilme}. | 32 |
 | CC-08c | página 2 de 3 | Dentro dele, o antibiótico {age menos}: entra devagar, | 52 |
 | CC-08d |  | e as bactérias de dentro funcionam mais devagar. | 48 |
 | CC-08e | página 3 de 3 | Regra do jogo: no biofilme a bactéria pede uma {dose} a mais, | 59 |
 | CC-08f |  | e eu ando devagar. | 18 |
-| CC-09a | Nanobô · Anotação 5 · Endotoxina · 1º contato do Nanobô com uma nuvem (14/11; no código desde a #237) · página 1 de 3 | Ai, esta nuvem me fere! Ela veio de uma <r:Gram-> eliminada. | 56 |
+| CC-09a | Nanobô · Anotação 5 · Endotoxina · 1º contato do Nanobô com uma nuvem (14/11; no código desde a #237) · página 1 de 3 | Ai, aquela nuvem me feriu. Ela veio de uma <r:Gram-> eliminada. | 59 |
 | CC-09b |  | A membrana externa da <r:Gram-> guarda uma {toxina}. | 46 |
 | CC-09c | página 2 de 3 | Quando a <r:Gram-> morre ou se divide, essa toxina se solta | 55 |
 | CC-09d |  | e causa {inflamação} e febre no corpo. | 36 |
 | CC-09e | página 3 de 3 | Regra do jogo: a nuvem me fere enquanto dura. | 45 |
-| CC-09f |  | Anotado: {sair da nuvem} bem rápido! | 34 |
+| CC-09f |  | Anotado: {sair da nuvem} bem rápido. | 34 |
 | IL-02a | Enquanto isso, no hospital · início da Fase 2, antes de qualquer anotação · sem retrato · página 1 de 2 | A infecção no sangue de Léo cedeu. Mas, na enfermaria, | 54 |
 | IL-02b |  | ele pegou um {vírus respiratório}. | 32 |
 | IL-02c | página 2 de 2 | O Nanobô segue para as {vias aéreas} dele, onde o vírus | 53 |

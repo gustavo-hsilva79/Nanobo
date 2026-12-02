@@ -608,10 +608,27 @@ void draw_game()
         }
         else
         {
-            a = 0.30f + 0.10f * sinf((float)match_time * 9.0f);
+            // a nuvem avisa o que faz (02/12): o miolo mais forte, um anel
+            // pulsando entre 0,5 e 0,9 de alfa a cada meio segundo e, no
+            // primeiro 0,4 s, um anel que abre do corpo da bacteria eliminada
+            float age = ENDOTOXIN_TIME - hazards[i].life;
+            float ring = 0.7f + 0.2f * sinf((float)match_time * 2.0f * (float)M_PI / 0.5f);
+
+            a = 0.36f + 0.10f * sinf((float)match_time * 9.0f);
             al_draw_filled_circle(view_x(hazards[i].x), view_y(hazards[i].y),
                 hazards[i].radius * (0.9f + 0.1f * (hazards[i].life / ENDOTOXIN_TIME)),
                 al_map_rgba_f(0.70f * a, 0.22f * a, 0.70f * a, a));
+            al_draw_circle(view_x(hazards[i].x), view_y(hazards[i].y),
+                hazards[i].radius, al_map_rgba_f(0.85f, 0.35f, 0.85f, ring), 2.0f);
+
+            if (age >= 0.0f && age < 0.4f)
+            {
+                float open = age / 0.4f;
+
+                al_draw_circle(view_x(hazards[i].x), view_y(hazards[i].y),
+                    hazards[i].radius * (0.2f + 0.8f * open),
+                    al_map_rgba_f(0.85f, 0.35f, 0.85f, 0.9f * (1.0f - open)), 2.0f);
+            }
         }
     }
 

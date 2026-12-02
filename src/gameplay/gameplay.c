@@ -1465,6 +1465,26 @@ static void queue_card(ConceptCard card)
     bark_emit(BARK_CARD);
 }
 
+// QA de 02/12: poe um card na fila para os testes de t3 sem depender de uma
+// leitura no mundo; a fila nao abre na hora, entao o teste ve o card esperar
+void qa_queue_card(ConceptCard card)
+{
+    if (card < 0 || card >= CARD_COUNT)
+    {
+        return;
+    }
+
+    queue_card(card);
+}
+
+// a sala esta em combate? a mesma definicao que segura as conversas (contrato
+// §9.2); a fase concluida ja nao e combate, mesmo com a sala travada no ultimo
+// quadro (02/12)
+static bool room_in_combat(void)
+{
+    return level_room_locked(level_current_room()) && !phase_completed();
+}
+
 ConceptCard pending_card(void)
 {
     int i;
@@ -1476,6 +1496,13 @@ ConceptCard pending_card(void)
         {
             return (ConceptCard)i;
         }
+    }
+
+    // a anotacao espera a sala sair do combate (02/12): ela nao congela a
+    // partida no meio de uma luta; a fila abre uma por vez assim que a sala cai
+    if (room_in_combat())
+    {
+        return CARD_NONE;
     }
 
     for (i = 0; i < CARD_COUNT; i++)

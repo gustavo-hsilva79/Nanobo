@@ -353,7 +353,7 @@ static const DialogueLine hospital_tb_lines[] =
 // as nove anotacoes antigas, na voz do Nanobo e sem citar o paciente
 static const DialogueLine anotacao_1_lines[] =
 {
-    { SPEAKER_NANOBO, "Li uma bactéria até o fim! A forma não basta:" },
+    { SPEAKER_NANOBO, "Li uma bactéria até o fim. A forma não basta:" },
     { SPEAKER_NANOBO, "existe coco Gram+ e coco Gram-. Quem mostra o grupo" },
     { SPEAKER_NANOBO, "é a coloração de Gram, um corante de laboratório." },
     { SPEAKER_NANOBO, "Parede grossa segura o roxo; parede fina perde e fica rosa." }
@@ -369,7 +369,7 @@ static const DialogueLine anotacao_2_lines[] =
 
 static const DialogueLine anotacao_3_lines[] =
 {
-    { SPEAKER_NANOBO, "Este bacilo veio atrás de mim! Ele tem flagelo:" },
+    { SPEAKER_NANOBO, "Aquele bacilo veio atrás de mim. Ele tem flagelo:" },
     { SPEAKER_NANOBO, "um chicote que gira e o faz nadar." },
     { SPEAKER_NANOBO, "No jogo, o coco não nada: gruda no tecido." },
     { SPEAKER_NANOBO, "Na natureza há exceções; aqui, todo bacilo nada." }
@@ -385,15 +385,15 @@ static const DialogueLine anotacao_4_lines[] =
 
 static const DialogueLine anotacao_5_lines[] =
 {
-    { SPEAKER_NANOBO, "Ai! Esta nuvem veio de uma Gram- eliminada." },
+    { SPEAKER_NANOBO, "Ai! Aquela nuvem veio de uma Gram- eliminada." },
     { SPEAKER_NANOBO, "A membrana externa dela guarda uma toxina." },
     { SPEAKER_NANOBO, "Ela causa inflamação e febre no corpo." },
-    { SPEAKER_NANOBO, "Inflamação é defesa do corpo, não inimiga. Saia da nuvem!" }
+    { SPEAKER_NANOBO, "Inflamação é defesa do corpo, não inimiga. Melhor sair da nuvem!" }
 };
 
 static const DialogueLine anotacao_6_lines[] =
 {
-    { SPEAKER_NANOBO, "Um vírus! Ele não é célula: sem parede nem ribossomos próprios." },
+    { SPEAKER_NANOBO, "Um vírus. Ele não é célula: sem parede nem ribossomos próprios." },
     { SPEAKER_NANOBO, "Só se multiplica dentro de uma célula, usando os ribossomos dela." },
     { SPEAKER_NANOBO, "Antibiótico não age nele: não trata gripe nem resfriado." },
     { SPEAKER_NANOBO, "A Neutralização leva anticorpos que prendem o vírus livre." }
@@ -417,7 +417,7 @@ static const DialogueLine anotacao_8_lines[] =
 
 static const DialogueLine anotacao_9_lines[] =
 {
-    { SPEAKER_NANOBO, "Um fungo! Ele tem núcleo, como as células do corpo." },
+    { SPEAKER_NANOBO, "Um fungo. Ele tem núcleo, como as células do corpo." },
     { SPEAKER_NANOBO, "A parede dele é de quitina: antibiótico de bactéria não tem alvo." },
     { SPEAKER_NANOBO, "A membrana tem ergosterol; a nossa tem colesterol." },
     { SPEAKER_NANOBO, "A Perfuração se inspira na anfotericina B e abre poros." }
