@@ -1520,11 +1520,12 @@ void draw_concept_card()
 
     shown = diary_entries[card_dialog_entry];
 
-    // a anotacao leva o numero da ordem em que abriu; o interludio fica sem numero
-    if (card_note_number(card_dialog_entry) > 0)
+    // a anotacao leva o numero do conceito, o mesmo do fichario (QA de 02/12);
+    // o interludio fica sem numero
+    if (card_note_number(card_dialog_entry) > 0 && card_concept_number(card_dialog_entry) > 0)
     {
         snprintf(header, sizeof(header), "Nanobô · Anotação %d · %s",
-            card_note_number(card_dialog_entry), diary_entries[card_dialog_entry].header);
+            card_concept_number(card_dialog_entry), diary_entries[card_dialog_entry].header);
         shown.header = header;
     }
 

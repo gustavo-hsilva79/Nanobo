@@ -8553,7 +8553,11 @@ static float bacillus_ai(int index, float dx, float dy, float dist, float dt)
         // mostra a direcao travada enquanto o aviso dura (02/12)
         a->windup = WINDUP_TIME;
         a->windup_total = WINDUP_TIME;
-        queue_card(CARD_FLAGELLUM);
+        if (a->species == SPECIES_GRAM_POSITIVE || a->species == SPECIES_GRAM_NEGATIVE)
+        {
+            queue_card(CARD_FLAGELLUM);
+        }
+
         emit_sfx_at(SFX_EVENT_WARNING, a->x, a->y);
         return 0.0f;
     }

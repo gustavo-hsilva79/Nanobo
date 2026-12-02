@@ -837,9 +837,9 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | PA-03g | pausa, objetivo da Fase 3, linha 1 | `Elimine os fungos no pulmão do Léo e derrote o chefe.` | 53 | redesenho de 28/11; 3.0 (01/12): o órgão termina no chefe |
 | PA-03h | pausa, objetivo da Fase 3, linha 2 | `Antibiótico não tem alvo no fungo: use a <wF:Perfuração>.` | 52 | redesenho de 28/11 |
 | PA-03i | pausa, objetivo da Fase 3, linha 3 | `No bolor, mire na base da colônia, não na hifa.` | 47 | redesenho de 28/11; RT-18 |
-| PA-04a | pausa, lembrete de teclas, linha 1 (`UI_DIM`, y 600) | `[WASD] mover · [clique] dispara · [botão direito] lê` | 46 | redesenho de 28/11 |
+| PA-04a | pausa, lembrete de teclas, linha 1 (`UI_DIM`, y 604) | `[WASD] mover · [clique] dispara · [botão direito] lê` | 46 | redesenho de 28/11 |
 | PA-05 | pausa, segundo botão (x 656, y 472, ao lado do CONTINUAR em x 304; a segunda fileira fica em y 536) | `COMO JOGAR` | 10 | redesenho de 28/11; o mesmo literal da MN-01; de volta do como jogar, o foco cai nele |
-| PA-06 | pausa, rodapé (y 642) | `[esc] continua` | 12 | redesenho de 28/11; substitui a CT-54 |
+| PA-06 | pausa, canto superior direito do painel (y 72, alinhado à direita; QA de 02/12) | `[esc] continua` | 12 | redesenho de 28/11; substitui a CT-54 |
 | PA-07 | pausa, legenda do mapa (abaixo do órgão, y 366) | `desafio` · `descanso` · `item` · `chefe` · `você` | 7 / 8 / 4 / 5 / 4 | 02/12: os cinco glifos do minimapa da pausa (`draw_pause_legend`) |
 | CT-55 | — | `INICIAR` | — | varredura de 05/11; saiu em 30/11: o botão virou `JOGAR` e abre CASOS |
 | CT-56 | pausa/resultados, botão | `CONTINUAR` | 9 | varredura de 05/11 |

@@ -2552,12 +2552,17 @@ void draw_pause()
             UI_TEXT, current_goals[i]);
     }
 
-    draw_marked_text((float)PAUSE_MAP_X, 600.0f, UI_DIM,
+    // rodape: as tampas de tecla tem ~24 px, entao as linhas ficam a 28 px
+    // uma da outra e dentro do painel (QA de 02/12)
+    draw_marked_text((float)PAUSE_MAP_X, 604.0f, UI_DIM,
         "[WASD] mover · [clique] dispara · [botão direito] lê");
-    draw_marked_text((float)PAUSE_MAP_X, 622.0f, UI_DIM, pause_tool_hint());
+    draw_marked_text((float)PAUSE_MAP_X, 632.0f, UI_DIM, pause_tool_hint());
 
     draw_buttons(buttons, count);
-    draw_marked_text_aligned(SCREEN_W / 2, 642, UI_DIM, ALLEGRO_ALIGN_CENTRE, "[esc] continua");
+
+    // o esc fica no alto, a direita do titulo: no rodape ele saia do painel
+    draw_marked_text_aligned(PAUSE_PANEL_X + PAUSE_PANEL_W - 24, 72, UI_DIM, ALLEGRO_ALIGN_RIGHT,
+        "[esc] continua");
 }
 
 // ---------------------------------------------------------------

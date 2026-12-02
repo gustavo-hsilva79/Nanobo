@@ -100,7 +100,7 @@ _Static_assert(PAUSE_MAP_X >= PAUSE_PANEL_X && PAUSE_MAP_X + PAUSE_MAP_W <= PAUS
 _Static_assert(PAUSE_LEGEND_Y + 20 <= PAUSE_GOAL_Y, "legenda da pausa encosta nos objetivos");
 _Static_assert(PAUSE_PANEL_Y + PAUSE_PANEL_H <= SCREEN_H, "painel da pausa sai da tela");
 _Static_assert(PAUSE_GOAL_Y + 3 * 24 <= 472, "objetivos da pausa encostam nos botoes");
-_Static_assert(642 + 16 <= PAUSE_PANEL_Y + PAUSE_PANEL_H, "rodape da pausa sai do painel");
+_Static_assert(632 + 24 <= PAUSE_PANEL_Y + PAUSE_PANEL_H, "rodape da pausa sai do painel");
 
 #define CONTINUE_PANEL_X 280
 #define CONTINUE_PANEL_Y 140
