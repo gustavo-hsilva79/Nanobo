@@ -66,6 +66,41 @@ _Static_assert(SCREEN_W % 32 == 0, "largura da tela precisa ser multipla de 32")
 #define CODEX_PANEL_W 1184
 #define CODEX_PANEL_H 520
 #define CODEX_ROW_STEP 32
+// ficha da direita (02/12): coluna da lista ate x 468, retrato de 128 na
+// cabeca e o texto abaixo dele, quebrado a esquerda e com rolagem
+#define CODEX_RIGHT_X (CODEX_PANEL_X + 436)
+#define CODEX_RIGHT_W (CODEX_PANEL_W - 452)
+#define CODEX_TEXT_X (CODEX_RIGHT_X + 24)
+#define CODEX_TEXT_W (CODEX_RIGHT_W - 48)
+#define CODEX_TEXT_TOP (CODEX_PANEL_Y + 172)
+#define CODEX_TEXT_BOTTOM (CODEX_PANEL_Y + CODEX_PANEL_H - 16)
+#define CODEX_PORTRAIT_PX 128
+#define CODEX_TIER_STEP 20
+#define CODEX_LINE_STEP 24
+
+_Static_assert(CODEX_TEXT_TOP < CODEX_TEXT_BOTTOM, "texto do fichario sem altura");
+
+// pausa (02/12): painel maior, o mapa do orgao com faixa propria e os botoes
+// fixos do ui_kit (472..592) logo abaixo dos objetivos
+#define PAUSE_PANEL_X 120
+#define PAUSE_PANEL_Y 60
+#define PAUSE_PANEL_W 1040
+#define PAUSE_PANEL_H 600
+#define PAUSE_MAP_X 192
+#define PAUSE_MAP_Y 158
+#define PAUSE_MAP_W 896
+#define PAUSE_MAP_H 200
+#define PAUSE_MAP_GAP_X 32
+#define PAUSE_MAP_GAP_Y 22
+#define PAUSE_LEGEND_Y (PAUSE_MAP_Y + PAUSE_MAP_H + 8)
+#define PAUSE_GOAL_Y 400
+
+_Static_assert(PAUSE_MAP_X >= PAUSE_PANEL_X && PAUSE_MAP_X + PAUSE_MAP_W <= PAUSE_PANEL_X + PAUSE_PANEL_W,
+    "mapa da pausa fora do painel");
+_Static_assert(PAUSE_LEGEND_Y + 20 <= PAUSE_GOAL_Y, "legenda da pausa encosta nos objetivos");
+_Static_assert(PAUSE_PANEL_Y + PAUSE_PANEL_H <= SCREEN_H, "painel da pausa sai da tela");
+_Static_assert(PAUSE_GOAL_Y + 3 * 24 <= 472, "objetivos da pausa encostam nos botoes");
+_Static_assert(642 + 16 <= PAUSE_PANEL_Y + PAUSE_PANEL_H, "rodape da pausa sai do painel");
 
 #define CONTINUE_PANEL_X 280
 #define CONTINUE_PANEL_Y 140

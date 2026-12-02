@@ -132,6 +132,91 @@ static float draw_wrapped_centered(float cx, float y, float max_w, float line_h,
     return y;
 }
 
+// texto quebrado por palavra, alinhado a esquerda; a primeira linha pode
+// comecar em first_x (o nome do falante) e as seguintes voltam para x. devolve
+// o y depois da ultima linha; com draw falso serve para medir a altura antes
+// de decidir se o texto precisa de rolagem (ficha do 02/12)
+static float wrap_text_span(float first_x, float x, float y, float max_w,
+    float line_h, ALLEGRO_COLOR color, const char* text, bool draw)
+{
+    char line[256];
+    char word[128];
+    size_t used = 0;
+    size_t i = 0;
+    float left = first_x;
+    float edge = x + max_w;
+
+    line[0] = '\0';
+
+    while (text[i] != '\0')
+    {
+        size_t start = i;
+        size_t len;
+
+        while (text[i] != '\0' && text[i] != ' ')
+        {
+            i++;
+        }
+
+        len = i - start;
+
+        if (len >= sizeof(word))
+        {
+            len = sizeof(word) - 1;
+        }
+
+        memcpy(word, text + start, len);
+        word[len] = '\0';
+
+        if (used > 0 && (float)ui_text_width(line) + (float)ui_text_width(" ")
+            + (float)ui_text_width(word) > edge - left)
+        {
+            if (draw)
+            {
+                ui_text(color, left, y, 0, line);
+            }
+
+            y = y + line_h;
+            line[0] = '\0';
+            used = 0;
+            left = x;
+        }
+
+        if (used > 0)
+        {
+            strcat_s(line, sizeof(line), " ");
+            used++;
+        }
+
+        strcat_s(line, sizeof(line), word);
+        used += len;
+
+        while (text[i] == ' ')
+        {
+            i++;
+        }
+    }
+
+    if (line[0] != '\0')
+    {
+        if (draw)
+        {
+            ui_text(color, left, y, 0, line);
+        }
+
+        y = y + line_h;
+    }
+
+    return y;
+}
+
+// texto alinhado a esquerda, sem recuo na primeira linha
+static float wrap_left_text(float x, float y, float max_w, float line_h,
+    ALLEGRO_COLOR color, const char* text, bool draw)
+{
+    return wrap_text_span(x, x, y, max_w, line_h, color, text, draw);
+}
+
 // letra do carimbo da nota do orgao
 static const char* rank_letter(Rank rank)
 {
@@ -650,6 +735,98 @@ void draw_options(void)
 static int codex_tab_index = 0;
 static int codex_row[CODEX_TABS] = { 0, 0, 0 };
 
+// rolagem do texto da ficha, por aba (02/12); o total e medido no desenho e
+// limita a rolagem para nao passar do fim
+#define CODEX_SCROLL_STEP 72.0f
+static float codex_scroll_y[CODEX_TABS] = { 0.0f, 0.0f, 0.0f };
+static float codex_scroll_max = 0.0f;
+// estado do teclado e da roda da ficha, zerado a cada entrada na cena
+static bool codex_pgup_held = false;
+static bool codex_pgdn_held = false;
+static bool codex_wheel_ready = false;
+static int codex_wheel_last = 0;
+
+// ids da conversa na ordem ouvida, sem as armas (o mesmo arquivo guarda as
+// duas coisas): a aba Conversas lista so o que conversation_find conhece
+static const char* codex_conversation_id(int index)
+{
+    int seen = 0;
+    int i;
+
+    if (index < 0)
+    {
+        return NULL;
+    }
+
+    for (i = 0; i < codex_heard_count(); i++)
+    {
+        const char* id = codex_heard_id(i);
+
+        if (id == NULL || conversation_find(id) == NULL)
+        {
+            continue;
+        }
+
+        if (seen == index)
+        {
+            return id;
+        }
+
+        seen++;
+    }
+
+    return NULL;
+}
+
+static int codex_conversation_count(void)
+{
+    int count = 0;
+    int i;
+
+    for (i = 0; i < codex_heard_count(); i++)
+    {
+        const char* id = codex_heard_id(i);
+
+        if (id != NULL && conversation_find(id) != NULL)
+        {
+            count++;
+        }
+    }
+
+    return count;
+}
+
+// nome e cor do falante: os mesmos da caixa de dialogo (dialogue.c)
+static const char* codex_speaker_name(int speaker)
+{
+    if (speaker == (int)SPEAKER_DOCTOR)
+    {
+        return "Dra. Helena Prado";
+    }
+
+    if (speaker == (int)SPEAKER_PATIENT)
+    {
+        return "Paciente";
+    }
+
+    return "Nanobô";
+}
+
+static ALLEGRO_COLOR codex_speaker_color(int speaker)
+{
+    if (speaker == (int)SPEAKER_DOCTOR)
+    {
+        return UI_AMBER;
+    }
+
+    if (speaker == (int)SPEAKER_PATIENT)
+    {
+        return UI_GREEN;
+    }
+
+    return UI_CYAN;
+}
+
 // lista dos agentes: os textos do codex.c quando existirem; senao as especies
 // das fases atuais, para a tela ja mostrar as silhuetas (Task 14 escreve os textos)
 static int collect_agents(const char** names, int max)
@@ -722,7 +899,7 @@ static int codex_list_count(void)
         return 12;
     }
 
-    return codex_heard_count();
+    return codex_conversation_count();
 }
 
 void codex_enter(void)
@@ -731,6 +908,13 @@ void codex_enter(void)
     codex_row[0] = 0;
     codex_row[1] = 0;
     codex_row[2] = 0;
+    codex_scroll_y[0] = 0.0f;
+    codex_scroll_y[1] = 0.0f;
+    codex_scroll_y[2] = 0.0f;
+    codex_scroll_max = 0.0f;
+    codex_pgup_held = false;
+    codex_pgdn_held = false;
+    codex_wheel_ready = false;
     // a lista e as abas tem foco proprio; o botao VOLTAR nao nasce aceso
     ui_focus = -1;
 }
@@ -738,6 +922,7 @@ void codex_enter(void)
 void codex_tab(int step)
 {
     codex_tab_index = (codex_tab_index + step + CODEX_TABS) % CODEX_TABS;
+    codex_scroll_y[codex_tab_index] = 0.0f;
 }
 
 void codex_move(int step)
@@ -750,19 +935,13 @@ void codex_move(int step)
     }
 
     codex_row[codex_tab_index] = (codex_row[codex_tab_index] + step + count) % count;
+    codex_scroll_y[codex_tab_index] = 0.0f;
 }
 
 void codex_press(void)
 {
-    if (codex_tab_index == 2 && codex_heard_count() > 0)
-    {
-        const char* id = codex_heard_id(codex_row[2]);
-
-        if (id != NULL)
-        {
-            conversation_open(id);
-        }
-    }
+    // a conversa agora e lida no proprio painel (02/12): o ENTER nao reabre
+    // mais a caixa de dialogo
 }
 
 void codex_back(void)
@@ -797,6 +976,7 @@ bool codex_click(float x, float y)
         if (x >= tx && x <= tx + tw && y >= ty && y <= ty + th)
         {
             codex_tab_index = tab;
+            codex_scroll_y[tab] = 0.0f;
             return true;
         }
     }
@@ -812,17 +992,327 @@ bool codex_click(float x, float y)
         if (x >= 64.0f && x <= 464.0f && y >= ry && y <= ry + (float)CODEX_ROW_STEP)
         {
             codex_row[codex_tab_index] = top + row;
-
-            if (codex_tab_index == 2)
-            {
-                codex_press();
-            }
-
+            codex_scroll_y[codex_tab_index] = 0.0f;
             return true;
         }
     }
 
     return false;
+}
+
+// bitmap da arte de cada chave do fichario: a mesma peca que o world.c desenha
+// (bacteria cinza tingida pelo Gram, celulas, parasitas, fungos e chefes)
+static ALLEGRO_BITMAP* codex_portrait(const char* name)
+{
+    if (name == NULL)
+    {
+        return NULL;
+    }
+
+    if (strcmp(name, "Staphylococcus aureus") == 0)
+    {
+        return coccus_grey[0];
+    }
+
+    if (strcmp(name, "Streptococcus pyogenes") == 0)
+    {
+        return coccus_grey[1];
+    }
+
+    if (strcmp(name, "Clostridium tetani") == 0)
+    {
+        return bacillus_grey[0];
+    }
+
+    if (strcmp(name, "Escherichia coli") == 0)
+    {
+        return bacillus_grey[0];
+    }
+
+    if (strcmp(name, "Moraxella catarrhalis") == 0)
+    {
+        return coccus_grey[0];
+    }
+
+    if (strcmp(name, "Pseudomonas aeruginosa") == 0)
+    {
+        return bacillus_grey[1];
+    }
+
+    if (strcmp(name, "Célula endotelial") == 0)
+    {
+        return cell_sprite;
+    }
+
+    if (strcmp(name, "VSR") == 0)
+    {
+        return virus_sprite;
+    }
+
+    if (strcmp(name, "Célula epitelial") == 0)
+    {
+        return cell_sprite_b;
+    }
+
+    if (strcmp(name, "Levedura (Cryptococcus)") == 0)
+    {
+        return yeast_sprite[0];
+    }
+
+    if (strcmp(name, "Bolor (Aspergillus)") == 0)
+    {
+        return mold_sprite;
+    }
+
+    if (strcmp(name, "Célula alveolar") == 0)
+    {
+        return cell_sprite;
+    }
+
+    if (strcmp(name, "Microbiota do intestino") == 0)
+    {
+        return bacillus_grey[0];
+    }
+
+    if (strcmp(name, "Macrófago") == 0)
+    {
+        return macrophage_sprite[0];
+    }
+
+    if (strcmp(name, "Clostridioides difficile") == 0)
+    {
+        return bacillus_grey[0];
+    }
+
+    if (strcmp(name, "Esporo de C. difficile") == 0)
+    {
+        return spore_sprite;
+    }
+
+    if (strcmp(name, "Merozoíto") == 0)
+    {
+        return plasmodium_sprite[0];
+    }
+
+    if (strcmp(name, "Hemácia") == 0)
+    {
+        return infected_cell_sprite;
+    }
+
+    if (strcmp(name, "Tripomastigota") == 0)
+    {
+        return trypanosoma_sprite[0];
+    }
+
+    if (strcmp(name, "Ninho de amastigotas") == 0)
+    {
+        return boss_sprites[BOSS_AMASTIGOTE_NEST];
+    }
+
+    if (strcmp(name, "Bacilo de Koch") == 0)
+    {
+        return mycobacterium_sprite[0];
+    }
+
+    if (strcmp(name, "Esporo de bolor") == 0)
+    {
+        return spore_sprite;
+    }
+
+    if (strcmp(name, "Hepatócito") == 0)
+    {
+        return cell_sprite_b;
+    }
+
+    if (strcmp(name, "Célula do músculo") == 0)
+    {
+        return cell_sprite;
+    }
+
+    if (strcmp(name, "Célula intestinal") == 0)
+    {
+        return cell_sprite_b;
+    }
+
+    if (strcmp(name, "Esporozoíto") == 0)
+    {
+        return plasmodium_sprite[1];
+    }
+
+    if (strcmp(name, "Esquizonte") == 0)
+    {
+        return plasmodium_sprite[0];
+    }
+
+    if (strcmp(name, "Hipnozoíto") == 0)
+    {
+        return plasmodium_sprite[1];
+    }
+
+    if (strcmp(name, "Gametócito") == 0)
+    {
+        return gametocyte_sprite;
+    }
+
+    if (strcmp(name, "Amastigota") == 0)
+    {
+        return trypanosoma_sprite[1];
+    }
+
+    if (strcmp(name, "Macrófago infectado") == 0)
+    {
+        return infected_macrophage_sprite;
+    }
+
+    if (strcmp(name, "Bacilo MDR") == 0)
+    {
+        return mycobacterium_sprite[0];
+    }
+
+    if (strcmp(name, "BAAR") == 0)
+    {
+        return mycobacterium_sprite[1];
+    }
+
+    if (strcmp(name, "MDR e adesão") == 0)
+    {
+        return mycobacterium_sprite[0];
+    }
+
+    if (strcmp(name, "Sinal de Romaña") == 0)
+    {
+        return trypanosoma_sprite[0];
+    }
+
+    if (strcmp(name, "Complexo de Ghon") == 0)
+    {
+        return mycobacterium_sprite[0];
+    }
+
+    if (strcmp(name, "Vegetação da endocardite") == 0)
+    {
+        return boss_sprites[BOSS_VEGETATION];
+    }
+
+    if (strcmp(name, "Sincício do VSR") == 0)
+    {
+        return boss_sprites[BOSS_SYNCYTIUM];
+    }
+
+    if (strcmp(name, "Colônia de Aspergillus") == 0)
+    {
+        return boss_sprites[BOSS_ASPERGILLUS];
+    }
+
+    if (strcmp(name, "Pseudomembrana do C. difficile") == 0)
+    {
+        return boss_sprites[BOSS_PSEUDOMEMBRANE];
+    }
+
+    if (strcmp(name, "Esquizonte da malária") == 0)
+    {
+        return boss_sprites[BOSS_SCHIZONT];
+    }
+
+    if (strcmp(name, "Granuloma da tuberculose") == 0)
+    {
+        return boss_sprites[BOSS_GRANULOMA];
+    }
+
+    if (strcmp(name, "Merossomo") == 0)
+    {
+        return boss_sprites[BOSS_MEROSOME];
+    }
+
+    if (strcmp(name, "Chagoma de inoculação") == 0)
+    {
+        return boss_sprites[BOSS_CHAGOMA];
+    }
+
+    if (strcmp(name, "Linfonodo caseoso") == 0)
+    {
+        return boss_sprites[BOSS_CASEOUS_NODE];
+    }
+
+    if (strcmp(name, "Célula da pele") == 0)
+    {
+        return cell_sprite_b;
+    }
+
+    if (strcmp(name, "êmbolo") == 0)
+    {
+        return amastigote_nest_sprite;
+    }
+
+    return NULL;
+}
+
+// tingimento do retrato: o Gram como no mundo e o MDR mais escuro (02/12)
+static ALLEGRO_COLOR codex_portrait_tint(const char* name)
+{
+    if (name == NULL)
+    {
+        return al_map_rgb_f(1.0f, 1.0f, 1.0f);
+    }
+
+    if (strcmp(name, "Staphylococcus aureus") == 0
+        || strcmp(name, "Streptococcus pyogenes") == 0
+        || strcmp(name, "Clostridium tetani") == 0
+        || strcmp(name, "Clostridioides difficile") == 0)
+    {
+        return GRAM_POS_TINT;
+    }
+
+    if (strcmp(name, "Escherichia coli") == 0
+        || strcmp(name, "Moraxella catarrhalis") == 0
+        || strcmp(name, "Pseudomonas aeruginosa") == 0)
+    {
+        return GRAM_NEG_TINT;
+    }
+
+    if (strcmp(name, "Bacilo MDR") == 0 || strcmp(name, "MDR e adesão") == 0)
+    {
+        return al_map_rgb_f(0.55f, 0.55f, 0.68f);
+    }
+
+    return al_map_rgb_f(1.0f, 1.0f, 1.0f);
+}
+
+// retrato da ficha: silhueta ate a camada 1; depois a arte de verdade, com o
+// primeiro quadro das folhas (gameta 16x16, macrofago 32x32, chefes 96 ou 128)
+static void draw_codex_portrait(const char* name, float x, float y, float box)
+{
+    ALLEGRO_BITMAP* bitmap;
+    ALLEGRO_COLOR tint = al_map_rgb_f(1.0f, 1.0f, 1.0f);
+    float sw;
+    float sh;
+
+    if (name != NULL && codex_tier(name) > 0)
+    {
+        bitmap = codex_portrait(name);
+        tint = codex_portrait_tint(name);
+    }
+    else
+    {
+        bitmap = silhouette_sprite;
+    }
+
+    if (bitmap == NULL)
+    {
+        return;
+    }
+
+    sw = (float)al_get_bitmap_width(bitmap);
+    sh = (float)al_get_bitmap_height(bitmap);
+
+    // folha de quadros: o quadro e quadrado e a altura da arte
+    if (sw > sh)
+    {
+        sw = sh;
+    }
+
+    al_draw_tinted_scaled_bitmap(bitmap, tint, 0.0f, 0.0f,
+        sw, sh, x, y, box, box, 0);
 }
 
 // linha da lista, com a marca de selecionado
@@ -840,6 +1330,43 @@ static void codex_list_row(float x, float y, float w, const char* text, bool sel
     }
 }
 
+// titulos das quatro camadas da ficha (spec §9.3)
+static const char* const codex_tier_headings[4] =
+{
+    "forma",
+    "grupo e estrutura",
+    "comportamento",
+    "clínica e prevenção"
+};
+
+// altura total da ficha de um agente, das quatro camadas, na largura dada;
+// aberta = quantas camadas o jogador ja leu
+static float codex_agent_height(const char* name, int opened, float width)
+{
+    float y = 0.0f;
+    int k;
+
+    for (k = 0; k < 4; k++)
+    {
+        const char* text = opened > k ? codex_agent_text(name, k + 1) : NULL;
+
+        y = y + (float)CODEX_TIER_STEP;
+
+        if (text != NULL)
+        {
+            y = wrap_left_text(0.0f, y, width, (float)CODEX_LINE_STEP, UI_TEXT, text, false);
+        }
+        else
+        {
+            y = y + (float)CODEX_LINE_STEP;
+        }
+
+        y = y + 8.0f;
+    }
+
+    return y;
+}
+
 static void draw_codex_agents(void)
 {
     const char* names[CODEX_LIST_MAX];
@@ -851,11 +1378,15 @@ static void draw_codex_agents(void)
     int selected;
     int top;
     int row;
-    float right_x = (float)CODEX_PANEL_X + 436.0f;
-    float right_w = (float)CODEX_PANEL_W - 452.0f;
+    float right_x = (float)CODEX_RIGHT_X;
+    float text_x = (float)CODEX_TEXT_X;
+    float text_top = (float)CODEX_TEXT_TOP;
+    float area_h = (float)(CODEX_TEXT_BOTTOM - CODEX_TEXT_TOP);
     const char* name;
     int tier;
-    const char* text;
+    float total;
+    float y;
+    int k;
 
     if (count == 0)
     {
@@ -893,28 +1424,57 @@ static void draw_codex_agents(void)
     name = names[selected];
     tier = codex_tier(name);
 
-    draw_portrait(silhouette_sprite, right_x + 24.0f, (float)CODEX_PANEL_Y + 28.0f,
-        128.0f);
+    draw_codex_portrait(name, right_x + 24.0f, (float)CODEX_PANEL_Y + 24.0f,
+        (float)CODEX_PORTRAIT_PX);
 
     if (tier > 0)
     {
-        ui_text(UI_TEXT, right_x + 176.0f, (float)CODEX_PANEL_Y + 28.0f, 0, name);
-        text = codex_agent_text(name, tier);
-
-        if (text == NULL)
-        {
-            text = "sem anotação nesta camada";
-        }
+        ui_text(UI_TEXT, right_x + 24.0f + (float)CODEX_PORTRAIT_PX + 16.0f,
+            (float)CODEX_PANEL_Y + 32.0f, 0, name);
     }
     else
     {
-        ui_text(UI_DIM, right_x + 176.0f, (float)CODEX_PANEL_Y + 28.0f, 0,
-            "espécie ainda não observada");
-        text = "leia a forma com o scanner para abrir a primeira camada";
+        ui_text(UI_DIM, right_x + 24.0f + (float)CODEX_PORTRAIT_PX + 16.0f,
+            (float)CODEX_PANEL_Y + 32.0f, 0, "espécie ainda não observada");
     }
 
-    draw_wrapped_centered(right_x + 176.0f + (right_w - 200.0f) / 2.0f,
-        (float)CODEX_PANEL_Y + 72.0f, right_w - 200.0f, 24.0f, UI_TEXT, text);
+    // todas as camadas abertas viram paragrafos; as fechadas mostram o titulo
+    // e a dica, entao a ficha inteira rola quando nao cabe
+    total = codex_agent_height(name, tier, (float)CODEX_TEXT_W);
+    codex_scroll_max = total > area_h ? total - area_h : 0.0f;
+
+    if (codex_scroll_y[0] > codex_scroll_max)
+    {
+        codex_scroll_y[0] = codex_scroll_max;
+    }
+
+    al_set_clipping_rectangle((int)text_x - 4, (int)text_top,
+        (int)CODEX_TEXT_W + 8, (int)area_h);
+
+    y = text_top - codex_scroll_y[0];
+
+    for (k = 0; k < 4; k++)
+    {
+        const char* text = codex_agent_text(name, k + 1);
+
+        ui_text(UI_DIM, text_x, y, 0, codex_tier_headings[k]);
+        y = y + (float)CODEX_TIER_STEP;
+
+        if (k < tier && text != NULL)
+        {
+            y = wrap_left_text(text_x, y, (float)CODEX_TEXT_W, (float)CODEX_LINE_STEP,
+                UI_TEXT, text, true);
+        }
+        else
+        {
+            ui_text(UI_DIM, text_x, y, 0, "leia mais uma camada com o scanner");
+            y = y + (float)CODEX_LINE_STEP;
+        }
+
+        y = y + 8.0f;
+    }
+
+    al_set_clipping_rectangle(0, 0, SCREEN_W, SCREEN_H);
 }
 
 static void draw_codex_weapons(void)
@@ -922,10 +1482,13 @@ static void draw_codex_weapons(void)
     int selected = codex_row[1];
     int top;
     int row;
-    float right_x = (float)CODEX_PANEL_X + 436.0f;
-    float right_w = (float)CODEX_PANEL_W - 452.0f;
+    float right_x = (float)CODEX_RIGHT_X;
+    float right_w = (float)CODEX_RIGHT_W;
     char label[96];
     const char* text;
+    float total;
+    float area_h;
+    float text_top;
 
     if (selected < 0)
     {
@@ -962,18 +1525,40 @@ static void draw_codex_weapons(void)
         text = "arma ainda não catalogada: a nota entra com o caso";
     }
 
-    draw_wrapped_centered(right_x + 24.0f + (right_w - 48.0f) / 2.0f,
-        (float)CODEX_PANEL_Y + 78.0f, right_w - 48.0f, 24.0f, UI_TEXT, text);
+    // a arma nao tem retrato: o texto fica logo abaixo do nome
+    text_top = (float)CODEX_PANEL_Y + 78.0f;
+    area_h = (float)CODEX_TEXT_BOTTOM - text_top;
+    total = wrap_left_text(0.0f, 0.0f, right_w - 48.0f, (float)CODEX_LINE_STEP,
+        UI_TEXT, text, false);
+    codex_scroll_max = total > area_h ? total - area_h : 0.0f;
+
+    if (codex_scroll_y[1] > codex_scroll_max)
+    {
+        codex_scroll_y[1] = codex_scroll_max;
+    }
+
+    al_set_clipping_rectangle((int)right_x + 20, (int)text_top,
+        (int)right_w - 40, (int)area_h);
+    wrap_left_text(right_x + 24.0f, text_top - codex_scroll_y[1],
+        right_w - 48.0f, (float)CODEX_LINE_STEP, UI_TEXT, text, true);
+    al_set_clipping_rectangle(0, 0, SCREEN_W, SCREEN_H);
 }
 
 static void draw_codex_conversations(void)
 {
-    int count = codex_heard_count();
+    int count = codex_conversation_count();
     int selected = codex_row[2];
     int top;
     int row;
-    float right_x = (float)CODEX_PANEL_X + 436.0f;
-    float right_w = (float)CODEX_PANEL_W - 452.0f;
+    float right_x = (float)CODEX_RIGHT_X;
+    float text_x = (float)CODEX_TEXT_X;
+    float text_top = (float)CODEX_PANEL_Y + 72.0f;
+    float area_h = (float)CODEX_TEXT_BOTTOM - text_top;
+    float line_h = 24.0f;
+    const char* id;
+    float total = 0.0f;
+    float y;
+    int i;
 
     if (count == 0)
     {
@@ -989,20 +1574,149 @@ static void draw_codex_conversations(void)
     for (row = 0; row < CODEX_VISIBLE_ROWS && top + row < count; row++)
     {
         int index = top + row;
-        const char* id = codex_heard_id(index);
+        const char* heard = codex_conversation_id(index);
 
         codex_list_row((float)CODEX_PANEL_X + 16.0f,
             (float)CODEX_PANEL_Y + 20.0f + (float)row * (float)CODEX_ROW_STEP,
-            388.0f, id != NULL ? conversation_title(id) : "???", index == selected);
+            388.0f, heard != NULL ? conversation_title(heard) : "???", index == selected);
     }
 
+    id = codex_conversation_id(selected);
+
     ui_text(UI_AMBER, right_x + 24.0f, (float)CODEX_PANEL_Y + 28.0f, 0,
-        codex_heard_id(selected) != NULL
-            ? conversation_title(codex_heard_id(selected)) : "???");
-    draw_wrapped_centered(right_x + 24.0f + (right_w - 48.0f) / 2.0f,
-        (float)CODEX_PANEL_Y + 78.0f, right_w - 48.0f, 24.0f, UI_TEXT,
-        "a conversa escolhida volta na caixa de diálogo com [enter]");
+        id != NULL ? conversation_title(id) : "???");
+
+    // o texto inteiro da conversa, cada fala com o nome do falante na cor da
+    // caixa de dialogo; medir antes decide se precisa de rolagem
+    if (id != NULL)
+    {
+        int lines = conversation_line_count(id);
+
+        for (i = 0; i < lines; i++)
+        {
+            int speaker = 0;
+            const char* text = conversation_line_text(id, i, &speaker);
+            float name_w;
+
+            if (text == NULL)
+            {
+                continue;
+            }
+
+            name_w = (float)ui_text_width(codex_speaker_name(speaker))
+                + (float)ui_text_width(": ");
+            total = wrap_text_span(name_w, 0.0f, total, (float)CODEX_TEXT_W,
+                line_h, UI_TEXT, text, false);
+            total = total + 6.0f;
+        }
+    }
+
+    codex_scroll_max = total > area_h ? total - area_h : 0.0f;
+
+    if (codex_scroll_y[2] > codex_scroll_max)
+    {
+        codex_scroll_y[2] = codex_scroll_max;
+    }
+
+    al_set_clipping_rectangle((int)text_x - 4, (int)text_top,
+        (int)CODEX_TEXT_W + 8, (int)area_h);
+
+    y = text_top - codex_scroll_y[2];
+
+    if (id != NULL)
+    {
+        int lines = conversation_line_count(id);
+
+        for (i = 0; i < lines; i++)
+        {
+            int speaker = 0;
+            const char* text = conversation_line_text(id, i, &speaker);
+            const char* who = codex_speaker_name(speaker);
+            float name_w;
+
+            if (text == NULL)
+            {
+                continue;
+            }
+
+            ui_text(codex_speaker_color(speaker), text_x, y, 0, who);
+            name_w = (float)ui_text_width(who);
+            ui_text(UI_TEXT, text_x + name_w, y, 0, ": ");
+            y = wrap_text_span(text_x + name_w + (float)ui_text_width(": "), text_x, y,
+                (float)CODEX_TEXT_W, line_h, UI_TEXT, text, true);
+            y = y + 6.0f;
+        }
+    }
+
+    al_set_clipping_rectangle(0, 0, SCREEN_W, SCREEN_H);
 }
+
+// rolagem do texto: pgup/pgdn e a roda sobre o painel da direita. o main.c
+// trata as setas da lista; a ficha le as teclas dela aqui, no proprio laco de
+// desenho, e a roda pela posicao do mouse (a main.c so guarda x e y)
+void codex_scroll(int pages)
+{
+    float step = (float)pages * CODEX_SCROLL_STEP;
+
+    codex_scroll_y[codex_tab_index] = codex_scroll_y[codex_tab_index] + step;
+
+    if (codex_scroll_y[codex_tab_index] > codex_scroll_max)
+    {
+        codex_scroll_y[codex_tab_index] = codex_scroll_max;
+    }
+
+    if (codex_scroll_y[codex_tab_index] < 0.0f)
+    {
+        codex_scroll_y[codex_tab_index] = 0.0f;
+    }
+}
+
+static void codex_poll_scroll(void)
+{
+    ALLEGRO_KEYBOARD_STATE keys;
+    ALLEGRO_MOUSE_STATE mouse;
+    bool up;
+    bool down;
+    float lx;
+
+    al_get_keyboard_state(&keys);
+    up = al_key_down(&keys, ALLEGRO_KEY_PGUP);
+    down = al_key_down(&keys, ALLEGRO_KEY_PGDN);
+
+    if (up && !codex_pgup_held)
+    {
+        codex_scroll(-1);
+    }
+
+    if (down && !codex_pgdn_held)
+    {
+        codex_scroll(1);
+    }
+
+    codex_pgup_held = up;
+    codex_pgdn_held = down;
+
+    al_get_mouse_state(&mouse);
+    lx = to_logical_x((float)mouse.x);
+
+    if (!codex_wheel_ready)
+    {
+        codex_wheel_last = mouse.z;
+        codex_wheel_ready = true;
+    }
+    else if (mouse.z != codex_wheel_last)
+    {
+        int delta = mouse.z - codex_wheel_last;
+
+        codex_wheel_last = mouse.z;
+
+        if (lx >= (float)CODEX_RIGHT_X)
+        {
+            codex_scroll(delta * 2);
+        }
+    }
+}
+
 
 void draw_codex(void)
 {
@@ -1017,6 +1731,8 @@ void draw_codex(void)
     }
     al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H,
         UI_VEIL(200.0f / 255.0f));
+
+    codex_poll_scroll();
 
     ui_text(UI_TEXT, SCREEN_W / 2, 28, ALLEGRO_ALIGN_CENTRE, "FICHÁRIO");
     draw_rule((float)SCREEN_W / 2, 64.0f, 400.0f, UI_FRAME);
@@ -1064,12 +1780,10 @@ void draw_codex(void)
 
     draw_marked_text_aligned(SCREEN_W / 2, 672, UI_DIM, ALLEGRO_ALIGN_CENTRE,
         codex_tab_index == 2
-            ? "[setas] trocam aba e lista · [enter] relê · [esc] volta"
+            ? "setas: lista · pgup/pgdn: texto · esc volta"
             : "[setas] trocam aba e lista · [esc] volta");
 
     draw_buttons(buttons, count);
-
-    // a conversa tocada por cima da ficha (Task 5 desenha a caixa)
 }
 
 // ---------------------------------------------------------------
@@ -1417,87 +2131,336 @@ static int phase_at_position(int pos)
     return -1;
 }
 
-// minimapa ampliado da pausa: uma caixa por sala da grade 4x3, com visitadas,
-// contidas, travadas, o Nanobo, as ameacas e o chefe
+// porta na borda de uma sala: 0 norte, 1 leste, 2 sul, 3 oeste. devolve a
+// coordenada do outro eixo (coluna ou linha) ou -1 quando a borda nao tem 'D'
+static int room_edge_door(const RoomDef* def, int edge)
+{
+    int i;
+
+    if (def == NULL)
+    {
+        return -1;
+    }
+
+    for (i = 0; i < ROOM_COLS; i++)
+    {
+        if (edge == 0 && def->grid[0][i] == 'D')
+        {
+            return i;
+        }
+
+        if (edge == 2 && def->grid[ROOM_ROWS - 1][i] == 'D')
+        {
+            return i;
+        }
+    }
+
+    for (i = 0; i < ROOM_ROWS; i++)
+    {
+        if (edge == 3 && def->grid[i][0] == 'D')
+        {
+            return i;
+        }
+
+        if (edge == 1 && def->grid[i][ROOM_COLS - 1] == 'D')
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+// sala ja revelada no mapa da pausa: visitada ou vizinha de uma visitada
+static bool pause_room_known(int room)
+{
+    const RoomDef* def;
+    int i;
+
+    if (level_room_visited(room))
+    {
+        return true;
+    }
+
+    def = level_room(room);
+
+    if (def == NULL)
+    {
+        return false;
+    }
+
+    for (i = 0; i < level_room_count(); i++)
+    {
+        const RoomDef* other = level_room(i);
+        int dgx;
+        int dgy;
+
+        if (other == NULL || !level_room_visited(i))
+        {
+            continue;
+        }
+
+        dgx = def->gx - other->gx;
+        dgy = def->gy - other->gy;
+
+        if (dgx * dgx + dgy * dgy == 1)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// moldura pontilhada da sala ainda nao visitada, mas ja revelada
+static void draw_dotted_frame(float x, float y, float w, float h, ALLEGRO_COLOR color)
+{
+    float step = 12.0f;
+    float i;
+
+    for (i = 0.0f; i < w; i = i + step)
+    {
+        float end = i + step * 0.5f;
+
+        if (end > w)
+        {
+            end = w;
+        }
+
+        al_draw_line(x + i, y, x + end, y, color, 2.0f);
+        al_draw_line(x + i, y + h, x + end, y + h, color, 2.0f);
+    }
+
+    for (i = 0.0f; i < h; i = i + step)
+    {
+        float end = i + step * 0.5f;
+
+        if (end > h)
+        {
+            end = h;
+        }
+
+        al_draw_line(x, y + i, x, y + end, color, 2.0f);
+        al_draw_line(x + w, y + i, x + w, y + end, color, 2.0f);
+    }
+}
+
+// glifo do tipo de sala, centrado em (cx, cy), com cerca de 20 px; os mesmos
+// desenhos do minimapa do HUD (raia ui1), em escala maior
+static void draw_pause_glyph(RoomType type, float cx, float cy, float alpha)
+{
+    ALLEGRO_COLOR gold = faded_color(UI_AMBER, alpha);
+    ALLEGRO_COLOR green = faded_color(UI_GREEN, alpha);
+    ALLEGRO_COLOR cyan = faded_color(UI_CYAN, alpha);
+    ALLEGRO_COLOR purple = faded_color(UI_PURPLE, alpha);
+    ALLEGRO_COLOR ink = faded_color(UI_INK, alpha);
+
+    switch (type)
+    {
+    case ROOM_PUZZLE:
+        ui_text_scaled(gold, cx, cy - 10.0f, ALLEGRO_ALIGN_CENTRE, "?", 1.25f);
+        break;
+    case ROOM_REST:
+        ui_text_scaled(green, cx, cy - 10.0f, ALLEGRO_ALIGN_CENTRE, "+", 1.25f);
+        break;
+    case ROOM_ITEM:
+        al_draw_filled_triangle(cx, cy - 10.0f, cx + 10.0f, cy, cx, cy + 10.0f, cyan);
+        al_draw_filled_triangle(cx, cy - 10.0f, cx - 10.0f, cy, cx, cy + 10.0f, cyan);
+        break;
+    case ROOM_BOSS:
+        al_draw_filled_circle(cx, cy, 10.0f, purple);
+        al_draw_filled_rectangle(cx - 6.0f, cy - 2.0f, cx - 2.0f, cy + 2.0f, ink);
+        al_draw_filled_rectangle(cx + 2.0f, cy - 2.0f, cx + 6.0f, cy + 2.0f, ink);
+        break;
+    case ROOM_ENTRY:
+        al_draw_line(cx - 10.0f, cy, cx + 6.0f, cy, faded_color(UI_WARM, alpha), 2.0f);
+        al_draw_filled_triangle(cx + 10.0f, cy, cx + 2.0f, cy - 7.0f, cx + 2.0f, cy + 7.0f,
+            faded_color(UI_WARM, alpha));
+        break;
+    default:
+        break;
+    }
+}
+
+// legenda do mapa: os cinco glifos com o nome embaixo do mapa
+static void draw_pause_legend(float x, float y)
+{
+    static const RoomType types[4] = { ROOM_PUZZLE, ROOM_REST, ROOM_ITEM, ROOM_BOSS };
+    static const char* const words[4] = { "desafio", "descanso", "item", "chefe" };
+    float step = 172.0f;
+    int i;
+
+    for (i = 0; i < 4; i++)
+    {
+        float gx = x + (float)i * step;
+
+        draw_pause_glyph(types[i], gx + 10.0f, y + 12.0f, 1.0f);
+        ui_text(UI_DIM, gx + 26.0f, y + 4.0f, 0, words[i]);
+    }
+
+    ui_bitmap(nanobo_icon, x + 4.0f * step, y - 4.0f, 0);
+    ui_text(UI_DIM, x + 4.0f * step + 40.0f, y + 4.0f, 0, "você");
+}
+
+// minimapa ampliado da pausa (02/12): cada sala e um tile arredondado na grade
+// 4x3, as portas viram corredores de 6 px e o glifo do tipo fica no centro
 static void draw_minimap(float x, float y, float w, float h)
 {
-    float gap = 8.0f;
-    float cw = (w - (float)(LEVEL_GRID_W + 1) * gap) / (float)LEVEL_GRID_W;
-    float ch = (h - (float)(LEVEL_GRID_H + 1) * gap) / (float)LEVEL_GRID_H;
+    float gap_x = (float)PAUSE_MAP_GAP_X;
+    float gap_y = (float)PAUSE_MAP_GAP_Y;
+    float tw = (w - (float)(LEVEL_GRID_W - 1) * gap_x) / (float)LEVEL_GRID_W;
+    float th = (h - (float)(LEVEL_GRID_H - 1) * gap_y) / (float)LEVEL_GRID_H;
     int current = level_current_room();
+    // 0,6 a 1,0 em 1 s, no relogio real: a pausa congela o match_time
+    float pulse = 0.6f + 0.4f * (float)(0.5 + 0.5 * cos(al_get_time() * 2.0 * M_PI));
     int r;
-    int i;
 
     if (level_room_count() <= 0)
     {
         return;
     }
 
+    // corredores primeiro, para os tiles cobrirem as pontas
     for (r = 0; r < level_room_count(); r++)
     {
         const RoomDef* def = level_room(r);
-        float bx = x + gap + (float)def->gx * (cw + gap);
-        float by = y + gap + (float)def->gy * (ch + gap);
-        ALLEGRO_COLOR border = UI_LINE;
-        ALLEGRO_COLOR fill = level_room_visited(r) ? UI_SLOT : UI_PANEL;
+        int east;
+        int south;
+        int i;
 
-        if (level_room_contained(r))
+        if (def == NULL || !pause_room_known(r))
         {
-            border = UI_GREEN;
+            continue;
         }
 
-        if (level_room_locked(r))
+        // vizinho a leste
+        for (i = 0; i < level_room_count(); i++)
         {
-            border = UI_RED;
-        }
+            const RoomDef* other = level_room(i);
+            float bx;
+            float by;
+            float cy;
 
-        if (r == current)
-        {
-            border = UI_AMBER;
-        }
-
-        al_draw_filled_rectangle(bx, by, bx + cw, by + ch, fill);
-        al_draw_rectangle(bx + 1.0f, by + 1.0f, bx + cw - 1.0f, by + ch - 1.0f, border, 2.0f);
-
-        // pontos das ameacas e da celula do paciente, na escala da sala
-        for (i = 0; i < agents_total(); i++)
-        {
-            float ax;
-            float ay;
-
-            if (!agents[i].active || agents[i].species == SPECIES_CELL
-                || level_room_at(agents[i].x, agents[i].y) != r)
+            if (other == NULL || other->gx != def->gx + 1 || other->gy != def->gy
+                || !pause_room_known(i))
             {
                 continue;
             }
 
-            ax = bx + (agents[i].x - level_room_origin_x(r)) / (float)ROOM_PX_W * cw;
-            ay = by + (agents[i].y - level_room_origin_y(r)) / (float)ROOM_PX_H * ch;
-            al_draw_filled_circle(ax, ay, 3.0f, agents[i].ally ? UI_GREEN : UI_RED);
+            east = room_edge_door(def, 1);
+
+            if (east < 0)
+            {
+                east = room_edge_door(other, 3);
+            }
+
+            // sem 'D' nas duas bordas nao ha porta: nao desenha corredor
+            if (east < 0)
+            {
+                continue;
+            }
+
+            bx = x + (float)def->gx * (tw + gap_x);
+            by = y + (float)def->gy * (th + gap_y);
+            cy = by + ((float)east + 0.5f) / (float)ROOM_ROWS * th;
+
+            al_draw_filled_rectangle(bx + tw, cy - 3.0f,
+                bx + tw + gap_x, cy + 3.0f, UI_FRAME);
         }
 
-        if (r == current)
+        // vizinho ao sul
+        for (i = 0; i < level_room_count(); i++)
         {
-            float px = bx + (player.x - level_room_origin_x(r)) / (float)ROOM_PX_W * cw;
-            float py = by + (player.y - level_room_origin_y(r)) / (float)ROOM_PX_H * ch;
+            const RoomDef* other = level_room(i);
+            float bx;
+            float by;
+            float cx;
 
-            al_draw_filled_circle(px, py, 4.0f, UI_CYAN);
+            if (other == NULL || other->gy != def->gy + 1 || other->gx != def->gx
+                || !pause_room_known(i))
+            {
+                continue;
+            }
+
+            south = room_edge_door(def, 2);
+
+            if (south < 0)
+            {
+                south = room_edge_door(other, 0);
+            }
+
+            if (south < 0)
+            {
+                continue;
+            }
+
+            bx = x + (float)def->gx * (tw + gap_x);
+            by = y + (float)def->gy * (th + gap_y);
+            cx = bx + ((float)south + 0.5f) / (float)ROOM_COLS * tw;
+
+            al_draw_filled_rectangle(cx - 3.0f, by + th,
+                cx + 3.0f, by + th + gap_y, UI_FRAME);
         }
     }
 
-    if (boss_active())
+    for (r = 0; r < level_room_count(); r++)
     {
-        int br = level_room_at(boss.x, boss.y);
+        const RoomDef* def = level_room(r);
+        float bx;
+        float by;
+        bool visited;
+        bool contained;
+        bool locked;
+        ALLEGRO_COLOR fill;
+        ALLEGRO_COLOR frame;
 
-        if (br >= 0)
+        if (def == NULL || !pause_room_known(r))
         {
-            const RoomDef* def = level_room(br);
-            float bx = x + gap + (float)def->gx * (cw + gap);
-            float by = y + gap + (float)def->gy * (ch + gap);
-            float px = bx + (boss.x - level_room_origin_x(br)) / (float)ROOM_PX_W * cw;
-            float py = by + (boss.y - level_room_origin_y(br)) / (float)ROOM_PX_H * ch;
+            continue;
+        }
 
-            al_draw_filled_circle(px, py, 6.0f, UI_PURPLE);
+        bx = x + (float)def->gx * (tw + gap_x);
+        by = y + (float)def->gy * (th + gap_y);
+        visited = level_room_visited(r);
+        contained = level_room_contained(r);
+        locked = level_room_locked(r);
+        fill = visited ? UI_SLOT : al_map_rgba_f(0.0f, 0.0f, 0.0f, 0.28f);
+        frame = visited ? UI_FRAME : UI_LINE;
+
+        al_draw_filled_rounded_rectangle(bx, by, bx + tw, by + th, 6.0f, 6.0f, fill);
+
+        if (visited)
+        {
+            al_draw_rounded_rectangle(bx + 1.0f, by + 1.0f, bx + tw - 1.0f,
+                by + th - 1.0f, 6.0f, 6.0f, frame, 2.0f);
+        }
+        else
+        {
+            draw_dotted_frame(bx + 1.0f, by + 1.0f, tw - 2.0f, th - 2.0f, frame);
+        }
+
+        if (contained)
+        {
+            al_draw_line(bx + tw - 26.0f, by + 12.0f, bx + tw - 20.0f, by + 18.0f,
+                UI_GREEN, 2.0f);
+            al_draw_line(bx + tw - 20.0f, by + 18.0f, bx + tw - 10.0f, by + 6.0f,
+                UI_GREEN, 2.0f);
+        }
+
+        if (locked)
+        {
+            al_draw_rounded_rectangle(bx + 1.0f, by + 1.0f, bx + tw - 1.0f,
+                by + th - 1.0f, 6.0f, 6.0f, UI_RED, 2.0f);
+        }
+
+        draw_pause_glyph(def->type, bx + tw * 0.5f - (r == current ? 26.0f : 0.0f),
+            by + th * 0.5f, 1.0f);
+
+        if (r == current)
+        {
+            ui_bitmap(nanobo_icon, bx + tw * 0.5f + 18.0f, by + th * 0.5f - 16.0f, 0);
+            al_draw_rounded_rectangle(bx - 1.0f, by - 1.0f, bx + tw + 1.0f,
+                by + th + 1.0f, 7.0f, 7.0f, faded_color(UI_AMBER, pulse), 2.0f);
         }
     }
 }
@@ -1570,26 +2533,31 @@ void draw_pause()
     // veu mais escuro que o antigo: o painel maior precisa de contraste
     al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H,
         UI_VEIL(210.0f / 255.0f));
-    draw_panel(160.0f, 100.0f, 960.0f, 520.0f, UI_INK, UI_FRAME);
-    ui_text(UI_TEXT, SCREEN_W / 2, 120, ALLEGRO_ALIGN_CENTRE, "PAUSA");
-    draw_rule((float)SCREEN_W / 2, 148.0f, 400.0f, UI_FRAME);
+    draw_panel((float)PAUSE_PANEL_X, (float)PAUSE_PANEL_Y, (float)PAUSE_PANEL_W,
+        (float)PAUSE_PANEL_H, UI_INK, UI_FRAME);
+    ui_text(UI_TEXT, SCREEN_W / 2, 72, ALLEGRO_ALIGN_CENTRE, "PAUSA");
+    draw_rule((float)SCREEN_W / 2, 96.0f, 400.0f, UI_FRAME);
     snprintf(title, sizeof(title), "Fase %d · %s", phase_position(phase), phase_short_name(phase));
-    ui_text(UI_AMBER, SCREEN_W / 2, 164, ALLEGRO_ALIGN_CENTRE, title);
+    ui_text(UI_AMBER, SCREEN_W / 2, 110, ALLEGRO_ALIGN_CENTRE, title);
 
-    ui_text(UI_DIM, 192.0f, 190.0f, 0, "mapa do órgão");
-    draw_minimap(192.0f, 206.0f, 896.0f, 90.0f);
+    ui_text(UI_DIM, (float)PAUSE_MAP_X, 138.0f, 0, "mapa do órgão");
+    draw_minimap((float)PAUSE_MAP_X, (float)PAUSE_MAP_Y, (float)PAUSE_MAP_W,
+        (float)PAUSE_MAP_H);
+    draw_pause_legend((float)PAUSE_MAP_X + 24.0f, (float)PAUSE_LEGEND_Y);
 
-    // texto de x 192 a 896: a maior linha tem 56 caracteres (896 px)
+    // texto de x 192 a 1088: a maior linha tem 56 caracteres (896 px)
     for (i = 0; i < 3; i++)
     {
-        draw_marked_text(192.0f, 316.0f + 32.0f * (float)i, UI_TEXT, current_goals[i]);
+        draw_marked_text((float)PAUSE_MAP_X, (float)PAUSE_GOAL_Y + 24.0f * (float)i,
+            UI_TEXT, current_goals[i]);
     }
 
-    draw_marked_text(192.0f, 414.0f, UI_DIM, "[WASD] mover · [clique] dispara · [botão direito] lê");
-    draw_marked_text(192.0f, 438.0f, UI_DIM, pause_tool_hint());
+    draw_marked_text((float)PAUSE_MAP_X, 600.0f, UI_DIM,
+        "[WASD] mover · [clique] dispara · [botão direito] lê");
+    draw_marked_text((float)PAUSE_MAP_X, 622.0f, UI_DIM, pause_tool_hint());
 
     draw_buttons(buttons, count);
-    draw_marked_text_aligned(SCREEN_W / 2, 640, UI_DIM, ALLEGRO_ALIGN_CENTRE, "[esc] continua");
+    draw_marked_text_aligned(SCREEN_W / 2, 642, UI_DIM, ALLEGRO_ALIGN_CENTRE, "[esc] continua");
 }
 
 // ---------------------------------------------------------------
@@ -1965,10 +2933,11 @@ static void draw_boss_sheet(int phase)
     const char* why;
     const char* treat;
     float x = 50.0f;
-    float y = 504.0f;
+    float y = 400.0f;
+    float w = 1180.0f;
     float row;
-    float step = 22.0f;
-    float gap = 6.0f;
+    float step = 20.0f;
+    float gap = 8.0f;
     char line[128];
 
     if (phase < 0 || phase >= PHASE_COUNT || !boss_defeated())
@@ -1987,22 +2956,24 @@ static void draw_boss_sheet(int phase)
         return;
     }
 
-    draw_panel(x, y, 1180.0f, 200.0f, UI_INK, UI_FRAME);
+    // os tiers do fichario cresceram em 02/12: o painel acompanha e o texto
+    // de cada linha quebra na largura, como na ficha
+    draw_panel(x, y, w, 304.0f, UI_INK, UI_FRAME);
 
     snprintf(line, sizeof(line), "FICHA DO CHEFE · %s", name);
     ui_text(UI_AMBER, x + 16.0f, y + 12.0f, 0, line);
 
     row = y + 40.0f;
     ui_text(UI_DIM, x + 16.0f, row, 0, "o que era");
-    ui_text(UI_TEXT, x + 16.0f, row + step, 0, what);
-    row = row + 2.0f * step + gap;
+    wrap_left_text(x + 16.0f, row + step, w - 32.0f, step, UI_TEXT, what, true);
+    row = row + 3.0f * step + gap;
 
     ui_text(UI_DIM, x + 16.0f, row, 0, "por que a arma agiu");
-    ui_text(UI_TEXT, x + 16.0f, row + step, 0, why);
-    row = row + 2.0f * step + gap;
+    wrap_left_text(x + 16.0f, row + step, w - 32.0f, step, UI_TEXT, why, true);
+    row = row + 3.0f * step + gap;
 
     ui_text(UI_DIM, x + 16.0f, row, 0, "tratamento real");
-    ui_text(UI_TEXT, x + 16.0f, row + step, 0, treat);
+    wrap_left_text(x + 16.0f, row + step, w - 32.0f, step, UI_TEXT, treat, true);
 }
 
 void draw_results()

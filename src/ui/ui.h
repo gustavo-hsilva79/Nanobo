@@ -128,6 +128,9 @@ void codex_tab(int step);
 void codex_press(void);
 void codex_back(void);
 bool codex_click(float x, float y);
+// rolagem do texto da ficha (02/12): pgup/pgdn e a roda sobre o painel da
+// direita; a lista continua nas setas. pages > 0 desce
+void codex_scroll(int pages);
 
 void continue_enter(void);
 void continue_tick(float dt);
