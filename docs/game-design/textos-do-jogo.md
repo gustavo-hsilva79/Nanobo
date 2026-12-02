@@ -471,233 +471,233 @@ Tier 1: nome e forma. Tier 2: grupo e estrutura. Tier 3: comportamento. Tier 4: 
 
 | ID | Local | Texto | Caracteres | Origem |
 | FX-01a | `Staphylococcus aureus` · nome | `Staphylococcus aureus` | 21 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-01b | `Staphylococcus aureus` · tier 1 | `Coco Gram+, em cachos. Forma esférica.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-01c | `Staphylococcus aureus` · tier 2 | `Procarionte. Parede grossa de peptidoglicano, sem membrana externa.` | 67 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-01d | `Staphylococcus aureus` · tier 3 | `Forma biofilme, que dificulta o antibiótico e as defesas.` | 57 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-01e | `Staphylococcus aureus` · tier 4 | `Pode causar endocardite. Muitas cepas resistem à penicilina.` | 60 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-01b | `Staphylococcus aureus` · tier 1 | `Coco Gram+ em cachos, com forma esférica. A cor roxa vem do corante de Gram, não da bactéria: ela nasce cinza e é tingida na leitura.` | 133 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-01c | `Staphylococcus aureus` · tier 2 | `Procarionte: tem parede grossa de peptidoglicano e não tem membrana externa. É essa parede que segura o cristal violeta na coloração.` | 133 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-01d | `Staphylococcus aureus` · tier 3 | `Forma biofilme, uma camada pegajosa que dificulta a ação do antibiótico e das defesas. Muitos colonizadores da endocardite vivem assim.` | 135 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-01e | `Staphylococcus aureus` · tier 4 | `Pode causar endocardite, sobretudo em válvula já lesada. Muitas cepas resistem à penicilina, por isso o antibiótico real só vale com prescrição.` | 144 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-02a | `Streptococcus pyogenes` · nome | `Streptococcus pyogenes` | 22 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-02b | `Streptococcus pyogenes` · tier 1 | `Coco Gram+, em cadeias.` | 23 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-02c | `Streptococcus pyogenes` · tier 2 | `Procarionte. Parede grossa de peptidoglicano, sem membrana externa.` | 67 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-02d | `Streptococcus pyogenes` · tier 3 | `Adere ao tecido e produz toxinas que ferem as células.` | 54 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-02e | `Streptococcus pyogenes` · tier 4 | `Causa faringite; o antibiótico só é usado com prescrição.` | 57 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-02b | `Streptococcus pyogenes` · tier 1 | `Coco Gram+ em cadeias, arredondado. Como todo coco do jogo, ele não nada: é levado pelo sangue e adere ao tecido.` | 113 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-02c | `Streptococcus pyogenes` · tier 2 | `Procarionte com parede grossa de peptidoglicano e sem membrana externa. A parede retém o roxo da coloração de Gram.` | 115 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-02d | `Streptococcus pyogenes` · tier 3 | `Adere ao tecido por adesinas e produz toxinas que ferem as células. No jogo, ele coloniza e solta toxinas em vez de perseguir.` | 126 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-02e | `Streptococcus pyogenes` · tier 4 | `Causa faringite; o antibiótico só é usado com prescrição. A cor do Gram não diz se a bactéria causa doença nem indica tratamento.` | 129 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-03a | `Clostridium tetani` · nome | `Clostridium tetani` | 18 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-03b | `Clostridium tetani` · tier 1 | `Bacilo Gram+, em forma de bastão.` | 33 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-03c | `Clostridium tetani` · tier 2 | `Procarionte anaeróbio; forma esporos que duram anos no solo.` | 60 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-03d | `Clostridium tetani` · tier 3 | `Entra por ferimentos; a toxina causa espasmos.` | 46 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-03e | `Clostridium tetani` · tier 4 | `Prevenção: vacina. Não passa de pessoa a pessoa.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-03b | `Clostridium tetani` · tier 1 | `Bacilo Gram+ em forma de bastão, anaeróbio: vive onde falta oxigênio. Forma esporos que duram anos no solo.` | 107 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-03c | `Clostridium tetani` · tier 2 | `Procarionte com parede grossa de peptidoglicano e sem membrana externa. O esporo é uma forma dormente e muito resistente.` | 121 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-03d | `Clostridium tetani` · tier 3 | `Entra por ferimentos e a toxina causa espasmos musculares. No jogo, nada e persegue o Nanobô como os outros bacilos.` | 116 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-03e | `Clostridium tetani` · tier 4 | `Prevenção: vacina. O tétano não passa de pessoa a pessoa, porque a toxina age no próprio ferimento.` | 99 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-04a | `Escherichia coli` · nome | `Escherichia coli` | 16 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-04b | `Escherichia coli` · tier 1 | `Bacilo Gram-, em forma de bastão.` | 33 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-04c | `Escherichia coli` · tier 2 | `Procarionte. Parede fina sob membrana externa.` | 46 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-04d | `Escherichia coli` · tier 3 | `No jogo, nada e persegue o Nanobô.` | 34 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-04e | `Escherichia coli` · tier 4 | `A maioria é inofensiva no intestino; algumas cepas causam diarreia.` | 67 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-04b | `Escherichia coli` · tier 1 | `Bacilo Gram-, em forma de bastão. A maioria das cepas é inofensiva no intestino e ajuda a manter a microbiota.` | 110 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-04c | `Escherichia coli` · tier 2 | `Procarionte com parede fina sob membrana externa. É a membrana externa que faz o álcool tirar o roxo e deixar a bactéria rosa.` | 126 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-04d | `Escherichia coli` · tier 3 | `No jogo, nada e persegue o Nanobô. Algumas cepas causam diarreia; no sangue, a infecção é grave e pede tratamento.` | 114 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-04e | `Escherichia coli` · tier 4 | `A maioria é inofensiva no intestino; algumas cepas causam diarreia. A resistência é da bactéria, não do corpo.` | 110 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-05a | `Moraxella catarrhalis` · nome | `Moraxella catarrhalis` | 21 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-05b | `Moraxella catarrhalis` · tier 1 | `Diplococo Gram-: dois cocos juntos.` | 35 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-05c | `Moraxella catarrhalis` · tier 2 | `Procarionte. Parede fina sob membrana externa.` | 46 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-05d | `Moraxella catarrhalis` · tier 3 | `Coloniza as vias respiratórias e causa otite em crianças.` | 57 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-05e | `Moraxella catarrhalis` · tier 4 | `Também causa infecção pulmonar em adultos com DPOC ou defesa fraca.` | 67 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-05b | `Moraxella catarrhalis` · tier 1 | `Diplococo Gram-: dois cocos juntos. Vive nas vias respiratórias e não é típico da corrente sanguínea.` | 101 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-05c | `Moraxella catarrhalis` · tier 2 | `Procarionte com parede fina sob membrana externa. O par de cocos é o que dá o nome de diplococo à forma.` | 104 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-05d | `Moraxella catarrhalis` · tier 3 | `Coloniza as vias respiratórias e causa otite em crianças. No jogo, é levado pelo sangue e adere ao tecido.` | 106 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-05e | `Moraxella catarrhalis` · tier 4 | `Também causa infecção pulmonar em adultos com DPOC ou defesa fraca. O antibiótico real só é usado com prescrição.` | 113 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-06a | `Pseudomonas aeruginosa` · nome | `Pseudomonas aeruginosa` | 22 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-06b | `Pseudomonas aeruginosa` · tier 1 | `Bacilo Gram-, com flagelo polar.` | 32 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-06c | `Pseudomonas aeruginosa` · tier 2 | `Procarionte. Parede fina sob membrana externa.` | 46 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-06d | `Pseudomonas aeruginosa` · tier 3 | `Nada e forma biofilme; muitas cepas são multirresistentes.` | 58 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-06e | `Pseudomonas aeruginosa` · tier 4 | `Causa infecções oportunistas, sobretudo em hospitais.` | 53 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-06b | `Pseudomonas aeruginosa` · tier 1 | `Bacilo Gram- com flagelo polar, um chicote que gira e o faz nadar. É o flagelo que o deixa perseguir o Nanobô.` | 110 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-06c | `Pseudomonas aeruginosa` · tier 2 | `Procarionte com parede fina sob membrana externa. A membrana externa é o alvo da Dissolução no jogo.` | 100 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-06d | `Pseudomonas aeruginosa` · tier 3 | `Nada e forma biofilme; muitas cepas são multirresistentes. O biofilme protege a colônia e atrasa o antibiótico.` | 111 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-06e | `Pseudomonas aeruginosa` · tier 4 | `Causa infecções oportunistas, sobretudo em hospitais. A defesa fraca abre espaço para ele.` | 90 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-07a | `Célula endotelial` · nome | `Célula endotelial` | 17 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-07b | `Célula endotelial` · tier 1 | `Célula achatada que forra o vaso sanguíneo.` | 43 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-07c | `Célula endotelial` · tier 2 | `Eucarionte com núcleo; não tem parede.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-07d | `Célula endotelial` · tier 3 | `Fica na parede do vaso; a lesão do endotélio inicia a coagulação.` | 65 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-07e | `Célula endotelial` · tier 4 | `Não é alvo: feri-la custa vitais do paciente.` | 45 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-07b | `Célula endotelial` · tier 1 | `Célula achatada que forra o vaso sanguíneo. É a primeira barreira entre o sangue e a parede do vaso.` | 100 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-07c | `Célula endotelial` · tier 2 | `Eucarionte com núcleo e sem parede celular. Forra também as válvulas do coração, separando o sangue do tecido.` | 110 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-07d | `Célula endotelial` · tier 3 | `Fica na parede do vaso; a lesão do endotélio inicia a coagulação. Ali nasce a vegetação da endocardite.` | 103 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-07e | `Célula endotelial` · tier 4 | `Não é alvo: feri-la custa vitais do paciente. Preserve a célula do corpo enquanto trata a infecção.` | 99 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-08a | `VSR` · nome | `VSR` | 3 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-08b | `VSR` · tier 1 | `Vírus pequeno, acelular, com material genético próprio.` | 55 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-08c | `VSR` · tier 2 | `Sem parede, ribossomos nem metabolismo próprios.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-08d | `VSR` · tier 3 | `O VSR funde células vizinhas num sincício gigante.` | 50 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-08e | `VSR` · tier 4 | `Grave em bebês e idosos; antibiótico não age em vírus.` | 54 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-08b | `VSR` · tier 1 | `Vírus pequeno e acelular, com material genético próprio. Não é célula: não tem parede, ribossomos nem metabolismo.` | 114 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-08c | `VSR` · tier 2 | `Sem parede, ribossomos nem metabolismo próprios. Para se multiplicar, ele usa os ribossomos da célula hospedeira.` | 113 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-08d | `VSR` · tier 3 | `O VSR funde células vizinhas num sincício gigante, com vários núcleos. É esse o chefe das vias aéreas.` | 102 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-08e | `VSR` · tier 4 | `Grave em bebês e idosos; antibiótico não age em vírus. No jogo, o tempo dentro da célula é a multiplicação.` | 107 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-09a | `Célula epitelial` · nome | `Célula epitelial` | 16 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-09b | `Célula epitelial` · tier 1 | `Célula ciliada que forra os brônquios.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-09c | `Célula epitelial` · tier 2 | `Eucarionte com núcleo; não tem parede.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-09d | `Célula epitelial` · tier 3 | `Os cílios empurram o muco rumo à garganta.` | 42 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-09e | `Célula epitelial` · tier 4 | `Preserve: o vírus usa a célula para se multiplicar.` | 51 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-09b | `Célula epitelial` · tier 1 | `Célula ciliada que forra os brônquios. Os cílios empurram o muco rumo à garganta, na escada mucociliar.` | 103 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-09c | `Célula epitelial` · tier 2 | `Eucarionte com núcleo e sem parede celular. É a célula que o vírus usa para se multiplicar.` | 91 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-09d | `Célula epitelial` · tier 3 | `Os cílios empurram o muco rumo à garganta. O vírus não nada: é levado pelo muco até as células.` | 95 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-09e | `Célula epitelial` · tier 4 | `Preserve: o vírus usa a célula para se multiplicar. O Ataque T destrói a infectada e custa vitais do paciente.` | 110 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-10a | `Levedura (Cryptococcus)` · nome | `Levedura (Cryptococcus)` | 23 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-10b | `Levedura (Cryptococcus)` · tier 1 | `Fungo unicelular arredondado.` | 29 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-10c | `Levedura (Cryptococcus)` · tier 2 | `Eucarionte: núcleo, parede de quitina e membrana com ergosterol.` | 64 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-10d | `Levedura (Cryptococcus)` · tier 3 | `Brota: a célula-filha nasce grudada e depois se solta.` | 54 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-10e | `Levedura (Cryptococcus)` · tier 4 | `Inalada do ambiente; não passa de pessoa a pessoa.` | 50 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-10b | `Levedura (Cryptococcus)` · tier 1 | `Fungo unicelular arredondado. É maior que a bactéria e tem núcleo, como as células do corpo.` | 92 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-10c | `Levedura (Cryptococcus)` · tier 2 | `Eucarionte: núcleo, parede de quitina e membrana com ergosterol. A nossa membrana tem colesterol, e isso torna o alvo seletivo.` | 127 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-10d | `Levedura (Cryptococcus)` · tier 3 | `Brota: a célula-filha nasce grudada e depois se solta. Cada broto conta como uma ameaça nova na fase.` | 101 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-10e | `Levedura (Cryptococcus)` · tier 4 | `Inalada do ambiente; não passa de pessoa a pessoa. A forma invasiva pesa mais em quem tem a defesa fraca.` | 105 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-11a | `Bolor (Aspergillus)` · nome | `Bolor (Aspergillus)` | 19 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-11b | `Bolor (Aspergillus)` · tier 1 | `Fungo filamentoso: hifas longas.` | 32 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-11c | `Bolor (Aspergillus)` · tier 2 | `Eucarionte com parede de quitina; o conjunto é o micélio.` | 57 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-11d | `Bolor (Aspergillus)` · tier 3 | `As hifas crescem e soltam esporos no ar.` | 40 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-11e | `Bolor (Aspergillus)` · tier 4 | `Esporos inalados todo dia; não passam de pessoa a pessoa.` | 57 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-11b | `Bolor (Aspergillus)` · tier 1 | `Fungo filamentoso, formado por hifas longas. O conjunto de hifas se chama micélio, e é assim que ele cresce no pulmão.` | 118 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-11c | `Bolor (Aspergillus)` · tier 2 | `Eucarionte com parede de quitina; o conjunto é o micélio. A membrana tem ergosterol, um alvo que a célula humana não tem.` | 121 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-11d | `Bolor (Aspergillus)` · tier 3 | `As hifas crescem e soltam esporos no ar. Na aspergilose invasiva, a hifa corre para o vaso sanguíneo.` | 101 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-11e | `Bolor (Aspergillus)` · tier 4 | `Esporos inalados todo dia; não passam de pessoa a pessoa. O risco cresce com a defesa fraca, não com mais esporos.` | 114 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-12a | `Célula alveolar` · nome | `Célula alveolar` | 15 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-12b | `Célula alveolar` · tier 1 | `Célula do alvéolo, no fundo do pulmão.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-12c | `Célula alveolar` · tier 2 | `Eucarionte com núcleo; não tem parede.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-12d | `Célula alveolar` · tier 3 | `No jogo, fica parada: preserve-a dos esporos e da hifa.` | 55 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-12e | `Célula alveolar` · tier 4 | `Preserve: o fungo invasivo pode alcançar o vaso.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-12b | `Célula alveolar` · tier 1 | `Célula do alvéolo, no fundo do pulmão. É volumosa e ajuda na troca de gases entre o ar e o sangue.` | 98 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-12c | `Célula alveolar` · tier 2 | `Eucarionte com núcleo e sem parede celular. É frágil às hifas e aos esporos que chegam ao fundo do pulmão.` | 106 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-12d | `Célula alveolar` · tier 3 | `No jogo, fica parada: preserve-a dos esporos e da hifa. A colônia invasiva pode alcançar o vaso a partir dela.` | 110 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-12e | `Célula alveolar` · tier 4 | `Preserve: o fungo invasivo pode alcançar o vaso. Cada célula perdida derruba os vitais do paciente.` | 99 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-13a | `Microbiota do intestino` · nome | `Microbiota do intestino` | 23 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-13b | `Microbiota do intestino` · tier 1 | `Bactéria aliada do intestino.` | 29 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-13c | `Microbiota do intestino` · tier 2 | `Procarionte; cada espécie tem a sua parede.` | 43 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-13d | `Microbiota do intestino` · tier 3 | `Compete por espaço e nutrientes com os patógenos.` | 49 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-13e | `Microbiota do intestino` · tier 4 | `Não é alvo. O antibiótico de largo espectro pode reduzi-la.` | 59 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-13b | `Microbiota do intestino` · tier 1 | `Bactéria aliada do intestino. A maioria das bactérias do corpo é inofensiva ou útil, e o jogo trata só as da infecção.` | 118 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-13c | `Microbiota do intestino` · tier 2 | `Procarionte; cada espécie tem a sua parede. A residente compete por sítios de ligação e nutrientes com os patógenos.` | 116 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-13d | `Microbiota do intestino` · tier 3 | `Compete por espaço e nutrientes com os patógenos. Sem aliados, o esporo do C. difficile encontra lugar para germinar.` | 117 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-13e | `Microbiota do intestino` · tier 4 | `Não é alvo. O antibiótico de largo espectro pode reduzi-la, e a microbiota pode levar meses para voltar.` | 104 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-14a | `Macrófago` · nome | `Macrófago` | 9 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-14b | `Macrófago` · tier 1 | `Célula de defesa grande, com braços.` | 36 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-14c | `Macrófago` · tier 2 | `Eucarionte com núcleo; faz parte da defesa do corpo.` | 52 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-14d | `Macrófago` · tier 3 | `Engole micróbios por fagocitose.` | 32 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-14e | `Macrófago` · tier 4 | `Aliado. Na TB, pode abrigar o bacilo sem matá-lo.` | 49 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-14b | `Macrófago` · tier 1 | `Célula de defesa grande, com braços. Chama-se fagocitose o ato de engolir micróbios, e é assim que ela age.` | 107 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-14c | `Macrófago` · tier 2 | `Eucarionte com núcleo; faz parte da defesa do corpo. Reconhece e fagocita os patógenos que encontra.` | 100 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-14d | `Macrófago` · tier 3 | `Engole micróbios por fagocitose. Na TB, pode abrigar o bacilo sem matá-lo, e é assim que a infecção se espalha.` | 111 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-14e | `Macrófago` · tier 4 | `Aliado. Na TB, pode abrigar o bacilo sem matá-lo; no granuloma, forma a muralha em volta do centro caseoso.` | 107 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-15a | `Clostridioides difficile` · nome | `Clostridioides difficile` | 24 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-15b | `Clostridioides difficile` · tier 1 | `Bacilo Gram+ formador de esporo.` | 32 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-15c | `Clostridioides difficile` · tier 2 | `Procarionte anaeróbio; o esporo resiste meses no ambiente.` | 58 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-15d | `Clostridioides difficile` · tier 3 | `É comensal: cresce demais quando a microbiota cai.` | 50 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-15e | `Clostridioides difficile` · tier 4 | `As toxinas ferem o intestino. Não vem do antibiótico: já vivia ali.` | 67 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-15b | `Clostridioides difficile` · tier 1 | `Bacilo Gram+ formador de esporo. É comensal do intestino: já vivia ali antes do antibiótico.` | 92 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-15c | `Clostridioides difficile` · tier 2 | `Procarionte anaeróbio, com parede grossa de peptidoglicano. O esporo resiste meses a anos no ambiente.` | 102 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-15d | `Clostridioides difficile` · tier 3 | `É comensal: cresce demais quando a microbiota cai. As toxinas TcdA e TcdB ferem as células do intestino.` | 104 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-15e | `Clostridioides difficile` · tier 4 | `As toxinas ferem o intestino. Não vem do antibiótico: já vivia ali e aproveita a queda da microbiota.` | 101 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-16a | `Esporo de C. difficile` · nome | `Esporo de C. difficile` | 22 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-16b | `Esporo de C. difficile` · tier 1 | `Esporo oval e resistente do C. difficile.` | 41 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-16c | `Esporo de C. difficile` · tier 2 | `Forma dormente; sobrevive meses a anos no ambiente.` | 51 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-16d | `Esporo de C. difficile` · tier 3 | `Germina quando a microbiota do intestino cai.` | 45 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-16e | `Esporo de C. difficile` · tier 4 | `Enquanto dorme, resiste ao antibiótico: não é alvo.` | 51 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-16b | `Esporo de C. difficile` · tier 1 | `Esporo oval e resistente do C. difficile. É uma forma dormente, feita para durar fora do corpo.` | 95 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-16c | `Esporo de C. difficile` · tier 2 | `Forma dormente; sobrevive meses a anos no ambiente. O antibiótico não age enquanto ele dorme.` | 93 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-16d | `Esporo de C. difficile` · tier 3 | `Germina quando a microbiota do intestino cai. No jogo, só germina onde falta aliado para competir.` | 98 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-16e | `Esporo de C. difficile` · tier 4 | `Enquanto dorme, resiste ao antibiótico: não é alvo. O risco cresce durante e depois do uso de antibiótico.` | 106 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-17a | `Merozoíto` · nome | `Merozoíto` | 9 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-17b | `Merozoíto` · tier 1 | `Forma do plasmódio que invade a hemácia.` | 40 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-17c | `Merozoíto` · tier 2 | `Eucarionte; no Brasil, o P. vivax é o mais comum.` | 49 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-17d | `Merozoíto` · tier 3 | `Merozoítos invadem hemácias; o esquizonte estoura em ciclo.` | 59 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-17e | `Merozoíto` · tier 4 | `Malária: febre em ciclos. Não passa por contato.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-17b | `Merozoíto` · tier 1 | `Forma do plasmódio que invade a hemácia. Nasce do esquizonte que estoura dentro da célula.` | 90 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-17c | `Merozoíto` · tier 2 | `Eucarionte; no Brasil, o P. vivax é o mais comum. O merozoíto é a forma que sai do estouro e busca outra hemácia.` | 113 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-17d | `Merozoíto` · tier 3 | `Merozoítos invadem hemácias; o esquizonte estoura em ciclo. É esse estouro sincronizado que causa a febre em ondas.` | 115 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-17e | `Merozoíto` · tier 4 | `Malária: febre em ciclos. Não passa por contato: vem da picada da fêmea do Anopheles, o mosquito.` | 97 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-18a | `Hemácia` · nome | `Hemácia` | 7 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-18b | `Hemácia` · tier 1 | `Hemácia do paciente; pode abrigar um esquizonte.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-18c | `Hemácia` · tier 2 | `Célula do sangue; o parasita a usa para se multiplicar.` | 55 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-18d | `Hemácia` · tier 3 | `O esquizonte se multiplica e rompe a hemácia em ciclo.` | 54 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-18e | `Hemácia` · tier 4 | `Proteja as hemácias: cada estouro derruba os vitais.` | 52 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-18b | `Hemácia` · tier 1 | `Hemácia do paciente; pode abrigar um esquizonte. É uma célula do sangue que o parasita usa para se multiplicar.` | 111 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-18c | `Hemácia` · tier 2 | `Célula do sangue; o parasita a usa para se multiplicar. Não tem parede, então o esquizonte cresce dentro dela.` | 110 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-18d | `Hemácia` · tier 3 | `O esquizonte se multiplica e rompe a hemácia em ciclo. Cada estouro libera merozoítos e derruba os vitais.` | 106 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-18e | `Hemácia` · tier 4 | `Proteja as hemácias: cada estouro derruba os vitais. O Esquizonticida age antes do ciclo, dentro da célula.` | 107 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-19a | `Tripomastigota` · nome | `Tripomastigota` | 14 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-19b | `Tripomastigota` · tier 1 | `Protozoário flagelado, alongado e móvel.` | 40 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-19c | `Tripomastigota` · tier 2 | `Eucarionte; tripomastigota no sangue, amastigota no tecido.` | 59 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-19d | `Tripomastigota` · tier 3 | `Persegue em arrancadas; não se divide no sangue.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-19e | `Tripomastigota` · tier 4 | `Chagas: barbeiro transmite pelas fezes. Melhor tratar na fase aguda.` | 68 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-19b | `Tripomastigota` · tier 1 | `Protozoário flagelado, alongado e móvel. O flagelo é um chicote que gira e o faz nadar pelo sangue.` | 99 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-19c | `Tripomastigota` · tier 2 | `Eucarionte; tripomastigota no sangue, amastigota no tecido. São duas formas do mesmo parasita no ciclo.` | 103 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-19d | `Tripomastigota` · tier 3 | `Persegue em arrancadas; não se divide no sangue. A multiplicação acontece dentro das células, como amastigota.` | 110 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-19e | `Tripomastigota` · tier 4 | `Chagas: o barbeiro transmite pelas fezes. O tratamento com benznidazol vale mais na fase aguda.` | 95 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-20a | `Ninho de amastigotas` · nome | `Ninho de amastigotas` | 20 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-20b | `Ninho de amastigotas` · tier 1 | `Ninho de amastigotas dentro de uma célula.` | 42 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-20c | `Ninho de amastigotas` · tier 2 | `O Ataque T destrói a célula que abriga o ninho.` | 47 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-20d | `Ninho de amastigotas` · tier 3 | `Cresce no músculo e estoura em tripomastigotas.` | 47 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-20e | `Ninho de amastigotas` · tier 4 | `Chagas se trata melhor na fase aguda, com benznidazol.` | 54 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-20b | `Ninho de amastigotas` · tier 1 | `Ninho de amastigotas dentro de uma célula. É a forma redonda e sem flagelo que se multiplica no tecido.` | 103 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-20c | `Ninho de amastigotas` · tier 2 | `O Ataque T destrói a célula que abriga o ninho. Cada tiro custa vitais do paciente, por isso leia antes.` | 104 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-20d | `Ninho de amastigotas` · tier 3 | `Cresce no músculo e estoura em tripomastigotas. O coração é um dos órgãos mais atingidos na fase crônica.` | 105 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-20e | `Ninho de amastigotas` · tier 4 | `Chagas se trata melhor na fase aguda, com benznidazol. O médico decide o remédio e o tempo de tratamento.` | 105 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-21a | `Bacilo de Koch` · nome | `Bacilo de Koch` | 14 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-21b | `Bacilo de Koch` · tier 1 | `Bacilo fino e curvo, de crescimento lento.` | 42 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-21c | `Bacilo de Koch` · tier 2 | `BAAR: parede cerosa com ácidos micólicos; cora mal no Gram.` | 59 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-21d | `Bacilo de Koch` · tier 3 | `Sobrevive dentro de macrófagos; o corpo o isola em granulomas.` | 62 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-21e | `Bacilo de Koch` · tier 4 | `TB: aerossóis, 6 meses de tratamento no SUS, BCG ao nascer.` | 59 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-21b | `Bacilo de Koch` · tier 1 | `Bacilo fino e curvo, de crescimento lento. É o agente da tuberculose, transmitido por aerossóis.` | 96 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-21c | `Bacilo de Koch` · tier 2 | `BAAR: parede cerosa com ácidos micólicos; cora mal no Gram. Por isso o jogo pede a coloração de Ziehl-Neelsen.` | 110 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-21d | `Bacilo de Koch` · tier 3 | `Sobrevive dentro de macrófagos; o corpo o isola em granulomas. O granuloma é defesa, não inimigo.` | 97 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-21e | `Bacilo de Koch` · tier 4 | `TB: aerossóis, 6 meses de tratamento no SUS, BCG ao nascer. Parar no meio seleciona bacilos resistentes.` | 104 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-22a | `Esporo de bolor` · nome | `Esporo de bolor` | 15 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-22b | `Esporo de bolor` · tier 1 | `Esporo pequeno solto pelo bolor.` | 32 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-22c | `Esporo de bolor` · tier 2 | `Forma dormente do fungo; resiste no ambiente.` | 45 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-22d | `Esporo de bolor` · tier 3 | `Germina e vira uma colônia nova de hifas.` | 41 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-22e | `Esporo de bolor` · tier 4 | `Inalado todo dia; o risco cresce com a defesa fraca.` | 52 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-22b | `Esporo de bolor` · tier 1 | `Esporo pequeno solto pelo bolor. É a forma dormente que o fungo usa para se espalhar no ar.` | 91 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-22c | `Esporo de bolor` · tier 2 | `Forma dormente do fungo; resiste no ambiente. Ao germinar, vira uma colônia de hifas no tecido.` | 95 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-22d | `Esporo de bolor` · tier 3 | `Germina e vira uma colônia nova de hifas. A maioria das pessoas inala esporos todo dia e não adoece.` | 100 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-22e | `Esporo de bolor` · tier 4 | `Inalado todo dia; o risco cresce com a defesa fraca. A aspergilose não passa de pessoa a pessoa.` | 96 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-23a | `Hepatócito` · nome | `Hepatócito` | 10 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-23b | `Hepatócito` · tier 1 | `Célula do fígado, volumosa e cheia de funções.` | 46 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-23c | `Hepatócito` · tier 2 | `Eucarionte com núcleo; não tem parede.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-23d | `Hepatócito` · tier 3 | `Abriga o hipnozoíto dormente do P. vivax.` | 41 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-23e | `Hepatócito` · tier 4 | `Preserve: o hipnozoíto pode voltar como recaída.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-23b | `Hepatócito` · tier 1 | `Célula do fígado, volumosa e cheia de funções. É nela que o esporozoíto se instala no ciclo da malária.` | 103 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-23c | `Hepatócito` · tier 2 | `Eucarionte com núcleo e sem parede celular. Abriga o esquizonte hepático e o hipnozoíto dormente do P. vivax.` | 109 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-23d | `Hepatócito` · tier 3 | `Abriga o hipnozoíto dormente do P. vivax. O esquizonte hepático solta merozoítos em vesículas para o sangue.` | 108 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-23e | `Hepatócito` · tier 4 | `Preserve: o hipnozoíto pode voltar como recaída. A Cura radical age nas formas do fígado e evita isso.` | 102 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-24a | `Célula do músculo` · nome | `Célula do músculo` | 17 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-24b | `Célula do músculo` · tier 1 | `Célula muscular do coração, com fibras.` | 39 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-24c | `Célula do músculo` · tier 2 | `Eucarionte com núcleo; não tem parede.` | 38 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-24d | `Célula do músculo` · tier 3 | `Pode abrigar o ninho de amastigotas do T. cruzi.` | 48 | Task 14; fonte em `conteudo-biologico.md` |
-| FX-24e | `Célula do músculo` · tier 4 | `Preserve: a lesão no coração leva à cardiomiopatia.` | 51 | Task 14; fonte em `conteudo-biologico.md` |
+| FX-24b | `Célula do músculo` · tier 1 | `Célula muscular do coração, com fibras. É uma das células que o T. cruzi invade no Chagas.` | 90 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-24c | `Célula do músculo` · tier 2 | `Eucarionte com núcleo e sem parede celular. Dentro dela o parasita vira amastigota e forma o ninho.` | 99 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-24d | `Célula do músculo` · tier 3 | `Pode abrigar o ninho de amastigotas do T. cruzi. O ninho estoura em tripomastigotas e volta ao sangue.` | 102 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
+| FX-24e | `Célula do músculo` · tier 4 | `Preserve: a lesão no coração leva à cardiomiopatia. O Chagas crônico pode atingir o coração anos depois.` | 104 | Task 14; fonte em `conteudo-biologico.md`; 02/12: texto ampliado |
 | FX-25a | `Célula intestinal` · nome | `Célula intestinal` | 17 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-25b | `Célula intestinal` · tier 1 | `Célula que forra o intestino, com vilos.` | 40 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-25c | `Célula intestinal` · tier 2 | `Eucarionte com núcleo; não tem parede.` | 38 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-25d | `Célula intestinal` · tier 3 | `O C. difficile e as toxinas ferem esta célula.` | 46 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-25e | `Célula intestinal` · tier 4 | `Preserve: a lesão dela abre a porta para a toxina.` | 50 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-25b | `Célula intestinal` · tier 1 | `Célula que forra o intestino, com vilos. Fica em contato com a microbiota e com as toxinas do C. difficile.` | 107 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-25c | `Célula intestinal` · tier 2 | `Eucarionte com núcleo e sem parede celular. É a célula que a toxina do C. difficile fere e abre a lesão.` | 104 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-25d | `Célula intestinal` · tier 3 | `O C. difficile e as toxinas ferem esta célula. A lesão abre caminho para a diarreia e para a pseudomembrana.` | 108 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-25e | `Célula intestinal` · tier 4 | `Preserve: a lesão dela abre a porta para a toxina. A colite pseudomembranosa é uma complicação grave.` | 101 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-26a | `Esporozoíto` · nome | `Esporozoíto` | 11 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-26b | `Esporozoíto` · tier 1 | `Forma do plasmódio que o mosquito injeta no sangue.` | 51 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-26c | `Esporozoíto` · tier 2 | `Eucarionte; chega ao fígado e entra no hepatócito.` | 50 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-26d | `Esporozoíto` · tier 3 | `No hepatócito vira esquizonte ou hipnozoíto dormente.` | 53 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-26e | `Esporozoíto` · tier 4 | `A malária não passa por contato: vem da picada do Anopheles.` | 60 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-26b | `Esporozoíto` · tier 1 | `Forma do plasmódio que o mosquito injeta no sangue. Ele chega ao fígado e entra no hepatócito.` | 94 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-26c | `Esporozoíto` · tier 2 | `Eucarionte; chega ao fígado e entra no hepatócito. Ali pode virar esquizonte ou hipnozoíto dormente.` | 100 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-26d | `Esporozoíto` · tier 3 | `No hepatócito vira esquizonte ou hipnozoíto dormente. O hipnozoíto é a forma que causa recaída.` | 95 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-26e | `Esporozoíto` · tier 4 | `A malária não passa por contato: vem da picada do Anopheles. Use mosquiteiro e repelente na prevenção.` | 102 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-27a | `Esquizonte` · nome | `Esquizonte` | 10 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-27b | `Esquizonte` · tier 1 | `Forma do plasmódio que se multiplica dentro da célula.` | 54 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-27c | `Esquizonte` · tier 2 | `Eucarionte; no fígado e na hemácia, cheio de merozoítos.` | 56 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-27d | `Esquizonte` · tier 3 | `No fígado vira esquizonte hepático; na hemácia estoura em ciclo.` | 64 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-27e | `Esquizonte` · tier 4 | `O Esquizonticida age nele. A febre vem do estouro sincronizado.` | 63 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-27b | `Esquizonte` · tier 1 | `Forma do plasmódio que se multiplica dentro da célula. Fica cheio de merozoítos até estourar.` | 93 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-27c | `Esquizonte` · tier 2 | `Eucarionte; no fígado e na hemácia, cheio de merozoítos. É a forma que o Esquizonticida ataca no sangue.` | 104 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-27d | `Esquizonte` · tier 3 | `No fígado vira esquizonte hepático; na hemácia estoura em ciclo. O estouro sincronizado causa a febre em ondas.` | 111 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-27e | `Esquizonte` · tier 4 | `O Esquizonticida age nele. A febre vem do estouro sincronizado, por isso ela chega em ciclos.` | 93 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-28a | `Hipnozoíto` · nome | `Hipnozoíto` | 10 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-28b | `Hipnozoíto` · tier 1 | `Forma dormente do P. vivax no hepatócito.` | 41 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-28c | `Hipnozoíto` · tier 2 | `Eucarionte, parado por meses; o esporozoíto o origina.` | 54 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-28d | `Hipnozoíto` · tier 3 | `Dorme no fígado e pode voltar: é a recaída da malária.` | 54 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-28e | `Hipnozoíto` · tier 4 | `Só a Cura radical o atinge. Sem ela, a doença volta.` | 52 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-28b | `Hipnozoíto` · tier 1 | `Forma dormente do P. vivax no hepatócito. Fica parado por meses e pode voltar como recaída.` | 91 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-28c | `Hipnozoíto` · tier 2 | `Eucarionte, parado por meses; o esporozoíto o origina. O P. vivax e o P. ovale têm esta forma.` | 94 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-28d | `Hipnozoíto` · tier 3 | `Dorme no fígado e pode voltar: é a recaída da malária. O tratamento comum do sangue não o atinge.` | 97 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-28e | `Hipnozoíto` · tier 4 | `Só a Cura radical o atinge. Sem ela, a doença volta mesmo depois de o sangue ficar limpo do parasita.` | 101 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-29a | `Gametócito` · nome | `Gametócito` | 10 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-29b | `Gametócito` · tier 1 | `Forma sexual do plasmódio na hemácia, redonda no P. vivax.` | 58 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-29c | `Gametócito` · tier 2 | `Eucarionte; nasce da forma assexuada na hemácia.` | 48 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-29d | `Gametócito` · tier 3 | `Não ataca: foge para a borda, esperando o mosquito.` | 51 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-29e | `Gametócito` · tier 4 | `O mosquito leva esta forma. A Cura radical o elimina.` | 53 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-29b | `Gametócito` · tier 1 | `Forma sexual do plasmódio na hemácia, redonda no P. vivax. Ela não se replica no sangue humano.` | 95 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-29c | `Gametócito` · tier 2 | `Eucarionte; nasce da forma assexuada na hemácia. Só o mosquito continua o ciclo a partir dela.` | 94 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-29d | `Gametócito` · tier 3 | `Não ataca: foge para a borda, esperando o mosquito. Se ficar encostado na borda, a transmissão acontece.` | 104 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-29e | `Gametócito` · tier 4 | `O mosquito leva esta forma. A Cura radical o elimina no jogo; no sangue, ele espera o vetor.` | 92 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-30a | `Amastigota` · nome | `Amastigota` | 10 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-30b | `Amastigota` · tier 1 | `Forma do T. cruzi dentro da célula: redonda, sem flagelo.` | 57 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-30c | `Amastigota` · tier 2 | `Eucarionte; multiplica-se por divisão binária no tecido.` | 56 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-30d | `Amastigota` · tier 3 | `Forma o ninho no músculo e volta a tripomastigota.` | 50 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-30e | `Amastigota` · tier 4 | `O Ataque T destrói a célula com o ninho. Tratar na fase aguda.` | 62 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-30b | `Amastigota` · tier 1 | `Forma do T. cruzi dentro da célula: redonda, sem flagelo. Ela se multiplica no tecido por divisão binária.` | 106 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-30c | `Amastigota` · tier 2 | `Eucarionte; multiplica-se por divisão binária no tecido. Depois volta a tripomastigota e sai para o sangue.` | 107 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-30d | `Amastigota` · tier 3 | `Forma o ninho no músculo e volta a tripomastigota. O ninho no coração pode levar à cardiomiopatia.` | 98 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-30e | `Amastigota` · tier 4 | `O Ataque T destrói a célula com o ninho. Tratar na fase aguda dá mais chance ao benznidazol.` | 92 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-31a | `Macrófago infectado` · nome | `Macrófago infectado` | 19 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-31b | `Macrófago infectado` · tier 1 | `Macrófago com amastigotas dentro, no coração e na pele.` | 55 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-31c | `Macrófago infectado` · tier 2 | `Eucarionte de defesa; o T. cruzi escapa da fagocitose.` | 54 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-31d | `Macrófago infectado` · tier 3 | `Anda devagar até a célula do músculo e passa o ninho.` | 53 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-31e | `Macrófago infectado` · tier 4 | `O Ataque T o elimina. Tirar um macrófago custa vitais.` | 54 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-31b | `Macrófago infectado` · tier 1 | `Macrófago com amastigotas dentro, no coração e na pele. O T. cruzi entra e escapa da fagocitose.` | 96 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-31c | `Macrófago infectado` · tier 2 | `Eucarionte de defesa; o T. cruzi escapa da fagocitose. Em vez de morrer, o parasita se multiplica dentro dele.` | 110 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-31d | `Macrófago infectado` · tier 3 | `Anda devagar até a célula do músculo e passa o ninho. É um aliado tomado pelo parasita, não um inimigo comum.` | 109 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-31e | `Macrófago infectado` · tier 4 | `O Ataque T o elimina. Tirar um macrófago custa vitais; leia antes para não gastar à toa na sala.` | 96 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-32a | `Bacilo MDR` · nome | `Bacilo MDR` | 10 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-32b | `Bacilo MDR` · tier 1 | `Bacilo de Koch multirresistente no pulmão e no linfonodo.` | 57 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-32c | `Bacilo MDR` · tier 2 | `BAAR; a resistência veio de tratamento irregular.` | 49 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-32d | `Bacilo MDR` · tier 3 | `Pede 6 doses seguidas: pausa longa o torna resistente.` | 54 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-32e | `Bacilo MDR` · tier 4 | `Tratamento irregular gera MDR. Só a Reserva o elimina.` | 54 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-32b | `Bacilo MDR` · tier 1 | `Bacilo de Koch multirresistente no pulmão e no linfonodo. É o mesmo bacilo, em tom mais escuro no jogo.` | 103 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-32c | `Bacilo MDR` · tier 2 | `BAAR; a resistência veio de tratamento irregular. As drogas comuns da TB não o eliminam no jogo.` | 96 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-32d | `Bacilo MDR` · tier 3 | `Pede 6 doses seguidas: pausa longa o torna resistente. Só a Reserva o elimina, e ela é limitada.` | 96 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-32e | `Bacilo MDR` · tier 4 | `Tratamento irregular gera MDR. Adesão até o fim é a melhor prevenção, e só a Reserva o elimina.` | 95 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-33a | `BAAR` · nome | `BAAR` | 4 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-33b | `BAAR` · tier 1 | `No Ziehl-Neelsen fica vermelha; o resto fica azul.` | 50 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-33c | `BAAR` · tier 2 | `A parede cerosa de ácidos micólicos retém o corante.` | 52 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-33d | `BAAR` · tier 3 | `O Gram fica inconclusivo: o jogo pede a coloração certa.` | 56 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-33e | `BAAR` · tier 4 | `Não é Gram-: a micobactéria é BAAR, e o Gram falha.` | 51 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-33b | `BAAR` · tier 1 | `No Ziehl-Neelsen fica vermelha; o resto fica azul. BAAR quer dizer álcool-ácido-resistente.` | 91 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-33c | `BAAR` · tier 2 | `A parede cerosa de ácidos micólicos retém o corante. Por isso o calor e a carbolfucsina são necessários.` | 104 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-33d | `BAAR` · tier 3 | `O Gram fica inconclusivo: o jogo pede a coloração certa. A micobactéria cora mal ou de forma variável no Gram.` | 110 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-33e | `BAAR` · tier 4 | `Não é Gram-: a micobactéria é BAAR, e o Gram falha. A distinção muda a arma e o exame pedido.` | 93 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-34a | `MDR e adesão` · nome | `MDR e adesão` | 12 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-34b | `MDR e adesão` · tier 1 | `Multirresistente: sobrevive aos remédios comuns da TB.` | 54 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-34c | `MDR e adesão` · tier 2 | `Nasce de tratamento irregular, com doses atrasadas ou paradas.` | 62 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-34d | `MDR e adesão` · tier 3 | `Pede 6 doses seguidas; a pausa longa o torna resistente.` | 56 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-34e | `MDR e adesão` · tier 4 | `Adesão até o fim evita a MDR. Só a Reserva o elimina.` | 53 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-34b | `MDR e adesão` · tier 1 | `Multirresistente: sobrevive aos remédios comuns da TB. Adesão é tomar as doses no ritmo prescrito até o fim.` | 108 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-34c | `MDR e adesão` · tier 2 | `Nasce de tratamento irregular, com doses atrasadas ou paradas. O esquema dura no mínimo 6 meses e é gratuito no SUS.` | 116 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-34d | `MDR e adesão` · tier 3 | `Pede 6 doses seguidas; a pausa longa o torna resistente. É a mesma lição de qualquer antibiótico.` | 97 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-34e | `MDR e adesão` · tier 4 | `Adesão até o fim evita a MDR. Só a Reserva o elimina no jogo; na vida real, o caso pede avaliação médica.` | 105 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-35a | `Sinal de Romaña` · nome | `Sinal de Romaña` | 15 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-35b | `Sinal de Romaña` · tier 1 | `Inchaço de uma pálpebra, na porta de entrada do Chagas.` | 55 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-35c | `Sinal de Romaña` · tier 2 | `Não é o parasita: é a inflamação da mucosa invadida.` | 52 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-35d | `Sinal de Romaña` · tier 3 | `Marca a fase aguda: nela o Tripanocida vale mais.` | 49 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-35e | `Sinal de Romaña` · tier 4 | `Chagas se trata melhor na fase aguda, com benznidazol.` | 54 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-35b | `Sinal de Romaña` · tier 1 | `Inchaço de uma pálpebra, na porta de entrada do Chagas. É unilateral e marca a fase aguda.` | 90 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-35c | `Sinal de Romaña` · tier 2 | `Não é o parasita: é a inflamação da mucosa invadida. O edema palpebral aparece onde o T. cruzi entrou.` | 102 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-35d | `Sinal de Romaña` · tier 3 | `Marca a fase aguda: nela o Tripanocida vale mais. O chagoma é o mesmo tipo de reação na pele.` | 93 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-35e | `Sinal de Romaña` · tier 4 | `Chagas se trata melhor na fase aguda, com benznidazol. O médico decide o remédio e o acompanhamento.` | 100 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-36a | `Complexo de Ghon` · nome | `Complexo de Ghon` | 16 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-36b | `Complexo de Ghon` · tier 1 | `Foco no pulmão mais o linfonodo que o drena.` | 44 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-36c | `Complexo de Ghon` · tier 2 | `Lesão calcificada que guarda bacilos viáveis por anos.` | 54 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-36d | `Complexo de Ghon` · tier 3 | `No jogo, liga o pulmão ao linfonodo hilar do caso.` | 50 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-36e | `Complexo de Ghon` · tier 4 | `Pode reativar anos depois: tratar com o esquema completo.` | 57 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-36b | `Complexo de Ghon` · tier 1 | `Foco no pulmão mais o linfonodo que o drena. Juntos, formam o complexo de Ghon da primo-infecção.` | 97 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-36c | `Complexo de Ghon` · tier 2 | `Lesão calcificada que guarda bacilos viáveis por anos. Por isso a TB pode reativar muito depois.` | 96 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-36d | `Complexo de Ghon` · tier 3 | `No jogo, liga o pulmão ao linfonodo hilar do caso. O linfonodo drena o foco e recebe os bacilos.` | 96 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-36e | `Complexo de Ghon` · tier 4 | `Pode reativar anos depois: tratar com o esquema completo. A BCG ao nascer ajuda na prevenção.` | 93 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-37a | `Vegetação da endocardite` · nome | `Vegetação da endocardite` | 24 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-37b | `Vegetação da endocardite` · tier 1 | `Vegetação na válvula: plaquetas e fibrina em volta de bactérias.` | 64 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-37c | `Vegetação da endocardite` · tier 2 | `A capa de fibrina barra o antibiótico; o Bisturi a corta.` | 57 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-37d | `Vegetação da endocardite` · tier 3 | `Solta cocos e êmbolos que fogem pela corrente.` | 46 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-37e | `Vegetação da endocardite` · tier 4 | `Antibiótico por semanas; cirurgia quando o caso pede.` | 53 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-37b | `Vegetação da endocardite` · tier 1 | `Vegetação na válvula: plaquetas e fibrina em volta de bactérias. Ela nasce do endotélio lesado.` | 95 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-37c | `Vegetação da endocardite` · tier 2 | `A capa de fibrina barra o antibiótico; o Bisturi a corta. A cirurgia é a inspiração do item do órgão.` | 101 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-37d | `Vegetação da endocardite` · tier 3 | `Solta cocos e êmbolos que fogem pela corrente. Cada êmbolo pode levar a infecção a outro órgão.` | 95 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-37e | `Vegetação da endocardite` · tier 4 | `Antibiótico por semanas; cirurgia quando o caso pede. A válvula pode precisar de reparo ou troca.` | 97 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-38a | `Sincício do VSR` · nome | `Sincício do VSR` | 15 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-38b | `Sincício do VSR` · tier 1 | `No brônquio, célula gigante com vários núcleos, fundida pelo VSR.` | 65 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-38c | `Sincício do VSR` · tier 2 | `Os núcleos são o alvo: o Ataque T destrói a célula fundida.` | 59 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-38d | `Sincício do VSR` · tier 3 | `Solta vírus livres: neutralize antes que infectem as vizinhas.` | 62 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-38e | `Sincício do VSR` · tier 4 | `Antibiótico não age em vírus; a defesa fraca pesa.` | 50 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-38b | `Sincício do VSR` · tier 1 | `No brônquio, célula gigante com vários núcleos, fundida pelo VSR. A proteína do vírus funde as células.` | 103 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-38c | `Sincício do VSR` · tier 2 | `Os núcleos são o alvo: o Ataque T destrói a célula fundida. É a mesma lógica da célula infectada.` | 97 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-38d | `Sincício do VSR` · tier 3 | `Solta vírus livres: neutralize antes que infectem as vizinhas. O sincício é o chefe das vias aéreas.` | 100 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-38e | `Sincício do VSR` · tier 4 | `Antibiótico não age em vírus; a defesa fraca pesa. O VSR é grave em bebês e em idosos, sobretudo.` | 97 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-39a | `Colônia de Aspergillus` · nome | `Colônia de Aspergillus` | 22 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-39b | `Colônia de Aspergillus` · tier 1 | `Colônia invasiva de hifas, correndo para o vaso.` | 48 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-39c | `Colônia de Aspergillus` · tier 2 | `O Bisturi corta as amarras; a Perfuração fura o núcleo.` | 55 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-39d | `Colônia de Aspergillus` · tier 3 | `Solta leques de esporos; a hifa cresce para o vaso.` | 51 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-39e | `Colônia de Aspergillus` · tier 4 | `Antifúngico quando o caso pede; a cirurgia é uma opção.` | 55 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-39b | `Colônia de Aspergillus` · tier 1 | `Colônia invasiva de hifas, correndo para o vaso. A aspergilose invasiva é diferente do aspergiloma.` | 99 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-39c | `Colônia de Aspergillus` · tier 2 | `O Bisturi corta as amarras; a Perfuração fura o núcleo. A Perfuração se inspira na anfotericina B.` | 98 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-39d | `Colônia de Aspergillus` · tier 3 | `Solta leques de esporos; a hifa cresce para o vaso. A invasão do vaso causa trombose e necrose.` | 95 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-39e | `Colônia de Aspergillus` · tier 4 | `Antifúngico quando o caso pede; a cirurgia é uma opção. O médico decide o remédio, e o jogo não nomeia nenhum.` | 110 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-40a | `Pseudomembrana do C. difficile` · nome | `Pseudomembrana do C. difficile` | 30 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-40b | `Pseudomembrana do C. difficile` · tier 1 | `Placa de fibrina, células mortas e leucócitos no intestino.` | 59 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-40c | `Pseudomembrana do C. difficile` · tier 2 | `O Espectro estreito acerta o C. difficile e poupa a microbiota.` | 63 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-40d | `Pseudomembrana do C. difficile` · tier 3 | `As toxinas deixam o chão lento; esporos acordam sem aliados.` | 60 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-40e | `Pseudomembrana do C. difficile` · tier 4 | `C. difficile já vivia ali: cresce quando a microbiota cai.` | 58 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-40b | `Pseudomembrana do C. difficile` · tier 1 | `Placa de fibrina, células mortas e leucócitos no intestino. É a colite pseudomembranosa do C. difficile.` | 104 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-40c | `Pseudomembrana do C. difficile` · tier 2 | `O Espectro estreito acerta o C. difficile e poupa a microbiota. É uma regra do jogo inspirada na classe.` | 104 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-40d | `Pseudomembrana do C. difficile` · tier 3 | `As toxinas deixam o chão lento; esporos acordam sem aliados. A microbiota caiu e abriu espaço para o comensal.` | 110 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-40e | `Pseudomembrana do C. difficile` · tier 4 | `C. difficile já vivia ali: cresce quando a microbiota cai. O risco é maior durante e no mês seguinte ao antibiótico.` | 116 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-41a | `Esquizonte da malária` · nome | `Esquizonte da malária` | 21 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-41b | `Esquizonte da malária` · tier 1 | `Esquizonte que estoura as hemácias em ondas sincronizadas.` | 58 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-41c | `Esquizonte da malária` · tier 2 | `O Esquizonticida age nele; proteja as hemácias do estouro.` | 58 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-41d | `Esquizonte da malária` · tier 3 | `Ondas de merozoítos; hipnozoíto deixado volta na 2ª fase.` | 57 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-41e | `Esquizonte da malária` · tier 4 | `Antimaláricos; o hipnozoíto pede um remédio à parte.` | 52 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-41b | `Esquizonte da malária` · tier 1 | `Esquizonte que estoura as hemácias em ondas sincronizadas. É o chefe do sangue na malária.` | 90 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-41c | `Esquizonte da malária` · tier 2 | `O Esquizonticida age nele; proteja as hemácias do estouro. Cada estouro custa vitais do paciente.` | 97 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-41d | `Esquizonte da malária` · tier 3 | `Ondas de merozoítos; hipnozoíto deixado volta na 2ª fase. A recaída vem do fígado, não do sangue.` | 97 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-41e | `Esquizonte da malária` · tier 4 | `Antimaláricos; o hipnozoíto pede um remédio à parte. No jogo, é a Cura radical que o atinge.` | 92 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-42a | `Granuloma da tuberculose` · nome | `Granuloma da tuberculose` | 24 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-42b | `Granuloma da tuberculose` · tier 1 | `No pulmão, muralha de macrófagos (defesa) com centro caseoso.` | 61 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-42c | `Granuloma da tuberculose` · tier 2 | `Leia os macrófagos e use o Tratamento combinado no centro.` | 58 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-42d | `Granuloma da tuberculose` · tier 3 | `O centro abre e os bacilos escapam: contenha a disseminação.` | 60 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-42e | `Granuloma da tuberculose` · tier 4 | `Seis meses ou mais, sem parar. Vacina BCG ao nascer.` | 52 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-42b | `Granuloma da tuberculose` · tier 1 | `No pulmão, muralha de macrófagos (defesa) com centro caseoso. O corpo isola o bacilo quando a inflamação falha.` | 111 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-42c | `Granuloma da tuberculose` · tier 2 | `Leia os macrófagos e use o Tratamento combinado no centro. O granuloma é defesa, não inimigo.` | 93 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-42d | `Granuloma da tuberculose` · tier 3 | `O centro abre e os bacilos escapam: contenha a disseminação. A ruptura pode levar a TB miliar.` | 94 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-42e | `Granuloma da tuberculose` · tier 4 | `Seis meses ou mais, sem parar. A vacina BCG é dada ao nascer, e o tratamento é gratuito no SUS.` | 95 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-43a | `Merossomo` · nome | `Merossomo` | 9 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-43b | `Merossomo` · tier 1 | `Vesícula do hepatócito que leva merozoítos ao sinusoide.` | 56 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-43c | `Merossomo` · tier 2 | `Brota a cada 7 s: só na membrana aberta as armas agem.` | 54 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-43d | `Merossomo` · tier 3 | `Solta 3 merozoítos por brotamento; o sinusoide empurra.` | 55 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-43e | `Merossomo` · tier 4 | `Antimaláricos da fase hepática da malária.` | 42 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-43b | `Merossomo` · tier 1 | `Vesícula do hepatócito que leva merozoítos ao sinusoide. É o mecanismo que liga o fígado ao sangue.` | 99 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-43c | `Merossomo` · tier 2 | `Brota a cada 7 s: só na membrana aberta as armas agem. É regra do jogo, inspirada no brotamento real.` | 101 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-43d | `Merossomo` · tier 3 | `Solta 3 merozoítos por brotamento; o sinusoide empurra. A corrente do vaso leva os parasitas adiante.` | 101 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-43e | `Merossomo` · tier 4 | `Antimaláricos da fase hepática da malária. No jogo, a Cura radical é a arma que age nas formas do fígado.` | 105 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-44a | `Chagoma de inoculação` · nome | `Chagoma de inoculação` | 21 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-44b | `Chagoma de inoculação` · tier 1 | `Nódulo inflamatório na pele, na entrada do parasita.` | 52 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-44c | `Chagoma de inoculação` · tier 2 | `Cada nódulo pede leitura e Ataque T; sem nódulos, o núcleo abre.` | 64 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-44d | `Chagoma de inoculação` · tier 3 | `Incha e solta tripomastigotas; o anel fere a cada 5 s.` | 54 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-44e | `Chagoma de inoculação` · tier 4 | `Na pálpebra é o sinal de Romaña. Tratar na fase aguda.` | 54 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-44b | `Chagoma de inoculação` · tier 1 | `Nódulo inflamatório na pele, na entrada do parasita. O T. cruzi entra pela pele lesada ou pela mucosa.` | 102 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-44c | `Chagoma de inoculação` · tier 2 | `Cada nódulo pede leitura e Ataque T; sem nódulos, o núcleo abre. É regra do jogo para o chefe.` | 94 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-44d | `Chagoma de inoculação` · tier 3 | `Incha e solta tripomastigotas; o anel fere a cada 5 s. Na pálpebra, o inchaço é o sinal de Romaña.` | 98 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-44e | `Chagoma de inoculação` · tier 4 | `Na pálpebra é o sinal de Romaña. Tratar na fase aguda é a melhor chance para o benznidazol.` | 91 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-45a | `Linfonodo caseoso` · nome | `Linfonodo caseoso` | 17 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-45b | `Linfonodo caseoso` · tier 1 | `Linfonodo hilar com necrose caseosa e cápsula fibrosa.` | 54 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-45c | `Linfonodo caseoso` · tier 2 | `A cápsula só cai com doses do Combinado em ritmo, sem pausa.` | 60 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-45d | `Linfonodo caseoso` · tier 3 | `Drena bacilos pela linfa e cospe material caseoso.` | 50 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
-| FX-45e | `Linfonodo caseoso` · tier 4 | `Mesmo esquema combinado, com adesão até o fim.` | 46 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
+| FX-45b | `Linfonodo caseoso` · tier 1 | `Linfonodo hilar com necrose caseosa e cápsula fibrosa. Os bacilos chegam dentro de macrófagos.` | 94 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-45c | `Linfonodo caseoso` · tier 2 | `A cápsula só cai com doses do Combinado em ritmo, sem pausa. A pausa longa regenera a cápsula.` | 94 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-45d | `Linfonodo caseoso` · tier 3 | `Drena bacilos pela linfa e cospe material caseoso. O linfonodo drena o foco do pulmão para o corpo.` | 99 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-45e | `Linfonodo caseoso` · tier 4 | `Mesmo esquema combinado, com adesão até o fim. O tratamento dura no mínimo 6 meses, sem pausa.` | 94 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 ### Ficha do chefe nos resultados (`src/ui/screens.c`)
 
-Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da caixa de diálogo (spec de conteúdo de 01/12, §4): o nome vem de `boss_name(kind)` e cada linha é um tier do fichário daquele chefe (`codex_agent_text`: tier 1, tier 2 e tier 4). A conversa da médica é desenhada depois, por cima; quando ela fecha, a ficha aparece.
+Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da caixa de diálogo (spec de conteúdo de 01/12, §4): o nome vem de `boss_name(kind)` e cada linha é um tier do fichário daquele chefe (`codex_agent_text`: tier 1, tier 2 e tier 4). A conversa da médica é desenhada depois, por cima; quando ela fecha, a ficha aparece. 02/12: com os tiers ampliados, o painel passou a 1180x304 (y 400..704) e cada linha quebra em até 3 linhas de 20 px.
 
 | ID | Local | Texto | Caracteres | Origem |
 |---|---|---|---|---|
@@ -817,12 +817,12 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | OB-05 | aviso de objetivo, só sobram resistentes e a Reserva acabou | `Sem {Reserva}: a equipe isola as resistentes (-15 vitais cada)` | 60 | decisão de 27/11 (contenção), D1; 3.0 (01/12): sem `destino`, a isolação é da equipe ao conter a sala; `Reserva` em âmbar; no lugar da OB-04 |
 | CT-53 | — | `PAUSE` | — | varredura de 05/11; saiu em 28/11: substituída pela PA-01 |
 | CT-54 | — | `esc para voltar` | — | varredura de 05/11; saiu em 28/11: substituída pela PA-06 |
-| PA-01 | pausa, título (y 82) | `PAUSA` | 5 | redesenho de 28/11; substitui a CT-53. Painel de 480 px (x 80 a 560, y 70 a 286), texto de x 96 a 544 (limite 56 caracteres) |
-| PA-02 | pausa, linha da fase (`UI_AMBER`, y 104): o número da ordem jogada e o órgão | `Fase %d · %s` | até 30 | redesenho de 28/11; montada por `snprintf` desde a rota pelo corpo (D8c): `Fase 2 · fungos no pulmão` com o pulmão em 2º |
+| PA-01 | pausa, título (y 72) | `PAUSA` | 5 | redesenho de 28/11; substitui a CT-53. 02/12: painel de 1040x600 (x 120 a 1160, y 60 a 660), texto de x 192 a 1088 (limite 56 caracteres) |
+| PA-02 | pausa, linha da fase (`UI_AMBER`, y 110): o número da ordem jogada e o órgão | `Fase %d · %s` | até 30 | redesenho de 28/11; montada por `snprintf` desde a rota pelo corpo (D8c): `Fase 2 · fungos no pulmão` com o pulmão em 2º |
 | PA-02a | o `%s` da PA-02 na fase do sangue | `bactérias no sangue` | 19 | redesenho de 28/11 |
 | PA-02b | o `%s` da PA-02 na fase das vias aéreas | `vírus nas vias aéreas` | 21 | redesenho de 28/11 |
 | PA-02c | o `%s` da PA-02 na fase do pulmão | `fungos no pulmão` | 16 | redesenho de 28/11 |
-| PA-03a | pausa, objetivo da Fase 1, linha 1 (y 124) | `Elimine as bactérias do sangue do Léo e derrote o chefe.` | 56 | redesenho de 28/11; 3.0 (01/12): o órgão termina no chefe |
+| PA-03a | pausa, objetivo da Fase 1, linha 1 (y 400) | `Elimine as bactérias do sangue do Léo e derrote o chefe.` | 56 | redesenho de 28/11; 3.0 (01/12): o órgão termina no chefe |
 | PA-03b | pausa, objetivo da Fase 1, linha 2 (y 140) | `<p:Gram+>: <wR:Ruptura>. <r:Gram->: <wD:Dissolução>. Resistente: <wS:Reserva>.` | 55 | redesenho de 28/11; mapeamento de arma do glossário (regra do jogo) |
 | PA-03c | pausa, objetivo da Fase 1, linha 3 (y 156) | `Leia antes de disparar. Ler todos vale <g:+15 pontos>.` | 50 | redesenho de 28/11; o 15 é o `IDENTIFICATION_BONUS` |
 | PA-03d | pausa, objetivo da Fase 2, linha 1 | `Elimine os vírus nas vias aéreas do Léo e derrote o chefe.` | 58 | redesenho de 28/11; 3.0 (01/12): o órgão termina no chefe |
@@ -831,9 +831,10 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | PA-03g | pausa, objetivo da Fase 3, linha 1 | `Elimine os fungos no pulmão do Léo e derrote o chefe.` | 53 | redesenho de 28/11; 3.0 (01/12): o órgão termina no chefe |
 | PA-03h | pausa, objetivo da Fase 3, linha 2 | `Antibiótico não tem alvo no fungo: use a <wF:Perfuração>.` | 52 | redesenho de 28/11 |
 | PA-03i | pausa, objetivo da Fase 3, linha 3 | `No bolor, mire na base da colônia, não na hifa.` | 47 | redesenho de 28/11; RT-18 |
-| PA-04a | pausa, lembrete de teclas, linha 1 (`UI_DIM`, y 180) | `[WASD] mover · [clique] dispara · [botão direito] lê` | 46 | redesenho de 28/11 |
-| PA-05 | pausa, segundo botão (x 328, y 222, ao lado do CONTINUAR em x 152) | `COMO JOGAR` | 10 | redesenho de 28/11; o mesmo literal da MN-01; de volta do como jogar, o foco cai nele |
-| PA-06 | pausa, rodapé (y 264) | `[esc] continua` | 12 | redesenho de 28/11; substitui a CT-54 |
+| PA-04a | pausa, lembrete de teclas, linha 1 (`UI_DIM`, y 600) | `[WASD] mover · [clique] dispara · [botão direito] lê` | 46 | redesenho de 28/11 |
+| PA-05 | pausa, segundo botão (x 656, y 472, ao lado do CONTINUAR em x 304; a segunda fileira fica em y 536) | `COMO JOGAR` | 10 | redesenho de 28/11; o mesmo literal da MN-01; de volta do como jogar, o foco cai nele |
+| PA-06 | pausa, rodapé (y 642) | `[esc] continua` | 12 | redesenho de 28/11; substitui a CT-54 |
+| PA-07 | pausa, legenda do mapa (abaixo do órgão, y 366) | `desafio` · `descanso` · `item` · `chefe` · `você` | 7 / 8 / 4 / 5 / 4 | 02/12: os cinco glifos do minimapa da pausa (`draw_pause_legend`) |
 | CT-55 | — | `INICIAR` | — | varredura de 05/11; saiu em 30/11: o botão virou `JOGAR` e abre CASOS |
 | CT-56 | pausa/resultados, botão | `CONTINUAR` | 9 | varredura de 05/11 |
 | CT-57 | — | `NOVA PARTIDA` | — | varredura de 05/11; saiu em 30/11: a vitória volta ao menu e o game over escolhe o caso ou o menu |
@@ -1241,7 +1242,7 @@ Registro das telas de casos, opções, fichário, continuar e dos textos que pas
 | UI2-03 | menu, rodapé | `uma partida é um caso, do começo ao fim` · `[setas] trocam o caso · [enter] ou [esc] fecha` | 39 / 51 | 3.0, 30/11 |
 | UI2-04 | CASOS, cartões e rodapé | `CASOS` · `escolha o paciente` · `%d anos` · `melhor: %d` · `sem recorde ainda` · `vença os 3 casos` · `[setas] escolhem · [enter] abre a ficha · [esc] volta` · `os casos 1 a 3 estão abertos; o 4 abre com os três vencidos` · `abertura_%s` | 5 / 18 / 8 / 11 / 18 / 16 / 55 / 63 / 11 | 3.0, 30/11; `draw_cases` |
 | UI2-05 | OPÇÕES | `OPÇÕES` · `Música` · `Efeitos` · `Tela cheia` · `Tremor de tela` · `Velocidade do texto` · `%d%%` · `ligada` · `desligada` · `reduzido` · `lenta` · `normal` · `rápida` · `setas esquerda e direita ajustam · cima e baixo escolhem · [esc] volta e salva` | 6 / 6 / 7 / 10 / 14 / 19 / 4 / 6 / 9 / 8 / 5 / 6 / 6 / 75 | 3.0, 30/11; `draw_options` |
-| UI2-06 | FICHÁRIO | `FICHÁRIO` · `Agentes` · `Conversas` · `???` · `fichário vazio: leia e elimine ameaças` · `espécie ainda não observada` · `leia a forma com o scanner para abrir a primeira camada` · `sem anotação nesta camada` · `arma ainda não catalogada: a nota entra com o caso` · `nenhuma conversa ouvida ainda` · `a conversa escolhida volta na caixa de diálogo com [enter]` · `[setas] trocam aba e lista · [enter] relê · [esc] volta` · `[setas] trocam aba e lista · [esc] volta` | 8 / 7 / 8 / 3 / 39 / 26 / 57 / 26 / 52 / 29 / 53 / 53 / 40 | 3.0, 30/11; `draw_codex` |
+| UI2-06 | FICHÁRIO | `FICHÁRIO` · `Agentes` · `Conversas` · `???` · `fichário vazio: leia e elimine ameaças` · `espécie ainda não observada` · `leia mais uma camada com o scanner` · `forma` · `grupo e estrutura` · `comportamento` · `clínica e prevenção` · `arma ainda não catalogada: a nota entra com o caso` · `nenhuma conversa ouvida ainda` · `setas: lista · pgup/pgdn: texto · esc volta` · `[setas] trocam aba e lista · [esc] volta` | 8 / 7 / 9 / 3 / 38 / 27 / 34 / 5 / 17 / 13 / 19 / 50 / 29 / 43 / 40 | 3.0, 30/11; `draw_codex`; 02/12: a ficha mostra todas as camadas e a conversa inteira, com rolagem |
 | UI2-07 | CONTINUAR? | `CONTINUAR?` · `continues restantes: %d` · `continuar recomeça o órgão atual com a pontuação pela metade` · `os vitais do paciente voltam ao piso de 60` · `[enter] continua · [esc] recusa` | 10 / 22 / 62 / 42 / 28 | 3.0, 30/11; `draw_continue` |
 | UI2-08 | abertura dos casos 2 a 4 e conversa do hospital | `hospital_%s` · `Paciente: %s, %d anos.` · `Cidade: %s.` · `não informada` · `Órgão em foco: %s.` · `A equipe prepara o {Nanobô} para examinar o foco da infecção.` · `A conversa de abertura apresenta o caso; [enter] segue para o órgão.` | 11 / 21 / 11 / 13 / 17 / 59 / 61 | 3.0, 30/11; `start_opening` e `results_enter` |
 | UI2-09 | pausa, nome curto do órgão nos casos novos | `bactérias no intestino` · `malária no sangue` · `tuberculose no pulmão` | 21 / 17 / 22 | 3.0, 30/11; `phase_short_name` |
@@ -1404,10 +1405,10 @@ Spec de conteúdo de 01/12, §1 e §2. O segundo órgão entra na frente do órg
 | OR-37 | conversa `chefe_tb_linfonodo_fim`, fala 2 | `Necrose caseosa é o que a cápsula guardava por dentro.` | 54 | spec 01/12 §2 |
 | OR-38 | conversa `chefe_tb_linfonodo_fim`, fala 3 | `O mesmo esquema combinado, com adesão até o fim.` | 48 | spec 01/12 §2 |
 | OR-39 | Célula da pele · nome | `Célula da pele` | 14 | spec 01/12 §3; a derme da porta de entrada |
-| OR-40 | Célula da pele · tier 1 | `Célula da derme, entre as fibras de colágeno.` | 45 | spec 01/12 §3 |
-| OR-41 | Célula da pele · tier 2 | `Eucarionte com núcleo; não tem parede.` | 38 | spec 01/12 §3 |
-| OR-42 | Célula da pele · tier 3 | `Na porta de entrada, pode abrigar o T. cruzi.` | 45 | spec 01/12 §3 |
-| OR-43 | Célula da pele · tier 4 | `O chagoma é a inflamação da entrada; preserve a célula.` | 55 | spec 01/12 §3 |
+| OR-40 | Célula da pele · tier 1 | `Célula da derme, entre as fibras de colágeno. É uma das portas de entrada do T. cruzi no Chagas.` | 96 | spec 01/12 §3; 02/12: texto ampliado |
+| OR-41 | Célula da pele · tier 2 | `Eucarionte com núcleo e sem parede celular. Na porta de entrada, pode abrigar o parasita do Chagas.` | 99 | spec 01/12 §3; 02/12: texto ampliado |
+| OR-42 | Célula da pele · tier 3 | `Na porta de entrada, pode abrigar o T. cruzi. A inflamação local forma o chagoma na pele e dói.` | 95 | spec 01/12 §3; 02/12: texto ampliado |
+| OR-43 | Célula da pele · tier 4 | `O chagoma é a inflamação da entrada; preserve a célula. Feri-la custa vitais do paciente no jogo.` | 97 | spec 01/12 §3; 02/12: texto ampliado |
 
 
 ## 1.6 Fichário e balanceamento de 02/12
@@ -1430,10 +1431,10 @@ Spec de conteúdo de 01/12, §1 e §2. O segundo órgão entra na frente do órg
 | CH-22b | qualquer chefe: o corpo encosta no Nanobô | `o corpo do chefe fere: <x:perdi integridade>` | 40 | 02/12; o dano cai pela metade no 1º órgão |
 | OR-16 | cuspe caseoso acerta o Nanobô | `cuspe caseoso: <x:-8 de integridade>` | 32 | 02/12; agora é projétil de 180 px |
 | OR-17 | defesa ativa destrói o cuspe caseoso | `a defesa destruiu o cuspe caseoso` | 33 | 02/12 |
-| FX2-01 | ficha do êmbolo · o que era | `Coágulo que se solta da vegetação e viaja na corrente.` | 54 | 02/12; codex.c |
-| FX2-02 | ficha do êmbolo · composição | `Plaquetas, fibrina e bactérias presas umas nas outras.` | 54 | 02/12; codex.c |
-| FX2-03 | ficha do êmbolo · risco | `Leva a infecção a outro ponto do corpo; a corrente o carrega.` | 61 | 02/12; codex.c |
-| FX2-04 | ficha do êmbolo · tratamento | `Na endocardite, o êmbolo é uma complicação grave.` | 49 | 02/12; codex.c |
+| FX2-01 | ficha do êmbolo · o que era | `Coágulo que se solta da vegetação e viaja na corrente. Um trombo solto recebe o nome de êmbolo.` | 95 | 02/12; codex.c |
+| FX2-02 | ficha do êmbolo · composição | `Plaquetas, fibrina e bactérias presas umas nas outras. A fibrina vem do fibrinogênio pela trombina.` | 99 | 02/12; codex.c |
+| FX2-03 | ficha do êmbolo · risco | `Leva a infecção a outro ponto do corpo; a corrente o carrega. Pode atingir rins, baço e cérebro.` | 96 | 02/12; codex.c |
+| FX2-04 | ficha do êmbolo · tratamento | `Na endocardite, o êmbolo é uma complicação grave. Chegar à saída custa vitais no jogo da válvula.` | 97 | 02/12; codex.c |
 | EN-08a | `entrada_malaria_figado` · fala 1 | `Este é o fígado da Ana: os esporozoítos invadiram hepatócitos.` | 62 | 02/12; spec de conteúdo §1.3 |
 | EN-08b | `entrada_malaria_figado` · fala 2 | `O esquizonte hepático solta merozoítos em vesículas, os merossomos.` | 67 | 02/12; spec de conteúdo §1.3 |
 | EN-08c | `entrada_malaria_figado` · fala 3 | `A Cura radical age nas formas do fígado. Vou anotar!` | 52 | 02/12; spec de conteúdo §1.3 |
@@ -1446,8 +1447,9 @@ Spec de conteúdo de 01/12, §1 e §2. O segundo órgão entra na frente do órg
 | CT-01 | título da conversa no fichário | `Abertura · %s` | 13 | 02/12; conversation_title |
 | CT-02 | título da conversa no fichário | `Entrada · %s` | 12 | 02/12; conversation_title |
 | CT-03 | título da conversa no fichário | `Item · %s` | 9 | 02/12; conversation_title |
-| CT-04 | título da conversa no fichário | `Alta do órgão · %s` | 18 | 02/12; conversation_title |
-| CT-05 | título da conversa no fichário | `Chefe · %s · %s` | 15 | 02/12; conversation_title |
-| CT-06 | título da conversa no fichário | `Anotação %s` | 11 | 02/12; conversation_title |
+| CT-04 | título da conversa no fichário | `Hospital · %s` | 13 | 02/12; conversation_title |
+| CT-05 | título da conversa no fichário | `Chefe · %s (%s)` | 15 | 02/12; conversation_title |
+| CT-06 | título da conversa no fichário | `Anotação %s · %s` | 17 | 02/12; conversation_title |
 | CT-07 | título da conversa no fichário | `Alta · %s` | 9 | 02/12; conversation_title |
 | CT-08 | título da conversa no fichário | `Game over · %s` | 14 | 02/12; conversation_title |
+| CT-09 | nome do chefe no título da conversa | `Endocardite` · `Sincício` · `Aspergillus` · `Pseudomembrana` · `Esquizonte` · `Merossomo` · `Ninho` · `Chagoma` · `Granuloma` · `Linfonodo` | 11 / 9 / 11 / 13 / 11 / 9 / 5 / 7 / 9 / 9 | 02/12; conversation_title e `boss_title` |

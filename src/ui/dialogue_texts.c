@@ -680,7 +680,125 @@ static const char* organ_title(const char* key)
     return key;
 }
 
-// a aba Conversas mostra o titulo, nunca o id cru (02/12)
+// nome do chefe que o jogador ve no titulo da conversa, pela chave do orgao
+static const char* boss_title(const char* key)
+{
+    if (key == NULL)
+    {
+        return NULL;
+    }
+
+    if (strcmp(key, "leo_sangue") == 0)
+    {
+        return "Endocardite";
+    }
+
+    if (strcmp(key, "leo_vias") == 0)
+    {
+        return "Sincício";
+    }
+
+    if (strcmp(key, "leo_pulmao") == 0)
+    {
+        return "Aspergillus";
+    }
+
+    if (strcmp(key, "leo_intestino") == 0)
+    {
+        return "Pseudomembrana";
+    }
+
+    if (strcmp(key, "malaria") == 0)
+    {
+        return "Esquizonte";
+    }
+
+    if (strcmp(key, "malaria_figado") == 0)
+    {
+        return "Merossomo";
+    }
+
+    if (strcmp(key, "chagas") == 0)
+    {
+        return "Ninho";
+    }
+
+    if (strcmp(key, "chagas_entrada") == 0)
+    {
+        return "Chagoma";
+    }
+
+    if (strcmp(key, "tb") == 0)
+    {
+        return "Granuloma";
+    }
+
+    if (strcmp(key, "tb_linfonodo") == 0)
+    {
+        return "Linfonodo";
+    }
+
+    return NULL;
+}
+
+// tema de cada anotacao: o mesmo cabecalho que o card e o diario mostram
+static const char* note_title(const char* number)
+{
+    if (number == NULL)
+    {
+        return NULL;
+    }
+
+    if (strcmp(number, "1") == 0)
+    {
+        return "Coloração de Gram";
+    }
+
+    if (strcmp(number, "2") == 0)
+    {
+        return "Resistência e Reserva";
+    }
+
+    if (strcmp(number, "3") == 0)
+    {
+        return "Flagelo";
+    }
+
+    if (strcmp(number, "4") == 0)
+    {
+        return "Biofilme";
+    }
+
+    if (strcmp(number, "5") == 0)
+    {
+        return "Endotoxina";
+    }
+
+    if (strcmp(number, "6") == 0)
+    {
+        return "Vírus não é célula";
+    }
+
+    if (strcmp(number, "7") == 0)
+    {
+        return "Lisogênico e lítico";
+    }
+
+    if (strcmp(number, "8") == 0)
+    {
+        return "Organismo enfraquecido";
+    }
+
+    if (strcmp(number, "9") == 0)
+    {
+        return "Fungo";
+    }
+
+    return NULL;
+}
+
+// a aba Conversas mostra o titulo, nunca o id cru (02/12): com o nome do
+// chefe e o tema da anotacao, nenhuma conversa cai no "Conversa"
 const char* conversation_title(const char* id)
 {
     static char title[96];
@@ -704,7 +822,12 @@ const char* conversation_title(const char* id)
     }
     else if (strncmp(id, "hospital_", 9) == 0)
     {
-        snprintf(title, sizeof(title), "Alta do órgão · %s", organ_title(id + 9));
+        const char* key = id + 9;
+        bool whole_case = strcmp(key, "malaria") == 0 || strcmp(key, "chagas") == 0
+            || strcmp(key, "tb") == 0;
+
+        snprintf(title, sizeof(title), "Hospital · %s",
+            whole_case ? case_title(key) : organ_title(key));
     }
     else if (strncmp(id, "chefe_", 6) == 0)
     {
@@ -712,6 +835,7 @@ const char* conversation_title(const char* id)
         const char* start = id + 6;
         const char* end = strstr(start, "_inicio");
         const char* when = "início";
+        const char* boss;
 
         if (end == NULL)
         {
@@ -736,11 +860,27 @@ const char* conversation_title(const char* id)
             organ[n] = '\0';
         }
 
-        snprintf(title, sizeof(title), "Chefe · %s · %s", organ_title(organ), when);
+        boss = boss_title(organ);
+
+        if (boss == NULL)
+        {
+            boss = organ_title(organ);
+        }
+
+        snprintf(title, sizeof(title), "Chefe · %s (%s)", boss, when);
     }
     else if (strncmp(id, "anotacao_", 9) == 0)
     {
-        snprintf(title, sizeof(title), "Anotação %s", id + 9);
+        const char* theme = note_title(id + 9);
+
+        if (theme == NULL)
+        {
+            snprintf(title, sizeof(title), "Anotação %s", id + 9);
+        }
+        else
+        {
+            snprintf(title, sizeof(title), "Anotação %s · %s", id + 9, theme);
+        }
     }
     else if (strncmp(id, "alta_", 5) == 0)
     {
@@ -756,6 +896,30 @@ const char* conversation_title(const char* id)
     }
 
     return title;
+}
+
+int conversation_line_count(const char* id)
+{
+    const Conversation* conversation = conversation_find(id);
+
+    return conversation == NULL ? 0 : conversation->count;
+}
+
+const char* conversation_line_text(const char* id, int i, int* speaker)
+{
+    const Conversation* conversation = conversation_find(id);
+
+    if (conversation == NULL || i < 0 || i >= conversation->count)
+    {
+        return NULL;
+    }
+
+    if (speaker != NULL)
+    {
+        *speaker = (int)conversation->lines[i].speaker;
+    }
+
+    return conversation->lines[i].text;
 }
 
 const Conversation* conversation_find(const char* id)
