@@ -25,6 +25,7 @@ Regras gerais:
 | Nanobô animado (384×192, 4 direções × 8 quadros de 48×48) | Jogador e Nanobô do menu | `assets/sprites/nanobo_spritesheet.png` |
 | Ícone do Nanobô (16×16) | HUD, barra de integridade | `assets/sprites/icone_nanobo.png` |
 | Ícones do mapa (96×24) | Minimapa (linha 1, 8×8) e mapa da pausa (linha 0, 16×16): entrada, desafio, descanso, item, chefe e porta; gerado por `../Nanobo-testes/gerar_icones_mapa.lua` (02/12) | `assets/sprites/icones_mapa.png` |
+| Dispositivos e itens de sala (48×16) | Kit de teste de G6PD (item, quadro 0) e posto de exame desligado/resultado normal (dispositivo, quadros 1 e 2), no fígado da malária; gerado por `../Nanobo-testes/gerar_dispositivos.lua` (02/12) | `assets/sprites/dispositivos.png` |
 | Coração pulsante (48×16, 3 quadros) | HUD, vitais do paciente | `assets/sprites/coracao_pulso.png` |
 | Barra de bateria (64×8) | Moldura da barra de integridade | `assets/sprites/barra_bateria.png` |
 | Barra de ECG (64×8) | Moldura da barra de vitais | `assets/sprites/barra_ecg.png` |
