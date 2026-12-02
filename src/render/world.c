@@ -405,8 +405,11 @@ static const char* room_kind_toast(const char* message)
         return message;
     }
 
-    // entrada na sala: o primeiro aviso e a instrucao do desafio
-    if (message != NULL && message != puzzle_room_source && room != puzzle_room_index)
+    // entrada na sala: so a instrucao do desafio ganha o prefixo, nunca um aviso
+    // de dano que chegue antes (QA de 02/12)
+    if (message != NULL && message != puzzle_room_source && room != puzzle_room_index
+        && level_puzzle_instruction(room) != NULL
+        && strcmp(message, level_puzzle_instruction(room)) == 0)
     {
         snprintf(puzzle_room_toast, sizeof(puzzle_room_toast), "desafio: %s", message);
         puzzle_room_source = message;

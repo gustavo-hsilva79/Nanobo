@@ -64,6 +64,7 @@ bool level_room_locked(int room);
 bool level_room_contained(int room);
 bool level_room_visited(int room);
 void level_set_puzzle_solved(int room);
+const char* level_puzzle_instruction(int room);   // NULL fora de sala de puzzle
 void level_contain_room(int room);                    // QA: a sala cai contida
 bool level_door_open(int room, int row, int col);
 bool level_valve_open(int room, int row, int col);   // ritmo heart_period(patient_vitals)

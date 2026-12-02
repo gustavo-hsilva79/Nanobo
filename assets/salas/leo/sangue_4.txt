@@ -2,7 +2,7 @@ sala: leo_sangue_4
 grade: 3 0
 tipo: puzzle
 alvo: 45
-encontros: 1=A 2=C
+encontros: 1=A 2=A
 corrente: > 40
 puzzle: gram
 ---

@@ -1615,6 +1615,17 @@ static const char* puzzle_instruction(int puzzle)
     }
 }
 
+// a instrucao da sala de puzzle, para o aviso "desafio:" reconhecer so ela (QA de 02/12)
+const char* level_puzzle_instruction(int room)
+{
+    if (room_index(room) == -1 || rooms[room].type != ROOM_PUZZLE)
+    {
+        return NULL;
+    }
+
+    return puzzle_instruction(rooms[room].puzzle);
+}
+
 static void enter_room(int room)
 {
     if (room_index(room) == -1)
