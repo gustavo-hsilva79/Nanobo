@@ -538,10 +538,16 @@ void case_open(CaseId c)
 }
 
 // ---------------------------------------------------------------
-// OPCOES (3.0): 5 linhas, setas mudam e esc grava
+// OPCOES (3.0): 7 linhas, setas mudam e esc grava; a roda de armas entrou em
+// 02/12 com as duas linhas do fim
 // ---------------------------------------------------------------
 
 static int options_focus = 0;
+
+// a tela tem 7 linhas desde a roda de armas (02/12); o passo do layout (64)
+// nao cabe no painel, entao ela usa 56 px
+#define OPTIONS_ROWS 7
+#define OPTIONS_ROW_SPACING 56.0f
 
 void options_enter(void)
 {
@@ -553,14 +559,14 @@ void options_enter(void)
 static void options_row_rect(int row, float* x, float* y, float* w, float* h)
 {
     *x = (float)OPTIONS_PANEL_X + 24.0f;
-    *y = (float)OPTIONS_ROW_Y0 + (float)row * (float)OPTIONS_ROW_STEP;
+    *y = (float)OPTIONS_ROW_Y0 + (float)row * OPTIONS_ROW_SPACING;
     *w = (float)OPTIONS_PANEL_W - 48.0f;
     *h = 48.0f;
 }
 
 void options_move(int step)
 {
-    options_focus = (options_focus + step + 5) % 5;
+    options_focus = (options_focus + step + OPTIONS_ROWS) % OPTIONS_ROWS;
 }
 
 void options_adjust(int step)
@@ -592,6 +598,15 @@ void options_adjust(int step)
             options.reduced_shake = step > 0;
             break;
 
+        // roda de armas (02/12): segurar ou alternar, e desacelerar ou pausar
+        case 5:
+            options.wheel_toggle = step > 0;
+            break;
+
+        case 6:
+            options.wheel_pause = step > 0;
+            break;
+
         default:
             options.text_speed = options.text_speed + step;
             options.text_speed = options.text_speed < 0 ? 0
@@ -604,7 +619,7 @@ bool options_click(float x, float y)
 {
     int row;
 
-    for (row = 0; row < 5; row++)
+    for (row = 0; row < OPTIONS_ROWS; row++)
     {
         float rx;
         float ry;
@@ -633,12 +648,14 @@ void options_leave(void)
 
 void draw_options(void)
 {
-    static const char* labels[5] = {
+    static const char* labels[OPTIONS_ROWS] = {
         "Música",
         "Efeitos",
         "Tela cheia",
         "Tremor de tela",
-        "Velocidade do texto"
+        "Velocidade do texto",
+        "Roda de armas",
+        "Tempo na roda"
     };
     char value[32];
     int count;
@@ -658,7 +675,7 @@ void draw_options(void)
     draw_panel((float)OPTIONS_PANEL_X, (float)OPTIONS_PANEL_Y, (float)OPTIONS_PANEL_W,
         (float)OPTIONS_PANEL_H, UI_INK, UI_FRAME);
 
-    for (row = 0; row < 5; row++)
+    for (row = 0; row < OPTIONS_ROWS; row++)
     {
         float rx;
         float ry;
@@ -701,6 +718,16 @@ void draw_options(void)
         else if (row == 3)
         {
             snprintf(value, sizeof(value), "%s", options.reduced_shake ? "reduzido" : "ligado");
+        }
+        else if (row == 5)
+        {
+            // a linha documenta o custo do alternar: o toque deixa de voltar
+            snprintf(value, sizeof(value), "%s", options.wheel_toggle
+                ? "alternar: sem volta-rápida" : "segurar: toque volta");
+        }
+        else if (row == 6)
+        {
+            snprintf(value, sizeof(value), "%s", options.wheel_pause ? "pausar" : "desacelerar");
         }
         else
         {

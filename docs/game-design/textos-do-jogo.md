@@ -1472,3 +1472,26 @@ Spec de conteúdo de 01/12, §1 e §2. O segundo órgão entra na frente do órg
 | CIC-02 | primeira vez que a valva aórtica (S) fecha na cara do Nanobô, na partida | `valva aórtica: abre quando o ventrículo contrai. entre na sístole` | 65 | 02/12; design §"Textos", `valve_consolidation` (gameplay.c) |
 | CIC-03 | tiro na vegetação coberta pela cúspide, uma vez por luta | `na sístole a cúspide cobre a vegetação: atire na diástole` | 57 | 02/12; design §"Chefe (vegetação)", `vegetation_hit` (boss.c) |
 | CIC-04 | aviso ao entrar na sala antes do chefe (cabeçalho `aviso:` de `sangue_5.txt`) | `a valva com vegetação está adiante: ela não fecha direito` | 57 | 02/12; design §"Progressão nas salas de sangue do Léo" |
+
+## Roda de armas (02/12)
+
+A roda complementa as teclas 1–4 e mostra, por fatia, o ícone, o nome e a tecla da **Arma** do órgão; o painel abaixo da roda mostra o mecanismo da Arma destacada e o estado da recarga. Nenhuma linha nomeia o alvo (`Gram+`, espécie, "funciona em") e nenhuma fatia é ordenada por probabilidade. As linhas têm no máximo 34 caracteres e saem de `codex_weapon_text()` (`src/ui/codex.c`), encurtadas em `wheel_mechanism_text()` (`src/gameplay/gameplay.c`).
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| RD-01 | roda, mecanismo da Ruptura | `rompe a parede` | 14 | 02/12; `wheel_mechanism_text` |
+| RD-02 | roda, mecanismo da Dissolução | `dissolve a membrana externa` | 28 | 02/12; `wheel_mechanism_text` |
+| RD-03 | roda, mecanismo da Reserva | `mata a resistente` | 17 | 02/12; `wheel_mechanism_text` |
+| RD-04 | roda, mecanismo da Neutralização | `anticorpo: prende o vírus livre` | 31 | 02/12; `wheel_mechanism_text` |
+| RD-05 | roda, mecanismo do Ataque T | `destrói a célula infectada lida` | 32 | 02/12; `wheel_mechanism_text` |
+| RD-06 | roda, mecanismo da Perfuração | `abre poros no fungo` | 19 | 02/12; `wheel_mechanism_text` |
+| RD-07 | roda, mecanismo do Bisturi | `corta fibrina e hifas` | 21 | 02/12; `wheel_mechanism_text` |
+| RD-08 | roda, mecanismo do Espectro estreito | `poupa a microbiota` | 18 | 02/12; `wheel_mechanism_text` |
+| RD-09 | roda, mecanismo do Esquizonticida | `age no esquizonte` | 17 | 02/12; `wheel_mechanism_text` |
+| RD-10 | roda, mecanismo da Cura radical | `atinge o hipnozoíto` | 19 | 02/12; `wheel_mechanism_text` |
+| RD-11 | roda, mecanismo do Tripanocida | `age no tripomastigota` | 20 | 02/12; `wheel_mechanism_text` |
+| RD-12 | roda, mecanismo do Combinado | `4 doses combinadas` | 18 | 02/12; `wheel_mechanism_text` |
+| RD-13 | OPÇÕES, linha da roda e o custo do alternar | `Roda de armas` · `segurar: toque volta` · `alternar: sem volta-rápida` | 13 / 20 / 25 | 02/12; `draw_options` |
+| RD-14 | OPÇÕES, tempo na roda | `Tempo na roda` · `desacelerar` · `pausar` | 13 / 12 / 7 | 02/12; `draw_options` |
+| RD-15 | roda, estado da recarga abaixo do mecanismo | `reserva %d de %d` · `pronto` · `recarga` | 16 / 6 / 7 | 02/12; `draw_wheel` |
+| RD-16 | arquivo de opções (não desenhado) | `roda` · `roda_tempo` | 4 / 10 | 02/12; formato do arquivo em `options.c` |
