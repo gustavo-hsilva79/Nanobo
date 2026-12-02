@@ -725,6 +725,8 @@ static bool tile_solid(int room, int row, int col)
     }
 }
 
+static bool tile_is_valve_grace(int room, int row, int col);
+
 bool point_in_solid(float x, float y)
 {
     int room = level_room_at(x, y);
@@ -739,6 +741,12 @@ bool point_in_solid(float x, float y)
     col = (int)floorf((x - level_room_origin_x(room)) / (float)TILE);
     row = (int)floorf((y - level_room_origin_y(room)) / (float)TILE);
 
+    // a valvula tolerada do nanobo deixa o centro dele passar (02/12)
+    if (x == player.x && y == player.y && tile_is_valve_grace(room, row, col))
+    {
+        return false;
+    }
+
     return tile_solid(room, row, col);
 }
 
@@ -751,7 +759,84 @@ static bool circle_hits_rect(float x, float y, float r, float x0, float y0, floa
     return (x - nx) * (x - nx) + (y - ny) * (y - ny) < r * r;
 }
 
-bool circle_hits_solid(float x, float y, float r)
+// a valvula que fecha em cima do nanobo nao pode prendê-lo (02/12): o tile que
+// ele cobria quando ela fechou fica tolerado ate o circulo sair dele, e o
+// empurrao nao o joga na parede vizinha. a marca so nasce com o centro dentro
+// do tile, entao a valvula fechada continua solida para quem chega de fora
+static int valve_grace_room = -1;
+static int valve_grace_row = -1;
+static int valve_grace_col = -1;
+
+static bool player_in_valve_grace(void)
+{
+    float ox;
+    float oy;
+
+    if (valve_grace_room == -1)
+    {
+        return false;
+    }
+
+    ox = level_room_origin_x(valve_grace_room);
+    oy = level_room_origin_y(valve_grace_room);
+
+    return circle_hits_rect(player.x, player.y, (float)PLAYER_RADIUS,
+        ox + (float)valve_grace_col * (float)TILE,
+        oy + (float)valve_grace_row * (float)TILE,
+        ox + (float)(valve_grace_col + 1) * (float)TILE,
+        oy + (float)(valve_grace_row + 1) * (float)TILE);
+}
+
+static bool tile_is_valve_grace(int room, int row, int col)
+{
+    return valve_grace_room == room && valve_grace_row == row
+        && valve_grace_col == col && player_in_valve_grace();
+}
+
+static void refresh_valve_grace(void)
+{
+    int room;
+    int row;
+    int col;
+    float ox;
+    float oy;
+
+    if (valve_grace_room != -1)
+    {
+        if (player_in_valve_grace())
+        {
+            return;
+        }
+
+        valve_grace_room = -1;
+        valve_grace_row = -1;
+        valve_grace_col = -1;
+    }
+
+    room = level_room_at(player.x, player.y);
+
+    if (room_index(room) == -1)
+    {
+        return;
+    }
+
+    ox = level_room_origin_x(room);
+    oy = level_room_origin_y(room);
+    col = (int)floorf((player.x - ox) / (float)TILE);
+    row = (int)floorf((player.y - oy) / (float)TILE);
+
+    if (row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS
+        || rooms[room].grid[row][col] != 'V' || level_valve_open(room, row, col))
+    {
+        return;
+    }
+
+    valve_grace_room = room;
+    valve_grace_row = row;
+    valve_grace_col = col;
+}
+
+static bool circle_hits_solid_ex(float x, float y, float r, bool player_circle)
 {
     int room = level_room_at(x, y);
     float ox;
@@ -792,6 +877,11 @@ bool circle_hits_solid(float x, float y, float r)
                 continue;
             }
 
+            if (player_circle && tile_is_valve_grace(room, row, col))
+            {
+                continue;
+            }
+
             tx = ox + (float)col * (float)TILE;
             ty = oy + (float)row * (float)TILE;
 
@@ -803,6 +893,11 @@ bool circle_hits_solid(float x, float y, float r)
     }
 
     return false;
+}
+
+bool circle_hits_solid(float x, float y, float r)
+{
+    return circle_hits_solid_ex(x, y, r, false);
 }
 
 // tira o circulo de dentro de um retangulo pelo caminho mais curto
@@ -925,11 +1020,20 @@ static bool nearest_free_tile(int room, float x, float y, float r,
 void push_out_of_solids(float* x, float* y, float r)
 {
     int pass;
+    bool player_circle;
 
     if (!isfinite(*x) || !isfinite(*y))
     {
         *x = level_room_origin_x(current_room) + (float)ROOM_PX_W / 2.0f;
         *y = level_room_origin_y(current_room) + (float)ROOM_PX_H / 2.0f;
+    }
+
+    // quem passa as coordenadas do nanobo tem a valvula tolerada do 02/12
+    player_circle = *x == player.x && *y == player.y && r == (float)PLAYER_RADIUS;
+
+    if (player_circle)
+    {
+        refresh_valve_grace();
     }
 
     // centro dentro de parede: o empurrao por tile andaria de lado ao longo da
@@ -978,7 +1082,7 @@ void push_out_of_solids(float* x, float* y, float r)
             continue;
         }
 
-        if (!circle_hits_solid(*x, *y, r))
+        if (!circle_hits_solid_ex(*x, *y, r, player_circle))
         {
             return;
         }
@@ -1007,6 +1111,11 @@ void push_out_of_solids(float* x, float* y, float r)
                     continue;
                 }
 
+                if (player_circle && tile_is_valve_grace(room, row, col))
+                {
+                    continue;
+                }
+
                 tx = ox + (float)col * (float)TILE;
                 ty = oy + (float)row * (float)TILE;
                 push_out_of_rect(x, y, r, tx, ty, tx + (float)TILE, ty + (float)TILE);
@@ -1016,7 +1125,7 @@ void push_out_of_solids(float* x, float* y, float r)
 
     // tres voltas nao bastaram (canto fundo ou parede dupla): o centro do tile
     // livre mais perto e o unico lugar garantido fora dos solidos
-    if (circle_hits_solid(*x, *y, r) || level_room_at(*x, *y) == -1)
+    if (circle_hits_solid_ex(*x, *y, r, player_circle) || level_room_at(*x, *y) == -1)
     {
         float nx = *x;
         float ny = *y;
@@ -1872,52 +1981,6 @@ int level_current_room(void)
     return current_room;
 }
 
-// a valvula so deixa passar no sentido da corrente da sala
-static void enforce_valve_direction(float dt)
-{
-    int room = current_room;
-    int col;
-    int row;
-    float flow_x;
-    float flow_y;
-    float dot;
-
-    if (room_index(room) == -1)
-    {
-        return;
-    }
-
-    col = (int)floorf((player.x - level_room_origin_x(room)) / (float)TILE);
-    row = (int)floorf((player.y - level_room_origin_y(room)) / (float)TILE);
-
-    if (row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS
-        || rooms[room].grid[row][col] != 'V' || !level_valve_open(room, row, col))
-    {
-        return;
-    }
-
-    flow_x = rooms[room].current_vx;
-    flow_y = rooms[room].current_vy;
-
-    // sala sem corrente: a valvula aponta para a proxima sala na ordem do orgao
-    if (flow_x == 0.0f && flow_y == 0.0f && room + 1 < room_count)
-    {
-        flow_x = (float)(rooms[room + 1].gx - rooms[room].gx);
-        flow_y = (float)(rooms[room + 1].gy - rooms[room].gy);
-    }
-
-    dot = player.vx * flow_x + player.vy * flow_y;
-
-    if (dot < 0.0f)
-    {
-        player.x = player.x - player.vx * dt;
-        player.y = player.y - player.vy * dt;
-
-        // o recuo da valvula tambem respeita parede e porta fechada (QA de 01/12)
-        push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
-    }
-}
-
 static void position_player_at_door(int from, int to)
 {
     float ox = level_room_origin_x(to);
@@ -2013,8 +2076,6 @@ void level_update(float dt)
     {
         return;
     }
-
-    enforce_valve_direction(dt);
 
     // sala de combate travada sem ameaca: contida, as portas abrem e ela nunca
     // mais trava. puzzle espera level_set_puzzle_solved; chefe, level_contain_room

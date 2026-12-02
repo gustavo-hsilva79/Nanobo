@@ -2,7 +2,7 @@ sala: malaria_6
 grade: 3 1
 tipo: combate
 alvo: 45
-encontros: 1=A 2=B 3=C 4=D
+encontros: 1=A 2=E 3=C 4=D
 corrente: v 40
 ---
 ##################DDDD##################

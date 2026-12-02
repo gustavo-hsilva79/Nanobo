@@ -32,8 +32,15 @@
 // o tripomastigota corre para a celula do musculo
 #define INTERCEPT_SPEED 55.0f
 
-// ninho formado e nenhum tripomastigota livre: a sala recomeca depois disso
+// o ninho formado e nenhum tripomastigota livre: um ninho rompe depois disso
 #define INTERCEPT_NEST_RESET_TIME 3.0f
+
+// a distancia do estouro ate a celula: fora do alcance do encosto, para o
+// tripomastigota livre ter a volta inteira e o jogador poder interceptar (02/12)
+#define INTERCEPT_ESCAPE 96.0f
+
+// vitais que o paciente perde quando um ninho rompe sem tratamento
+#define INTERCEPT_BURST_VITALS 10.0f
 
 // a ponta do pilus e fina: o Bisturi precisa passar perto da linha
 #define PILUS_CUT_RADIUS 8.0f
@@ -64,8 +71,11 @@ static int hidden_charges = 0;
 static bool hidden_invalid = false;
 static float hidden_spent_timer = 0.0f;
 
-// o ninho do interceptar sem tripomastigota livre: tempo ate recomecar a sala
+// o ninho do interceptar sem tripomastigota livre: tempo ate um ninho romper
 static float intercept_nest_timer = 0.0f;
+
+// idade de cada ninho (indice do agente): o mais antigo e o que rompe
+static float intercept_nest_age[MAX_AGENTS];
 
 // ponte de plasmidio
 static int plasmid_donor = -1;
@@ -189,6 +199,16 @@ void puzzle_reset(void)
     hidden_invalid = false;
     hidden_spent_timer = 0.0f;
     intercept_nest_timer = 0.0f;
+
+    {
+        int i;
+
+        for (i = 0; i < MAX_AGENTS; i++)
+        {
+            intercept_nest_age[i] = 0.0f;
+        }
+    }
+
     cycle_timer = 0.0f;
     cycle_invalid = false;
     station_reset();
@@ -963,8 +983,103 @@ static void intercept_nest(int index, int cell)
     agents[index].dx = 0.0f;
     agents[index].dy = 0.0f;
     agents[index].stage_timer = 10.0f;
+    intercept_nest_age[index] = 0.0f;
     gameplay_sfx(SFX_EVENT_WARNING);
     show_feedback("um ninho se formou na célula do músculo");
+}
+
+// ninho sem nenhum livre: o mais antigo rompe e o tripomastigota dele escapa de
+// novo, fora do alcance da celula, para o jogador interceptar. a sala nao
+// recomeca (decisao do dono, 02/12)
+static void burst_oldest_nest(void)
+{
+    int i;
+    int oldest = -1;
+    float x;
+    float y;
+    float radius;
+    float escape_gap;
+    int k;
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        if (!agents[i].active || agents[i].species != SPECIES_TRYPANOSOMA
+            || agents[i].stage != STAGE_HIDDEN)
+        {
+            continue;
+        }
+
+        if (oldest == -1 || intercept_nest_age[i] > intercept_nest_age[oldest])
+        {
+            oldest = i;
+        }
+    }
+
+    if (oldest == -1)
+    {
+        return;
+    }
+
+    x = agents[oldest].x;
+    y = agents[oldest].y;
+    radius = agent_radius(oldest);
+    escape_gap = radius + (float)CELL_RADIUS + 4.0f;
+
+    agents[oldest].stage = STAGE_FREE;
+    agents[oldest].host_cell = -1;
+    agents[oldest].stage_timer = 0.0f;
+    agents[oldest].ai_state = AI_WANDER;
+    agents[oldest].direction_timer = 0.0f;
+    intercept_nest_age[oldest] = 0.0f;
+
+    for (k = 0; k < 8; k++)
+    {
+        float angle = (float)k * 0.7853982f;
+        float ex = x + cosf(angle) * INTERCEPT_ESCAPE;
+        float ey = y + sinf(angle) * INTERCEPT_ESCAPE;
+        float cell_gap = 1.0e30f;
+        int c;
+
+        if (circle_hits_solid(ex, ey, radius))
+        {
+            continue;
+        }
+
+        // longe de toda celula: encostar de novo no mesmo quadro seria nao
+        // ter escapado (a sala tem mais de uma celula)
+        for (c = 0; c < agents_total(); c++)
+        {
+            float ddx;
+            float ddy;
+            float d;
+
+            if (!agents[c].active || agents[c].species != SPECIES_CELL)
+            {
+                continue;
+            }
+
+            ddx = ex - agents[c].x;
+            ddy = ey - agents[c].y;
+            d = ddx * ddx + ddy * ddy;
+
+            if (d < cell_gap)
+            {
+                cell_gap = d;
+            }
+        }
+
+        if (cell_gap > escape_gap * escape_gap)
+        {
+            agents[oldest].x = ex;
+            agents[oldest].y = ey;
+            break;
+        }
+    }
+
+    patient_vitals = fmaxf(patient_vitals - INTERCEPT_BURST_VITALS, 0.0f);
+    gameplay_sfx(SFX_EVENT_WARNING);
+    show_feedback("um ninho rompeu: um tripomastigota escapou de novo");
+    intercept_nest_timer = 0.0f;
 }
 
 // ---------------------------------------------------------------
@@ -1292,6 +1407,7 @@ static void update_intercept(float dt)
         if (agents[i].stage == STAGE_HIDDEN)
         {
             nest_count = nest_count + 1;
+            intercept_nest_age[i] = intercept_nest_age[i] + dt;
         }
         else if (agents[i].stage == STAGE_FREE)
         {
@@ -1299,15 +1415,15 @@ static void update_intercept(float dt)
         }
     }
 
-    // ninho sem nenhum livre para tratar: a sala recomeca, nunca trava de vez
+    // ninho sem nenhum livre para tratar: o mais antigo rompe e um
+    // tripomastigota escapa de novo; a sala nunca trava e nunca recomeca (02/12)
     if (free_count == 0 && nest_count > 0)
     {
         intercept_nest_timer = intercept_nest_timer + dt;
 
         if (intercept_nest_timer >= INTERCEPT_NEST_RESET_TIME)
         {
-            restart_room("um ninho ficou sem tratamento: a sala recomeçou", 0.0f);
-            return;
+            burst_oldest_nest();
         }
     }
     else

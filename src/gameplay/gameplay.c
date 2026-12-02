@@ -7326,6 +7326,8 @@ static void apply_currents(double dt)
     const RoomDef* def = level_room(level_current_room());
     float ox;
     float oy;
+    float flow;
+    float flow_scale;
     int row;
     int col;
     int i;
@@ -7333,6 +7335,15 @@ static void apply_currents(double dt)
     if (def == NULL || (def->current_vx == 0.0f && def->current_vy == 0.0f))
     {
         return;
+    }
+
+    // a corrente nunca vence o nanobo: no maximo 40% da velocidade dele no
+    // tile, contando o biofilme, e ele sempre tem para onde remar (02/12)
+    {
+        float cap = 0.4f * player.speed * player_slow_factor();
+
+        flow = sqrtf(def->current_vx * def->current_vx + def->current_vy * def->current_vy);
+        flow_scale = flow > cap ? cap / flow : 1.0f;
     }
 
     ox = level_room_origin_x(level_current_room());
@@ -7362,8 +7373,8 @@ static void apply_currents(double dt)
             if (player.x >= x0 && player.x < x1 && player.y >= y0 && player.y < y1
                 && !(first_organ_of_case() && phase_room_counts_threats(level_current_room())))
             {
-                player.x += def->current_vx * (float)dt;
-                player.y += def->current_vy * (float)dt;
+                player.x += def->current_vx * flow_scale * (float)dt;
+                player.y += def->current_vy * flow_scale * (float)dt;
             }
 
             for (i = 0; i < agents_count; i++)
