@@ -77,6 +77,11 @@ static float intercept_nest_timer = 0.0f;
 // idade de cada ninho (indice do agente): o mais antigo e o que rompe
 static float intercept_nest_age[MAX_AGENTS];
 
+// quem escapou do ninho que rompeu nao se aninha de novo por este tempo:
+// sem isso ele reencostava logo e o estouro custava vitais em sequencia
+#define INTERCEPT_ESCAPE_GRACE 2.0f
+static float intercept_escape_timer[MAX_AGENTS];
+
 // ponte de plasmidio
 static int plasmid_donor = -1;
 static int plasmid_neighbour[3];
@@ -206,6 +211,7 @@ void puzzle_reset(void)
         for (i = 0; i < MAX_AGENTS; i++)
         {
             intercept_nest_age[i] = 0.0f;
+            intercept_escape_timer[i] = 0.0f;
         }
     }
 
@@ -1031,6 +1037,7 @@ static void burst_oldest_nest(void)
     agents[oldest].ai_state = AI_WANDER;
     agents[oldest].direction_timer = 0.0f;
     intercept_nest_age[oldest] = 0.0f;
+    intercept_escape_timer[oldest] = INTERCEPT_ESCAPE_GRACE;
 
     for (k = 0; k < 8; k++)
     {
@@ -1360,6 +1367,13 @@ static void update_intercept(float dt)
         if (!agents[i].active || agents[i].species != SPECIES_TRYPANOSOMA
             || agents[i].stage != STAGE_FREE)
         {
+            continue;
+        }
+
+        // recem-escapado do ninho: foge livre ate a carencia acabar
+        if (intercept_escape_timer[i] > 0.0f)
+        {
+            intercept_escape_timer[i] = intercept_escape_timer[i] - dt;
             continue;
         }
 

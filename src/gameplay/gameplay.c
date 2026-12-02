@@ -9598,6 +9598,12 @@ static float trypanosoma_ai(int index, float dt)
 
     update_alert(index, dist, dt);
 
+    // no puzzle de interceptar o movimento continua o de antes (raia ia, 02/12)
+    if (puzzle_is(PUZZLE_INTERCEPT))
+    {
+        return bacillus_ai(index, dx, dy, dist, dt);
+    }
+
     if (a->ai_state == AI_ALERT)
     {
         vx = dx;
