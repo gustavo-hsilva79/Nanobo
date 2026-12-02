@@ -240,6 +240,104 @@ static const Encounter phase_seven_encounters[] =
     { 2, { { ROLE_MDR, 0.0f, 0.0f }, { ROLE_PARASITE_FREE, 60.0f, 0.0f } } }
 };
 
+// Figado (segundo orgao da malaria, spec de conteudo de 01/12 §1.3 e §3):
+// hipnozoitos dormentes e escondidos no hepatocito, o esquizonte hepatico (que
+// torna a celula hospedeira uma celula infectada) e merozoitos livres
+static const PhaseAgent phase_liver_agents[] =
+{
+    { SPECIES_PLASMODIUM, "Hipnozoíto", 1, -1, SHAPE_NONE },
+    { SPECIES_PLASMODIUM, "Hipnozoíto", 2, -1, SHAPE_NONE },
+    { SPECIES_PLASMODIUM, "Hipnozoíto", 3, 11, SHAPE_NONE },
+    { SPECIES_PLASMODIUM, "Hipnozoíto", 4, 12, SHAPE_NONE },
+    { SPECIES_PLASMODIUM, "Esquizonte", 5, 13, SHAPE_NONE },
+    { SPECIES_PLASMODIUM, "Merozoíto", 6, 0, SHAPE_NONE },
+    { SPECIES_PLASMODIUM, "Merozoíto", 7, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Hepatócito", 11, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Hepatócito", 12, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Hepatócito", 13, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Hepatócito", 14, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Hepatócito", 15, 0, SHAPE_NONE }
+};
+
+// A = hepatocito com hipnozoito + merozoito; B = esquizonte hepatico (o
+// hepatocito infectado) + hepatocito; C = 2 hipnozoitos dormentes; D =
+// merozoito sozinho; E = hepatocito com hipnozoito (puzzle); F = o dormente
+// sozinho (sala segura e teste)
+static const Encounter phase_liver_encounters[] =
+{
+    { 3, { { ROLE_CELL, -40.0f, 0.0f }, { ROLE_HOST_PARASITE, -40.0f, 0.0f },
+           { ROLE_PARASITE_FREE, 40.0f, 0.0f } } },
+    { 2, { { ROLE_INFECTED_CELL, -40.0f, 0.0f }, { ROLE_CELL, 40.0f, 0.0f } } },
+    { 2, { { ROLE_SPORE_DORMANT, -40.0f, 0.0f }, { ROLE_SPORE_DORMANT, 40.0f, 0.0f } } },
+    { 1, { { ROLE_PARASITE_FREE, 0.0f, 0.0f } } },
+    { 2, { { ROLE_CELL, 0.0f, 0.0f }, { ROLE_HOST_PARASITE, 0.0f, 0.0f } } },
+    { 1, { { ROLE_SPORE_DORMANT, 0.0f, 0.0f } } }
+};
+
+// Porta de entrada do Chagas (spec de conteudo de 01/12 §1.3 e §3): a derme
+// com celulas da pele, o macrofago infectado e os tripomastigotas livres
+static const PhaseAgent phase_entry_agents[] =
+{
+    { SPECIES_TRYPANOSOMA, "Ninho de amastigotas", 1, 11, SHAPE_NONE },
+    { SPECIES_TRYPANOSOMA, "Ninho de amastigotas", 2, 12, SHAPE_NONE },
+    { SPECIES_TRYPANOSOMA, "Tripomastigota", 3, 0, SHAPE_NONE },
+    { SPECIES_TRYPANOSOMA, "Tripomastigota", 4, 0, SHAPE_NONE },
+    { SPECIES_TRYPANOSOMA, "Tripomastigota", 5, 0, SHAPE_NONE },
+    { SPECIES_MACROPHAGE, "Macrófago infectado", 6, 0, SHAPE_NONE },
+    { SPECIES_TRYPANOSOMA, "Amastigota", 7, 6, SHAPE_NONE },
+    { SPECIES_CELL, "Célula da pele", 11, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Célula da pele", 12, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Célula da pele", 13, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Célula da pele", 14, 0, SHAPE_NONE }
+};
+
+// A = tripomastigota + celula; B = 2 tripomastigotas; C = macrofago infectado
+// + celula; D = ninho + tripomastigota (a celula que abriga o ninho entra
+// junto); E = tripomastigota sozinho; F = interceptar (2 livres e 2 celulas)
+static const Encounter phase_entry_encounters[] =
+{
+    { 2, { { ROLE_PARASITE_FREE, -40.0f, 0.0f }, { ROLE_CELL, 40.0f, 0.0f } } },
+    { 2, { { ROLE_PARASITE_FREE, -40.0f, -20.0f }, { ROLE_PARASITE_FREE, 40.0f, 20.0f } } },
+    { 2, { { ROLE_INFECTED_MACROPHAGE, 0.0f, 0.0f }, { ROLE_CELL, 60.0f, 0.0f } } },
+    { 3, { { ROLE_CELL, -40.0f, 0.0f }, { ROLE_HOST_PARASITE, -40.0f, 0.0f },
+           { ROLE_PARASITE_FREE, 40.0f, 0.0f } } },
+    { 1, { { ROLE_PARASITE_FREE, 0.0f, 0.0f } } },
+    { 4, { { ROLE_PARASITE_FREE, -60.0f, 0.0f }, { ROLE_PARASITE_FREE, 0.0f, 0.0f },
+           { ROLE_CELL, 40.0f, 40.0f }, { ROLE_CELL, -40.0f, 40.0f } } }
+};
+
+// Linfonodo hilar (segundo orgao da TB, spec de conteudo de 01/12 §1.3 e §3):
+// macrofagos com o bacilo escondido, bacilos livres e o MDR; a celula
+// endotelial forra o seio linfatico da arena
+static const PhaseAgent phase_node_agents[] =
+{
+    { SPECIES_MYCOBACTERIUM, "Bacilo de Koch", 1, 31, SHAPE_BACILLUS },
+    { SPECIES_MYCOBACTERIUM, "Bacilo de Koch", 2, 32, SHAPE_BACILLUS },
+    { SPECIES_MYCOBACTERIUM, "Bacilo de Koch", 3, 0, SHAPE_BACILLUS },
+    { SPECIES_MYCOBACTERIUM, "Bacilo de Koch", 4, 0, SHAPE_BACILLUS },
+    { SPECIES_MYCOBACTERIUM, "Bacilo MDR", 5, 0, SHAPE_BACILLUS },
+    { SPECIES_MACROPHAGE, "Macrófago", 31, 0, SHAPE_NONE },
+    { SPECIES_MACROPHAGE, "Macrófago", 32, 0, SHAPE_NONE },
+    { SPECIES_MACROPHAGE, "Macrófago", 33, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Célula endotelial", 11, 0, SHAPE_NONE },
+    { SPECIES_CELL, "Célula endotelial", 12, 0, SHAPE_NONE }
+};
+
+// A = macrofago com bacilo + bacilo livre; B = 2 macrofagos; C = MDR +
+// macrofago; D = 2 bacilos livres; E = estacao ZN (2 macrofagos com bacilo);
+// F = macrofago sozinho (sala de recompensa)
+static const Encounter phase_node_encounters[] =
+{
+    { 3, { { ROLE_MACROPHAGE, -40.0f, 0.0f }, { ROLE_HOST_PARASITE, -40.0f, 0.0f },
+           { ROLE_PARASITE_FREE, 40.0f, 0.0f } } },
+    { 2, { { ROLE_MACROPHAGE, -50.0f, 0.0f }, { ROLE_MACROPHAGE, 50.0f, 0.0f } } },
+    { 2, { { ROLE_MDR, 0.0f, 0.0f }, { ROLE_MACROPHAGE, 60.0f, 0.0f } } },
+    { 2, { { ROLE_PARASITE_FREE, -40.0f, 0.0f }, { ROLE_PARASITE_FREE, 40.0f, 0.0f } } },
+    { 4, { { ROLE_MACROPHAGE, -60.0f, 0.0f }, { ROLE_MACROPHAGE, 60.0f, 0.0f },
+           { ROLE_HOST_PARASITE, -60.0f, 0.0f }, { ROLE_HOST_PARASITE, 60.0f, 0.0f } } },
+    { 1, { { ROLE_MACROPHAGE, 0.0f, 0.0f } } }
+};
+
 // salas do Leo (Task 10): cinco salas, o chefe e o desvio opcional _d, uma
 // tela por sala, lidas por level_load_organ na ordem do arquivo
 static const char* const sangue_rooms[] =
@@ -324,6 +422,41 @@ static const char* const tb_rooms[] =
     "assets/salas/tb/tb_d.txt"
 };
 
+// segundo orgao dos casos 2 a 4 (spec de conteudo de 01/12, §1.4): seis salas e
+// o chefe, mais o desvio _d; os arquivos sao os que as salas ja desenharam
+static const char* const figado_rooms[] =
+{
+    "assets/salas/malaria/figado_1.txt",
+    "assets/salas/malaria/figado_2.txt",
+    "assets/salas/malaria/figado_3.txt",
+    "assets/salas/malaria/figado_4.txt",
+    "assets/salas/malaria/figado_5.txt",
+    "assets/salas/malaria/figado_6.txt",
+    "assets/salas/malaria/figado_d.txt"
+};
+
+static const char* const entrada_rooms[] =
+{
+    "assets/salas/chagas/entrada_1.txt",
+    "assets/salas/chagas/entrada_2.txt",
+    "assets/salas/chagas/entrada_3.txt",
+    "assets/salas/chagas/entrada_4.txt",
+    "assets/salas/chagas/entrada_5.txt",
+    "assets/salas/chagas/entrada_6.txt",
+    "assets/salas/chagas/entrada_d.txt"
+};
+
+static const char* const linfonodo_rooms[] =
+{
+    "assets/salas/tb/linfonodo_1.txt",
+    "assets/salas/tb/linfonodo_2.txt",
+    "assets/salas/tb/linfonodo_3.txt",
+    "assets/salas/tb/linfonodo_4.txt",
+    "assets/salas/tb/linfonodo_5.txt",
+    "assets/salas/tb/linfonodo_6.txt",
+    "assets/salas/tb/linfonodo_d.txt"
+};
+
 // quantas linhas a tabela tem, sem contar a mao
 #define ENCOUNTERS_OF(table) ((int)(sizeof(table) / sizeof(table[0])))
 
@@ -339,9 +472,10 @@ static const Encounter placeholder_encounters[] =
     { 1, { { ROLE_CELL, 0.0f, 0.0f } } }
 };
 
-// a ordem das fases e a ordem dos orgaos (0 sangue ... 6 tb); a rota do Leo
-// joga os quatro primeiros (phase_count() em gameplay.c). os orgaos 0 a 3 tem
-// as dungeons do Leo (Task 10); o nome do arquivo usa o nome curto do orgao
+// a ordem das fases e a ordem dos orgaos (0 sangue ... 9 linfonodo); a rota do
+// Leo joga os quatro primeiros (phase_count() em gameplay.c) e os casos 2 a 4
+// jogam o segundo orgao (7 a 9) e depois o de hoje. os orgaos 0 a 3 tem as
+// dungeons do Leo (Task 10); o nome do arquivo usa o nome curto do orgao
 // (assets/salas/leo/sangue_<n>.txt, vias, pulmao, intestino;
 // assets/salas/malaria/malaria_<n>.txt, chagas/chagas_<n>.txt, tb/tb_<n>.txt),
 // e os ids das conversas usam a key
@@ -376,14 +510,14 @@ const Phase phases[PHASE_COUNT] =
       "malaria", CASE_MALARIA, malaria_rooms,
       (int)(sizeof(malaria_rooms) / sizeof(malaria_rooms[0])),
       { LASER_SCHIZONTICIDE }, 1,
-      ITEM_RADICAL, LASER_RADICAL, BOSS_SCHIZONT,
+      ITEM_NONE, LASER_RADICAL, BOSS_SCHIZONT,
       "assets/sprites/tiles/malaria.png", 2 },
     { "Fase 6", phase_six_agents, (int)(sizeof(phase_six_agents) / sizeof(phase_six_agents[0])),
       phase_six_encounters, ENCOUNTERS_OF(phase_six_encounters),
       "chagas", CASE_CHAGAS, chagas_rooms,
       (int)(sizeof(chagas_rooms) / sizeof(chagas_rooms[0])),
       { LASER_TRYPANOCIDE }, 1,
-      ITEM_T_ATTACK, LASER_LYSE, BOSS_AMASTIGOTE_NEST,
+      ITEM_NONE, LASER_LYSE, BOSS_AMASTIGOTE_NEST,
       "assets/sprites/tiles/chagas.png", 3 },
     { "Fase 7", phase_seven_agents, (int)(sizeof(phase_seven_agents) / sizeof(phase_seven_agents[0])),
       phase_seven_encounters, ENCOUNTERS_OF(phase_seven_encounters),
@@ -391,16 +525,40 @@ const Phase phases[PHASE_COUNT] =
       (int)(sizeof(tb_rooms) / sizeof(tb_rooms[0])),
       { LASER_GRAM_POSITIVE, LASER_GRAM_NEGATIVE, LASER_RESERVE }, 3,
       ITEM_ZIEHL, LASER_COMBINED, BOSS_GRANULOMA,
-      "assets/sprites/tiles/tb.png", 4 }
+      "assets/sprites/tiles/tb.png", 4 },
+    // segundo orgao dos casos 2 a 4 (spec de conteudo de 01/12, §1.1): ele
+    // vem primeiro na run e entrega o item do caso; o orgao de hoje herda
+    { "Fase 8", phase_liver_agents, (int)(sizeof(phase_liver_agents) / sizeof(phase_liver_agents[0])),
+      phase_liver_encounters, ENCOUNTERS_OF(phase_liver_encounters),
+      "malaria_figado", CASE_MALARIA, figado_rooms,
+      (int)(sizeof(figado_rooms) / sizeof(figado_rooms[0])),
+      { LASER_SCHIZONTICIDE }, 1,
+      ITEM_RADICAL, LASER_RADICAL, BOSS_MEROSOME,
+      "assets/sprites/tiles/malaria_figado.png", 2 },
+    { "Fase 9", phase_entry_agents, (int)(sizeof(phase_entry_agents) / sizeof(phase_entry_agents[0])),
+      phase_entry_encounters, ENCOUNTERS_OF(phase_entry_encounters),
+      "chagas_entrada", CASE_CHAGAS, entrada_rooms,
+      (int)(sizeof(entrada_rooms) / sizeof(entrada_rooms[0])),
+      { LASER_TRYPANOCIDE }, 1,
+      ITEM_T_ATTACK, LASER_LYSE, BOSS_CHAGOMA,
+      "assets/sprites/tiles/chagas_entrada.png", 3 },
+    { "Fase 10", phase_node_agents, (int)(sizeof(phase_node_agents) / sizeof(phase_node_agents[0])),
+      phase_node_encounters, ENCOUNTERS_OF(phase_node_encounters),
+      "tb_linfonodo", CASE_TB, linfonodo_rooms,
+      (int)(sizeof(linfonodo_rooms) / sizeof(linfonodo_rooms[0])),
+      { LASER_GRAM_POSITIVE, LASER_GRAM_NEGATIVE, LASER_RESERVE }, 3,
+      ITEM_NONE, LASER_COMBINED, BOSS_CASEOUS_NODE,
+      "assets/sprites/tiles/tb_linfonodo.png", 4 }
 };
 
-// casos (spec §8-9): os pacientes 2 a 4 tiveram os nomes definidos na Task 14
+// casos (spec §8-9): os pacientes 2 a 4 tiveram os nomes definidos na Task 14;
+// cada um joga dois orgaos (o novo primeiro), sem tela de rota
 const CaseInfo cases[CASE_COUNT] =
 {
-    { "leo", "Léo Martins Ferreira", 16, "", 0, 4 },
-    { "malaria", "Ana Beatriz Souza", 15, "comunidade ribeirinha do Amazonas", 4, 1 },
-    { "chagas", "João Pedro Almeida", 17, "interior do Pará", 5, 1 },
-    { "tb", "Gabriel Rocha", 18, "São Paulo", 6, 1 }
+    { "leo", "Léo Martins Ferreira", 16, "", 0, 4, -1 },
+    { "malaria", "Ana Beatriz Souza", 15, "comunidade ribeirinha do Amazonas", 7, 2, 4 },
+    { "chagas", "João Pedro Almeida", 17, "interior do Pará", 8, 2, 5 },
+    { "tb", "Gabriel Rocha", 18, "São Paulo", 6, 2, 9 }
 };
 
 // o array nasce vazio: start_phase() preenche os slots da fase em cada run

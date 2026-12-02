@@ -238,6 +238,49 @@ static const DialogueLine chefe_tb_fim_lines[] =
     { SPEAKER_DOCTOR, "Seis meses no mínimo. Parar no meio seleciona resistentes." }
 };
 
+// segundo orgao dos casos 2 a 4 (spec de conteudo de 01/12, §2)
+static const DialogueLine chefe_malaria_figado_inicio_lines[] =
+{
+    { SPEAKER_DOCTOR, "O merossomo leva merozoítos do hepatócito ao sinusoide." },
+    { SPEAKER_DOCTOR, "Ele brota a cada 7 s: só com a membrana aberta as armas agem." },
+    { SPEAKER_NANOBO, "Cura radical na membrana aberta; o Esquizonticida vale metade." }
+};
+
+static const DialogueLine chefe_malaria_figado_fim_lines[] =
+{
+    { SPEAKER_NANOBO, "O merossomo caiu! Os merozoítos pararam de ir ao sangue." },
+    { SPEAKER_DOCTOR, "Boa: o fígado era o reservatório. Nenhum hipnozoíto pode ficar." },
+    { SPEAKER_DOCTOR, "A Cura radical age justamente nas formas hepáticas." }
+};
+
+static const DialogueLine chefe_chagas_entrada_inicio_lines[] =
+{
+    { SPEAKER_DOCTOR, "O chagoma é o nódulo onde o parasita entrou pela pele." },
+    { SPEAKER_DOCTOR, "Cada nódulo pede leitura e Ataque T; o núcleo, o Tripanocida." },
+    { SPEAKER_NANOBO, "E o anel inflamado fere a cada 5 s. Vou ficar longe!" }
+};
+
+static const DialogueLine chefe_chagas_entrada_fim_lines[] =
+{
+    { SPEAKER_NANOBO, "Chagoma contido! As amastigotas do nódulo caíram." },
+    { SPEAKER_DOCTOR, "Na pálpebra, esse inchaço é o sinal de Romaña." },
+    { SPEAKER_DOCTOR, "O benznidazol é melhor na fase aguda. Tratar agora é a chave." }
+};
+
+static const DialogueLine chefe_tb_linfonodo_inicio_lines[] =
+{
+    { SPEAKER_DOCTOR, "O linfonodo drena o foco do pulmão: é o complexo de Ghon." },
+    { SPEAKER_DOCTOR, "A cápsula fibrosa só cai com o Combinado, dose a dose." },
+    { SPEAKER_NANOBO, "Sem pausa longa, senão a cápsula regenera. Anotei!" }
+};
+
+static const DialogueLine chefe_tb_linfonodo_fim_lines[] =
+{
+    { SPEAKER_NANOBO, "Linfonodo contido! O complexo de Ghon ficou sem o dreno." },
+    { SPEAKER_DOCTOR, "Necrose caseosa é o que a cápsula guardava por dentro." },
+    { SPEAKER_DOCTOR, "O mesmo esquema combinado, com adesão até o fim." }
+};
+
 // cena no hospital entre os orgaos: 2 a 3 falas nos resultados
 static const DialogueLine hospital_leo_sangue_lines[] =
 {
@@ -449,6 +492,12 @@ static const Conversation conversations[] =
     CONVERSATION_ROW(chefe_chagas_fim)
     CONVERSATION_ROW(chefe_tb_inicio)
     CONVERSATION_ROW(chefe_tb_fim)
+    CONVERSATION_ROW(chefe_malaria_figado_inicio)
+    CONVERSATION_ROW(chefe_malaria_figado_fim)
+    CONVERSATION_ROW(chefe_chagas_entrada_inicio)
+    CONVERSATION_ROW(chefe_chagas_entrada_fim)
+    CONVERSATION_ROW(chefe_tb_linfonodo_inicio)
+    CONVERSATION_ROW(chefe_tb_linfonodo_fim)
     CONVERSATION_ROW(hospital_leo_sangue)
     CONVERSATION_ROW(hospital_leo_vias)
     CONVERSATION_ROW(hospital_leo_pulmao)

@@ -10,10 +10,10 @@
 // binaria ocupa as vagas seguintes, uma por filha (#217)
 #define MAX_AGENTS 24  // so a sala atual (spec §5.2)
 
-// orgaos do 3.0 (contrato, 29/11): 0 sangue, 1 vias, 2 pulmao, 3 intestino,
-// 4 malaria, 5 chagas, 6 tb. ate as Tasks 4/10 ligarem os casos, a rota joga
-// so os tres primeiros: phase_count() continua devolvendo ROUTE_PHASES (3)
-#define PHASE_COUNT 7  // orgaos: 0 sangue, 1 vias, 2 pulmao, 3 intestino, 4 malaria, 5 chagas, 6 tb
+// orgaos do 3.0: 0 sangue, 1 vias, 2 pulmao, 3 intestino, 4 malaria,
+// 5 chagas, 6 tb, 7 figado, 8 porta de entrada, 9 linfonodo; os tres ultimos
+// sao o segundo orgao dos casos 2 a 4 (spec de conteudo de 01/12, §1.1)
+#define PHASE_COUNT 10  // orgaos: 0 sangue, 1 vias, 2 pulmao, 3 intestino, 4 malaria, 5 chagas, 6 tb, 7 figado, 8 porta de entrada, 9 linfonodo
 
 // mundo do 3.0: grade de ate 4x3 salas de 640x320
 #define WORLD_W 2560   // grade de ate 4x3 salas de 640x320
@@ -125,7 +125,8 @@ typedef enum { ITEM_NONE, ITEM_SCALPEL, ITEM_T_ATTACK, ITEM_PERFORATE, ITEM_NARR
 
 // chefe de cada orgao, na ordem dos orgaos
 typedef enum { BOSS_VEGETATION, BOSS_SYNCYTIUM, BOSS_ASPERGILLUS, BOSS_PSEUDOMEMBRANE,
-               BOSS_SCHIZONT, BOSS_AMASTIGOTE_NEST, BOSS_GRANULOMA, BOSS_COUNT } BossKind;
+               BOSS_SCHIZONT, BOSS_AMASTIGOTE_NEST, BOSS_GRANULOMA,
+               BOSS_MEROSOME, BOSS_CHAGOMA, BOSS_CASEOUS_NODE, BOSS_COUNT } BossKind;
 
 // quantos projeteis podem existir ao mesmo tempo
 #define MAX_PROJECTILES 4
@@ -283,9 +284,10 @@ extern const char* const gametocyte_name;
 extern const char* const infected_macrophage_name;
 extern const char* const mdr_bacillus_name;
 
-// ficha do caso: paciente, idade, cidade e a faixa de orgaos que ele joga
+// ficha do caso: paciente, idade, cidade e a faixa de orgaos que ele joga; o
+// segundo orgao dos casos 2 a 4 fica em organ_second (-1 nos outros)
 typedef struct { const char* key; const char* patient; int age; const char* city;
-                 int organ_first; int organ_count; } CaseInfo;
+                 int organ_first; int organ_count; int organ_second; } CaseInfo;
 extern const CaseInfo cases[CASE_COUNT];
 
 extern Agent agents[MAX_AGENTS];

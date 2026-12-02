@@ -91,6 +91,43 @@
 #define GRAN_DOSE_GAP 1.5f
 #define GRAN_STOP_TIME 6.0f
 
+// Merossomo do figado (spec de conteudo de 01/12, §2): brota a cada 7 s e so
+// abre a membrana por 3 s depois do brotamento
+#define MERO_HP 10.0f
+#define MERO_BUD_TIME 7.0f
+#define MERO_BUD_WINDUP 0.8f
+#define MERO_BUD_COUNT 3
+#define MERO_MEROZOITE_CAP 6
+#define MERO_OPEN_TIME 3.0f
+
+// Chagoma de inoculacao: 3 nodulos pedem Ataque T, o nucleo pede Tripanocida,
+// 2 tripomastigotas a cada 6 s e o anel de inchaco a cada 5 s
+#define CHAGOMA_HP 9.0f
+#define CHAGOMA_NODULES 3
+#define CHAGOMA_NODULE_VITALS 5.0f
+#define CHAGOMA_RELEASE_TIME 6.0f
+#define CHAGOMA_RELEASE_COUNT 2
+#define CHAGOMA_RELEASE_CAP 4
+#define CHAGOMA_RELEASE_WINDUP 0.8f
+#define CHAGOMA_SWELL_TIME 5.0f
+#define CHAGOMA_SWELL_WINDUP 0.8f
+#define CHAGOMA_SWELL_RADIUS 140.0f
+#define CHAGOMA_SWELL_VITALS 8.0f
+
+// Linfonodo caseoso: capsula 5 e nucleo 8, doses do Combinado em ritmo (1,5 a
+// 6 s), drenagem de bacilos a cada 8 s e o cuspe caseoso a cada 6 s
+#define NODE_CAPSULE_HP 5.0f
+#define NODE_CORE_HP 8.0f
+#define NODE_DOSE_GAP 1.5f
+#define NODE_STOP_TIME 6.0f
+#define NODE_DRAIN_TIME 8.0f
+#define NODE_DRAIN_COUNT 2
+#define NODE_DRAIN_CAP 4
+#define NODE_DRAIN_WINDUP 0.8f
+#define NODE_SPIT_TIME 6.0f
+#define NODE_SPIT_WINDUP 0.8f
+#define NODE_SPIT_VITALS 8.0f
+
 // ataque em preparo, por chefe (campo boss.attack)
 enum
 {
@@ -103,7 +140,12 @@ enum
     BOSS_ATTACK_VESSEL,
     BOSS_ATTACK_WAVE,
     BOSS_ATTACK_BEAT,
-    BOSS_ATTACK_OPEN
+    BOSS_ATTACK_OPEN,
+    BOSS_ATTACK_BUD,
+    BOSS_ATTACK_RELEASE,
+    BOSS_ATTACK_SWELL,
+    BOSS_ATTACK_DRAIN,
+    BOSS_ATTACK_SPIT
 };
 
 // identificador das conversas de chefe (chefe_<orgao>_inicio e _fim)
@@ -160,6 +202,24 @@ static int gran_carrier_count;
 static int gran_doses;
 static float gran_last_dose;
 static bool gran_resistant;
+
+// merossomo: merozoitos do brotamento e o relogio da membrana aberta
+static int mero_slots[MERO_MEROZOITE_CAP];
+static float mero_bud_timer;
+static float mero_open_timer;
+
+// chagoma: nodulos, tripomastigotas do anel e o relogio do inchaco
+static bool chagoma_nodule_alive[CHAGOMA_NODULES];
+static bool chagoma_nodule_scanned[CHAGOMA_NODULES];
+static int chagoma_slots[CHAGOMA_RELEASE_CAP];
+static float chagoma_release_timer;
+static float chagoma_swell_timer;
+
+// linfonodo caseoso: a dose anterior (ritmo), a drenagem e o cuspe
+static float node_last_dose;
+static float node_drain_timer;
+static float node_spit_timer;
+static int node_slots[NODE_DRAIN_CAP];
 
 // orgao da fase cujo chefe e este; -1 num tipo ainda sem orgao
 static int organ_of_kind(BossKind kind)
@@ -378,6 +438,21 @@ static int boss_minion_species(BossKind kind)
     }
 
     if (kind == BOSS_GRANULOMA)
+    {
+        return (int)SPECIES_MYCOBACTERIUM;
+    }
+
+    if (kind == BOSS_MEROSOME)
+    {
+        return (int)SPECIES_PLASMODIUM;
+    }
+
+    if (kind == BOSS_CHAGOMA)
+    {
+        return (int)SPECIES_TRYPANOSOMA;
+    }
+
+    if (kind == BOSS_CASEOUS_NODE)
     {
         return (int)SPECIES_MYCOBACTERIUM;
     }
@@ -620,6 +695,25 @@ static void boss_after_damage(void)
         progress.correct_decisions = progress.correct_decisions + 1;
         bark_emit(BARK_BOSS_PHASE);
         show_feedback("a muralha abriu: o centro caseoso vai soltar bacilos");
+        return;
+    }
+
+    // linfonodo caseoso: a capsula cai e abre o nucleo, que pede mais Combinado
+    if (boss.kind == BOSS_CASEOUS_NODE && boss.phase == 0)
+    {
+        boss.phase = 1;
+        boss.hp_max = NODE_CORE_HP;
+        boss.hp = NODE_CORE_HP;
+        boss.hurt_flash = BOSS_HURT_FLASH;
+        boss.windup = 0.0f;
+        boss.attack = BOSS_ATTACK_NONE;
+        node_last_dose = boss_fight_time;
+        node_drain_timer = 0.0f;
+        node_spit_timer = 0.0f;
+        progress.correct_decisions = progress.correct_decisions + 1;
+        bark_emit(BARK_BOSS_PHASE);
+        gameplay_sfx(SFX_EVENT_WARNING);
+        show_feedback("a cápsula caiu: o núcleo caseoso está exposto");
         return;
     }
 
@@ -1938,6 +2032,562 @@ bool boss_macrophage_carrier(int index)
 }
 
 // ---------------------------------------------------------------
+// Merossomo do figado
+// ---------------------------------------------------------------
+
+// merozoito vivo nas vagas do chefe
+static int merosome_live(void)
+{
+    int i;
+    int n = 0;
+
+    for (i = 0; i < MERO_MEROZOITE_CAP; i++)
+    {
+        int slot = mero_slots[i];
+
+        if (slot >= 0 && slot < agents_total() && agents[slot].active)
+        {
+            n = n + 1;
+        }
+    }
+
+    return n;
+}
+
+// brotamento: ate 3 merozoitos livres, com teto de 6 vivos
+static void merosome_bud(void)
+{
+    int room = MERO_MEROZOITE_CAP - merosome_live();
+    int count = room < MERO_BUD_COUNT ? room : MERO_BUD_COUNT;
+    int k;
+
+    for (k = 0; k < count; k++)
+    {
+        int free = -1;
+        int slot;
+        int i;
+
+        for (i = 0; i < MERO_MEROZOITE_CAP; i++)
+        {
+            int old = mero_slots[i];
+
+            if (old < 0 || old >= agents_total() || !agents[old].active)
+            {
+                free = i;
+                break;
+            }
+        }
+
+        if (free == -1)
+        {
+            return;
+        }
+
+        slot = spawn_boss_agent_named(SPECIES_PLASMODIUM, "Merozoíto",
+            boss.x + boss_offset(44), boss.y + 56.0f + boss_offset(16),
+            STAGE_FREE, false, (int)MEROZOITE_SPEED, 1);
+
+        if (slot < 0)
+        {
+            return;
+        }
+
+        mero_slots[free] = slot;
+        boss_threat_spawned = boss_threat_spawned + 1;
+    }
+}
+
+static void merosome_update(float dt)
+{
+    // o relogio do brotamento e a janela correm tambem durante o aviso: a
+    // cadencia e de 7 s, com o aviso de 0,8 s dentro dela
+    mero_bud_timer = mero_bud_timer + dt;
+
+    if (mero_open_timer > 0.0f)
+    {
+        mero_open_timer = mero_open_timer - dt;
+
+        if (mero_open_timer < 0.0f)
+        {
+            mero_open_timer = 0.0f;
+        }
+    }
+
+    if (boss.windup > 0.0f)
+    {
+        if (boss_windup_tick(dt))
+        {
+            merosome_bud();
+            mero_open_timer = MERO_OPEN_TIME;
+            gameplay_sfx(SFX_EVENT_WARNING);
+            show_feedback("o merossomo brotou: a membrana está <x:aberta>");
+        }
+
+        return;
+    }
+
+    if (mero_bud_timer >= MERO_BUD_TIME)
+    {
+        mero_bud_timer = mero_bud_timer - MERO_BUD_TIME;
+        boss_begin_windup(BOSS_ATTACK_BUD, MERO_BUD_WINDUP);
+    }
+}
+
+// so a membrana aberta aceita tiro: Cura radical tira 1, Esquizonticida 0,5
+static void merosome_hit(Laser laser, float x, float y)
+{
+    (void)x;
+    (void)y;
+
+    if (mero_open_timer <= 0.0f)
+    {
+        // fora da janela o tiro nao conta como erro de arma: e so o tempo
+        show_feedback("a membrana está fechada: espere o brotamento");
+        return;
+    }
+
+    if (laser == LASER_RADICAL)
+    {
+        boss_damage(1.0f);
+        boss_after_damage();
+        return;
+    }
+
+    if (laser == LASER_SCHIZONTICIDE)
+    {
+        boss_damage(0.5f);
+        boss_after_damage();
+        return;
+    }
+
+    progress.wrong_decisions = progress.wrong_decisions + 1;
+    show_feedback("a membrana aberta pede a <wC:Cura radical>");
+}
+
+// ---------------------------------------------------------------
+// Chagoma de inoculacao
+// ---------------------------------------------------------------
+
+static int chagoma_nodules_left(void)
+{
+    int i;
+    int n = 0;
+
+    for (i = 0; i < CHAGOMA_NODULES; i++)
+    {
+        if (chagoma_nodule_alive[i])
+        {
+            n = n + 1;
+        }
+    }
+
+    return n;
+}
+
+// primeiro nodulo vivo ainda sem leitura, -1 com todos lidos
+static int chagoma_unscanned(void)
+{
+    int i;
+
+    for (i = 0; i < CHAGOMA_NODULES; i++)
+    {
+        if (chagoma_nodule_alive[i] && !chagoma_nodule_scanned[i])
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+// primeiro nodulo vivo ja lido, -1 sem nenhum
+static int chagoma_scanned(void)
+{
+    int i;
+
+    for (i = 0; i < CHAGOMA_NODULES; i++)
+    {
+        if (chagoma_nodule_alive[i] && chagoma_nodule_scanned[i])
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+// 2 amastigotas livres por nodulo rompido: ficam paradas, o Tripanocida as mata
+static void chagoma_spawn_amastigotes(void)
+{
+    int k;
+
+    for (k = 0; k < 2; k++)
+    {
+        float angle = (float)k * 3.14159265f + 0.3f;
+        int slot = spawn_boss_agent_named(SPECIES_TRYPANOSOMA, "Amastigota",
+            boss.x + cosf(angle) * 44.0f, boss.y + sinf(angle) * 44.0f,
+            STAGE_FREE, false, 0, 1);
+
+        if (slot >= 0)
+        {
+            agents[slot].ai_state = AI_HOLD;
+            agents[slot].dx = 0.0f;
+            agents[slot].dy = 0.0f;
+            boss_threat_spawned = boss_threat_spawned + 1;
+        }
+    }
+}
+
+// Ataque T num nodulo lido: ele rompe, custa 5 vitais e expoe 2 amastigotas
+static void chagoma_break_nodule(int index)
+{
+    chagoma_nodule_alive[index] = false;
+    chagoma_nodule_scanned[index] = false;
+
+    boss_damage(1.0f);
+    patient_vitals = fmaxf(patient_vitals - CHAGOMA_NODULE_VITALS, 0.0f);
+    chagoma_spawn_amastigotes();
+
+    if (chagoma_nodules_left() == 0)
+    {
+        // sem nodulos, o nucleo fica exposto e pede o Tripanocida
+        boss.phase = 1;
+        progress.correct_decisions = progress.correct_decisions + 1;
+        bark_emit(BARK_BOSS_PHASE);
+        gameplay_sfx(SFX_EVENT_WARNING);
+        show_feedback("os nódulos caíram: o núcleo do chagoma abriu");
+    }
+    else
+    {
+        show_feedback("nódulo rompido: <x:-5 vitais>, 2 amastigotas expostas");
+    }
+
+    boss_after_damage();
+}
+
+// tripomastigotas pela linfa: 2 a cada 6 s, teto de 4 vivos
+static int chagoma_live_minions(void)
+{
+    int i;
+    int n = 0;
+
+    for (i = 0; i < CHAGOMA_RELEASE_CAP; i++)
+    {
+        int slot = chagoma_slots[i];
+
+        if (slot >= 0 && slot < agents_total() && agents[slot].active)
+        {
+            n = n + 1;
+        }
+    }
+
+    return n;
+}
+
+static void chagoma_release(void)
+{
+    int room = CHAGOMA_RELEASE_CAP - chagoma_live_minions();
+    int count = room < CHAGOMA_RELEASE_COUNT ? room : CHAGOMA_RELEASE_COUNT;
+    int k;
+
+    for (k = 0; k < count; k++)
+    {
+        int free = -1;
+        int slot;
+        int i;
+
+        for (i = 0; i < CHAGOMA_RELEASE_CAP; i++)
+        {
+            int old = chagoma_slots[i];
+
+            if (old < 0 || old >= agents_total() || !agents[old].active)
+            {
+                free = i;
+                break;
+            }
+        }
+
+        if (free == -1)
+        {
+            return;
+        }
+
+        slot = spawn_boss_agent_named(SPECIES_TRYPANOSOMA, "Tripomastigota",
+            boss.x + boss_offset(40), boss.y + 52.0f + boss_offset(16),
+            STAGE_FREE, false, (int)TRYPOMASTIGOTE_SPEED, 1);
+
+        if (slot < 0)
+        {
+            return;
+        }
+
+        chagoma_slots[free] = slot;
+        boss_threat_spawned = boss_threat_spawned + 1;
+    }
+}
+
+// anel do inchaco: -8 de integridade em quem estiver perto da borda
+static void chagoma_swell(void)
+{
+    float dx = player.x - boss.x;
+    float dy = player.y - boss.y;
+
+    if (dx * dx + dy * dy <= CHAGOMA_SWELL_RADIUS * CHAGOMA_SWELL_RADIUS)
+    {
+        player.health = fmaxf(player.health - CHAGOMA_SWELL_VITALS, 0.0f);
+        gameplay_sfx(SFX_EVENT_DAMAGE);
+        show_feedback("o anel inflamado apertou: <x:-8 de integridade>");
+    }
+    else
+    {
+        show_feedback("o anel inflamado passou longe");
+    }
+}
+
+static void chagoma_fire(void)
+{
+    if (boss.attack == BOSS_ATTACK_RELEASE)
+    {
+        chagoma_release();
+    }
+    else if (boss.attack == BOSS_ATTACK_SWELL)
+    {
+        chagoma_swell();
+    }
+
+    boss.attack = BOSS_ATTACK_NONE;
+}
+
+static void chagoma_update(float dt)
+{
+    chagoma_release_timer = chagoma_release_timer + dt;
+    chagoma_swell_timer = chagoma_swell_timer + dt;
+
+    if (boss.windup > 0.0f)
+    {
+        if (boss_windup_tick(dt))
+        {
+            chagoma_fire();
+        }
+
+        return;
+    }
+
+    if (chagoma_release_timer >= CHAGOMA_RELEASE_TIME)
+    {
+        chagoma_release_timer = chagoma_release_timer - CHAGOMA_RELEASE_TIME;
+        boss_begin_windup(BOSS_ATTACK_RELEASE, CHAGOMA_RELEASE_WINDUP);
+    }
+    else if (chagoma_swell_timer >= CHAGOMA_SWELL_TIME)
+    {
+        chagoma_swell_timer = chagoma_swell_timer - CHAGOMA_SWELL_TIME;
+        boss_begin_windup(BOSS_ATTACK_SWELL, CHAGOMA_SWELL_WINDUP);
+    }
+}
+
+static void chagoma_hit(Laser laser, float x, float y)
+{
+    int index;
+
+    (void)x;
+    (void)y;
+
+    // fase 0: os nodulos protegem o nucleo e so o Ataque T os rompe
+    if (boss.phase == 0)
+    {
+        if (laser != LASER_LYSE)
+        {
+            progress.wrong_decisions = progress.wrong_decisions + 1;
+            show_feedback("os nódulos pedem o <wT:Ataque T>");
+            return;
+        }
+
+        index = chagoma_scanned();
+
+        if (index < 0)
+        {
+            if (chagoma_unscanned() >= 0)
+            {
+                show_feedback("leia o nódulo antes do <wT:Ataque T>");
+            }
+            else
+            {
+                show_feedback("os nódulos já caíram: use o <wS:Tripanocida>");
+            }
+
+            return;
+        }
+
+        chagoma_break_nodule(index);
+        return;
+    }
+
+    // nucleo exposto: so o Tripanocida age
+    if (laser == LASER_TRYPANOCIDE)
+    {
+        boss_damage(1.0f);
+        boss_after_damage();
+        return;
+    }
+
+    progress.wrong_decisions = progress.wrong_decisions + 1;
+    show_feedback("o núcleo do chagoma pede o <wS:Tripanocida>");
+}
+
+// ---------------------------------------------------------------
+// Linfonodo caseoso
+// ---------------------------------------------------------------
+
+static int node_live_minions(void)
+{
+    int i;
+    int n = 0;
+
+    for (i = 0; i < NODE_DRAIN_CAP; i++)
+    {
+        int slot = node_slots[i];
+
+        if (slot >= 0 && slot < agents_total() && agents[slot].active)
+        {
+            n = n + 1;
+        }
+    }
+
+    return n;
+}
+
+// drena 2 bacilos pela linfa, com teto de 4 vivos
+static void node_drain(void)
+{
+    int room = NODE_DRAIN_CAP - node_live_minions();
+    int count = room < NODE_DRAIN_COUNT ? room : NODE_DRAIN_COUNT;
+    int k;
+
+    for (k = 0; k < count; k++)
+    {
+        int free = -1;
+        int slot;
+        int i;
+
+        for (i = 0; i < NODE_DRAIN_CAP; i++)
+        {
+            int old = node_slots[i];
+
+            if (old < 0 || old >= agents_total() || !agents[old].active)
+            {
+                free = i;
+                break;
+            }
+        }
+
+        if (free == -1)
+        {
+            return;
+        }
+
+        slot = spawn_boss_agent_named(SPECIES_MYCOBACTERIUM, "Bacilo de Koch",
+            boss.x + boss_offset(40), boss.y + 56.0f + boss_offset(16),
+            STAGE_FREE, false, (int)MYCOBACTERIUM_SPEED, MYCOBACTERIUM_DOSES);
+
+        if (slot < 0)
+        {
+            return;
+        }
+
+        agents[slot].doses_needed = MYCOBACTERIUM_DOSES;
+        agents[slot].doses_taken = 0;
+        node_slots[free] = slot;
+        boss_threat_spawned = boss_threat_spawned + 1;
+    }
+}
+
+// cuspe caseoso: -8 de integridade, direto no nanobo
+static void node_spit(void)
+{
+    player.health = fmaxf(player.health - NODE_SPIT_VITALS, 0.0f);
+    gameplay_sfx(SFX_EVENT_DAMAGE);
+    show_feedback("o cuspe caseoso acertou: <x:-8 de integridade>");
+}
+
+static void node_fire(void)
+{
+    if (boss.attack == BOSS_ATTACK_DRAIN)
+    {
+        node_drain();
+    }
+    else if (boss.attack == BOSS_ATTACK_SPIT)
+    {
+        node_spit();
+    }
+
+    boss.attack = BOSS_ATTACK_NONE;
+}
+
+static void node_update(float dt)
+{
+    // a capsula volta 1 por pausa de 6 s sem dose (adesao ao tratamento)
+    if (boss.phase == 0 && boss.hp < boss.hp_max
+        && boss_fight_time - node_last_dose >= NODE_STOP_TIME)
+    {
+        boss.hp = fminf(boss.hp + 1.0f, boss.hp_max);
+        node_last_dose = boss_fight_time;
+        bark_emit(BARK_TB_STOPPED);
+        gameplay_sfx(SFX_EVENT_WARNING);
+        show_feedback("pausa longa: a cápsula fibrosa regenerou 1");
+    }
+
+    node_drain_timer = node_drain_timer + dt;
+    node_spit_timer = node_spit_timer + dt;
+
+    if (boss.windup > 0.0f)
+    {
+        if (boss_windup_tick(dt))
+        {
+            node_fire();
+        }
+
+        return;
+    }
+
+    if (node_spit_timer >= NODE_SPIT_TIME)
+    {
+        node_spit_timer = node_spit_timer - NODE_SPIT_TIME;
+        boss_begin_windup(BOSS_ATTACK_SPIT, NODE_SPIT_WINDUP);
+    }
+    else if (node_drain_timer >= NODE_DRAIN_TIME)
+    {
+        node_drain_timer = node_drain_timer - NODE_DRAIN_TIME;
+        boss_begin_windup(BOSS_ATTACK_DRAIN, NODE_DRAIN_WINDUP);
+    }
+}
+
+static void node_hit(Laser laser, float x, float y)
+{
+    (void)x;
+    (void)y;
+
+    if (laser != LASER_COMBINED)
+    {
+        progress.wrong_decisions = progress.wrong_decisions + 1;
+        show_feedback(boss.phase == 0
+            ? "a cápsula do linfonodo pede o <wS:Tratamento combinado>"
+            : "o núcleo caseoso pede o <wS:Tratamento combinado>");
+        return;
+    }
+
+    // a capsula so cai dose a dose, com pelo menos 1,5 s entre elas
+    if (boss.phase == 0 && boss_fight_time - node_last_dose < NODE_DOSE_GAP)
+    {
+        show_feedback("espace as doses: pelo menos 1,5 s");
+        return;
+    }
+
+    node_last_dose = boss_fight_time;
+    boss_damage(1.0f);
+    boss_after_damage();
+}
+
+// ---------------------------------------------------------------
 // interface do contrato
 // ---------------------------------------------------------------
 
@@ -2036,9 +2686,43 @@ void boss_start(BossKind kind, float x, float y)
             boss.hp = (float)gran_carrier_count;
             break;
 
+        case BOSS_MEROSOME:
+            boss.hp_max = MERO_HP;
+            boss.hp = MERO_HP;
+            mero_bud_timer = 0.0f;
+            mero_open_timer = 0.0f;
+            break;
+
+        case BOSS_CHAGOMA:
+            // fase 0: os 3 nodulos, um hp por nodulo; o nucleo fica para depois
+            boss.hp_max = CHAGOMA_HP;
+            boss.hp = CHAGOMA_HP;
+            chagoma_release_timer = 0.0f;
+            chagoma_swell_timer = 0.0f;
+
+            for (i = 0; i < CHAGOMA_NODULES; i++)
+            {
+                chagoma_nodule_alive[i] = true;
+                chagoma_nodule_scanned[i] = false;
+            }
+
+            break;
+
+        case BOSS_CASEOUS_NODE:
+            boss.hp_max = NODE_CAPSULE_HP;
+            boss.hp = NODE_CAPSULE_HP;
+            node_last_dose = -NODE_DOSE_GAP;
+            node_drain_timer = 0.0f;
+            node_spit_timer = 0.0f;
+            break;
+
         default:
             break;
     }
+
+    // a ficha do chefe abre no fichario quando a luta comeca (spec de
+    // conteudo de 01/12, addendum); o nome e a chave do codex.c
+    codex_note(boss_name(kind), 1);
 
     boss_request_conversation("_inicio");
 }
@@ -2092,6 +2776,18 @@ void boss_update(float dt)
 
         case BOSS_GRANULOMA:
             gran_update(dt);
+            break;
+
+        case BOSS_MEROSOME:
+            merosome_update(dt);
+            break;
+
+        case BOSS_CHAGOMA:
+            chagoma_update(dt);
+            break;
+
+        case BOSS_CASEOUS_NODE:
+            node_update(dt);
             break;
 
         default:
@@ -2151,6 +2847,18 @@ bool boss_hit(Laser laser, float x, float y)
             gran_hit(laser, x, y);
             break;
 
+        case BOSS_MEROSOME:
+            merosome_hit(laser, x, y);
+            break;
+
+        case BOSS_CHAGOMA:
+            chagoma_hit(laser, x, y);
+            break;
+
+        case BOSS_CASEOUS_NODE:
+            node_hit(laser, x, y);
+            break;
+
         default:
             break;
     }
@@ -2204,6 +2912,22 @@ bool boss_scan(float x, float y)
         return false;
     }
 
+    // chagoma: cada camada le um dos tres nodulos, como os nucleos do sincicio
+    if (boss.kind == BOSS_CHAGOMA && boss.phase == 0)
+    {
+        int nodule = chagoma_unscanned();
+
+        if (nodule >= 0)
+        {
+            chagoma_nodule_scanned[nodule] = true;
+            boss.scanned_layers = boss.scanned_layers + 1;
+            gameplay_sfx(SFX_EVENT_SCAN);
+            return true;
+        }
+
+        return false;
+    }
+
     if (boss.scanned_layers >= MAX_LAYERS)
     {
         return false;
@@ -2248,6 +2972,15 @@ const char* boss_name(BossKind kind)
 
         case BOSS_GRANULOMA:
             return "Granuloma da tuberculose";
+
+        case BOSS_MEROSOME:
+            return "Merossomo";
+
+        case BOSS_CHAGOMA:
+            return "Chagoma de inoculação";
+
+        case BOSS_CASEOUS_NODE:
+            return "Linfonodo caseoso";
 
         default:
             return "";
@@ -2387,4 +3120,35 @@ void boss_reset(void)
     gran_doses = 0;
     gran_last_dose = 0.0f;
     gran_resistant = false;
+
+    for (i = 0; i < MERO_MEROZOITE_CAP; i++)
+    {
+        mero_slots[i] = -1;
+    }
+
+    mero_bud_timer = 0.0f;
+    mero_open_timer = 0.0f;
+
+    for (i = 0; i < CHAGOMA_NODULES; i++)
+    {
+        chagoma_nodule_alive[i] = false;
+        chagoma_nodule_scanned[i] = false;
+    }
+
+    for (i = 0; i < CHAGOMA_RELEASE_CAP; i++)
+    {
+        chagoma_slots[i] = -1;
+    }
+
+    chagoma_release_timer = 0.0f;
+    chagoma_swell_timer = 0.0f;
+
+    for (i = 0; i < NODE_DRAIN_CAP; i++)
+    {
+        node_slots[i] = -1;
+    }
+
+    node_last_dose = -NODE_DOSE_GAP;
+    node_drain_timer = 0.0f;
+    node_spit_timer = 0.0f;
 }

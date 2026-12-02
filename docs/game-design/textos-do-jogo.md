@@ -1341,3 +1341,53 @@ O termômetro do ciclo (`CICLO`) e a contagem do pilus (`pilus: %d s`) dividem o
 | AR-52 | nome do agente, macrófago infectado | `Macrófago infectado` | 19 | spec 01/12 §3 |
 | AR-53 | nome do agente, amastigota | `Amastigota` | 10 | spec 01/12 §3; o parasita escondido no macrófago |
 | AR-54 | nome do agente, bacilo MDR | `Bacilo MDR` | 10 | spec 01/12 §3; a camada 2 diz BAAR multirresistente |
+
+### Segundo órgão dos casos 2–4 e chefes novos (01/12)
+
+Spec de conteúdo de 01/12, §1 e §2. O segundo órgão entra na frente do órgão de hoje, e os três chefes novos seguem as convenções do T7/T8 (aviso de 0,8 s e ficha no fichário).
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| OR-01 | pausa, nome curto do órgão, malária no fígado | `malária no fígado` | 17 | spec 01/12 §1.1; `phase_short_name` |
+| OR-02 | pausa, nome curto do órgão, porta de entrada do Chagas | `Chagas: porta de entrada` | 24 | spec 01/12 §1.1; `phase_short_name` |
+| OR-03 | pausa, nome curto do órgão, linfonodo da TB | `tuberculose no linfonodo` | 24 | spec 01/12 §1.1; `phase_short_name` |
+| OR-04 | feedback, brotamento do merossomo | `o merossomo brotou: a membrana está <x:aberta>` | 42 | spec 01/12 §2; a janela de 3 s |
+| OR-05 | feedback, membrana do merossomo fechada | `a membrana está fechada: espere o brotamento` | 44 | spec 01/12 §2 |
+| OR-06 | feedback, arma do merossomo | `a membrana aberta pede a <wC:Cura radical>` | 37 | spec 01/12 §2 |
+| OR-07 | feedback, nódulos do chagoma | `os nódulos pedem o <wT:Ataque T>` | 27 | spec 01/12 §2 |
+| OR-08 | feedback, nódulo sem leitura | `leia o nódulo antes do <wT:Ataque T>` | 31 | spec 01/12 §2 |
+| OR-09 | feedback, nódulos já caíram | `os nódulos já caíram: use o <wS:Tripanocida>` | 39 | spec 01/12 §2 |
+| OR-10 | feedback, nódulo rompido | `nódulo rompido: <x:-5 vitais>, 2 amastigotas expostas` | 49 | spec 01/12 §2 |
+| OR-11 | feedback, núcleo do chagoma aberto | `os nódulos caíram: o núcleo do chagoma abriu` | 44 | spec 01/12 §2 |
+| OR-12 | feedback, anel do inchaço | `o anel inflamado apertou: <x:-8 de integridade>` | 43 | spec 01/12 §2 |
+| OR-13 | feedback, anel do inchaço longe | `o anel inflamado passou longe` | 29 | spec 01/12 §2 |
+| OR-14 | feedback, arma do núcleo do chagoma | `o núcleo do chagoma pede o <wS:Tripanocida>` | 38 | spec 01/12 §2 |
+| OR-15 | feedback, cápsula regenerada | `pausa longa: a cápsula fibrosa regenerou 1` | 42 | spec 01/12 §2; adesão ao tratamento |
+| OR-16 | feedback, cuspe caseoso | `o cuspe caseoso acertou: <x:-8 de integridade>` | 42 | spec 01/12 §2 |
+| OR-17 | feedback, cápsula do linfonodo | `a cápsula do linfonodo pede o <wS:Tratamento combinado>` | 50 | spec 01/12 §2 |
+| OR-18 | feedback, núcleo caseoso | `o núcleo caseoso pede o <wS:Tratamento combinado>` | 44 | spec 01/12 §2 |
+| OR-19 | feedback, ritmo das doses | `espace as doses: pelo menos 1,5 s` | 33 | spec 01/12 §2 |
+| OR-20 | feedback, cápsula caiu | `a cápsula caiu: o núcleo caseoso está exposto` | 45 | spec 01/12 §2 |
+| OR-21 | conversa `chefe_malaria_figado_inicio`, fala 1 | `O merossomo leva merozoítos do hepatócito ao sinusoide.` | 55 | spec 01/12 §2 |
+| OR-22 | conversa `chefe_malaria_figado_inicio`, fala 2 | `Ele brota a cada 7 s: só com a membrana aberta as armas agem.` | 61 | spec 01/12 §2 |
+| OR-23 | conversa `chefe_malaria_figado_inicio`, fala 3 | `Cura radical na membrana aberta; o Esquizonticida vale metade.` | 62 | spec 01/12 §2 |
+| OR-24 | conversa `chefe_malaria_figado_fim`, fala 1 | `O merossomo caiu! Os merozoítos pararam de ir ao sangue.` | 56 | spec 01/12 §2 |
+| OR-25 | conversa `chefe_malaria_figado_fim`, fala 2 | `Boa: o fígado era o reservatório. Nenhum hipnozoíto pode ficar.` | 63 | spec 01/12 §2 |
+| OR-26 | conversa `chefe_malaria_figado_fim`, fala 3 | `A Cura radical age justamente nas formas hepáticas.` | 51 | spec 01/12 §2 |
+| OR-27 | conversa `chefe_chagas_entrada_inicio`, fala 1 | `O chagoma é o nódulo onde o parasita entrou pela pele.` | 54 | spec 01/12 §2 |
+| OR-28 | conversa `chefe_chagas_entrada_inicio`, fala 2 | `Cada nódulo pede leitura e Ataque T; o núcleo, o Tripanocida.` | 61 | spec 01/12 §2 |
+| OR-29 | conversa `chefe_chagas_entrada_inicio`, fala 3 | `E o anel inflamado fere a cada 5 s. Vou ficar longe!` | 52 | spec 01/12 §2 |
+| OR-30 | conversa `chefe_chagas_entrada_fim`, fala 1 | `Chagoma contido! As amastigotas do nódulo caíram.` | 49 | spec 01/12 §2 |
+| OR-31 | conversa `chefe_chagas_entrada_fim`, fala 2 | `Na pálpebra, esse inchaço é o sinal de Romaña.` | 46 | spec 01/12 §2 |
+| OR-32 | conversa `chefe_chagas_entrada_fim`, fala 3 | `O benznidazol é melhor na fase aguda. Tratar agora é a chave.` | 61 | spec 01/12 §2 |
+| OR-33 | conversa `chefe_tb_linfonodo_inicio`, fala 1 | `O linfonodo drena o foco do pulmão: é o complexo de Ghon.` | 57 | spec 01/12 §2 |
+| OR-34 | conversa `chefe_tb_linfonodo_inicio`, fala 2 | `A cápsula fibrosa só cai com o Combinado, dose a dose.` | 54 | spec 01/12 §2 |
+| OR-35 | conversa `chefe_tb_linfonodo_inicio`, fala 3 | `Sem pausa longa, senão a cápsula regenera. Anotei!` | 50 | spec 01/12 §2 |
+| OR-36 | conversa `chefe_tb_linfonodo_fim`, fala 1 | `Linfonodo contido! O complexo de Ghon ficou sem o dreno.` | 56 | spec 01/12 §2 |
+| OR-37 | conversa `chefe_tb_linfonodo_fim`, fala 2 | `Necrose caseosa é o que a cápsula guardava por dentro.` | 54 | spec 01/12 §2 |
+| OR-38 | conversa `chefe_tb_linfonodo_fim`, fala 3 | `O mesmo esquema combinado, com adesão até o fim.` | 48 | spec 01/12 §2 |
+| OR-39 | Célula da pele · nome | `Célula da pele` | 14 | spec 01/12 §3; a derme da porta de entrada |
+| OR-40 | Célula da pele · tier 1 | `Célula da derme, entre as fibras de colágeno.` | 45 | spec 01/12 §3 |
+| OR-41 | Célula da pele · tier 2 | `Eucarionte com núcleo; não tem parede.` | 38 | spec 01/12 §3 |
+| OR-42 | Célula da pele · tier 3 | `Na porta de entrada, pode abrigar o T. cruzi.` | 45 | spec 01/12 §3 |
+| OR-43 | Célula da pele · tier 4 | `O chagoma é a inflamação da entrada; preserve a célula.` | 55 | spec 01/12 §3 |

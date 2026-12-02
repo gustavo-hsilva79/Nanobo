@@ -13,6 +13,7 @@
 #include "../gameplay/items.h"
 #include "../gameplay/level.h"
 #include "props.h"
+#include "render.h"
 
 #define ATLAS_TILE 16
 #define ATLAS_COLS 16
@@ -249,8 +250,16 @@ void tiles_draw_room(int room, float ox, float oy)
                     break;
                 case 'P':
                     // pedestal vazio depois que o item do orgao sai dele
-                    // (QA de 01/12): so o chao fica
-                    if (!has_organ_item())
+                    // (QA de 01/12): so o chao fica; num orgao sem item o
+                    // pedestal da lugar ao Pulso (spec de conteudo, §1.2)
+                    if (organ_item_absent())
+                    {
+                        if (pedestal_pickup_active() && pulse_icon != NULL)
+                        {
+                            al_draw_bitmap(pulse_icon, x, y, 0);
+                        }
+                    }
+                    else if (!has_organ_item())
                     {
                         tile_bitmap(2, 7, x, y);
                     }
