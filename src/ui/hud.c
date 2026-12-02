@@ -769,6 +769,59 @@ static void draw_boss_bar(void)
 // ficha do scanner de baixo e do aviso de decisao
 static double pulse_hint_until = 0.0;
 
+// ECG do ciclo (02/12): P (0,85 a 0,95), QRS (0 a 0,05) e T (0,20 a 0,30) em
+// fase com o mundo, desenhado com traco de 1 px dentro da barra de 64x8
+static float ecg_wave(float phase)
+{
+    if (phase >= 0.85f && phase < 0.95f)
+    {
+        return 2.0f * sinf((phase - 0.85f) / 0.10f * (float)M_PI);
+    }
+
+    if (phase < 0.02f)
+    {
+        return -1.5f;
+    }
+
+    if (phase < 0.05f)
+    {
+        return 5.0f * sinf((phase - 0.02f) / 0.03f * (float)M_PI);
+    }
+
+    if (phase >= 0.20f && phase < 0.30f)
+    {
+        return 3.0f * sinf((phase - 0.20f) / 0.10f * (float)M_PI);
+    }
+
+    return 0.0f;
+}
+
+// a barra de ECG e arte 64x8 desenhada em UI_SCALE a partir de x 56; o traco
+// fica dentro dela, com o ponto de agora na borda direita
+static void draw_ecg_trace(float x, float y, float phase)
+{
+    const float inner_x0 = x + 6.0f;
+    const float inner_x1 = x + 122.0f;
+    const float mid_y = y + 8.0f;
+    float px;
+    float py = mid_y;
+
+    for (px = inner_x0; px <= inner_x1; px = px + 1.0f)
+    {
+        float back = (inner_x1 - px) / (inner_x1 - inner_x0);
+        float at = fmodf(phase - back + 2.0f, 1.0f);
+        float py_new = mid_y - ecg_wave(at);
+
+        if (px > inner_x0)
+        {
+            al_draw_line(px - 1.0f, py, px, py_new,
+                px >= inner_x1 - 1.0f ? UI_AMBER : UI_TEXT, 1.0f);
+        }
+
+        py = py_new;
+    }
+}
+
 static void draw_pulse_hint(void)
 {
     static const char* text =
@@ -804,8 +857,7 @@ void draw_hud()
 {
     int x;
     ALLEGRO_COLOR vitals_color;
-    float period;
-    double beat;
+    float phase;
     int heart_frame;
     int total_seconds;
     int x_weapon;
@@ -874,15 +926,15 @@ void draw_hud()
         vitals_color = UI_RED;
     }
 
-    // coracao: batida (1), contracao (2) e repouso (0); bate mais rapido com vitais baixos
-    period = heart_period(patient_vitals);
-    beat = fmod(match_time, (double)period);
+    // coracao do ciclo (02/12): o QRS e o comeco da sistole, o T o fim dela;
+    // o icone pulsa no QRS e o traco do ECG acompanha o mesmo relogio
+    phase = cardiac_phase();
     heart_frame = 0;
-    if (beat < 0.15 * period)
+    if (phase < 0.05f)
     {
         heart_frame = 1;
     }
-    else if (beat < 0.30 * period)
+    else if (phase < 0.12f)
     {
         heart_frame = 2;
     }
@@ -890,6 +942,7 @@ void draw_hud()
         (float)HUD_MARGIN, (float)(hud_y(1) - 8), 0);
     draw_life_bar(ecg_bar, 56.0f, (float)hud_y(1),
         life_segments(patient_vitals, PATIENT_VITALS_MAX), vitals_color);
+    draw_ecg_trace(56.0f, (float)hud_y(1), phase);
 
     // linha 1, depois da coluna de vida: pontos e tempo a partir de x 200
     total_seconds = (int)match_time;

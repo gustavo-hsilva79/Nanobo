@@ -204,6 +204,10 @@ ALLEGRO_SAMPLE* sfx_boss_down = NULL;
 ALLEGRO_SAMPLE* sfx_combo = NULL;
 ALLEGRO_SAMPLE* sfx_stamp = NULL;
 ALLEGRO_SAMPLE* sfx_bark = NULL;
+// ciclo cardiaco do Leo (02/12): bulha 1, bulha 2 e o sopro da regurgitacao
+ALLEGRO_SAMPLE* sfx_heart1 = NULL;
+ALLEGRO_SAMPLE* sfx_heart2 = NULL;
+ALLEGRO_SAMPLE* sfx_murmur = NULL;
 
 // musica em loop, parada na pausa (#32). so a faixa atual fica na memoria:
 // 0 menu, 1 leo, 2 malaria, 3 chagas, 4 tb, 5 chefe (Phase.music)
@@ -734,6 +738,9 @@ bool load_resources()
         sfx_combo = al_load_sample("assets/audio/sfx/combo.wav");
         sfx_stamp = al_load_sample("assets/audio/sfx/carimbo.wav");
         sfx_bark = al_load_sample("assets/audio/sfx/bip.wav");
+        sfx_heart1 = al_load_sample("assets/audio/sfx/bulha1.wav");
+        sfx_heart2 = al_load_sample("assets/audio/sfx/bulha2.wav");
+        sfx_murmur = al_load_sample("assets/audio/sfx/sopro.wav");
 
         // as seis trilhas precisam existir; so a do menu abre agora
         for (i = 0; i < MUSIC_TRACKS; i++)
@@ -749,7 +756,8 @@ bool load_resources()
         music_track = 0;
 
         if (!sfx_scan || !sfx_shot || !sfx_hit || !sfx_neutralized
-            || !sfx_penalty || !sfx_defense || !sfx_door || !sfx_transition || !sfx_item || !sfx_warning || !sfx_boss_down || !sfx_combo || !sfx_stamp || !sfx_bark || !music)
+            || !sfx_penalty || !sfx_defense || !sfx_door || !sfx_transition || !sfx_item || !sfx_warning || !sfx_boss_down || !sfx_combo || !sfx_stamp || !sfx_bark
+            || !sfx_heart1 || !sfx_heart2 || !sfx_murmur || !music)
         {
             printf("couldn't load sound effects\n");
             return false;
@@ -1171,6 +1179,25 @@ void free_resources()
     {
         al_destroy_sample(sfx_bark);
         sfx_bark = NULL;
+    }
+
+    // as tres do ciclo cardiaco (02/12)
+    if (sfx_heart1)
+    {
+        al_destroy_sample(sfx_heart1);
+        sfx_heart1 = NULL;
+    }
+
+    if (sfx_heart2)
+    {
+        al_destroy_sample(sfx_heart2);
+        sfx_heart2 = NULL;
+    }
+
+    if (sfx_murmur)
+    {
+        al_destroy_sample(sfx_murmur);
+        sfx_murmur = NULL;
     }
 
     if (sfx_defense)
@@ -2337,6 +2364,23 @@ void play_pending_sfx()
     else if (kind == SFX_EVENT_BARK)
     {
         al_play_sample(sfx_bark, sfx_gain(), 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+    }
+    // ciclo cardiaco do Leo (02/12): as bulhas e o sopro em volume modesto,
+    // ainda acompanhando o volume de efeitos das OPCOES
+    else if (kind == SFX_EVENT_S1)
+    {
+        al_play_sample(sfx_heart1, 0.6f * (float)options.sfx_volume / 100.0f,
+            0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+    }
+    else if (kind == SFX_EVENT_S2)
+    {
+        al_play_sample(sfx_heart2, 0.5f * (float)options.sfx_volume / 100.0f,
+            0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+    }
+    else if (kind == SFX_EVENT_MURMUR)
+    {
+        al_play_sample(sfx_murmur, 0.35f * (float)options.sfx_volume / 100.0f,
+            0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
     }
 }
 

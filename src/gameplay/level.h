@@ -34,6 +34,8 @@ typedef struct
     RoomType type;
     float target_time;                  // alvo: (s) do cabecalho
     int puzzle;                         // PuzzleKind (puzzle.h); PUZZLE_NONE sem puzzle
+    int fever;                          // cabecalho "febre: sim" (02/12): ritmo acelerado
+    char notice[96];                    // cabecalho "aviso: ..." mostrado ao entrar (02/12)
     float current_vx, current_vy;       // corrente: <dir> <velocidade>
     int encounter_of_anchor[10];        // encontros: 1=A 2=B -> indice 0.. do modelo; -1 sem
     char grid[ROOM_ROWS][ROOM_COLS + 1];
@@ -65,6 +67,7 @@ void level_set_puzzle_solved(int room);
 void level_contain_room(int room);                    // QA: a sala cai contida
 bool level_door_open(int room, int row, int col);
 bool level_valve_open(int room, int row, int col);   // ritmo heart_period(patient_vitals)
+bool level_room_has_valve(int room);                 // a sala tem A, S ou V (cuspide do chefe)
 void level_cut(int room, int row, int col);          // TILE_CUTTABLE vira chao (Bisturi)
 void level_update(float dt);                         // trava, portas, deteccao de saida -> transicao
 bool level_transition_active(void);

@@ -171,6 +171,18 @@ static int veg_doses;
 static float veg_dose_timer;
 static bool veg_resistant;
 
+// ciclo cardiaco do chefe (02/12): so na sala do chefe com valvula
+static bool veg_cycle;
+static bool veg_cover_told;
+static float veg_jet_timer;
+static float veg_jet_dx;
+static float veg_jet_dy;
+static float veg_last_phase;
+static int veg_embolus_beat;
+static int veg_last_fire_beat;
+static double veg_last_fire_time;
+static bool veg_embolus_armed;
+
 static bool sync_alive[SYNC_NUCLEI_CAP];
 static bool sync_scanned[SYNC_NUCLEI_CAP];
 static float sync_fuse_timer;
@@ -888,14 +900,157 @@ static void vegetation_fire(void)
     else if (boss.attack == BOSS_ATTACK_EMBOLUS)
     {
         vegetation_spawn_embolus();
+
+        // o embolo saiu na virada: guarda a batida e o instante da regra dos 6 s
+        if (veg_cycle)
+        {
+            veg_last_fire_beat = veg_embolus_beat;
+            veg_last_fire_time = match_time;
+            veg_embolus_armed = false;
+        }
     }
 
     boss.attack = BOSS_ATTACK_NONE;
 }
 
+// jato reverso da valvula doente: 0,3 s empurrando o nanobo contra a corrente,
+// so nas faixas de corrente da sala do chefe (02/12)
+#define VEG_JET_TIME 0.3f
+#define VEG_JET_SPEED 120.0f
+
+static void vegetation_start_jet(void)
+{
+    const RoomDef* def = level_room(level_current_room());
+    float dx = -1.0f;
+    float dy = 0.0f;
+
+    if (def != NULL && (def->current_vx != 0.0f || def->current_vy != 0.0f))
+    {
+        dx = -def->current_vx;
+        dy = -def->current_vy;
+    }
+
+    if (sqrtf(dx * dx + dy * dy) < 0.001f)
+    {
+        dx = -1.0f;
+        dy = 0.0f;
+    }
+
+    veg_jet_dx = dx;
+    veg_jet_dy = dy;
+    veg_jet_timer = VEG_JET_TIME;
+}
+
+static void vegetation_update_jet(float dt)
+{
+    int room;
+    const RoomDef* def;
+    int row;
+    int col;
+
+    if (veg_jet_timer <= 0.0f)
+    {
+        return;
+    }
+
+    veg_jet_timer = veg_jet_timer - dt;
+
+    if (veg_jet_timer < 0.0f)
+    {
+        veg_jet_timer = 0.0f;
+    }
+
+    room = level_room_at(player.x, player.y);
+    def = level_room(room);
+
+    if (def == NULL)
+    {
+        return;
+    }
+
+    col = (int)floorf((player.x - level_room_origin_x(room)) / (float)TILE);
+    row = (int)floorf((player.y - level_room_origin_y(room)) / (float)TILE);
+
+    // o jato so existe na faixa de corrente, como uma valvula que vaza
+    if (row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS
+        || def->grid[row][col] != '~')
+    {
+        return;
+    }
+
+    player.x += veg_jet_dx * VEG_JET_SPEED * dt;
+    player.y += veg_jet_dy * VEG_JET_SPEED * dt;
+}
+
+// a batida do embolo: o aviso comeca 0,8 s antes da virada para a sistole e
+// dispara nela, no maximo a cada duas batidas e nunca antes de 6 s (02/12)
+static void vegetation_cycle_embolus(void)
+{
+    float period = cardiac_beat_period();
+    float phase;
+    float until_wrap;
+    int beat;
+
+    if (period <= 0.0f || boss.windup > 0.0f || veg_embolus_armed)
+    {
+        return;
+    }
+
+    phase = cardiac_phase();
+    until_wrap = (1.0f - phase) * period;
+    beat = (int)floor(match_time / (double)period);
+
+    if (until_wrap > VEG_EMBOLUS_WINDUP)
+    {
+        return;
+    }
+
+    // a virada pode cair no mesmo quadro: o aviso ainda precisa existir
+    if (until_wrap < 0.05f)
+    {
+        until_wrap = 0.05f;
+    }
+
+    if (veg_last_fire_beat >= 0 && beat - veg_last_fire_beat < 2)
+    {
+        return;
+    }
+
+    if (match_time - veg_last_fire_time < (double)(VEG_EMBOLUS_TIME - VEG_EMBOLUS_WINDUP))
+    {
+        return;
+    }
+
+    veg_embolus_beat = beat + 1;
+    veg_embolus_armed = true;
+    boss_begin_windup(BOSS_ATTACK_EMBOLUS, until_wrap);
+}
+
 static void vegetation_update(float dt)
 {
+    float phase;
+
     vegetation_update_embolus(dt);
+
+    // regurgitacao do chefe vivo: jato na virada da sistole e sopro no meio
+    // da diastole (02/12)
+    phase = cardiac_phase();
+
+    if (veg_cycle && veg_last_phase >= 0.0f)
+    {
+        if (veg_last_phase < CARDIAC_SYSTOLE_END && phase >= CARDIAC_SYSTOLE_END)
+        {
+            vegetation_start_jet();
+        }
+        else if (veg_last_phase < 0.5f * (CARDIAC_SYSTOLE_END + 1.0f)
+            && phase >= 0.5f * (CARDIAC_SYSTOLE_END + 1.0f))
+        {
+            gameplay_sfx(SFX_EVENT_MURMUR);
+        }
+    }
+
+    veg_last_phase = phase;
+    vegetation_update_jet(dt);
 
     // a 2a dose abre o prazo da 3a; vencido, o nucleo fica resistente (#215).
     // o prazo corre tambem durante os avisos do chefe
@@ -928,12 +1083,16 @@ static void vegetation_update(float dt)
         return;
     }
 
-    // a vegetacao ataca desde a casca de fibrina: coco a cada 8 s e embolo a
-    // cada 6 s, como no briefing do chefe (QA de 01/12)
+    // a vegetacao ataca desde a casca de fibrina: coco a cada 8 s; o embolo
+    // segue o ciclo quando a luta esta nele (02/12)
     if (veg_coccus_timer >= VEG_COCCUS_TIME)
     {
         veg_coccus_timer = veg_coccus_timer - VEG_COCCUS_TIME;
         boss_begin_windup(BOSS_ATTACK_COCCUS, VEG_COCCUS_WINDUP);
+    }
+    else if (veg_cycle)
+    {
+        vegetation_cycle_embolus();
     }
     else if (veg_embolus_timer >= VEG_EMBOLUS_TIME)
     {
@@ -948,6 +1107,20 @@ static void vegetation_hit(Laser laser, float x, float y)
 
     (void)x;
     (void)y;
+
+    // na sistole a cuspide cobre a vegetacao: o tiro nao faz nada (02/12).
+    // A linha de aprendizado sai uma vez por luta
+    if (veg_cycle && cardiac_systole())
+    {
+        if (!veg_cover_told)
+        {
+            veg_cover_told = true;
+            bark_emit(BARK_NO_EFFECT);
+            show_feedback("na sístole a cúspide cobre a vegetação: atire na diástole");
+        }
+
+        return;
+    }
 
     if (boss.phase == 0)
     {
@@ -2668,6 +2841,14 @@ void boss_start(BossKind kind, float x, float y)
         case BOSS_VEGETATION:
             boss.hp_max = VEG_SHELL_HP;
             boss.hp = VEG_SHELL_HP;
+            // a cuspide da valvula cobre a vegetacao na sistole: so ha ciclo na
+            // sala de chefe com valvula (02/12)
+            {
+                const RoomDef* room = level_room(level_current_room());
+
+                veg_cycle = room != NULL && room->type == ROOM_BOSS
+                    && level_room_has_valve(level_current_room());
+            }
             break;
 
         case BOSS_SYNCYTIUM:
@@ -3056,6 +3237,18 @@ int boss_threats_spawned(void)
     return boss_threat_spawned;
 }
 
+// ciclo cardiaco do chefe (02/12): a cuspide cobre a vegetacao na sistole e a
+// valvula doente solta o jato reverso no fim dela
+bool boss_cycle_covered(void)
+{
+    return boss.active && boss.kind == BOSS_VEGETATION && veg_cycle && cardiac_systole();
+}
+
+float boss_cycle_jet(void)
+{
+    return boss.active && boss.kind == BOSS_VEGETATION ? veg_jet_timer : 0.0f;
+}
+
 // desenho dos chefes do segundo orgao (02/12)
 float boss_merosome_open(void)
 {
@@ -3139,6 +3332,16 @@ void boss_reset(void)
     veg_doses = 0;
     veg_dose_timer = 0.0f;
     veg_resistant = false;
+    veg_cycle = false;
+    veg_cover_told = false;
+    veg_jet_timer = 0.0f;
+    veg_jet_dx = 0.0f;
+    veg_jet_dy = 0.0f;
+    veg_last_phase = -1.0f;
+    veg_embolus_beat = -1;
+    veg_last_fire_beat = -1;
+    veg_last_fire_time = -1000.0;
+    veg_embolus_armed = false;
 
     for (i = 0; i < SYNC_NUCLEI_CAP; i++)
     {
