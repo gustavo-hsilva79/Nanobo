@@ -258,6 +258,9 @@ typedef struct
     int antibody_on_cell;     // neutralizacoes que acertaram uma celula (selos)
     int spore_bursts;         // leques de esporos soltos pelas colonias (selos)
     int new_infections;       // virus livres que entraram numa celula saudavel (selos)
+    int gametocytes_escaped;  // gametocitos que transmitiram ao mosquito (02/12)
+    int mdr_treated;          // bacilos MDR eliminados com o combinado (02/12)
+    int mdr_resistant;        // bacilos MDR que ficaram resistentes (02/12)
 } MatchProgress;
 
 extern MatchProgress progress;
@@ -279,6 +282,12 @@ extern int score;
 
 // vitais do paciente, de 0 a PATIENT_VITALS_MAX; atravessam as fases (#234)
 extern float patient_vitals;
+
+// entrada na sala do chefe (02/12): o nanobo nasce pelo menos o raio do chefe
+// mais 80 px longe do corpo e ganha 1,5 s sem dano de contato
+#define BOSS_ENTRY_GAP 80.0f
+#define BOSS_CONTACT_GRACE 1.5f
+void boss_entry_grace(void);
 
 // celula do paciente perdida: some, e os vitais caem CELL_LOSS_VITALS (#234)
 void lose_patient_cell(int index);
@@ -365,9 +374,12 @@ void shoot();
 void shoot_toward(float x, float y);
 
 // ferramentas: a roda alterna entre as da fase; 1, 2 e 3 escolhem direto (#198, #216)
-// na Fase 2 as teclas 1 e 2 sao a Neutralizacao e a Lise (#88)
+// na Fase 2 as teclas 1 e 2 sao a Neutralizacao e a Lise (#88); a tecla 4 e o
+// item do orgao, e a pausa so anuncia as teclas que existem (02/12)
 void toggle_module();
 void select_tool(int slot);
+int phase_tool_keys(void);
+bool organ_item_key_available(void);
 
 // fichario (02/12): a chave da arma e se o caso ja a entregou (a aba Armas
 // esconde o nome das que ainda nao apareceram)

@@ -1012,7 +1012,8 @@ const char* layer_two_reason(int index)
     {
         if (agents[index].stage == STAGE_GAMETOCYTE)
         {
-            return "eucarionte · a forma que o mosquito ingere";
+            // camada 2: o que a forma sexual significa, sem repetir a camada 1
+            return "forma sexual: só a <wR:Cura radical> elimina";
         }
 
         return agents[index].stage == STAGE_DORMANT
@@ -1204,6 +1205,12 @@ bool hit_agent(int index)
 
         run_progress.neutralized = run_progress.neutralized + 1;
 
+        // relatorio da TB: quantos bacilos multirresistentes caíram (02/12)
+        if (agents[index].mdr)
+        {
+            progress.mdr_treated = progress.mdr_treated + 1;
+        }
+
         return true;
     }
 
@@ -1221,6 +1228,33 @@ bool hit_agent(int index)
 static float contact_damage_amount(void)
 {
     return first_organ_of_case() ? CONTACT_DAMAGE * 0.5f : CONTACT_DAMAGE;
+}
+
+// tipo de ameaca do orgao atual, para o aviso de tiro na celula do paciente
+// (02/12): o texto cita o paciente do caso e a ameaca da fase, nao so bacteria
+static const char* organ_threat_reason(void)
+{
+    if (phase_has_fungi())
+    {
+        return "fungo";
+    }
+
+    if (phase_has_viruses())
+    {
+        return "vírus";
+    }
+
+    if (phase_index == 6 || phase_index == 9)
+    {
+        return "bacilo";
+    }
+
+    if (phase_index >= 4 && phase_index <= 8)
+    {
+        return "protozoário";
+    }
+
+    return "bactéria";
 }
 
 // dano na integridade do nanobo, respeitando a invulnerabilidade da #11;
@@ -1879,6 +1913,7 @@ static void hit_projectiles()
     int j;
     float reach;
     ShotEffect effect;
+    static char cell_hit_text[128];
 
     for (i = 0; i < MAX_PROJECTILES; i++)
     {
@@ -1984,19 +2019,17 @@ static void hit_projectiles()
             // a integridade do nanobo nao muda (#14, #234)
             else if (agents[j].species == SPECIES_CELL)
             {
+                const CaseInfo* info = &cases[current_case()];
+
                 progress.cell_attacks = progress.cell_attacks + 1;
                 combo_register(false);
                 patient_vitals = fmaxf(patient_vitals - CELL_SHOT_VITALS, 0.0f);
                 emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
-                // na Fase 3 o fungo tambem tem nucleo: o contraste e outro (FB-08b)
-                if (phase_has_fungi())
-                {
-                    set_feedback("você <x:feriu> uma célula do Léo: é célula do corpo, não fungo");
-                }
-                else
-                {
-                    set_feedback("você <x:feriu> uma célula do Léo: ela tem núcleo, não é bactéria");
-                }
+                // o aviso nomeia o paciente do caso e a ameaca do orgao (02/12)
+                snprintf(cell_hit_text, sizeof(cell_hit_text),
+                    "você <x:feriu> uma célula d%s %s: é célula do corpo, não é %s",
+                    info->article, info->first_name, organ_threat_reason());
+                set_feedback(cell_hit_text);
 
                 bark_emit(BARK_WRONG_WEAPON);
             }
@@ -3077,9 +3110,11 @@ static bool item_laser_available(int organ)
     return case_has_item(phases[organ].item) || level_room_count() == 0;
 }
 
-// armas que as teclas alcancam agora, na ordem: as da fase, o item do orgao e,
-// com as salas, os itens que o caso ja carrega (o Bisturi vale no pulmao)
+// armas que as teclas alcancam agora: as da fase nas vagas 1 a 3 e o item do
+// orgao (com os herdados) a partir da vaga 4; as vagas vazias ficam LASER_NONE
+// para a tecla nao pegar a arma de outra posicao (02/12)
 #define TOOL_SLOTS 6
+#define TOOL_PHASE_SLOTS 3
 static bool list_has_laser(const Laser* list, int n, Laser laser)
 {
     int i;
@@ -3098,15 +3133,20 @@ static bool list_has_laser(const Laser* list, int n, Laser laser)
 static int build_tools(Laser list[TOOL_SLOTS])
 {
     const Phase* phase = &phases[phase_index];
-    int n = 0;
+    int n = TOOL_PHASE_SLOTS;
     int o;
+    int slot;
 
-    for (o = 0; o < phase->tool_count && n < TOOL_SLOTS; o++)
+    for (slot = 0; slot < TOOL_SLOTS; slot++)
     {
-        if (!list_has_laser(list, n, phase->tools[o]))
+        list[slot] = LASER_NONE;
+    }
+
+    for (o = 0; o < phase->tool_count && o < TOOL_PHASE_SLOTS; o++)
+    {
+        if (!list_has_laser(list, o, phase->tools[o]))
         {
-            list[n] = phase->tools[o];
-            n = n + 1;
+            list[o] = phase->tools[o];
         }
     }
 
@@ -3192,41 +3232,82 @@ bool laser_obtained(Laser laser)
     return id != NULL && codex_heard(id);
 }
 
-// teclas 1, 2 e 3 escolhem a ferramenta da fase, e a tecla 4 o item do orgao
-// (#216, #88, task 6); a tabela phases[].tools e a fonte da ordem
+// teclas 1, 2 e 3 escolhem a ferramenta da fase e a tecla 4 o item do orgao
+// (#216, #88, task 6, 02/12): a vaga vazia nao troca a arma atual
 void select_tool(int slot)
 {
     Laser list[TOOL_SLOTS];
     int n = build_tools(list);
 
-    if (slot >= 0 && slot < n)
+    if (slot >= 0 && slot < n && list[slot] != LASER_NONE)
     {
         player.laser = list[slot];
     }
 }
 
-// roda do mouse passa para a proxima ferramenta disponivel da fase (#198, #216)
-void toggle_module()
+// quantas teclas da fase (1 a 3) tem arma agora, para a pausa anunciar so as
+// que existem no orgao (02/12)
+int phase_tool_keys(void)
 {
     Laser list[TOOL_SLOTS];
     int n = build_tools(list);
+    int keys = 0;
+    int i;
+
+    for (i = 0; i < TOOL_PHASE_SLOTS && i < n; i++)
+    {
+        if (list[i] != LASER_NONE)
+        {
+            keys = keys + 1;
+        }
+    }
+
+    return keys;
+}
+
+// a tecla 4 tem o item do orgao (o herdado tambem vale) neste momento (02/12)
+bool organ_item_key_available(void)
+{
+    Laser list[TOOL_SLOTS];
+
+    build_tools(list);
+    return list[TOOL_PHASE_SLOTS] != LASER_NONE;
+}
+
+// roda do mouse passa para a proxima ferramenta alcancavel, pulando as vagas
+// vazias das teclas 1 a 3 (#198, #216, 02/12)
+void toggle_module()
+{
+    Laser list[TOOL_SLOTS];
+    Laser reachable[TOOL_SLOTS];
+    int n = build_tools(list);
+    int count = 0;
     int current = -1;
     int i;
 
-    if (n <= 0)
+    for (i = 0; i < n; i++)
+    {
+        if (list[i] != LASER_NONE)
+        {
+            reachable[count] = list[i];
+            count = count + 1;
+        }
+    }
+
+    if (count <= 0)
     {
         return;
     }
 
-    for (i = 0; i < n; i++)
+    for (i = 0; i < count; i++)
     {
-        if (list[i] == player.laser)
+        if (reachable[i] == player.laser)
         {
             current = i;
         }
     }
 
-    player.laser = list[(current + 1) % n];
+    player.laser = reachable[(current + 1) % count];
 }
 
 // a Reserva e ferramenta da Fase 1: so aparece onde ha bacteria (#216)
@@ -5387,6 +5468,13 @@ static void update_dose(int index, double dt)
     // a primeira resistente abre o card da resistencia e da Reserva (#222)
     queue_card(CARD_RESISTANCE);
     progress.resistances = progress.resistances + 1;
+
+    // relatorio da TB: o MDR que parou no meio do tratamento (02/12)
+    if (agents[index].mdr)
+    {
+        progress.mdr_resistant = progress.mdr_resistant + 1;
+    }
+
     combo_register(false);
 
     // resistencia criada custa pontos, sem deixar a pontuacao negativa (#215)
@@ -6189,6 +6277,9 @@ static void start_phase(int index)
     progress.antibody_on_cell = 0;
     progress.spore_bursts = 0;
     progress.new_infections = 0;
+    progress.gametocytes_escaped = 0;
+    progress.mdr_treated = 0;
+    progress.mdr_resistant = 0;
 
     phase_finished = false;
     bonus_awarded = false;
@@ -8003,21 +8094,69 @@ static void update_rest_station(void)
     }
 
     rest_station_used = true;
-    player.health = fminf(player.health + REPAIR_AMOUNT, PLAYER_MAX_HEALTH);
 
-    if (reserve_charges_left() < RESERVE_CHARGES)
+    // o aviso lista so o que o posto repoe de verdade (02/12): sem Reserva no
+    // orgao ela nao entra, e o Pulso so aparece quando nasce a coleta
     {
-        reserve_set(RESERVE_CHARGES);
-    }
+        static char rest_text[96];
+        bool health = player.health < PLAYER_MAX_HEALTH;
+        bool refill_reserve = reserve_charges_left() < RESERVE_CHARGES;
+        bool reserve = reserve_available() && refill_reserve;
+        bool pulse = pulse_charges() < PULSE_CHARGES;
 
-    // o Pulso volta por um coletavel no chao: a coleta ja toca o som e o feel
-    if (pulse_charges() < PULSE_CHARGES)
-    {
-        spawn_pickup(PICKUP_PULSE, player.x, player.y);
-    }
+        player.health = fminf(player.health + REPAIR_AMOUNT, PLAYER_MAX_HEALTH);
 
-    gameplay_sfx(SFX_EVENT_ITEM);
-    set_feedback("posto: integridade, Reserva e Pulso recarregados");
+        if (refill_reserve)
+        {
+            reserve_set(RESERVE_CHARGES);
+        }
+
+        // o Pulso volta por um coletavel no chao: a coleta ja toca o som e o feel
+        if (pulse)
+        {
+            spawn_pickup(PICKUP_PULSE, player.x, player.y);
+        }
+
+        if (health && reserve && pulse)
+        {
+            snprintf(rest_text, sizeof(rest_text),
+                "posto: recarreguei a integridade, a Reserva e o Pulso");
+        }
+        else if (health && reserve)
+        {
+            snprintf(rest_text, sizeof(rest_text),
+                "posto: recarreguei a integridade e a Reserva");
+        }
+        else if (health && pulse)
+        {
+            snprintf(rest_text, sizeof(rest_text),
+                "posto: recarreguei a integridade e o Pulso");
+        }
+        else if (reserve && pulse)
+        {
+            snprintf(rest_text, sizeof(rest_text),
+                "posto: recarreguei a Reserva e o Pulso");
+        }
+        else if (health)
+        {
+            snprintf(rest_text, sizeof(rest_text), "posto: recarreguei a integridade");
+        }
+        else if (reserve)
+        {
+            snprintf(rest_text, sizeof(rest_text), "posto: recarreguei a Reserva");
+        }
+        else if (pulse)
+        {
+            snprintf(rest_text, sizeof(rest_text), "posto: recarreguei o Pulso");
+        }
+        else
+        {
+            snprintf(rest_text, sizeof(rest_text), "posto: nada a recarregar");
+        }
+
+        gameplay_sfx(SFX_EVENT_ITEM);
+        set_feedback(rest_text);
+    }
 }
 
 // merozoito livre: deriva devagar, como o virus livre, sem perseguir (#85)
@@ -8051,6 +8190,7 @@ static void gametocyte_escape(int index)
     agents[index].active = false;
     patient_vitals = fmaxf(patient_vitals - GAMETOCYTE_ESCAPE_VITALS, 0.0f);
     score = score - GAMETOCYTE_ESCAPE_POINTS;
+    progress.gametocytes_escaped = progress.gametocytes_escaped + 1;
 
     if (score < 0)
     {
@@ -8645,6 +8785,47 @@ void update_match(double dt)
     conclude_phase_if_ready();
 }
 
+// entrada na sala do chefe: o nanobo nunca nasce dentro do corpo do chefe e
+// ganha 1,5 s de folga no dano de contato (02/12)
+void boss_entry_grace(void)
+{
+    float min_distance = boss.radius + BOSS_ENTRY_GAP;
+    float dx;
+    float dy;
+    float dist;
+
+    if (!boss.active || boss.defeated)
+    {
+        return;
+    }
+
+    dx = player.x - boss.x;
+    dy = player.y - boss.y;
+    dist = sqrtf(dx * dx + dy * dy);
+
+    if (dist < min_distance)
+    {
+        // no centro do corpo nao ha direcao: sai para baixo, longe do portao
+        if (dist < 0.001f)
+        {
+            dx = 0.0f;
+            dy = 1.0f;
+            dist = 1.0f;
+        }
+
+        player.x = boss.x + dx / dist * min_distance;
+        player.y = boss.y + dy / dist * min_distance;
+        player.vx = 0.0f;
+        player.vy = 0.0f;
+        push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
+    }
+
+    if (invulnerability_timer < (double)BOSS_CONTACT_GRACE)
+    {
+        invulnerability_timer = (double)BOSS_CONTACT_GRACE;
+    }
+}
+
 #ifdef _DEBUG
 // sala e tile da saida do orgao; false quando o orgao nao tem X
 static bool find_exit_tile(int* room, int* row, int* col)
@@ -8889,6 +9070,7 @@ void debug_jump_to_boss(void)
         {
             level_set_current_room(r);
             place_player_at_room_door(r, from_x, from_y);
+            boss_entry_grace();
             return;
         }
     }
@@ -8902,6 +9084,7 @@ void debug_jump_to_boss(void)
         legacy_placeholder = false;
         level_set_current_room(0);
         place_player_at_room_door(0, from_x, from_y);
+        boss_entry_grace();
     }
 }
 

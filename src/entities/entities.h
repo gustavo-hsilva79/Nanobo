@@ -292,9 +292,12 @@ const char* codex_key_name(int i);
 int codex_key_index(const char* name);
 
 // ficha do caso: paciente, idade, cidade e a faixa de orgaos que ele joga; o
-// segundo orgao dos casos 2 a 4 fica em organ_second (-1 nos outros)
+// segundo orgao dos casos 2 a 4 fica em organ_second (-1 nos outros). O artigo
+// e o primeiro nome entram nas frases do paciente (02/12): "o Léo recebeu
+// alta", "a Ana recebeu alta", sem montar o nome na tela
 typedef struct { const char* key; const char* patient; int age; const char* city;
-                 int organ_first; int organ_count; int organ_second; } CaseInfo;
+                 int organ_first; int organ_count; int organ_second;
+                 const char* article; const char* first_name; } CaseInfo;
 extern const CaseInfo cases[CASE_COUNT];
 
 extern Agent agents[MAX_AGENTS];
