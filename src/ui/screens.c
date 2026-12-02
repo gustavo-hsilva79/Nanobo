@@ -2131,338 +2131,100 @@ static int phase_at_position(int pos)
     return -1;
 }
 
-// porta na borda de uma sala: 0 norte, 1 leste, 2 sul, 3 oeste. devolve a
-// coordenada do outro eixo (coluna ou linha) ou -1 quando a borda nao tem 'D'
-static int room_edge_door(const RoomDef* def, int edge)
-{
-    int i;
-
-    if (def == NULL)
-    {
-        return -1;
-    }
-
-    for (i = 0; i < ROOM_COLS; i++)
-    {
-        if (edge == 0 && def->grid[0][i] == 'D')
-        {
-            return i;
-        }
-
-        if (edge == 2 && def->grid[ROOM_ROWS - 1][i] == 'D')
-        {
-            return i;
-        }
-    }
-
-    for (i = 0; i < ROOM_ROWS; i++)
-    {
-        if (edge == 3 && def->grid[i][0] == 'D')
-        {
-            return i;
-        }
-
-        if (edge == 1 && def->grid[i][ROOM_COLS - 1] == 'D')
-        {
-            return i;
-        }
-    }
-
-    return -1;
-}
-
-// sala ja revelada no mapa da pausa: visitada ou vizinha de uma visitada
-static bool pause_room_known(int room)
-{
-    const RoomDef* def;
-    int i;
-
-    if (level_room_visited(room))
-    {
-        return true;
-    }
-
-    def = level_room(room);
-
-    if (def == NULL)
-    {
-        return false;
-    }
-
-    for (i = 0; i < level_room_count(); i++)
-    {
-        const RoomDef* other = level_room(i);
-        int dgx;
-        int dgy;
-
-        if (other == NULL || !level_room_visited(i))
-        {
-            continue;
-        }
-
-        dgx = def->gx - other->gx;
-        dgy = def->gy - other->gy;
-
-        if (dgx * dgx + dgy * dgy == 1)
-        {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-// moldura pontilhada da sala ainda nao visitada, mas ja revelada
-static void draw_dotted_frame(float x, float y, float w, float h, ALLEGRO_COLOR color)
-{
-    float step = 12.0f;
-    float i;
-
-    for (i = 0.0f; i < w; i = i + step)
-    {
-        float end = i + step * 0.5f;
-
-        if (end > w)
-        {
-            end = w;
-        }
-
-        al_draw_line(x + i, y, x + end, y, color, 2.0f);
-        al_draw_line(x + i, y + h, x + end, y + h, color, 2.0f);
-    }
-
-    for (i = 0.0f; i < h; i = i + step)
-    {
-        float end = i + step * 0.5f;
-
-        if (end > h)
-        {
-            end = h;
-        }
-
-        al_draw_line(x, y + i, x, y + end, color, 2.0f);
-        al_draw_line(x + w, y + i, x + w, y + end, color, 2.0f);
-    }
-}
-
-// glifo do tipo de sala, centrado em (cx, cy), com cerca de 20 px; os mesmos
-// desenhos do minimapa do HUD (raia ui1), em escala maior
-static void draw_pause_glyph(RoomType type, float cx, float cy, float alpha)
-{
-    ALLEGRO_COLOR gold = faded_color(UI_AMBER, alpha);
-    ALLEGRO_COLOR green = faded_color(UI_GREEN, alpha);
-    ALLEGRO_COLOR cyan = faded_color(UI_CYAN, alpha);
-    ALLEGRO_COLOR purple = faded_color(UI_PURPLE, alpha);
-    ALLEGRO_COLOR ink = faded_color(UI_INK, alpha);
-
-    switch (type)
-    {
-    case ROOM_PUZZLE:
-        ui_text_scaled(gold, cx, cy - 10.0f, ALLEGRO_ALIGN_CENTRE, "?", 1.25f);
-        break;
-    case ROOM_REST:
-        ui_text_scaled(green, cx, cy - 10.0f, ALLEGRO_ALIGN_CENTRE, "+", 1.25f);
-        break;
-    case ROOM_ITEM:
-        al_draw_filled_triangle(cx, cy - 10.0f, cx + 10.0f, cy, cx, cy + 10.0f, cyan);
-        al_draw_filled_triangle(cx, cy - 10.0f, cx - 10.0f, cy, cx, cy + 10.0f, cyan);
-        break;
-    case ROOM_BOSS:
-        al_draw_filled_circle(cx, cy, 10.0f, purple);
-        al_draw_filled_rectangle(cx - 6.0f, cy - 2.0f, cx - 2.0f, cy + 2.0f, ink);
-        al_draw_filled_rectangle(cx + 2.0f, cy - 2.0f, cx + 6.0f, cy + 2.0f, ink);
-        break;
-    case ROOM_ENTRY:
-        al_draw_line(cx - 10.0f, cy, cx + 6.0f, cy, faded_color(UI_WARM, alpha), 2.0f);
-        al_draw_filled_triangle(cx + 10.0f, cy, cx + 2.0f, cy - 7.0f, cx + 2.0f, cy + 7.0f,
-            faded_color(UI_WARM, alpha));
-        break;
-    default:
-        break;
-    }
-}
-
-// legenda do mapa: os cinco glifos com o nome embaixo do mapa
+// legenda do mapa: os seis icones da folha com o nome embaixo do mapa
 static void draw_pause_legend(float x, float y)
 {
-    static const RoomType types[4] = { ROOM_PUZZLE, ROOM_REST, ROOM_ITEM, ROOM_BOSS };
-    static const char* const words[4] = { "desafio", "descanso", "item", "chefe" };
-    float step = 172.0f;
+    static const RoomType types[5] = { ROOM_ENTRY, ROOM_PUZZLE, ROOM_REST, ROOM_ITEM, ROOM_BOSS };
+    static const char* const words[6] = { "entrada", "desafio", "descanso", "item", "chefe", "você" };
     int i;
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < 6; i++)
     {
-        float gx = x + (float)i * step;
+        float gx = x + (float)i * (float)PAUSE_LEGEND_STEP;
 
-        draw_pause_glyph(types[i], gx + 10.0f, y + 12.0f, 1.0f);
-        ui_text(UI_DIM, gx + 26.0f, y + 4.0f, 0, words[i]);
+        if (i < 5)
+        {
+            draw_room_icon(types[i], gx + 8.0f, y + 8.0f, 16);
+        }
+        else if (nanobo_icon != NULL)
+        {
+            al_draw_bitmap(nanobo_icon, floorf(gx), floorf(y), 0);
+        }
+
+        ui_text(UI_DIM, gx + 24.0f, y + 4.0f, 0, words[i]);
     }
-
-    ui_bitmap(nanobo_icon, x + 4.0f * step, y - 4.0f, 0);
-    ui_text(UI_DIM, x + 4.0f * step + 40.0f, y + 4.0f, 0, "você");
 }
 
-// minimapa ampliado da pausa (02/12): cada sala e um tile arredondado na grade
-// 4x3, as portas viram corredores de 6 px e o glifo do tipo fica no centro
-static void draw_minimap(float x, float y, float w, float h)
+// texto com marcas quebrado por palavra na largura da coluna; devolve o y
+// depois da ultima linha (a coluna dos objetivos da pausa, 02/12)
+static float draw_marked_wrapped(float x, float y, float max_w, float line_h,
+    ALLEGRO_COLOR base, const char* text)
 {
-    float gap_x = (float)PAUSE_MAP_GAP_X;
-    float gap_y = (float)PAUSE_MAP_GAP_Y;
-    float tw = (w - (float)(LEVEL_GRID_W - 1) * gap_x) / (float)LEVEL_GRID_W;
-    float th = (h - (float)(LEVEL_GRID_H - 1) * gap_y) / (float)LEVEL_GRID_H;
-    int current = level_current_room();
-    // 0,6 a 1,0 em 1 s, no relogio real: a pausa congela o match_time
-    float pulse = 0.6f + 0.4f * (float)(0.5 + 0.5 * cos(al_get_time() * 2.0 * M_PI));
-    int r;
+    char line[256];
+    char word[128];
+    size_t used = 0;
+    size_t i = 0;
 
-    if (level_room_count() <= 0)
+    line[0] = '\0';
+
+    while (text[i] != '\0')
     {
-        return;
-    }
+        size_t start = i;
+        size_t len;
 
-    // corredores primeiro, para os tiles cobrirem as pontas
-    for (r = 0; r < level_room_count(); r++)
-    {
-        const RoomDef* def = level_room(r);
-        int east;
-        int south;
-        int i;
-
-        if (def == NULL || !pause_room_known(r))
+        while (text[i] != '\0' && text[i] != ' ')
         {
-            continue;
+            i++;
         }
 
-        // vizinho a leste
-        for (i = 0; i < level_room_count(); i++)
+        len = i - start;
+
+        if (len >= sizeof(word))
         {
-            const RoomDef* other = level_room(i);
-            float bx;
-            float by;
-            float cy;
-
-            if (other == NULL || other->gx != def->gx + 1 || other->gy != def->gy
-                || !pause_room_known(i))
-            {
-                continue;
-            }
-
-            east = room_edge_door(def, 1);
-
-            if (east < 0)
-            {
-                east = room_edge_door(other, 3);
-            }
-
-            // sem 'D' nas duas bordas nao ha porta: nao desenha corredor
-            if (east < 0)
-            {
-                continue;
-            }
-
-            bx = x + (float)def->gx * (tw + gap_x);
-            by = y + (float)def->gy * (th + gap_y);
-            cy = by + ((float)east + 0.5f) / (float)ROOM_ROWS * th;
-
-            al_draw_filled_rectangle(bx + tw, cy - 3.0f,
-                bx + tw + gap_x, cy + 3.0f, UI_FRAME);
+            len = sizeof(word) - 1;
         }
 
-        // vizinho ao sul
-        for (i = 0; i < level_room_count(); i++)
+        memcpy(word, text + start, len);
+        word[len] = '\0';
+
+        if (used > 0 && (float)marked_text_width(line) + (float)ui_text_width(" ")
+            + (float)marked_text_width(word) > max_w)
         {
-            const RoomDef* other = level_room(i);
-            float bx;
-            float by;
-            float cx;
+            draw_marked_text(x, y, base, line);
+            y = y + line_h;
+            line[0] = '\0';
+            used = 0;
+        }
 
-            if (other == NULL || other->gy != def->gy + 1 || other->gx != def->gx
-                || !pause_room_known(i))
-            {
-                continue;
-            }
+        if (used > 0)
+        {
+            strcat_s(line, sizeof(line), " ");
+            used++;
+        }
 
-            south = room_edge_door(def, 2);
+        strcat_s(line, sizeof(line), word);
+        used += len;
 
-            if (south < 0)
-            {
-                south = room_edge_door(other, 0);
-            }
-
-            if (south < 0)
-            {
-                continue;
-            }
-
-            bx = x + (float)def->gx * (tw + gap_x);
-            by = y + (float)def->gy * (th + gap_y);
-            cx = bx + ((float)south + 0.5f) / (float)ROOM_COLS * tw;
-
-            al_draw_filled_rectangle(cx - 3.0f, by + th,
-                cx + 3.0f, by + th + gap_y, UI_FRAME);
+        while (text[i] == ' ')
+        {
+            i++;
         }
     }
 
-    for (r = 0; r < level_room_count(); r++)
+    if (line[0] != '\0')
     {
-        const RoomDef* def = level_room(r);
-        float bx;
-        float by;
-        bool visited;
-        bool contained;
-        bool locked;
-        ALLEGRO_COLOR fill;
-        ALLEGRO_COLOR frame;
-
-        if (def == NULL || !pause_room_known(r))
-        {
-            continue;
-        }
-
-        bx = x + (float)def->gx * (tw + gap_x);
-        by = y + (float)def->gy * (th + gap_y);
-        visited = level_room_visited(r);
-        contained = level_room_contained(r);
-        locked = level_room_locked(r);
-        fill = visited ? UI_SLOT : al_map_rgba_f(0.0f, 0.0f, 0.0f, 0.28f);
-        frame = visited ? UI_FRAME : UI_LINE;
-
-        al_draw_filled_rounded_rectangle(bx, by, bx + tw, by + th, 6.0f, 6.0f, fill);
-
-        if (visited)
-        {
-            al_draw_rounded_rectangle(bx + 1.0f, by + 1.0f, bx + tw - 1.0f,
-                by + th - 1.0f, 6.0f, 6.0f, frame, 2.0f);
-        }
-        else
-        {
-            draw_dotted_frame(bx + 1.0f, by + 1.0f, tw - 2.0f, th - 2.0f, frame);
-        }
-
-        if (contained)
-        {
-            al_draw_line(bx + tw - 26.0f, by + 12.0f, bx + tw - 20.0f, by + 18.0f,
-                UI_GREEN, 2.0f);
-            al_draw_line(bx + tw - 20.0f, by + 18.0f, bx + tw - 10.0f, by + 6.0f,
-                UI_GREEN, 2.0f);
-        }
-
-        if (locked)
-        {
-            al_draw_rounded_rectangle(bx + 1.0f, by + 1.0f, bx + tw - 1.0f,
-                by + th - 1.0f, 6.0f, 6.0f, UI_RED, 2.0f);
-        }
-
-        draw_pause_glyph(def->type, bx + tw * 0.5f - (r == current ? 26.0f : 0.0f),
-            by + th * 0.5f, 1.0f);
-
-        if (r == current)
-        {
-            ui_bitmap(nanobo_icon, bx + tw * 0.5f + 18.0f, by + th * 0.5f - 16.0f, 0);
-            al_draw_rounded_rectangle(bx - 1.0f, by - 1.0f, bx + tw + 1.0f,
-                by + th + 1.0f, 7.0f, 7.0f, faded_color(UI_AMBER, pulse), 2.0f);
-        }
+        draw_marked_text(x, y, base, line);
+        y = y + line_h;
     }
+
+    return y;
+}
+
+// minimapa ampliado da pausa: a miniatura das salas visitadas e a nevoa das
+// vizinhas, no mesmo desenho do HUD e em escala 3
+static void draw_minimap(float x, float y)
+{
+    draw_organ_map(x, y, PAUSE_MAP_SCALE, true);
 }
 
 // linha de teclas da pausa: so as armas que o orgao tem agora (02/12)
@@ -2494,6 +2256,7 @@ static const char* pause_tool_hint(void)
 void draw_pause()
 {
     char title[96];
+    char map_title[96];
     // objetivo completo da fase atual: tres linhas por fase (PA-03)
     static const char* goals[][3] = {
         {
@@ -2521,6 +2284,7 @@ void draw_pause()
     const UiButton* buttons = screen_buttons(&count);
     int phase = current_phase() - 1;
     const char* const* current_goals;
+    float goal_y;
     int i;
 
     if (phase < 0 || phase >= PHASE_COUNT)
@@ -2535,34 +2299,41 @@ void draw_pause()
         UI_VEIL(210.0f / 255.0f));
     draw_panel((float)PAUSE_PANEL_X, (float)PAUSE_PANEL_Y, (float)PAUSE_PANEL_W,
         (float)PAUSE_PANEL_H, UI_INK, UI_FRAME);
-    ui_text(UI_TEXT, SCREEN_W / 2, 72, ALLEGRO_ALIGN_CENTRE, "PAUSA");
-    draw_rule((float)SCREEN_W / 2, 96.0f, 400.0f, UI_FRAME);
+    ui_text(UI_TEXT, SCREEN_W / 2, PAUSE_TITLE_Y, ALLEGRO_ALIGN_CENTRE, "PAUSA");
+    draw_rule((float)SCREEN_W / 2, (float)PAUSE_RULE_Y, 400.0f, UI_FRAME);
     snprintf(title, sizeof(title), "Fase %d · %s", phase_position(phase), phase_short_name(phase));
-    ui_text(UI_AMBER, SCREEN_W / 2, 110, ALLEGRO_ALIGN_CENTRE, title);
+    ui_text(UI_AMBER, SCREEN_W / 2, PAUSE_PHASE_Y, ALLEGRO_ALIGN_CENTRE, title);
 
-    ui_text(UI_DIM, (float)PAUSE_MAP_X, 138.0f, 0, "mapa do órgão");
-    draw_minimap((float)PAUSE_MAP_X, (float)PAUSE_MAP_Y, (float)PAUSE_MAP_W,
-        (float)PAUSE_MAP_H);
-    draw_pause_legend((float)PAUSE_MAP_X + 24.0f, (float)PAUSE_LEGEND_Y);
+    // mapa do orgao a esquerda, com moldura propria e o nome acima (02/12)
+    snprintf(map_title, sizeof(map_title), "mapa do órgão · %s", phase_short_name(phase));
+    ui_text(UI_DIM, (float)PAUSE_MAP_X, (float)PAUSE_MAP_TITLE_Y, 0, map_title);
+    draw_panel((float)(PAUSE_MAP_X - PAUSE_MAP_PAD), (float)(PAUSE_MAP_Y - PAUSE_MAP_PAD),
+        (float)(PAUSE_MAP_W + 2 * PAUSE_MAP_PAD), (float)(PAUSE_MAP_H + 2 * PAUSE_MAP_PAD),
+        UI_VEIL(0.45f), UI_LINE);
+    draw_minimap((float)PAUSE_MAP_X, (float)PAUSE_MAP_Y);
+    draw_pause_legend((float)PAUSE_MAP_X, (float)PAUSE_LEGEND_Y);
 
-    // texto de x 192 a 1088: a maior linha tem 56 caracteres (896 px)
+    // objetivos na coluna da direita, quebrados na largura dela (02/12)
+    goal_y = (float)PAUSE_GOAL_Y;
+
     for (i = 0; i < 3; i++)
     {
-        draw_marked_text((float)PAUSE_MAP_X, (float)PAUSE_GOAL_Y + 24.0f * (float)i,
-            UI_TEXT, current_goals[i]);
+        goal_y = draw_marked_wrapped((float)PAUSE_GOAL_X, goal_y, (float)PAUSE_GOAL_W,
+            (float)PAUSE_GOAL_LINE_H, UI_TEXT, current_goals[i]);
+        goal_y = goal_y + 8.0f;
     }
 
     // rodape: as tampas de tecla tem ~24 px, entao as linhas ficam a 28 px
     // uma da outra e dentro do painel (QA de 02/12)
-    draw_marked_text((float)PAUSE_MAP_X, 604.0f, UI_DIM,
+    draw_marked_text((float)PAUSE_MAP_X, (float)PAUSE_HINT_Y0, UI_DIM,
         "[WASD] mover · [clique] dispara · [botão direito] lê");
-    draw_marked_text((float)PAUSE_MAP_X, 632.0f, UI_DIM, pause_tool_hint());
+    draw_marked_text((float)PAUSE_MAP_X, (float)PAUSE_HINT_Y1, UI_DIM, pause_tool_hint());
 
     draw_buttons(buttons, count);
 
     // o esc fica no alto, a direita do titulo: no rodape ele saia do painel
-    draw_marked_text_aligned(PAUSE_PANEL_X + PAUSE_PANEL_W - 24, 72, UI_DIM, ALLEGRO_ALIGN_RIGHT,
-        "[esc] continua");
+    draw_marked_text_aligned(PAUSE_PANEL_X + PAUSE_PANEL_W - 24, PAUSE_TITLE_Y, UI_DIM,
+        ALLEGRO_ALIGN_RIGHT, "[esc] continua");
 }
 
 // ---------------------------------------------------------------

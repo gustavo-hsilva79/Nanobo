@@ -824,7 +824,7 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | OB-05 | aviso de objetivo, só sobram resistentes e a Reserva acabou | `Sem {Reserva}: a equipe isola as resistentes (-15 vitais cada)` | 60 | decisão de 27/11 (contenção), D1; 3.0 (01/12): sem `destino`, a isolação é da equipe ao conter a sala; `Reserva` em âmbar; no lugar da OB-04 |
 | CT-53 | — | `PAUSE` | — | varredura de 05/11; saiu em 28/11: substituída pela PA-01 |
 | CT-54 | — | `esc para voltar` | — | varredura de 05/11; saiu em 28/11: substituída pela PA-06 |
-| PA-01 | pausa, título (y 72) | `PAUSA` | 5 | redesenho de 28/11; substitui a CT-53. 02/12: painel de 1040x600 (x 120 a 1160, y 60 a 660), texto de x 192 a 1088 (limite 56 caracteres) |
+| PA-01 | pausa, título (y 62) | `PAUSA` | 5 | redesenho de 28/11; substitui a CT-53. 02/12: painel de 1120x640 (x 80 a 1200, y 40 a 680) |
 | PA-02 | pausa, linha da fase (`UI_AMBER`, y 110): o número da ordem jogada e o órgão | `Fase %d · %s` | até 30 | redesenho de 28/11; montada por `snprintf` desde a rota pelo corpo (D8c): `Fase 2 · fungos no pulmão` com o pulmão em 2º |
 | PA-02a | o `%s` da PA-02 na fase do sangue | `bactérias no sangue` | 19 | redesenho de 28/11 |
 | PA-02b | o `%s` da PA-02 na fase das vias aéreas | `vírus nas vias aéreas` | 21 | redesenho de 28/11 |
@@ -838,10 +838,11 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | PA-03g | pausa, objetivo da Fase 3, linha 1 | `Elimine os fungos no pulmão do Léo e derrote o chefe.` | 53 | redesenho de 28/11; 3.0 (01/12): o órgão termina no chefe |
 | PA-03h | pausa, objetivo da Fase 3, linha 2 | `Antibiótico não tem alvo no fungo: use a <wF:Perfuração>.` | 52 | redesenho de 28/11 |
 | PA-03i | pausa, objetivo da Fase 3, linha 3 | `No bolor, mire na base da colônia, não na hifa.` | 47 | redesenho de 28/11; RT-18 |
-| PA-04a | pausa, lembrete de teclas, linha 1 (`UI_DIM`, y 604) | `[WASD] mover · [clique] dispara · [botão direito] lê` | 46 | redesenho de 28/11 |
-| PA-05 | pausa, segundo botão (x 656, y 472, ao lado do CONTINUAR em x 304; a segunda fileira fica em y 536) | `COMO JOGAR` | 10 | redesenho de 28/11; o mesmo literal da MN-01; de volta do como jogar, o foco cai nele |
-| PA-06 | pausa, canto superior direito do painel (y 72, alinhado à direita; QA de 02/12) | `[esc] continua` | 12 | redesenho de 28/11; substitui a CT-54 |
-| PA-07 | pausa, legenda do mapa (abaixo do órgão, y 366) | `desafio` · `descanso` · `item` · `chefe` · `você` | 7 / 8 / 4 / 5 / 4 | 02/12: os cinco glifos do minimapa da pausa (`draw_pause_legend`) |
+| PA-04a | pausa, lembrete de teclas, linha 1 (`UI_DIM`, y 624) | `[WASD] mover · [clique] dispara · [botão direito] lê` | 46 | redesenho de 28/11 |
+| PA-05 | pausa, segundo botão (x 656, y 492, ao lado do CONTINUAR em x 304; a segunda fileira fica em y 556) | `COMO JOGAR` | 10 | redesenho de 28/11; o mesmo literal da MN-01; de volta do como jogar, o foco cai nele |
+| PA-06 | pausa, canto superior direito do painel (y 62, alinhado à direita; QA de 02/12) | `[esc] continua` | 12 | redesenho de 28/11; substitui a CT-54 |
+| PA-07 | pausa, legenda do mapa (abaixo do mapa, y 366) | `entrada` · `desafio` · `descanso` · `item` · `chefe` · `você` | 7 / 7 / 8 / 4 / 5 / 4 | 02/12: os seis ícones 16x16 da folha `icones_mapa.png` (`draw_pause_legend`) |
+| PA-08 | pausa, título acima da miniatura do mapa (x 112, y 120); o órgão vem de `phase_short_name` | `mapa do órgão · %s` | até 40 | 02/12: substitui o `mapa do órgão` da UI2-10; a linha do mapa usa a miniatura real das salas |
 | CT-55 | — | `INICIAR` | — | varredura de 05/11; saiu em 30/11: o botão virou `JOGAR` e abre CASOS |
 | CT-56 | pausa/resultados, botão | `CONTINUAR` | 9 | varredura de 05/11 |
 | CT-57 | — | `NOVA PARTIDA` | — | varredura de 05/11; saiu em 30/11: a vitória volta ao menu e o game over escolhe o caso ou o menu |

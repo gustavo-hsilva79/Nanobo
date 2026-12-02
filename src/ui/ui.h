@@ -4,6 +4,7 @@
 // interface: kit de paineis, botoes e texto (ui_kit.c), HUD e ficha do scanner
 // (hud.c) e as telas fora da fase (screens.c) (27/11)
 #include "../render/render.h"
+#include "../gameplay/level.h"
 
 // como jogar: quantas paginas a cena tem (3.0: 5, com chefes)
 #define HOWTO_PAGES 5
@@ -50,6 +51,12 @@ float to_logical_x(float window_x);
 float to_logical_y(float window_y);
 void draw_panel(float x, float y, float w, float h, ALLEGRO_COLOR fill, ALLEGRO_COLOR border);
 void draw_rule(float center_x, float y, float w, ALLEGRO_COLOR color);
+// mapa do orgao (02/12): miniatura real das salas, em cache por escala
+int organ_map_width(int scale);
+int organ_map_height(int scale);
+void draw_organ_map(float x, float y, int scale, bool big);
+void draw_room_icon(RoomType type, float cx, float cy, int size);
+void organ_map_free(void);
 void ui_text_scaled(ALLEGRO_COLOR color, float x, float y, int flags, const char* text, float scale);
 int button_hit(const UiButton* button, float x, float y);
 const UiButton* screen_buttons(int* count);
