@@ -490,6 +490,21 @@ int life_segments(float value, float max);
 #define HEART_PERIOD_EMPTY 0.4f
 float heart_period(float vitals);
 
+// ciclo cardiaco (02/12): fase de 0 a 1, sistole no primeiro terco e diastole
+// no resto; os dois instantes isovolumetricos fecham as duas valvas
+#define CARDIAC_SYSTOLE_END (1.0f / 3.0f)
+#define CARDIAC_ISOVOLUMETRIC 0.04f
+#define CARDIAC_TACHY 1.25f
+#define CARDIAC_SLOW 0.15f
+float cardiac_phase(void);
+bool cardiac_systole(void);
+bool cardiac_blood_organ(void);      // o orgao do sangue do Leo (so la o ciclo pesa)
+float cardiac_beat_period(void);     // periodo do ciclo com a febre aplicada
+
+// primeira vez que uma valva fecha na cara do nanobo, no maximo uma de cada
+// tipo por partida: a linha de consolidacao do ciclo (02/12)
+void valve_consolidation(bool semilunar);
+
 // quadro da mira: pronta, recarregando ou travada (defesa, arma errada, Reserva vazia)
 typedef enum
 {
@@ -540,7 +555,11 @@ typedef enum
     SFX_EVENT_BOSS_DOWN,
     SFX_EVENT_COMBO,
     SFX_EVENT_STAMP,
-    SFX_EVENT_BARK
+    SFX_EVENT_BARK,
+    // coracao (02/12): bulhas do ciclo e o sopro da regurgitacao
+    SFX_EVENT_S1,
+    SFX_EVENT_S2,
+    SFX_EVENT_MURMUR
 } SfxEvent;
 
 // identificador do ultimo evento e o tipo dele: o main compara o id (#31)

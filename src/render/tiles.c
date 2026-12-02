@@ -12,6 +12,7 @@
 #include "../gameplay/gameplay.h"
 #include "../gameplay/items.h"
 #include "../gameplay/level.h"
+#include "../gameplay/puzzle.h"
 #include "props.h"
 #include "render.h"
 
@@ -135,6 +136,14 @@ static void tile_bitmap(int row, int col, float x, float y)
         (float)ATLAS_TILE, (float)ATLAS_TILE, x, y, 0);
 }
 
+// mesma peca do atlas com o veu da valva (A avermelhada, S azulada): a arte
+// definitiva das duas vem depois (design de 02/12)
+static void tile_bitmap_tinted(int row, int col, float x, float y, ALLEGRO_COLOR tint)
+{
+    al_draw_tinted_bitmap_region(atlas, tint, (float)(col * ATLAS_TILE), (float)(row * ATLAS_TILE),
+        (float)ATLAS_TILE, (float)ATLAS_TILE, x, y, 0);
+}
+
 // quadro da corrente: duas variantes por direcao (linha 3 do atlas)
 static int current_column(const RoomDef* room)
 {
@@ -237,7 +246,22 @@ void tiles_draw_room(int room, float ox, float oy)
                     tile_bitmap(2, level_door_open(room, row, col) ? 1 : 0, x, y);
                     break;
                 case 'V':
-                    tile_bitmap(2, level_valve_open(room, row, col) ? 3 : 2, x, y);
+                case 'A':
+                    // AV aberta na diastole; o V antigo e o mesmo tile
+                    tile_bitmap_tinted(2, level_valve_open(room, row, col) ? 3 : 2, x, y,
+                        al_map_rgb_f(1.0f, 0.68f, 0.62f));
+                    break;
+                case 'S':
+                    // nas salas de puzzle o S ainda e a estacao de coloracao
+                    if (def->puzzle != PUZZLE_NONE)
+                    {
+                        tile_bitmap(2, 9, x, y);
+                    }
+                    else
+                    {
+                        tile_bitmap_tinted(2, level_valve_open(room, row, col) ? 3 : 2, x, y,
+                            al_map_rgb_f(0.66f, 0.76f, 1.0f));
+                    }
                     break;
                 case 'C':
                     tile_bitmap(2, 4, x, y);
@@ -267,9 +291,6 @@ void tiles_draw_room(int room, float ox, float oy)
                     break;
                 case 'H':
                     tile_bitmap(2, 8, x, y);
-                    break;
-                case 'S':
-                    tile_bitmap(2, 9, x, y);
                     break;
                 case 'X':
                     tile_bitmap(2, level_exit_open() ? 11 : 10, x, y);

@@ -1230,6 +1230,8 @@ conferência varre todo literal de `src/` e o formato é contrato.
 | LV-12 | cabeçalho da sala | `encontros` | 10 | contrato §1.2 |
 | LV-13 | cabeçalho da sala | `corrente` | 8 | contrato §1.2 |
 | LV-14 | cabeçalho da sala | `puzzle` | 6 | contrato §1.2 |
+| LV-15 | cabeçalho da sala | `febre` | 5 | 02/12; ritmo acelerado enquanto houver ameaça viva (`level.c`) |
+| LV-16 | cabeçalho da sala | `aviso` | 5 | 02/12; toast mostrado na entrada da sala (`level.c`) |
 
 ## 5. Telas do Nanobô 3.0 (30/11/2026, Task 4)
 
@@ -1453,3 +1455,12 @@ Spec de conteúdo de 01/12, §1 e §2. O segundo órgão entra na frente do órg
 | CT-07 | título da conversa no fichário | `Alta · %s` | 9 | 02/12; conversation_title |
 | CT-08 | título da conversa no fichário | `Game over · %s` | 14 | 02/12; conversation_title |
 | CT-09 | nome do chefe no título da conversa | `Endocardite` · `Sincício` · `Aspergillus` · `Pseudomembrana` · `Esquizonte` · `Merossomo` · `Ninho` · `Chagoma` · `Granuloma` · `Linfonodo` | 11 / 9 / 11 / 13 / 11 / 9 / 5 / 7 / 9 / 9 | 02/12; conversation_title e `boss_title` |
+
+## Ciclo cardíaco do coração (02/12)
+
+| ID | Situação | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| CIC-01 | primeira vez que a valva mitral (A) fecha na cara do Nanobô, na partida | `valva mitral: abre quando o ventrículo relaxa. espere a diástole` | 64 | 02/12; design §"Textos", `valve_consolidation` (gameplay.c) |
+| CIC-02 | primeira vez que a valva aórtica (S) fecha na cara do Nanobô, na partida | `valva aórtica: abre quando o ventrículo contrai. entre na sístole` | 65 | 02/12; design §"Textos", `valve_consolidation` (gameplay.c) |
+| CIC-03 | tiro na vegetação coberta pela cúspide, uma vez por luta | `na sístole a cúspide cobre a vegetação: atire na diástole` | 57 | 02/12; design §"Chefe (vegetação)", `vegetation_hit` (boss.c) |
+| CIC-04 | aviso ao entrar na sala antes do chefe (cabeçalho `aviso:` de `sangue_5.txt`) | `a valva com vegetação está adiante: ela não fecha direito` | 57 | 02/12; design §"Progressão nas salas de sangue do Léo" |

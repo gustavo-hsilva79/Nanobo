@@ -297,6 +297,21 @@ void draw_boss(void)
                 al_map_rgba_f(0.7f, 0.2f, 0.25f, 0.85f));
         }
 
+        // a cuspide da valvula cobre a vegetacao na sistole (02/12): a aba
+        // escura por cima do corpo e o arco da borda
+        if (boss.kind == BOSS_VEGETATION && boss_cycle_covered())
+        {
+            float flap_x = view_x(boss.x);
+            float flap_y = view_y(boss.y) - boss.radius * 0.15f;
+            float rx = boss.radius * 1.25f;
+            float ry = boss.radius * 0.62f;
+
+            al_draw_filled_ellipse(flap_x, flap_y, rx, ry,
+                al_map_rgba_f(0.20f, 0.05f, 0.08f, 0.80f));
+            al_draw_arc(flap_x, flap_y, rx * 0.94f, 0.0f, (float)ALLEGRO_PI,
+                al_map_rgb_f(0.58f, 0.20f, 0.22f), 2.0f);
+        }
+
         // aviso do ataque: anel vermelho pulsando enquanto o windup corre
         if (boss.windup > 0.0f)
         {

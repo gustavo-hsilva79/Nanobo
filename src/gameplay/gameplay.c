@@ -5041,53 +5041,14 @@ static void clamp_agent_to_room(float* x, float* y, float r)
         level_room_origin_y(room) + (float)ROOM_PX_H - r);
 }
 
-// valvula aberta: so deixa passar no sentido da corrente da sala; sem corrente,
-// no sentido da proxima sala na ordem do orgao (spec §5.1)
+// 02/12: a valvula aberta deixa passar nos dois sentidos; a fechada barra o
+// agente e o tiro que entram nela (o tile continua solido para o nanobo)
 static bool valve_blocks(float x, float y, float vx, float vy)
 {
-    int room = level_room_at(x, y);
-    const RoomDef* def;
-    int col;
-    int row;
-    float flow_x;
-    float flow_y;
+    (void)vx;
+    (void)vy;
 
-    if (room == -1)
-    {
-        return false;
-    }
-
-    def = level_room(room);
-
-    if (def == NULL)
-    {
-        return false;
-    }
-
-    col = (int)floorf((x - level_room_origin_x(room)) / (float)TILE);
-    row = (int)floorf((y - level_room_origin_y(room)) / (float)TILE);
-
-    if (row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS
-        || def->grid[row][col] != 'V' || !level_valve_open(room, row, col))
-    {
-        return false;
-    }
-
-    flow_x = def->current_vx;
-    flow_y = def->current_vy;
-
-    if (flow_x == 0.0f && flow_y == 0.0f)
-    {
-        const RoomDef* next = level_room(room + 1);
-
-        if (next != NULL)
-        {
-            flow_x = (float)(next->gx - def->gx);
-            flow_y = (float)(next->gy - def->gy);
-        }
-    }
-
-    return vx * flow_x + vy * flow_y < 0.0f;
+    return level_tile_at(x, y) == TILE_VALVE && point_in_solid(x, y);
 }
 
 // virus que caiu da rajada: entra livre no muco numa vaga de fora da composicao,
@@ -5799,6 +5760,7 @@ int life_segments(float value, float max)
 float heart_period(float vitals)
 {
     float t = vitals / PATIENT_VITALS_MAX;
+    float period;
 
     if (t < 0.0f)
     {
@@ -5810,7 +5772,114 @@ float heart_period(float vitals)
         t = 1.0f;
     }
 
-    return HEART_PERIOD_EMPTY + (HEART_PERIOD_FULL - HEART_PERIOD_EMPTY) * t;
+    period = HEART_PERIOD_EMPTY + (HEART_PERIOD_FULL - HEART_PERIOD_EMPTY) * t;
+
+    // a vegetacao vencida limpa a valva: o ritmo do Leo desacelera pelo resto
+    // do orgao (02/12); o boss_reset do proximo orgao/continue desfaz
+    if (boss.kind == BOSS_VEGETATION && boss.defeated)
+    {
+        period = period * (1.0f + CARDIAC_SLOW);
+    }
+
+    return period;
+}
+
+// o sangue do Leo e o unico orgao com o ciclo cardiaco pesando no jogo
+bool cardiac_blood_organ(void)
+{
+    const char* key;
+
+    if (phase_index < 0 || phase_index >= PHASE_COUNT)
+    {
+        return false;
+    }
+
+    key = phases[phase_index].key;
+
+    return key != NULL && strcmp(key, "leo_sangue") == 0;
+}
+
+// febre: a sala marcada roda 25% mais depressa enquanto houver ameaca viva (02/12)
+static float cardiac_tachy(void)
+{
+    const RoomDef* def;
+
+    if (!cardiac_blood_organ())
+    {
+        return 1.0f;
+    }
+
+    def = level_room(level_current_room());
+
+    if (def == NULL || !def->fever || threats_left() <= 0)
+    {
+        return 1.0f;
+    }
+
+    return CARDIAC_TACHY;
+}
+
+// periodo do ciclo com a febre aplicada; a fase e o resto dele
+static float cardiac_period(void)
+{
+    return heart_period(patient_vitals) / cardiac_tachy();
+}
+
+float cardiac_beat_period(void)
+{
+    return cardiac_period();
+}
+
+// fase do ciclo em [0,1): 0 e a virada para a sistole, 1/3 e o fim dela
+float cardiac_phase(void)
+{
+    float period = cardiac_period();
+
+    if (period <= 0.0f)
+    {
+        return 0.0f;
+    }
+
+    return (float)(fmod(match_time, (double)period) / (double)period);
+}
+
+bool cardiac_systole(void)
+{
+    return cardiac_phase() < CARDIAC_SYSTOLE_END;
+}
+
+// primeira valva de cada tipo fechando na cara do nanobo: a linha curta de
+// consolidacao, uma vez por partida (02/12). O texto cabe na placa do aviso
+void valve_consolidation(bool semilunar)
+{
+    static bool told[2] = { false, false };
+    static double note_time = -1.0;
+    int which = semilunar ? 1 : 0;
+
+    // partida nova: match_time voltou a zero (reset_match nao limpa estaticos)
+    if (match_time < note_time)
+    {
+        told[0] = false;
+        told[1] = false;
+    }
+
+    note_time = match_time;
+
+    if (told[which])
+    {
+        return;
+    }
+
+    told[which] = true;
+
+    if (semilunar)
+    {
+        set_feedback("valva aórtica: abre quando o ventrículo contrai. entre na sístole");
+    }
+    else
+    {
+        set_feedback("valva mitral: abre quando o ventrículo relaxa. espere a diástole");
+    }
 }
 
 // mira: travada quando o disparo nao vai sair, em recarga, ou pronta
@@ -8134,8 +8203,217 @@ static void nudge_into_opening(float dir_x, float dir_y, double dt)
     }
 }
 
+// correnteza do sangue do Leo: 1,6 na sistole e 0,4 na diastole, com rampas de
+// 0,05 da fase nas duas bordas do ciclo (02/12)
+static float cardiac_pulse(float phase)
+{
+    const float high = 1.6f;
+    const float low = 0.4f;
+    const float ramp = 0.05f;
+
+    if (phase < CARDIAC_SYSTOLE_END)
+    {
+        return high;
+    }
+
+    if (phase < CARDIAC_SYSTOLE_END + ramp)
+    {
+        return high + (low - high) * ((phase - CARDIAC_SYSTOLE_END) / ramp);
+    }
+
+    if (phase < 1.0f - ramp)
+    {
+        return low;
+    }
+
+    return low + (high - low) * ((phase - (1.0f - ramp)) / ramp);
+}
+
+// bulhas: S1 na virada para a sistole (a A fecha) e S2 no fim dela (a S fecha);
+// so no sangue do Leo, e o update_match parado (card, conversa) nao chega aqui
+static float cardiac_last_phase = -1.0f;
+static double cardiac_last_time = -1.0;
+static bool cardiac_started = false;
+
+static void update_cardiac_beats(void)
+{
+    float phase;
+
+    if (!cardiac_blood_organ() || level_room(level_current_room()) == NULL)
+    {
+        cardiac_last_phase = -1.0f;
+        cardiac_last_time = match_time;
+        return;
+    }
+
+    // partida nova: match_time voltou a zero e a fase antiga nao vale
+    if (match_time < cardiac_last_time)
+    {
+        cardiac_last_phase = -1.0f;
+        cardiac_started = false;
+    }
+
+    cardiac_last_time = match_time;
+    phase = cardiac_phase();
+
+    // o primeiro quadro do relogio ja e a virada para a sistole: a A fecha e
+    // soa a bulha (02/12)
+    if (!cardiac_started)
+    {
+        cardiac_started = true;
+        cardiac_last_phase = phase;
+        gameplay_sfx(SFX_EVENT_S1);
+        return;
+    }
+
+    if (cardiac_last_phase >= 0.0f)
+    {
+        if (phase < cardiac_last_phase)
+        {
+            gameplay_sfx(SFX_EVENT_S1);
+        }
+
+        if (cardiac_last_phase < CARDIAC_SYSTOLE_END && phase >= CARDIAC_SYSTOLE_END)
+        {
+            gameplay_sfx(SFX_EVENT_S2);
+        }
+    }
+
+    cardiac_last_phase = phase;
+}
+
+// sentido do fluxo da sala: a corrente; sem ela, a proxima sala do orgao
+static void valve_flow_dir(int room, float* dx, float* dy)
+{
+    const RoomDef* def = level_room(room);
+    float length;
+
+    *dx = def != NULL ? def->current_vx : 0.0f;
+    *dy = def != NULL ? def->current_vy : 0.0f;
+
+    if (*dx == 0.0f && *dy == 0.0f && def != NULL)
+    {
+        const RoomDef* next = level_room(room + 1);
+
+        if (next != NULL)
+        {
+            *dx = (float)(next->gx - def->gx);
+            *dy = (float)(next->gy - def->gy);
+        }
+    }
+
+    length = sqrtf(*dx * *dx + *dy * *dy);
+
+    if (length < 0.001f)
+    {
+        *dx = 1.0f;
+        *dy = 0.0f;
+        return;
+    }
+
+    *dx = *dx / length;
+    *dy = *dy / length;
+}
+
+// a S aberta lanca o nanobo no sentido da corrente, uma vez por abertura
+// (02/12): com 150 bpm ele nao precisa caber na janela da sistole
+#define VALVE_LAUNCH_SPEED 260.0f
+#define VALVE_LAUNCH_TIME 0.25f
+
+static float valve_launch_timer = 0.0f;
+static float valve_launch_dx = 0.0f;
+static float valve_launch_dy = 0.0f;
+static int valve_launch_beat = -1;
+static double valve_launch_time = -1.0;
+
+static void apply_valve_launch(float dt)
+{
+    float period = cardiac_period();
+    int room;
+    int row;
+    int col;
+    int beat;
+
+    // partida nova: o numero da batida recomeca
+    if (match_time < valve_launch_time)
+    {
+        valve_launch_beat = -1;
+        valve_launch_timer = 0.0f;
+    }
+
+    valve_launch_time = match_time;
+
+    // impulso ja dado: anda na direcao da corrente, decaindo ate o fim
+    if (valve_launch_timer > 0.0f)
+    {
+        float scale = valve_launch_timer / VALVE_LAUNCH_TIME;
+
+        valve_launch_timer = valve_launch_timer - dt;
+
+        if (valve_launch_timer < 0.0f)
+        {
+            valve_launch_timer = 0.0f;
+        }
+
+        player.x += valve_launch_dx * VALVE_LAUNCH_SPEED * scale * dt;
+        player.y += valve_launch_dy * VALVE_LAUNCH_SPEED * scale * dt;
+    }
+
+    if (period <= 0.0f)
+    {
+        return;
+    }
+
+    room = level_room_at(player.x, player.y);
+
+    if (room == -1)
+    {
+        return;
+    }
+
+    col = (int)floorf((player.x - level_room_origin_x(room)) / (float)TILE);
+    row = (int)floorf((player.y - level_room_origin_y(room)) / (float)TILE);
+
+    if (row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS)
+    {
+        return;
+    }
+
+    if (level_room(room)->grid[row][col] != 'S' || !level_valve_open(room, row, col))
+    {
+        return;
+    }
+
+    // a batida da abertura: so um lancamento por sístole, mesmo que ele fique
+    // em cima da valva
+    beat = (int)floor(match_time / (double)period);
+
+    if (beat == valve_launch_beat)
+    {
+        return;
+    }
+
+    valve_flow_dir(room, &valve_launch_dx, &valve_launch_dy);
+
+    // remando contra a corrente o jato nao arremessa: a valvula aberta continua
+    // passavel nos dois sentidos, e o caminho de volta nao fecha (02/12)
+    {
+        float input_x = (key_right ? 1.0f : 0.0f) - (key_left ? 1.0f : 0.0f);
+        float input_y = (key_down ? 1.0f : 0.0f) - (key_up ? 1.0f : 0.0f);
+
+        if (input_x * valve_launch_dx + input_y * valve_launch_dy < -0.1f)
+        {
+            return;
+        }
+    }
+
+    valve_launch_beat = beat;
+    valve_launch_timer = VALVE_LAUNCH_TIME;
+}
+
 // correnteza da sala: as celulas ~ empurram o nanobo, os cocos soltos, os virus
-// livres e os projeteis inimigos na direcao do cabecalho (spec §5.3, #237)
+// livres e os projeteis inimigos na direcao do cabecalho (spec §5.3, #237);
+// no sangue do Leo a forca segue o pulso do ciclo (02/12)
 static void apply_currents(double dt)
 {
     const RoomDef* def = level_room(level_current_room());
@@ -8143,22 +8421,37 @@ static void apply_currents(double dt)
     float oy;
     float flow;
     float flow_scale;
+    float pulse = 1.0f;
     int row;
     int col;
     int i;
+
+    // as bulhas do ciclo tocam antes de qualquer corrente (02/12)
+    update_cardiac_beats();
+    apply_valve_launch((float)dt);
 
     if (def == NULL || (def->current_vx == 0.0f && def->current_vy == 0.0f))
     {
         return;
     }
 
+    // no sangue do Leo a correnteza pulsa com o ciclo; nos outros orgaos fica
+    // constante (02/12)
+    if (cardiac_blood_organ())
+    {
+        pulse = cardiac_pulse(cardiac_phase());
+    }
+
     // a corrente nunca vence o nanobo: no maximo 40% da velocidade dele no
-    // tile, contando o biofilme, e ele sempre tem para onde remar (02/12)
+    // tile, contando o biofilme, e ele sempre tem para onde remar (02/12).
+    // O teto olha a corrente ja multiplicada pelo pulso
     {
         float cap = 0.4f * player.speed * player_slow_factor();
+        float pushed;
 
         flow = sqrtf(def->current_vx * def->current_vx + def->current_vy * def->current_vy);
-        flow_scale = flow > cap ? cap / flow : 1.0f;
+        pushed = flow * pulse;
+        flow_scale = pushed > cap ? cap / pushed : 1.0f;
     }
 
     ox = level_room_origin_x(level_current_room());
@@ -8188,8 +8481,8 @@ static void apply_currents(double dt)
             if (player.x >= x0 && player.x < x1 && player.y >= y0 && player.y < y1
                 && !(first_organ_of_case() && phase_room_counts_threats(level_current_room())))
             {
-                player.x += def->current_vx * flow_scale * (float)dt;
-                player.y += def->current_vy * flow_scale * (float)dt;
+                player.x += def->current_vx * flow_scale * pulse * (float)dt;
+                player.y += def->current_vy * flow_scale * pulse * (float)dt;
             }
 
             for (i = 0; i < agents_count; i++)
@@ -8205,8 +8498,8 @@ static void apply_currents(double dt)
 
                 if (agents[i].x >= x0 && agents[i].x < x1 && agents[i].y >= y0 && agents[i].y < y1)
                 {
-                    agents[i].x += def->current_vx * (float)dt;
-                    agents[i].y += def->current_vy * (float)dt;
+                    agents[i].x += def->current_vx * pulse * (float)dt;
+                    agents[i].y += def->current_vy * pulse * (float)dt;
                 }
             }
 
@@ -8215,8 +8508,8 @@ static void apply_currents(double dt)
                 if (enemy_shots[i].active && enemy_shots[i].x >= x0 && enemy_shots[i].x < x1
                     && enemy_shots[i].y >= y0 && enemy_shots[i].y < y1)
                 {
-                    enemy_shots[i].x += def->current_vx * (float)dt;
-                    enemy_shots[i].y += def->current_vy * (float)dt;
+                    enemy_shots[i].x += def->current_vx * pulse * (float)dt;
+                    enemy_shots[i].y += def->current_vy * pulse * (float)dt;
                 }
             }
         }

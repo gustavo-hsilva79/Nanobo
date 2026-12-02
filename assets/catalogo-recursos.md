@@ -114,7 +114,8 @@ Uma sala de texto UTF-8 por arquivo, em `assets/salas/<caso>/`. O órgão carreg
 | Recurso | Uso | Arquivo |
 | --- | --- | --- |
 | Música do menu, do Léo, da malária, do Chagas, da TB e dos chefes | Trilha em loop; só a faixa atual fica aberta | `assets/audio/music/menu.wav`, `leo.wav`, `malaria.wav`, `chagas.wav`, `tb.wav`, `chefe.wav` |
-| Efeitos curtos (14) | Scanner, disparo, impacto, neutralização, penalidade, defesa, porta, transição, item, aviso, morte do chefe, combo, carimbo e bip da fala | `assets/audio/sfx/scanner.wav`, `disparo.wav`, `impacto.wav`, `neutralizacao.wav`, `penalidade.wav`, `defesa.wav`, `porta.wav`, `transicao.wav`, `item.wav`, `aviso.wav`, `chefe_morte.wav`, `combo.wav`, `carimbo.wav`, `bip.wav` |
+| Efeitos curtos (17) | Scanner, disparo, impacto, neutralização, penalidade, defesa, porta, transição, item, aviso, morte do chefe, combo, carimbo, bip da fala e as três do ciclo cardíaco do Léo | `assets/audio/sfx/scanner.wav`, `disparo.wav`, `impacto.wav`, `neutralizacao.wav`, `penalidade.wav`, `defesa.wav`, `porta.wav`, `transicao.wav`, `item.wav`, `aviso.wav`, `chefe_morte.wav`, `combo.wav`, `carimbo.wav`, `bip.wav`, `bulha1.wav`, `bulha2.wav`, `sopro.wav` |
+| Ciclo cardíaco do Léo (3) | Bulha 1 (fechamento das AV), bulha 2 (fechamento das semilunares) e o sopro da regurgitação | `assets/audio/sfx/bulha1.wav`, `bulha2.wav`, `sopro.wav` |
 
 Sem placa de som o jogo abre mudo e não carrega os WAVs; com áudio instalado, um arquivo ausente fecha o jogo na carga.
 

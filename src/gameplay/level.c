@@ -115,6 +115,7 @@ static bool legend_char(char c)
         case '#':
         case '.':
         case 'D':
+        case 'A':
         case 'V':
         case '~':
         case 'C':
@@ -430,6 +431,17 @@ bool level_parse_room(const char* text, RoomDef* out, char* err, int err_len)
                     return false;
                 }
             }
+            // "febre: sim" acelera o ritmo enquanto houver ameaca viva (02/12)
+            else if (strcmp(key, "febre") == 0)
+            {
+                out->fever = strcmp(value, "sim") == 0 ? 1 : 0;
+            }
+            // "aviso: ..." vira um toast na entrada da sala; exemplo da sala
+            // antes do chefe: "aviso: a valva com vegetação está adiante: ela não fecha direito"
+            else if (strcmp(key, "aviso") == 0)
+            {
+                snprintf(out->notice, sizeof(out->notice), "%s", value);
+            }
             else
             {
                 free(copy);
@@ -508,6 +520,7 @@ TileKind level_tile_kind(char c)
     {
         case '#': return TILE_WALL;
         case 'D': return TILE_DOOR;
+        case 'A': return TILE_VALVE;
         case 'V': return TILE_VALVE;
         case '~': return TILE_CURRENT;
         case 'C': return TILE_CUTTABLE;
@@ -523,6 +536,31 @@ TileKind level_tile_kind(char c)
         case '@': return TILE_START;
         default: return TILE_FLOOR;
     }
+}
+
+// 02/12: 'A' (atrioventricular) e 'S' (semilunar) substituem o 'V', que fica
+// como alias da A para as salas dos outros orgaos. O 'S' so e valvula fora das
+// salas de puzzle: la ele continua sendo a estacao de coloracao da legenda
+static int room_index(int room);
+
+static bool room_tile_is_valve(int room, int row, int col)
+{
+    char c;
+
+    if (room_index(room) == -1 || row < 0 || row >= ROOM_ROWS
+        || col < 0 || col >= ROOM_COLS)
+    {
+        return false;
+    }
+
+    c = rooms[room].grid[row][col];
+
+    if (c == 'A' || c == 'V')
+    {
+        return true;
+    }
+
+    return c == 'S' && rooms[room].puzzle == PUZZLE_NONE;
 }
 
 int level_wall_mask(const RoomDef* r, int row, int col)
@@ -658,6 +696,13 @@ TileKind level_tile_at(float wx, float wy)
         return TILE_WALL;
     }
 
+    // o 'S' da estacao so vale nas salas de puzzle; nos outros orgaos e a
+    // semilunar, entao o tile depende da sala (02/12)
+    if (room_tile_is_valve(room, row, col))
+    {
+        return TILE_VALVE;
+    }
+
     return level_tile_kind(rooms[room].grid[row][col]);
 }
 
@@ -708,14 +753,18 @@ static bool tile_solid(int room, int row, int col)
         return true;
     }
 
+    // valvula fechada e solida; aberta, deixa passar nos dois sentidos (02/12)
+    if (room_tile_is_valve(room, row, col))
+    {
+        return !level_valve_open(room, row, col);
+    }
+
     switch (rooms[room].grid[row][col])
     {
         case '#':
             return true;
         case 'D':
             return !level_door_open(room, row, col);
-        case 'V':
-            return !level_valve_open(room, row, col);
         case 'C':
             return true;
         case 'X':
@@ -826,7 +875,7 @@ static void refresh_valve_grace(void)
     row = (int)floorf((player.y - oy) / (float)TILE);
 
     if (row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS
-        || rooms[room].grid[row][col] != 'V' || level_valve_open(room, row, col))
+        || !room_tile_is_valve(room, row, col) || level_valve_open(room, row, col))
     {
         return;
     }
@@ -834,9 +883,13 @@ static void refresh_valve_grace(void)
     valve_grace_room = room;
     valve_grace_row = row;
     valve_grace_col = col;
+
+    // a valvula fechou na cara do nanobo: a primeira de cada tipo na partida
+    // ganha a linha de consolidacao (02/12)
+    valve_consolidation(rooms[room].grid[row][col] == 'S');
 }
 
-static bool circle_hits_solid_ex(float x, float y, float r, bool player_circle)
+static bool circle_hits_solid_ex(float x, float y, float r, bool player_circle, bool valves_solid)
 {
     int room = level_room_at(x, y);
     float ox;
@@ -877,6 +930,11 @@ static bool circle_hits_solid_ex(float x, float y, float r, bool player_circle)
                 continue;
             }
 
+            if (!valves_solid && room_tile_is_valve(room, row, col))
+            {
+                continue;
+            }
+
             if (player_circle && tile_is_valve_grace(room, row, col))
             {
                 continue;
@@ -897,7 +955,10 @@ static bool circle_hits_solid_ex(float x, float y, float r, bool player_circle)
 
 bool circle_hits_solid(float x, float y, float r)
 {
-    return circle_hits_solid_ex(x, y, r, false);
+    // consulta de alcance (planejamento, testes, IA): a valvula e uma porta que
+    // abre no ritmo, nao uma parede permanente; quem colide de verdade e o
+    // point_in_solid/push_out_of_solids, que seguem vendo a valvula fechada
+    return circle_hits_solid_ex(x, y, r, false, false);
 }
 
 // tira o circulo de dentro de um retangulo pelo caminho mais curto
@@ -1082,7 +1143,7 @@ void push_out_of_solids(float* x, float* y, float r)
             continue;
         }
 
-        if (!circle_hits_solid_ex(*x, *y, r, player_circle))
+        if (!circle_hits_solid_ex(*x, *y, r, player_circle, true))
         {
             return;
         }
@@ -1125,7 +1186,7 @@ void push_out_of_solids(float* x, float* y, float r)
 
     // tres voltas nao bastaram (canto fundo ou parede dupla): o centro do tile
     // livre mais perto e o unico lugar garantido fora dos solidos
-    if (circle_hits_solid_ex(*x, *y, r, player_circle) || level_room_at(*x, *y) == -1)
+    if (circle_hits_solid_ex(*x, *y, r, player_circle, true) || level_room_at(*x, *y) == -1)
     {
         float nx = *x;
         float ny = *y;
@@ -1225,26 +1286,56 @@ bool level_door_open(int room, int row, int col)
 
 bool level_valve_open(int room, int row, int col)
 {
-    float period;
+    bool semilunar;
+    float phase;
 
     if (room_index(room) == -1 || row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS)
     {
         return false;
     }
 
-    if (rooms[room].grid[row][col] != 'V')
+    if (!room_tile_is_valve(room, row, col))
     {
         return false;
     }
 
-    period = heart_period(patient_vitals);
+    // o 'V' antigo abre como a A: as salas dos outros orgaos seguem funcionando
+    semilunar = rooms[room].grid[row][col] == 'S';
+    phase = cardiac_phase();
 
-    if (period <= 0.0f)
+    if (semilunar)
     {
-        return true;
+        // semilunar: da expulsao da sistole ao fim dela, fora do instante
+        // isovolumetrico (02/12)
+        return phase >= CARDIAC_ISOVOLUMETRIC && phase < CARDIAC_SYSTOLE_END;
     }
 
-    return fmodf((float)match_time, period) < period * 0.5f;
+    // atrioventricular: a diastole inteira, depois do instante isovolumetrico
+    return phase >= CARDIAC_SYSTOLE_END + CARDIAC_ISOVOLUMETRIC;
+}
+
+bool level_room_has_valve(int room)
+{
+    int row;
+    int col;
+
+    if (room_index(room) == -1)
+    {
+        return false;
+    }
+
+    for (row = 0; row < ROOM_ROWS; row++)
+    {
+        for (col = 0; col < ROOM_COLS; col++)
+        {
+            if (room_tile_is_valve(room, row, col))
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
 }
 
 void level_cut(int room, int row, int col)
@@ -2038,6 +2129,12 @@ static void finish_transition(void)
     transition_active = false;
     transition_time = 0.0f;
     enter_room(to);
+
+    // o aviso da sala (02/12): a sala antes do chefe aponta a valva com vegetacao
+    if (rooms[to].notice[0] != '\0')
+    {
+        show_feedback(rooms[to].notice);
+    }
 
     // a sala do chefe acorda ao entrar: afasta o nanobo do corpo e da a folga
     boss_entry_grace();
