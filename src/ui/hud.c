@@ -447,7 +447,26 @@ static void draw_minimap(void)
     x0 = (float)SCREEN_W - (float)MINIMAP_MARGIN - (float)MINIMAP_W;
     y0 = (float)MINIMAP_MARGIN;
 
-    draw_panel(x0, y0, (float)MINIMAP_W, (float)MINIMAP_H, UI_VEIL(0.72f), UI_FRAME);
+    // o painel acompanha as linhas de salas do orgao: sem faixa vazia embaixo
+    {
+        int rows = 1;
+        int r;
+        float h;
+
+        for (r = 0; r < level_room_count(); r++)
+        {
+            const RoomDef* def = level_room(r);
+
+            if (def != NULL && def->gy + 1 > rows)
+            {
+                rows = def->gy + 1;
+            }
+        }
+
+        h = (float)(rows * ROOM_ROWS * MINIMAP_TILE_SCALE + (rows - 1) * MINIMAP_GAP
+            + 2 * MINIMAP_PAD);
+        draw_panel(x0, y0, (float)MINIMAP_W, h, UI_VEIL(0.72f), UI_FRAME);
+    }
     draw_organ_map(x0 + (float)MINIMAP_PAD, y0 + (float)MINIMAP_PAD,
         MINIMAP_TILE_SCALE, false);
 }

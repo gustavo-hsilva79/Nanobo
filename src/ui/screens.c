@@ -2144,14 +2144,15 @@ static void draw_pause_legend(float x, float y)
 
         if (i < 5)
         {
-            draw_room_icon(types[i], gx + 8.0f, y + 8.0f, 16);
+            draw_room_icon(types[i], gx + 16.0f, y + 16.0f, 16);
         }
         else if (nanobo_icon != NULL)
         {
-            al_draw_bitmap(nanobo_icon, floorf(gx), floorf(y), 0);
+            al_draw_scaled_bitmap(nanobo_icon, 0.0f, 0.0f, 16.0f, 16.0f,
+                floorf(gx), floorf(y), 32.0f, 32.0f, 0);
         }
 
-        ui_text(UI_DIM, gx + 24.0f, y + 4.0f, 0, words[i]);
+        ui_text(UI_DIM, gx + 40.0f, y + 8.0f, 0, words[i]);
     }
 }
 

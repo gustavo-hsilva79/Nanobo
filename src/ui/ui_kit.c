@@ -1688,6 +1688,16 @@ void draw_room_icon(RoomType type, float cx, float cy, int size)
         sy = 0.0f;
     }
 
+    // o icone de 16 vai em 2x, como a arte 1x do resto da interface; o de 8 do
+    // minimapa fica em 1x para caber na sala de 40x20 (QA de 02/12)
+    if (size == MAP_ICON_CELL)
+    {
+        al_draw_scaled_bitmap(map_icons, sx, sy, (float)size, (float)size,
+            floorf(cx - (float)size), floorf(cy - (float)size),
+            2.0f * (float)size, 2.0f * (float)size, 0);
+        return;
+    }
+
     al_draw_bitmap_region(map_icons, sx, sy, (float)size, (float)size,
         floorf(cx - (float)size / 2.0f), floorf(cy - (float)size / 2.0f), 0);
 }
@@ -2001,7 +2011,8 @@ void draw_organ_map(float x, float y, int scale, bool big)
 
             if (big && nanobo_icon != NULL)
             {
-                al_draw_bitmap(nanobo_icon, floorf(px) - 8.0f, floorf(py) - 8.0f, 0);
+                al_draw_scaled_bitmap(nanobo_icon, 0.0f, 0.0f, 16.0f, 16.0f,
+                    floorf(px) - 16.0f, floorf(py) - 16.0f, 32.0f, 32.0f, 0);
             }
             else
             {

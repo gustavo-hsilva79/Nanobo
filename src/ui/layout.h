@@ -118,7 +118,7 @@ _Static_assert(PAUSE_MAP_W == 516 && PAUSE_MAP_H == 204, "miniatura da pausa for
 _Static_assert(PAUSE_MAP_X >= PAUSE_PANEL_X && PAUSE_MAP_X + PAUSE_MAP_W <= PAUSE_PANEL_X + PAUSE_PANEL_W,
     "mapa da pausa fora do painel");
 _Static_assert(PAUSE_MAP_TITLE_Y + 16 <= PAUSE_MAP_Y - PAUSE_MAP_PAD, "titulo do mapa encosta na moldura");
-_Static_assert(PAUSE_LEGEND_Y + 20 <= PAUSE_BUTTON_Y0, "legenda da pausa encosta nos botoes");
+_Static_assert(PAUSE_LEGEND_Y + 40 <= PAUSE_BUTTON_Y0, "legenda da pausa encosta nos botoes");
 _Static_assert(PAUSE_PANEL_Y + PAUSE_PANEL_H <= SCREEN_H, "painel da pausa sai da tela");
 _Static_assert(PAUSE_GOAL_X + PAUSE_GOAL_W <= PAUSE_PANEL_X + PAUSE_PANEL_W,
     "objetivos da pausa fora do painel");
