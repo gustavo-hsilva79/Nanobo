@@ -2300,6 +2300,29 @@ int wanted_music_track()
 void play_pending_sfx()
 {
     SfxEvent kind;
+    static unsigned int heart_seen = 0;
+
+    // bulhas e sopro vem por canal proprio e tocam junto com o evento do quadro
+    if (audio_ready && heart_sfx_id() != heart_seen)
+    {
+        heart_seen = heart_sfx_id();
+
+        if (heart_sfx_kind() == SFX_EVENT_S1)
+        {
+            al_play_sample(sfx_heart1, 0.6f * (float)options.sfx_volume / 100.0f,
+                0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+        }
+        else if (heart_sfx_kind() == SFX_EVENT_S2)
+        {
+            al_play_sample(sfx_heart2, 0.5f * (float)options.sfx_volume / 100.0f,
+                0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+        }
+        else if (heart_sfx_kind() == SFX_EVENT_MURMUR)
+        {
+            al_play_sample(sfx_murmur, 0.35f * (float)options.sfx_volume / 100.0f,
+                0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+        }
+    }
 
     if (!audio_ready || sfx_event_id() == sfx_seen)
     {

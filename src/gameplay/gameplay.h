@@ -605,6 +605,9 @@ SfxEvent sfx_event_kind(void);
 
 // 3.0: a sala e os tiles pedem um evento sem tocar em Allegro (porta, transicao)
 void gameplay_sfx(SfxEvent kind);
+// canal das bulhas e do sopro, separado da vaga unica dos eventos (02/12)
+unsigned int heart_sfx_id(void);
+SfxEvent heart_sfx_kind(void);
 
 // cards de conceito: explicam um conteudo na primeira vez que ele acontece (#222)
 typedef enum

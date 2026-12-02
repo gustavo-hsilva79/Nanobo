@@ -670,9 +670,31 @@ SfxEvent sfx_event_kind(void)
     return sfx_event_last;
 }
 
+// bulhas e sopro (02/12) tem canal proprio: tocam a cada batida e, na vaga
+// unica dos eventos, apagariam o som do acerto ou do scan do mesmo quadro
+static unsigned int heart_sfx_count = 0;
+static SfxEvent heart_sfx_last = SFX_EVENT_NONE;
+
+unsigned int heart_sfx_id(void)
+{
+    return heart_sfx_count;
+}
+
+SfxEvent heart_sfx_kind(void)
+{
+    return heart_sfx_last;
+}
+
 // 3.0: a sala e os tiles pedem um evento de audio sem incluir Allegro
 void gameplay_sfx(SfxEvent kind)
 {
+    if (kind == SFX_EVENT_S1 || kind == SFX_EVENT_S2 || kind == SFX_EVENT_MURMUR)
+    {
+        heart_sfx_count = heart_sfx_count + 1;
+        heart_sfx_last = kind;
+        return;
+    }
+
     emit_sfx(kind);
 }
 
