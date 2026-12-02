@@ -181,6 +181,11 @@ typedef struct
     bool colonizing; // coco preso numa celula, ferindo-a (#235)
     float colonize_time; // tempo colonizando, para o biofilme (#237)
     float cell_health; // vida da celula do paciente (#235)
+    float home_x; // casa da celula do paciente: deriva e foge sem sair do raio dela (02/12)
+    float home_y;
+    bool home_set; // true quando a casa foi gravada na colocacao da sala
+    float press_timer; // tempo que o nanobo preso empurra esta celula (02/12)
+    bool nudging; // celula saudavel deslizando para o lado para o nanobo passar (02/12)
     bool biofilm_extra; // ja ganhou a dose a mais por estar no biofilme (#237)
     int hypha_len; // segmentos da hifa do bolor, de 0 a HYPHA_MAX (#229)
     float hypha_dx; // direcao unitaria da hifa, fixada quando a colonia nasce (#229)

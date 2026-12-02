@@ -4537,6 +4537,18 @@ void place_room_agents(int room)
         run_progress.threats = run_progress.threats + threats_left();
     }
 
+    // a celula do paciente lembra de onde nasceu: deriva e foge sem sair do
+    // raio de casa (02/12)
+    for (row = 0; row < agents_count; row++)
+    {
+        if (agents[row].active && agents[row].species == SPECIES_CELL)
+        {
+            agents[row].home_x = agents[row].x;
+            agents[row].home_y = agents[row].y;
+            agents[row].home_set = true;
+        }
+    }
+
     // a hifa de cada colonia mira a celula mais perto da sala (D6)
     for (row = 0; row < agents_count; row++)
     {
@@ -4892,6 +4904,11 @@ static void reset_agent(int index)
     agents[index].colonizing = false;
     agents[index].colonize_time = 0.0f;
     agents[index].cell_health = CELL_HEALTH;
+    agents[index].home_x = 0.0f;
+    agents[index].home_y = 0.0f;
+    agents[index].home_set = false;
+    agents[index].press_timer = 0.0f;
+    agents[index].nudging = false;
     agents[index].biofilm_extra = false;
 
     // arquetipos do 3.0: o aliado nao e alvo e o esporo do C. difficile nasce
@@ -4984,6 +5001,8 @@ int spawn_agent_slot(void)
     {
         if (!agents[i].active)
         {
+            // a vaga reciclada nao herda a casa de uma celula anterior (02/12)
+            agents[i].home_set = false;
             return i;
         }
     }
@@ -4995,6 +5014,7 @@ int spawn_agent_slot(void)
 
     slot = agents_count;
     agents_count = agents_count + 1;
+    agents[slot].home_set = false;
     return slot;
 }
 
@@ -6771,6 +6791,206 @@ static void collide_boss_body(void)
     }
 }
 
+// celulas do paciente (02/12): a celula e corpo fixo que cede no aperto e a
+// saudavel deriva devagar e foge do inimigo; as duas correcoes do nanobo tem
+// teto e nunca o jogam para o outro lado do centro de uma celula
+#define CELL_COLLIDE_ITERATIONS 3
+#define CELL_YIELD_STEP 2.0f
+#define MOLD_TOUCH_MARGIN 0.5f
+#define CELL_DRIFT_SPEED 10.0f
+#define CELL_FLEE_SPEED 30.0f
+#define CELL_FLEE_RANGE 90.0f
+#define CELL_HOME_RADIUS 48.0f
+#define CELL_MIN_GAP (2 * CELL_RADIUS + 2 * PLAYER_RADIUS + 8)
+#define CELL_TURN_MIN 2.0f
+#define CELL_TURN_MAX 4.0f
+
+// folga da celula ate parede, porta fechada, valvula e pilar: o nanobo passa
+// entre a celula e o solido (2 * PLAYER_RADIUS + 8); a casa que ja nasce mais
+// perto fica presa a folga dela (spec de 02/12)
+#define CELL_WALL_CLEARANCE (2.0f * PLAYER_RADIUS + 8.0f)
+
+// nanobo preso contra a celula: depois de meio segundo empurrando ele desliza a
+// celula de lado, ate 32 px da casa; a celula fixa volta a 10 px/s (02/12)
+#define CELL_NUDGE_HOLD 0.5f
+#define CELL_NUDGE_SPEED 20.0f
+#define CELL_NUDGE_RADIUS 32.0f
+#define CELL_NUDGE_MIN_SPEED 10.0f
+#define CELL_NUDGE_DOT 0.35f
+#define CELL_RETURN_SPEED 10.0f
+
+// sobreposicao do nanobo com um corpo fixo (celula ou colonia de bolor); a
+// normal vai do corpo para o nanobo e depth e o quanto ele invadiu
+static bool player_hits_fixed_body(int index, float margin, float* nx, float* ny,
+    float* depth)
+{
+    float reach;
+    float dx;
+    float dy;
+    float d2;
+    float dist;
+
+    if (!agents[index].active || virus_inside(index))
+    {
+        return false;
+    }
+
+    if (agents[index].species != SPECIES_CELL && agents[index].species != SPECIES_MOLD)
+    {
+        return false;
+    }
+
+    reach = (float)PLAYER_RADIUS + agent_radius(index) + margin;
+    dx = player.x - agents[index].x;
+    dy = player.y - agents[index].y;
+    d2 = dx * dx + dy * dy;
+
+    if (d2 >= reach * reach)
+    {
+        return false;
+    }
+
+    dist = sqrtf(d2);
+
+    if (dist < 0.001f)
+    {
+        *nx = 1.0f;
+        *ny = 0.0f;
+        dist = 1.0f;
+    }
+    else
+    {
+        *nx = dx / dist;
+        *ny = dy / dist;
+    }
+
+    *depth = reach - dist;
+    return true;
+}
+
+// nanobo contra celula e colonia: os empurroes de todos os corpos tocados somam
+// e o resultado e aplicado de uma vez, ate tres vezes, cada volta reencostando
+// na parede. o aperto que sobra faz a celula ceder 2 px por quadro, abrindo o
+// bolsao entre duas celulas ou entre a celula e a parede (spec de 02/12)
+static void resolve_player_fixed_bodies(void)
+{
+    bool touched[MAX_AGENTS];
+    float touch_nx[MAX_AGENTS];
+    float touch_ny[MAX_AGENTS];
+    float touch_reach[MAX_AGENTS];
+    int i;
+    int iter;
+
+    for (i = 0; i < agents_count; i++)
+    {
+        float nx = 0.0f;
+        float ny = 0.0f;
+        float depth = 0.0f;
+        float margin = agents[i].species == SPECIES_MOLD ? MOLD_TOUCH_MARGIN : 0.0f;
+
+        touched[i] = player_hits_fixed_body(i, margin, &nx, &ny, &depth);
+        touch_nx[i] = nx;
+        touch_ny[i] = ny;
+        touch_reach[i] = (float)PLAYER_RADIUS + agent_radius(i) + margin;
+    }
+
+    for (iter = 0; iter < CELL_COLLIDE_ITERATIONS; iter++)
+    {
+        float push_x = 0.0f;
+        float push_y = 0.0f;
+        float length;
+        float reach = 0.0f;
+        bool any = false;
+
+        for (i = 0; i < agents_count; i++)
+        {
+            float nx;
+            float ny;
+            float depth;
+            float margin = agents[i].species == SPECIES_MOLD ? MOLD_TOUCH_MARGIN : 0.0f;
+            float body_reach = (float)PLAYER_RADIUS + agent_radius(i) + margin;
+
+            if (!player_hits_fixed_body(i, margin, &nx, &ny, &depth))
+            {
+                continue;
+            }
+
+            push_x = push_x + nx * depth;
+            push_y = push_y + ny * depth;
+            any = true;
+
+            if (body_reach > reach)
+            {
+                reach = body_reach;
+            }
+        }
+
+        if (!any)
+        {
+            break;
+        }
+
+        // um empurrao maior que o alcance viraria um salto para o outro lado da
+        // celula: o teto da correcao do quadro e o proprio alcance
+        length = sqrtf(push_x * push_x + push_y * push_y);
+
+        if (length > reach && length > 0.001f)
+        {
+            push_x = push_x * reach / length;
+            push_y = push_y * reach / length;
+        }
+
+        player.x = player.x + push_x;
+        player.y = player.y + push_y;
+        push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
+
+        // o nanobo nao atravessa o centro de um corpo que ja tocava: volta para
+        // a superficie do lado de onde veio (sem tunelamento)
+        for (i = 0; i < agents_count; i++)
+        {
+            float dx;
+            float dy;
+
+            if (!touched[i])
+            {
+                continue;
+            }
+
+            dx = player.x - agents[i].x;
+            dy = player.y - agents[i].y;
+
+            if (dx * touch_nx[i] + dy * touch_ny[i] < 0.0f)
+            {
+                player.x = agents[i].x + touch_nx[i] * touch_reach[i];
+                player.y = agents[i].y + touch_ny[i] * touch_reach[i];
+            }
+        }
+
+        push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
+    }
+
+    // o aperto que tres voltas nao resolveram: a celula cede, ate 2 px no
+    // quadro, e a parede decide se ela cabe ali; a colonia de bolor nao anda
+    for (i = 0; i < agents_count; i++)
+    {
+        float nx;
+        float ny;
+        float depth;
+        float step;
+
+        if (agents[i].species != SPECIES_CELL
+            || !player_hits_fixed_body(i, 0.0f, &nx, &ny, &depth))
+        {
+            continue;
+        }
+
+        step = fminf(depth, CELL_YIELD_STEP);
+        agents[i].x = agents[i].x - nx * step;
+        agents[i].y = agents[i].y - ny * step;
+        push_out_of_solids(&agents[i].x, &agents[i].y, agent_radius(i));
+    }
+}
+
 // separa agentes sobrepostos entre si e do nanobo
 static void collide_agents()
 {
@@ -6816,19 +7036,9 @@ static void collide_agents()
                 ny = dy / dist;
             }
 
-            if (agents[i].species == SPECIES_CELL)
-            {
-                player.x -= nx * (player_reach - dist);
-                player.y -= ny * (player_reach - dist);
-            }
-            // a colonia fere ao toque: o nanobo recua meio pixel alem do alcance,
-            // e parado ao lado dela nao leva -10 a cada segundo
-            else if (agents[i].species == SPECIES_MOLD)
-            {
-                player.x -= nx * (player_reach + 0.5f - dist);
-                player.y -= ny * (player_reach + 0.5f - dist);
-            }
-            else
+            // a celula e a colonia sao corpos fixos: quem recua e o nanobo, e
+            // todos os toques do quadro somam na resolve_player_fixed_bodies
+            if (agents[i].species != SPECIES_CELL && agents[i].species != SPECIES_MOLD)
             {
                 agents[i].x += nx * (player_reach - dist);
                 agents[i].y += ny * (player_reach - dist);
@@ -6891,6 +7101,14 @@ static void collide_agents()
                 continue;
             }
 
+            // duas celulas do paciente tambem sao corpos fixos: sobrepostas,
+            // nenhuma se move; quem resolve o aperto do nanobo e a soma dos
+            // empurroes em resolve_player_fixed_bodies (02/12)
+            if (agents[i].species == SPECIES_CELL && agents[j].species == SPECIES_CELL)
+            {
+                continue;
+            }
+
             if (agents[i].species == SPECIES_MOLD)
             {
                 agents[j].x += nx * push;
@@ -6934,6 +7152,603 @@ static void collide_agents()
 
             bounce_agent_off_bounds(i);
             bounce_agent_off_bounds(j);
+        }
+    }
+
+    resolve_player_fixed_bodies();
+}
+
+// celula saudavel que aceita ser empurrada para o lado: fora da sala de puzzle
+// e da do chefe, das hospedeiras de parasita e das que o coco ou o puzzle ja
+// escolheram; na duvida, fica parada (spec de 02/12)
+static bool cell_can_slide(int index)
+{
+    const RoomDef* def;
+    int i;
+
+    if (!agents[index].active || agents[index].species != SPECIES_CELL)
+    {
+        return false;
+    }
+
+    def = level_room(level_current_room());
+
+    // na sala de puzzle e na do chefe a celula e peca da mecanica
+    if (def != NULL && (def->type == ROOM_PUZZLE || def->type == ROOM_BOSS))
+    {
+        return false;
+    }
+
+    // hospedeira de virus, esquizonte, ninho ou bacilo
+    if (cell_virus(index) != -1)
+    {
+        return false;
+    }
+
+    for (i = 0; i < agents_count; i++)
+    {
+        if (!agents[i].active || i == index)
+        {
+            continue;
+        }
+
+        // parasita escondido nela ou coco que a escolheu para colonizar
+        if (agents[i].host_cell == index || agents[i].target_cell == index)
+        {
+            return false;
+        }
+    }
+
+    // o ninho do interceptar cobre a celula
+    if (puzzle_intercept_nest_on_cell(index) != -1)
+    {
+        return false;
+    }
+
+    return true;
+}
+
+// celula que deriva e foge: a Fase 1 e o endotelio que forra o vaso e as
+// celulas de 64 px sao os alvos da colonizacao do coco (#235)
+static bool cell_is_movable(int index)
+{
+    return phase_index != 0 && cell_can_slide(index);
+}
+
+// distancia do centro ao retangulo de solido mais perto, ate o teto da folga;
+// o centro dentro de um solido vale 0 (spec de 02/12)
+static float cell_solid_distance(float x, float y)
+{
+    float hi = (float)CELL_RADIUS + CELL_WALL_CLEARANCE;
+    float lo = 0.0f;
+    int i;
+
+    if (!circle_hits_solid(x, y, hi))
+    {
+        return hi;
+    }
+
+    for (i = 0; i < 10; i++)
+    {
+        float mid = (lo + hi) * 0.5f;
+
+        if (circle_hits_solid(x, y, mid))
+        {
+            hi = mid;
+        }
+        else
+        {
+            lo = mid;
+        }
+    }
+
+    return hi;
+}
+
+// borda livre minima da celula: 44 px, ou a folga que a casa ja tinha quando
+// nasceu mais perto de um solido (spec de 02/12)
+static float cell_wall_limit(int index)
+{
+    float home_edge = cell_solid_distance(agents[index].home_x, agents[index].home_y)
+        - (float)CELL_RADIUS;
+
+    if (home_edge < CELL_WALL_CLEARANCE)
+    {
+        return home_edge < 0.0f ? 0.0f : home_edge;
+    }
+
+    return CELL_WALL_CLEARANCE;
+}
+
+// a celula nao encosta em parede, porta fechada, valvula nem pilar: a borda
+// fica a CELL_WALL_CLEARANCE; a casa que ja nasce mais perto mantem a folga
+// que tinha, nunca menor (spec de 02/12)
+static bool cell_step_clears_walls(int index, float x, float y)
+{
+    float limit;
+    float edge;
+
+    if (!circle_hits_solid(x, y, (float)CELL_RADIUS + CELL_WALL_CLEARANCE))
+    {
+        return true;
+    }
+
+    limit = cell_wall_limit(index);
+    edge = cell_solid_distance(x, y) - (float)CELL_RADIUS;
+
+    return edge + 0.5f >= limit;
+}
+
+// valvula ou porta que fechou sobre a celula: sai do solido e, se preciso,
+// recua ate a folga que a casa tinha (spec de 02/12)
+static void cell_keep_clear_of_solids(int index)
+{
+    float limit = cell_wall_limit(index);
+    float r = agent_radius(index);
+    int iter;
+
+    for (iter = 0; iter < 4; iter++)
+    {
+        float edge;
+        float best_edge = -1.0e9f;
+        float best_x = agents[index].x;
+        float best_y = agents[index].y;
+        int d;
+
+        push_out_of_solids(&agents[index].x, &agents[index].y, r);
+        edge = cell_solid_distance(agents[index].x, agents[index].y) - r;
+
+        if (edge >= limit)
+        {
+            return;
+        }
+
+        for (d = 0; d < 8; d++)
+        {
+            static const float dirs[8][2] = { { 1.0f, 0.0f }, { 0.7071f, 0.7071f },
+                { 0.0f, 1.0f }, { -0.7071f, 0.7071f }, { -1.0f, 0.0f },
+                { -0.7071f, -0.7071f }, { 0.0f, -1.0f }, { 0.7071f, -0.7071f } };
+            float x = agents[index].x + dirs[d][0] * 4.0f;
+            float y = agents[index].y + dirs[d][1] * 4.0f;
+            float e;
+
+            if (circle_hits_solid(x, y, r))
+            {
+                continue;
+            }
+
+            e = cell_solid_distance(x, y) - r;
+
+            if (e > best_edge)
+            {
+                best_edge = e;
+                best_x = x;
+                best_y = y;
+            }
+        }
+
+        if (best_edge <= edge + 0.01f)
+        {
+            return;
+        }
+
+        agents[index].x = best_x;
+        agents[index].y = best_y;
+    }
+}
+
+// sorteia a direcao de deriva da celula: o mesmo sorteio uniforme dos outros
+// agentes, com virada a cada 2 a 4 s
+static void pick_cell_drift(int index)
+{
+    float angle = ((float)rand() / ((float)RAND_MAX + 1.0f)) * 2.0f * (float)M_PI;
+    float unit = (float)rand() / ((float)RAND_MAX + 1.0f);
+
+    agents[index].dx = cosf(angle);
+    agents[index].dy = sinf(angle);
+    agents[index].direction_timer = CELL_TURN_MIN + (CELL_TURN_MAX - CELL_TURN_MIN) * unit;
+}
+
+// passo da celula entre duas celulas moveis: 100 px entre centros, ou a
+// distancia das casas quando elas ja nascem mais perto; so trava o passo que
+// aproxima, para a deriva nao fechar um corredor (spec de 02/12)
+static bool cell_step_is_clear(int index, float x, float y)
+{
+    int i;
+
+    // parede, porta fechada, valvula e pilar: o passo que chega perto demais e
+    // recusado, senao a deriva fecha a passagem do nanobo (spec de 02/12)
+    if (!cell_step_clears_walls(index, x, y))
+    {
+        return false;
+    }
+
+    for (i = 0; i < agents_count; i++)
+    {
+        float need = (float)CELL_MIN_GAP;
+        float home_dx;
+        float home_dy;
+        float home_dist;
+        float dx;
+        float dy;
+        float now_x;
+        float now_y;
+
+        if (i == index || !agents[i].active || agents[i].species != SPECIES_CELL
+            || !cell_is_movable(i))
+        {
+            continue;
+        }
+
+        home_dx = agents[index].home_x - agents[i].home_x;
+        home_dy = agents[index].home_y - agents[i].home_y;
+        home_dist = sqrtf(home_dx * home_dx + home_dy * home_dy);
+
+        if (home_dist < need)
+        {
+            need = home_dist;
+        }
+
+        dx = x - agents[i].x;
+        dy = y - agents[i].y;
+        now_x = agents[index].x - agents[i].x;
+        now_y = agents[index].y - agents[i].y;
+
+        if (dx * dx + dy * dy < need * need
+            && dx * dx + dy * dy < now_x * now_x + now_y * now_y)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// celula saudavel: deriva devagar e foge do inimigo mais perto, sempre a ate
+// CELL_HOME_RADIUS da casa e sem sair do chao livre (spec de 02/12)
+static void update_cell(int index, float dt)
+{
+    float dir_x = agents[index].dx;
+    float dir_y = agents[index].dy;
+    float speed = CELL_DRIFT_SPEED;
+    float home_x;
+    float home_y;
+    float home_dx;
+    float home_dy;
+    float home_dist;
+    float nx;
+    float ny;
+    int near = -1;
+    float near_dist = 0.0f;
+    int i;
+
+    // celula criada fora do place_room_agents (teste, vaga reciclada): a casa e
+    // onde ela esta; uma casa a mais de dois raios dela nao veio da deriva
+    // (que para em CELL_HOME_RADIUS), entao tambem vale a posicao atual
+    home_dx = agents[index].x - agents[index].home_x;
+    home_dy = agents[index].y - agents[index].home_y;
+
+    if (!agents[index].home_set
+        || sqrtf(home_dx * home_dx + home_dy * home_dy) > 2.0f * CELL_HOME_RADIUS)
+    {
+        agents[index].home_x = agents[index].x;
+        agents[index].home_y = agents[index].y;
+        agents[index].home_set = true;
+    }
+
+    home_x = agents[index].home_x;
+    home_y = agents[index].home_y;
+
+    // casa mais perto de parede que a folga: a deriva poderia fechar um vao que
+    // a sala considera livre; na duvida, ela fica parada (spec de 02/12)
+    if (cell_wall_limit(index) < CELL_WALL_CLEARANCE - 0.01f)
+    {
+        return;
+    }
+
+    agents[index].direction_timer = agents[index].direction_timer - dt;
+
+    if (agents[index].direction_timer <= 0.0f)
+    {
+        pick_cell_drift(index);
+        dir_x = agents[index].dx;
+        dir_y = agents[index].dy;
+    }
+
+    // o inimigo mais perto dentro do alcance de fuga; celula, aliado, dormente,
+    // parasita escondido e macrofago (celula de defesa, mesmo infectado, que
+    // leva o ninho ate ela) nao contam
+    for (i = 0; i < agents_count; i++)
+    {
+        float dx;
+        float dy;
+        float d2;
+
+        if (i == index || !agents[i].active || agents[i].ally
+            || agents[i].species == SPECIES_CELL
+            || agents[i].species == SPECIES_MACROPHAGE || virus_inside(i)
+            || agents[i].stage == STAGE_DORMANT)
+        {
+            continue;
+        }
+
+        dx = agents[index].x - agents[i].x;
+        dy = agents[index].y - agents[i].y;
+        d2 = dx * dx + dy * dy;
+
+        if (d2 < CELL_FLEE_RANGE * CELL_FLEE_RANGE && (near == -1 || d2 < near_dist))
+        {
+            near = i;
+            near_dist = d2;
+        }
+    }
+
+    if (near != -1)
+    {
+        float dx = agents[index].x - agents[near].x;
+        float dy = agents[index].y - agents[near].y;
+        float dist = sqrtf(dx * dx + dy * dy);
+
+        if (dist < 0.001f)
+        {
+            dir_x = 1.0f;
+            dir_y = 0.0f;
+        }
+        else
+        {
+            dir_x = dx / dist;
+            dir_y = dy / dist;
+        }
+
+        speed = CELL_FLEE_SPEED;
+    }
+
+    // fora do raio de casa ela volta: a fuga tambem respeita o raio
+    home_dx = home_x - agents[index].x;
+    home_dy = home_y - agents[index].y;
+    home_dist = sqrtf(home_dx * home_dx + home_dy * home_dy);
+
+    if (home_dist > CELL_HOME_RADIUS)
+    {
+        dir_x = home_dx / home_dist;
+        dir_y = home_dy / home_dist;
+        speed = CELL_FLEE_SPEED;
+    }
+
+    nx = agents[index].x + dir_x * speed * dt;
+    ny = agents[index].y + dir_y * speed * dt;
+
+    // o passo nao sai do raio de casa
+    home_dx = nx - home_x;
+    home_dy = ny - home_y;
+    home_dist = sqrtf(home_dx * home_dx + home_dy * home_dy);
+
+    if (home_dist > CELL_HOME_RADIUS)
+    {
+        nx = home_x + home_dx / home_dist * CELL_HOME_RADIUS;
+        ny = home_y + home_dy / home_dist * CELL_HOME_RADIUS;
+    }
+
+    if (!cell_step_is_clear(index, nx, ny))
+    {
+        return;
+    }
+
+    agents[index].x = nx;
+    agents[index].y = ny;
+    clamp_agent_to_room(&agents[index].x, &agents[index].y, agent_radius(index));
+    push_out_of_solids(&agents[index].x, &agents[index].y, agent_radius(index));
+
+    // a parede pode ter empurrado a celula para fora do raio: volta ao circulo
+    // da casa e reencosta no solido
+    home_dx = agents[index].x - home_x;
+    home_dy = agents[index].y - home_y;
+    home_dist = sqrtf(home_dx * home_dx + home_dy * home_dy);
+
+    if (home_dist > CELL_HOME_RADIUS)
+    {
+        agents[index].x = home_x + home_dx / home_dist * CELL_HOME_RADIUS;
+        agents[index].y = home_y + home_dy / home_dist * CELL_HOME_RADIUS;
+        push_out_of_solids(&agents[index].x, &agents[index].y, agent_radius(index));
+    }
+}
+
+// quanto a celula anda na tangente antes de encostar num solido, ate 48 px
+static float cell_free_along(int index, float tx, float ty)
+{
+    float free_len = 0.0f;
+    float d;
+
+    for (d = 8.0f; d <= 48.0f; d = d + 8.0f)
+    {
+        float x = agents[index].x + tx * d;
+        float y = agents[index].y + ty * d;
+
+        if (circle_hits_solid(x, y, agent_radius(index) + 1.0f))
+        {
+            break;
+        }
+
+        free_len = d;
+    }
+
+    return free_len;
+}
+
+// nanobo preso contra a celula: ela desliza para o lado com mais chao livre,
+// 20 px/s, ate CELL_NUDGE_RADIUS da casa (spec de 02/12)
+static void cell_slide(int index, float dt)
+{
+    float px = agents[index].x - player.x;
+    float py = agents[index].y - player.y;
+    float len = sqrtf(px * px + py * py);
+    float tx;
+    float ty;
+    float free_a;
+    float free_b;
+    float step;
+    float home_dx;
+    float home_dy;
+    float home_dist;
+    float nx;
+    float ny;
+
+    // a celula que a deriva ja levou para longe da casa nao desliza: o teto de
+    // 32 px nao pode puxa-la de volta de uma vez (spec de 02/12)
+    home_dx = agents[index].x - agents[index].home_x;
+    home_dy = agents[index].y - agents[index].home_y;
+
+    if (sqrtf(home_dx * home_dx + home_dy * home_dy) > CELL_NUDGE_RADIUS)
+    {
+        return;
+    }
+
+    if (len < 0.001f)
+    {
+        px = 1.0f;
+        py = 0.0f;
+    }
+    else
+    {
+        px = px / len;
+        py = py / len;
+    }
+
+    tx = -py;
+    ty = px;
+
+    free_a = cell_free_along(index, tx, ty);
+    free_b = cell_free_along(index, -tx, -ty);
+
+    if (free_b > free_a)
+    {
+        tx = -tx;
+        ty = -ty;
+    }
+
+    step = CELL_NUDGE_SPEED * dt;
+    nx = agents[index].x + tx * step;
+    ny = agents[index].y + ty * step;
+
+    home_dx = nx - agents[index].home_x;
+    home_dy = ny - agents[index].home_y;
+    home_dist = sqrtf(home_dx * home_dx + home_dy * home_dy);
+
+    if (home_dist > CELL_NUDGE_RADIUS)
+    {
+        nx = agents[index].home_x + home_dx / home_dist * CELL_NUDGE_RADIUS;
+        ny = agents[index].home_y + home_dy / home_dist * CELL_NUDGE_RADIUS;
+    }
+
+    agents[index].x = nx;
+    agents[index].y = ny;
+    clamp_agent_to_room(&agents[index].x, &agents[index].y, agent_radius(index));
+    push_out_of_solids(&agents[index].x, &agents[index].y, agent_radius(index));
+}
+
+// celula fixa saudavel empurrada volta para a casa a 10 px/s quando o nanobo
+// solta (spec de 02/12)
+static void cell_return_home(int index, float dt)
+{
+    float dx = agents[index].home_x - agents[index].x;
+    float dy = agents[index].home_y - agents[index].y;
+    float dist = sqrtf(dx * dx + dy * dy);
+    float step;
+
+    if (dist < 0.5f)
+    {
+        return;
+    }
+
+    step = CELL_RETURN_SPEED * dt;
+
+    if (step >= dist)
+    {
+        agents[index].x = agents[index].home_x;
+        agents[index].y = agents[index].home_y;
+    }
+    else
+    {
+        agents[index].x = agents[index].x + dx / dist * step;
+        agents[index].y = agents[index].y + dy / dist * step;
+    }
+
+    clamp_agent_to_room(&agents[index].x, &agents[index].y, agent_radius(index));
+    push_out_of_solids(&agents[index].x, &agents[index].y, agent_radius(index));
+}
+
+// o nanobo preso contra uma celula saudavel por mais de CELL_NUDGE_HOLD a
+// empurra para o lado; enquanto ele continua encostado e apertando a celula
+// segue deslizando, e quando ele solta a celula fixa volta para casa (02/12)
+static void update_cell_nudge_state(float dir_x, float dir_y, float step_speed, float dt)
+{
+    float input_len = sqrtf(dir_x * dir_x + dir_y * dir_y);
+    int i;
+
+    for (i = 0; i < agents_count; i++)
+    {
+        float dx;
+        float dy;
+        float dist;
+        float reach;
+        float dot;
+        bool pressing;
+
+        if (!agents[i].active || agents[i].species != SPECIES_CELL
+            || !cell_can_slide(i))
+        {
+            agents[i].nudging = false;
+            agents[i].press_timer = 0.0f;
+            continue;
+        }
+
+        reach = (float)PLAYER_RADIUS + agent_radius(i);
+        dx = agents[i].x - player.x;
+        dy = agents[i].y - player.y;
+        dist = sqrtf(dx * dx + dy * dy);
+
+        if (dist < 0.001f)
+        {
+            dx = 1.0f;
+            dy = 0.0f;
+            dist = 1.0f;
+        }
+
+        if (input_len < 0.001f)
+        {
+            dot = 0.0f;
+        }
+        else
+        {
+            dot = (dir_x * dx + dir_y * dy) / (input_len * dist);
+        }
+
+        pressing = dist <= reach + 2.0f && dot > CELL_NUDGE_DOT;
+
+        if (!pressing)
+        {
+            agents[i].nudging = false;
+            agents[i].press_timer = 0.0f;
+            continue;
+        }
+
+        if (agents[i].nudging)
+        {
+            continue;
+        }
+
+        if (step_speed < CELL_NUDGE_MIN_SPEED)
+        {
+            agents[i].press_timer = agents[i].press_timer + dt;
+
+            if (agents[i].press_timer > CELL_NUDGE_HOLD)
+            {
+                agents[i].nudging = true;
+            }
+        }
+        else
+        {
+            agents[i].press_timer = 0.0f;
         }
     }
 }
@@ -8446,9 +9261,29 @@ void update_match(double dt)
             continue;
         }
 
-        // a celula do paciente e fixa: o endotelio forra o vaso (#235)
+        // a celula saudavel deriva e foge devagar; no endotelio, na sala de
+        // puzzle, na do chefe e como hospedeira ela fica parada (#235, 02/12).
+        // presa pelo nanobo ela desliza de lado; a fixa volta para casa depois
         if (agents[i].species == SPECIES_CELL)
         {
+            if (cell_can_slide(i))
+            {
+                cell_keep_clear_of_solids(i);
+            }
+
+            if (agents[i].nudging)
+            {
+                cell_slide(i, (float)dt);
+            }
+            else if (cell_is_movable(i))
+            {
+                update_cell(i, (float)dt);
+            }
+            else if (cell_can_slide(i))
+            {
+                cell_return_home(i, (float)dt);
+            }
+
             continue;
         }
 
@@ -8654,6 +9489,9 @@ void update_match(double dt)
         (dir_y != 0.0f ? PLAYER_ACCEL : PLAYER_DECEL) * (float)dt);
 
     // no biofilme o nanobo anda pela metade (#237)
+    float step_start_x = player.x;
+    float step_start_y = player.y;
+
     player.x = player.x + player.vx * player_slow_factor() * (float)dt;
     player.y = player.y + player.vy * player_slow_factor() * (float)dt;
 
@@ -8714,6 +9552,17 @@ void update_match(double dt)
     // rede de seguranca roda antes do level_update para um empurrao lateral nao
     // virar transicao de sala atraves da parede (QA de 01/12)
     push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
+
+    // preso contra uma celula saudavel: meio segundo apertando faz a celula
+    // deslizar de lado e abrir a passagem (spec de 02/12)
+    {
+        float moved_x = player.x - step_start_x;
+        float moved_y = player.y - step_start_y;
+        float moved = sqrtf(moved_x * moved_x + moved_y * moved_y);
+
+        update_cell_nudge_state(dir_x, dir_y, moved / (float)dt, (float)dt);
+    }
+
     level_keep_player_in_room();
     level_update((float)dt);
 
