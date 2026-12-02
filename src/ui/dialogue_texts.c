@@ -585,8 +585,8 @@ static const char* const bark_texts[BARK_COUNT][BARK_VARIANTS] =
                           "dose atrasada: a TB resistiu" },
     [BARK_COMBO] = { "combo: leitura certa!",
                      "sequência certa: combo subindo" },
-    [BARK_CARD] = { "anotação nova!",
-                    "guardei uma anotação" }
+    [BARK_CARD] = { "anotação nova: leio quando a sala acalmar",
+                    "guardei uma anotação para depois da luta" }
 };
 
 // nome curto do caso e do orgao para o titulo do fichario

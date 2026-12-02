@@ -11187,6 +11187,20 @@ void restart_organ(void)
     boss.active = false;
     boss.defeated = false;
     puzzle_reset();
+
+    // o card que esperava o fim da luta em que o Nanobo caiu sai da fila e volta
+    // a ser nao visto: na vida nova ele reaparece no mesmo evento, em contexto
+    // (decisao do dono, 02/12); o interludio e os cards ja lidos ficam como estao
+    for (int c = 0; c < CARD_COUNT; c++)
+    {
+        if (card_waiting[c] && !card_is_interlude((ConceptCard)c))
+        {
+            card_waiting[c] = false;
+            card_shown[c] = false;
+            card_note[c] = 0;
+        }
+    }
+
     start_phase(phase_index);
 }
 

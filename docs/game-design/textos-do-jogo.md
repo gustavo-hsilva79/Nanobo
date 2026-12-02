@@ -466,8 +466,8 @@ A barra fica no alto da faixa do mundo (`src/ui/hud.c`); o cartão de entrada, o
 | BK-14b | `BARK_TB_STOPPED` · variante 2 | `dose atrasada: a TB resistiu` | 28 | Spec §9.2; fala de uma linha, sem pausar |
 | BK-15a | `BARK_COMBO` · variante 1 | `combo: leitura certa!` | 21 | Spec §9.2; fala de uma linha, sem pausar |
 | BK-15b | `BARK_COMBO` · variante 2 | `sequência certa: combo subindo` | 30 | Spec §9.2; fala de uma linha, sem pausar |
-| BK-16a | `BARK_CARD` · variante 1 | `anotação nova!` | 14 | Spec §9.2; fala de uma linha, sem pausar |
-| BK-16b | `BARK_CARD` · variante 2 | `guardei uma anotação` | 20 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-16a | `BARK_CARD` · variante 1 | `anotação nova: leio quando a sala acalmar` | 41 | Spec §9.2; fala de uma linha, sem pausar; 02/12: o card abre depois da luta |
+| BK-16b | `BARK_CARD` · variante 2 | `guardei uma anotação para depois da luta` | 40 | Spec §9.2; fala de uma linha, sem pausar; 02/12: o card abre depois da luta |
 
 ### Fichário · agentes (`src/ui/codex.c`, 4 tiers)
 
