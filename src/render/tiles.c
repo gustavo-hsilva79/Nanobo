@@ -144,36 +144,6 @@ static void tile_bitmap_tinted(int row, int col, float x, float y, ALLEGRO_COLOR
         (float)ATLAS_TILE, (float)ATLAS_TILE, x, y, 0);
 }
 
-// quadro da corrente: duas variantes por direcao (linha 3 do atlas)
-static int current_column(const RoomDef* room)
-{
-    int base;
-    int frame = (int)(match_time * 4.0) % 2;
-
-    if (room->current_vx > 0.0f)
-    {
-        base = 0;
-    }
-    else if (room->current_vx < 0.0f)
-    {
-        base = 2;
-    }
-    else if (room->current_vy > 0.0f)
-    {
-        base = 4;
-    }
-    else if (room->current_vy < 0.0f)
-    {
-        base = 6;
-    }
-    else
-    {
-        base = 0;
-    }
-
-    return base + frame;
-}
-
 void tiles_draw_room(int room, float ox, float oy)
 {
     const RoomDef* def = level_room(room);
@@ -228,7 +198,7 @@ void tiles_draw_room(int room, float ox, float oy)
             y0 + ((float)props[prop].row + 1.0f) * (float)TILE - h, 0);
     }
 
-    // passada 3: parede, porta, posto e corrente de cada tile
+    // passada 3: parede, porta, posto e valvula de cada tile
     for (row = 0; row < ROOM_ROWS; row++)
     {
         for (col = 0; col < ROOM_COLS; col++)
@@ -294,9 +264,6 @@ void tiles_draw_room(int room, float ox, float oy)
                     break;
                 case 'X':
                     tile_bitmap(2, level_exit_open() ? 11 : 10, x, y);
-                    break;
-                case '~':
-                    tile_bitmap(3, current_column(def), x, y);
                     break;
                 default:
                     break;

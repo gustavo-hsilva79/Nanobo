@@ -23,7 +23,7 @@
 #define BOSS_ENTRY_TOP 112.0f
 
 typedef enum { ROOM_ENTRY, ROOM_COMBAT, ROOM_PUZZLE, ROOM_ITEM, ROOM_REST, ROOM_REWARD, ROOM_BOSS } RoomType;
-typedef enum { TILE_FLOOR, TILE_WALL, TILE_DOOR, TILE_VALVE, TILE_CURRENT, TILE_CUTTABLE,
+typedef enum { TILE_FLOOR, TILE_WALL, TILE_DOOR, TILE_VALVE, TILE_CUTTABLE,
                TILE_MUCUS, TILE_VESSEL, TILE_PEDESTAL, TILE_REST, TILE_STATION, TILE_EXIT,
                TILE_CELL_ANCHOR, TILE_ALLY_ANCHOR, TILE_BOSS_ANCHOR, TILE_START, TILE_ENCOUNTER } TileKind;
 
@@ -36,7 +36,7 @@ typedef struct
     int puzzle;                         // PuzzleKind (puzzle.h); PUZZLE_NONE sem puzzle
     int fever;                          // cabecalho "febre: sim" (02/12): ritmo acelerado
     char notice[96];                    // cabecalho "aviso: ..." mostrado ao entrar (02/12)
-    float current_vx, current_vy;       // corrente: <dir> <velocidade>
+    float flow_dx, flow_dy;             // fluxo: <dir> (unitario); 0 usa a proxima sala
     int encounter_of_anchor[10];        // encontros: 1=A 2=B -> indice 0.. do modelo; -1 sem
     char grid[ROOM_ROWS][ROOM_COLS + 1];
 } RoomDef;
@@ -52,6 +52,8 @@ int level_current_room(void);
 int level_room_at(float wx, float wy);               // -1 fora de sala
 float level_room_origin_x(int room);                 // gx * ROOM_PX_W
 float level_room_origin_y(int room);
+// sentido do fluxo da sala, unitario; sem "fluxo:" herda a proxima sala do orgao
+void level_room_flow(int room, float* dx, float* dy);
 TileKind level_tile_at(float wx, float wy);
 // colisao pela grade da sala: ponto, circulo e o empurrao para fora dos solidos
 bool point_in_solid(float x, float y);

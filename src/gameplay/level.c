@@ -117,7 +117,6 @@ static bool legend_char(char c)
         case 'D':
         case 'A':
         case 'V':
-        case '~':
         case 'C':
         case 'm':
         case 'v':
@@ -375,52 +374,45 @@ bool level_parse_room(const char* text, RoomDef* out, char* err, int err_len)
             {
                 parse_encounters(value, out->encounter_of_anchor);
             }
-            else if (strcmp(key, "corrente") == 0)
+            else if (strcmp(key, "fluxo") == 0)
             {
-                char* end = NULL;
                 char direction = value[0];
-                double speed;
 
-                if (direction != '>' && direction != '<' && direction != 'v' && direction != '^')
+                if ((direction != '>' && direction != '<' && direction != 'v' && direction != '^')
+                    || value[1] != '\0')
                 {
                     free(copy);
-                    set_error(err, err_len, "couldn't parse: sentido da corrente invalido");
+                    set_error(err, err_len, "couldn't parse: sentido do fluxo invalido");
                     return false;
                 }
 
-                speed = strtod(value + 1, &end);
-
-                while (end != NULL && (*end == ' ' || *end == '\t'))
-                {
-                    end = end + 1;
-                }
-
-                if (end == value + 1 || end == NULL || *end != '\0' || speed < 0.0)
-                {
-                    free(copy);
-                    set_error(err, err_len, "couldn't parse: velocidade da corrente invalida");
-                    return false;
-                }
-
-                out->current_vx = 0.0f;
-                out->current_vy = 0.0f;
+                out->flow_dx = 0.0f;
+                out->flow_dy = 0.0f;
 
                 if (direction == '>')
                 {
-                    out->current_vx = (float)speed;
+                    out->flow_dx = 1.0f;
                 }
                 else if (direction == '<')
                 {
-                    out->current_vx = -(float)speed;
+                    out->flow_dx = -1.0f;
                 }
                 else if (direction == 'v')
                 {
-                    out->current_vy = (float)speed;
+                    out->flow_dy = 1.0f;
                 }
                 else
                 {
-                    out->current_vy = -(float)speed;
+                    out->flow_dy = -1.0f;
                 }
+            }
+            // a corrente saiu do jogo em 02/12: quem ainda manda "corrente:"
+            // falha no parse em vez de ficar sem empurrar ninguem
+            else if (strcmp(key, "corrente") == 0)
+            {
+                free(copy);
+                set_error(err, err_len, "couldn't parse: corrente nao existe mais; use fluxo: <dir>");
+                return false;
             }
             else if (strcmp(key, "puzzle") == 0)
             {
@@ -522,7 +514,6 @@ TileKind level_tile_kind(char c)
         case 'D': return TILE_DOOR;
         case 'A': return TILE_VALVE;
         case 'V': return TILE_VALVE;
-        case '~': return TILE_CURRENT;
         case 'C': return TILE_CUTTABLE;
         case 'm': return TILE_MUCUS;
         case 'v': return TILE_VESSEL;
@@ -634,6 +625,39 @@ static int room_index(int room)
     }
 
     return room;
+}
+
+// fluxo da sala: o "fluxo:" do cabecalho, unitario; sem ele, a direcao da
+// proxima sala na ordem do orgao (a mesma regra que a valvula ja usava)
+void level_room_flow(int room, float* dx, float* dy)
+{
+    const RoomDef* def = level_room(room);
+    float vx = def != NULL ? def->flow_dx : 0.0f;
+    float vy = def != NULL ? def->flow_dy : 0.0f;
+    float length;
+
+    if (vx == 0.0f && vy == 0.0f && def != NULL)
+    {
+        const RoomDef* next = level_room(room + 1);
+
+        if (next != NULL)
+        {
+            vx = (float)(next->gx - def->gx);
+            vy = (float)(next->gy - def->gy);
+        }
+    }
+
+    length = sqrtf(vx * vx + vy * vy);
+
+    if (length < 0.001f)
+    {
+        *dx = 1.0f;
+        *dy = 0.0f;
+        return;
+    }
+
+    *dx = vx / length;
+    *dy = vy / length;
 }
 
 int level_room_at(float wx, float wy)

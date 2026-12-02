@@ -126,7 +126,7 @@ static int phase_step = 0;
 static bool route_chosen = false;
 
 // o primeiro orgao do caso recebe o balanceamento de entrada (02/12): dano de
-// contato pela metade, divisao mais lenta e corrente que nao prende o jogador
+// contato pela metade e divisao mais lenta
 static bool first_organ_of_case(void)
 {
     return phase_position(phase_index) == 1;
@@ -8435,32 +8435,6 @@ static void nudge_into_opening(float dir_x, float dir_y, double dt)
     }
 }
 
-// correnteza do sangue do Leo: 1,6 na sistole e 0,4 na diastole, com rampas de
-// 0,05 da fase nas duas bordas do ciclo (02/12)
-static float cardiac_pulse(float phase)
-{
-    const float high = 1.6f;
-    const float low = 0.4f;
-    const float ramp = 0.05f;
-
-    if (phase < CARDIAC_SYSTOLE_END)
-    {
-        return high;
-    }
-
-    if (phase < CARDIAC_SYSTOLE_END + ramp)
-    {
-        return high + (low - high) * ((phase - CARDIAC_SYSTOLE_END) / ramp);
-    }
-
-    if (phase < 1.0f - ramp)
-    {
-        return low;
-    }
-
-    return low + (high - low) * ((phase - (1.0f - ramp)) / ramp);
-}
-
 // bulhas: S1 na virada para a sistole (a A fecha) e S2 no fim dela (a S fecha);
 // so no sangue do Leo, e o update_match parado (card, conversa) nao chega aqui
 static float cardiac_last_phase = -1.0f;
@@ -8514,40 +8488,7 @@ static void update_cardiac_beats(void)
     cardiac_last_phase = phase;
 }
 
-// sentido do fluxo da sala: a corrente; sem ela, a proxima sala do orgao
-static void valve_flow_dir(int room, float* dx, float* dy)
-{
-    const RoomDef* def = level_room(room);
-    float length;
-
-    *dx = def != NULL ? def->current_vx : 0.0f;
-    *dy = def != NULL ? def->current_vy : 0.0f;
-
-    if (*dx == 0.0f && *dy == 0.0f && def != NULL)
-    {
-        const RoomDef* next = level_room(room + 1);
-
-        if (next != NULL)
-        {
-            *dx = (float)(next->gx - def->gx);
-            *dy = (float)(next->gy - def->gy);
-        }
-    }
-
-    length = sqrtf(*dx * *dx + *dy * *dy);
-
-    if (length < 0.001f)
-    {
-        *dx = 1.0f;
-        *dy = 0.0f;
-        return;
-    }
-
-    *dx = *dx / length;
-    *dy = *dy / length;
-}
-
-// a S aberta lanca o nanobo no sentido da corrente, uma vez por abertura
+// a S aberta lanca o nanobo no sentido do fluxo da sala, uma vez por abertura
 // (02/12): com 150 bpm ele nao precisa caber na janela da sistole
 #define VALVE_LAUNCH_SPEED 260.0f
 #define VALVE_LAUNCH_TIME 0.25f
@@ -8575,7 +8516,7 @@ static void apply_valve_launch(float dt)
 
     valve_launch_time = match_time;
 
-    // impulso ja dado: anda na direcao da corrente, decaindo ate o fim
+    // impulso ja dado: anda na direcao do fluxo, decaindo ate o fim
     if (valve_launch_timer > 0.0f)
     {
         float scale = valve_launch_timer / VALVE_LAUNCH_TIME;
@@ -8625,9 +8566,9 @@ static void apply_valve_launch(float dt)
         return;
     }
 
-    valve_flow_dir(room, &valve_launch_dx, &valve_launch_dy);
+    level_room_flow(room, &valve_launch_dx, &valve_launch_dy);
 
-    // remando contra a corrente o jato nao arremessa: a valvula aberta continua
+    // remando contra o fluxo o jato nao arremessa: a valvula aberta continua
     // passavel nos dois sentidos, e o caminho de volta nao fecha (02/12)
     {
         float input_x = (key_right ? 1.0f : 0.0f) - (key_left ? 1.0f : 0.0f);
@@ -8643,109 +8584,12 @@ static void apply_valve_launch(float dt)
     valve_launch_timer = VALVE_LAUNCH_TIME;
 }
 
-// correnteza da sala: as celulas ~ empurram o nanobo, os cocos soltos, os virus
-// livres e os projeteis inimigos na direcao do cabecalho (spec §5.3, #237);
-// no sangue do Leo a forca segue o pulso do ciclo (02/12)
-static void apply_currents(double dt)
+// relogio do coracao: as bulhas do ciclo (02/12) e o lancamento da S aberta.
+// nada mais empurra ninguem: as correntezas das salas sairam do jogo
+static void update_cardiac_rules(double dt)
 {
-    const RoomDef* def = level_room(level_current_room());
-    float ox;
-    float oy;
-    float flow;
-    float flow_scale;
-    float pulse = 1.0f;
-    int row;
-    int col;
-    int i;
-
-    // as bulhas do ciclo tocam antes de qualquer corrente (02/12)
     update_cardiac_beats();
     apply_valve_launch((float)dt);
-
-    if (def == NULL || (def->current_vx == 0.0f && def->current_vy == 0.0f))
-    {
-        return;
-    }
-
-    // no sangue do Leo a correnteza pulsa com o ciclo; nos outros orgaos fica
-    // constante (02/12)
-    if (cardiac_blood_organ())
-    {
-        pulse = cardiac_pulse(cardiac_phase());
-    }
-
-    // a corrente nunca vence o nanobo: no maximo 40% da velocidade dele no
-    // tile, contando o biofilme, e ele sempre tem para onde remar (02/12).
-    // O teto olha a corrente ja multiplicada pelo pulso
-    {
-        float cap = 0.4f * player.speed * player_slow_factor();
-        float pushed;
-
-        flow = sqrtf(def->current_vx * def->current_vx + def->current_vy * def->current_vy);
-        pushed = flow * pulse;
-        flow_scale = pushed > cap ? cap / pushed : 1.0f;
-    }
-
-    ox = level_room_origin_x(level_current_room());
-    oy = level_room_origin_y(level_current_room());
-
-    for (row = 0; row < ROOM_ROWS; row++)
-    {
-        for (col = 0; col < ROOM_COLS; col++)
-        {
-            float x0;
-            float x1;
-            float y0;
-            float y1;
-
-            if (def->grid[row][col] != '~')
-            {
-                continue;
-            }
-
-            x0 = ox + (float)col * (float)TILE;
-            x1 = x0 + (float)TILE;
-            y0 = oy + (float)row * (float)TILE;
-            y1 = y0 + (float)TILE;
-
-            // no primeiro orgao do caso a corrente nao empurra o jogador na sala
-            // que trava: ela nao pode leva-lo a um bolsao sem saida (02/12)
-            if (player.x >= x0 && player.x < x1 && player.y >= y0 && player.y < y1
-                && !(first_organ_of_case() && phase_room_counts_threats(level_current_room())))
-            {
-                player.x += def->current_vx * flow_scale * pulse * (float)dt;
-                player.y += def->current_vy * flow_scale * pulse * (float)dt;
-            }
-
-            for (i = 0; i < agents_count; i++)
-            {
-                bool carried = agents[i].shape == SHAPE_COCCUS
-                    || (agents[i].species == SPECIES_VIRUS && agents[i].virus_state == VIRUS_FREE);
-
-                if (!agents[i].active || !carried || agents[i].colonizing
-                    || agents[i].ai_state == AI_HOLD)
-                {
-                    continue;
-                }
-
-                if (agents[i].x >= x0 && agents[i].x < x1 && agents[i].y >= y0 && agents[i].y < y1)
-                {
-                    agents[i].x += def->current_vx * pulse * (float)dt;
-                    agents[i].y += def->current_vy * pulse * (float)dt;
-                }
-            }
-
-            for (i = 0; i < MAX_ENEMY_SHOTS; i++)
-            {
-                if (enemy_shots[i].active && enemy_shots[i].x >= x0 && enemy_shots[i].x < x1
-                    && enemy_shots[i].y >= y0 && enemy_shots[i].y < y1)
-                {
-                    enemy_shots[i].x += def->current_vx * pulse * (float)dt;
-                    enemy_shots[i].y += def->current_vy * pulse * (float)dt;
-                }
-            }
-        }
-    }
 }
 
 // vagar: anda reto e troca de direcao quando o tempo do agente acaba
@@ -9129,7 +8973,7 @@ static void update_enemy_shots(double dt)
             enemy_shots[i].x += step_x;
             enemy_shots[i].y += step_y;
 
-            // valvula aberta: contra a corrente o tiro para ali
+            // valvula fechada: o tiro que entra nela para ali
             if (valve_blocks(enemy_shots[i].x, enemy_shots[i].y,
                 enemy_shots[i].dx, enemy_shots[i].dy))
             {
@@ -10326,7 +10170,7 @@ void update_match(double dt)
             agents[i].x += step_x;
             agents[i].y += step_y;
 
-            // valvula aberta: contra a corrente o agente nao avanca
+            // valvula fechada: o agente que entra nela nao avanca
             if (valve_blocks(agents[i].x, agents[i].y, agents[i].dx, agents[i].dy))
             {
                 agents[i].x -= step_x;
@@ -10453,7 +10297,7 @@ void update_match(double dt)
     player.x = player.x + player.vx * player_slow_factor() * (float)dt;
     player.y = player.y + player.vy * player_slow_factor() * (float)dt;
 
-    apply_currents(dt);
+    update_cardiac_rules(dt);
 
     // o nanobo nao entra em parede, pilar ou porta fechada (D8a); a porta
     // aberta deixa o centro cruzar a borda, e o level_update dispara o deslize

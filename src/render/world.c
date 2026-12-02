@@ -1,4 +1,4 @@
-// desenho da fase: mapa, correntes, perigos, agentes, projeteis, saida e mira
+// desenho da fase: mapa, perigos, agentes, projeteis, saida e mira
 #define _USE_MATH_DEFINES
 #include "../ui/ui.h"
 
@@ -547,6 +547,64 @@ static void draw_telegraphs(void)
     }
 }
 
+#define VEG_STRIP_TRAIL 6
+
+// faixa do jato da valvula doente (02/12): acende na sistole como aviso e mostra
+// o rastro contra o fluxo enquanto o jato sopra; fica no chao, sob os agentes
+static void draw_jet_strip(void)
+{
+    float x0;
+    float y0;
+    float x1;
+    float y1;
+    float flow_x;
+    float flow_y;
+    int i;
+
+    if (!boss_cycle_strip(&x0, &y0, &x1, &y1))
+    {
+        return;
+    }
+
+    if (boss_cycle_strip_lit())
+    {
+        al_draw_filled_rectangle(view_x(x0), view_y(y0), view_x(x1), view_y(y1),
+            al_map_rgba_f(0.70f, 0.20f, 0.25f, 0.25f));
+        al_draw_rectangle(view_x(x0), view_y(y0), view_x(x1), view_y(y1),
+            al_map_rgba_f(0.85f, 0.30f, 0.34f, 0.45f), 1.0f);
+    }
+
+    if (boss_cycle_jet() <= 0.0f)
+    {
+        return;
+    }
+
+    // o rastro corre no sentido do jato, que e contra o fluxo
+    level_room_flow(level_current_room(), &flow_x, &flow_y);
+
+    for (i = 0; i < VEG_STRIP_TRAIL; i++)
+    {
+        float t = fmodf((float)i / (float)VEG_STRIP_TRAIL + (float)match_time * 2.0f, 1.0f);
+        float px;
+        float py;
+
+        if (fabsf(flow_x) >= fabsf(flow_y))
+        {
+            px = flow_x < 0.0f ? x0 + (x1 - x0) * t : x1 - (x1 - x0) * t;
+            py = (y0 + y1) / 2.0f + ((i % 2) == 0 ? -2.0f : 2.0f);
+        }
+        else
+        {
+            px = (x0 + x1) / 2.0f + ((i % 2) == 0 ? -2.0f : 2.0f);
+            py = flow_y > 0.0f ? y1 - (y1 - y0) * t : y0 + (y1 - y0) * t;
+        }
+
+        al_draw_filled_rectangle(view_x(px) - 2.0f, view_y(py) - 2.0f,
+            view_x(px) + 2.0f, view_y(py) + 2.0f,
+            al_map_rgba_f(0.95f, 0.45f, 0.40f, 0.15f + 0.6f * (1.0f - t)));
+    }
+}
+
 void draw_game()
 {
     int i;
@@ -661,6 +719,7 @@ void draw_game()
 
     // avisos dos ataques assinatura ficam no chao, abaixo dos agentes (02/12)
     draw_telegraphs();
+    draw_jet_strip();
 
     for (i = 0; i < agents_total(); i++)
     {

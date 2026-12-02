@@ -39,9 +39,12 @@ void boss_debug_defeat(void);
 int boss_threats_spawned(void);
 
 // ciclo cardiaco do chefe da endocardite (02/12): a cuspide cobre a vegetacao
-// na sistole e o jato reverso dura 0,3 s depois do fim dela
+// na sistole e o jato reverso dura 0,3 s depois do fim dela; a faixa acesa e
+// a area do jato na frente da valvula doente
 bool boss_cycle_covered(void);
 float boss_cycle_jet(void);
+bool boss_cycle_strip(float* x0, float* y0, float* x1, float* y1);
+bool boss_cycle_strip_lit(void);
 
 // desenho dos tres chefes do segundo orgao (02/12): a janela aberta do
 // merossomo, os nodulos vivos do chagoma e o aviso do anel de 140 px

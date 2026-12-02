@@ -183,6 +183,14 @@ static int veg_last_fire_beat;
 static double veg_last_fire_time;
 static bool veg_embolus_armed;
 
+// faixa do jato da valvula doente (02/12): comeca na coluna da valvula mais
+// perto do chefe e vai contra o fluxo, cobrindo as linhas da valvula
+static float veg_strip_x0;
+static float veg_strip_y0;
+static float veg_strip_x1;
+static float veg_strip_y1;
+static bool veg_strip_valid;
+
 static bool sync_alive[SYNC_NUCLEI_CAP];
 static bool sync_scanned[SYNC_NUCLEI_CAP];
 static float sync_fuse_timer;
@@ -824,14 +832,14 @@ static void vegetation_spawn_embolus(void)
         return;
     }
 
-    // a corrente da sala manda; sem ela, o embolo vai reto para a saida
+    // o fluxo declarado manda; sem ele, o embolo vai reto para a saida
     dx = 1.0f;
     dy = 0.0f;
 
-    if (def != NULL && (def->current_vx != 0.0f || def->current_vy != 0.0f))
+    if (def != NULL && (def->flow_dx != 0.0f || def->flow_dy != 0.0f))
     {
-        dx = def->current_vx;
-        dy = def->current_vy;
+        dx = def->flow_dx;
+        dy = def->flow_dy;
     }
     else if (room_tile_center('X', &tx, &ty))
     {
@@ -913,41 +921,186 @@ static void vegetation_fire(void)
     boss.attack = BOSS_ATTACK_NONE;
 }
 
-// jato reverso da valvula doente: 0,3 s empurrando o nanobo contra a corrente,
-// so nas faixas de corrente da sala do chefe (02/12)
+// jato reverso da valvula doente: 0,3 s empurrando o nanobo contra o fluxo,
+// so dentro da faixa acesa na frente da valvula (02/12)
 #define VEG_JET_TIME 0.3f
 #define VEG_JET_SPEED 120.0f
+#define VEG_STRIP_TILES 6
+
+static bool veg_valve_char(char c)
+{
+    return c == 'A' || c == 'V' || c == 'S';
+}
+
+// guarda a faixa do jato quando a sala do chefe carrega: 6 tiles a partir da
+// coluna da valvula mais perto do chefe, indo contra o fluxo, nas linhas dela
+static void vegetation_store_strip(void)
+{
+    const RoomDef* def = level_room(level_current_room());
+    float ox;
+    float oy;
+    float flow_x;
+    float flow_y;
+    int boss_col;
+    int best_col = -1;
+    int best_dist = 0;
+    int top = -1;
+    int bottom = -1;
+    int row;
+    int col;
+
+    veg_strip_valid = false;
+
+    if (def == NULL)
+    {
+        return;
+    }
+
+    ox = level_room_origin_x(level_current_room());
+    oy = level_room_origin_y(level_current_room());
+    boss_col = (int)floorf((boss.x - ox) / (float)TILE);
+
+    for (col = 0; col < ROOM_COLS; col++)
+    {
+        int has_valve = 0;
+        int dist;
+
+        for (row = 0; row < ROOM_ROWS; row++)
+        {
+            if (veg_valve_char(def->grid[row][col]))
+            {
+                has_valve = 1;
+            }
+        }
+
+        if (!has_valve)
+        {
+            continue;
+        }
+
+        dist = col - boss_col;
+
+        if (dist < 0)
+        {
+            dist = -dist;
+        }
+
+        if (best_col == -1 || dist < best_dist)
+        {
+            best_col = col;
+            best_dist = dist;
+        }
+    }
+
+    if (best_col == -1)
+    {
+        return;
+    }
+
+    for (row = 0; row < ROOM_ROWS; row++)
+    {
+        if (veg_valve_char(def->grid[row][best_col]))
+        {
+            if (top == -1 || row < top)
+            {
+                top = row;
+            }
+
+            if (row > bottom)
+            {
+                bottom = row;
+            }
+        }
+    }
+
+    if (top == -1)
+    {
+        return;
+    }
+
+    level_room_flow(level_current_room(), &flow_x, &flow_y);
+
+    // contra o fluxo: a faixa sai da valvula para o lado de onde o sangue vem
+    if (fabsf(flow_x) >= fabsf(flow_y))
+    {
+        float edge = ox + (float)best_col * (float)TILE;
+
+        if (flow_x < 0.0f)
+        {
+            veg_strip_x0 = edge;
+            veg_strip_x1 = edge + (float)VEG_STRIP_TILES * (float)TILE;
+        }
+        else
+        {
+            veg_strip_x1 = edge + (float)TILE;
+            veg_strip_x0 = veg_strip_x1 - (float)VEG_STRIP_TILES * (float)TILE;
+        }
+
+        veg_strip_y0 = oy + (float)top * (float)TILE;
+        veg_strip_y1 = oy + (float)(bottom + 1) * (float)TILE;
+
+        if (veg_strip_x0 < ox)
+        {
+            veg_strip_x0 = ox;
+        }
+
+        if (veg_strip_x1 > ox + (float)ROOM_PX_W)
+        {
+            veg_strip_x1 = ox + (float)ROOM_PX_W;
+        }
+    }
+    else
+    {
+        veg_strip_x0 = ox + (float)best_col * (float)TILE;
+        veg_strip_x1 = veg_strip_x0 + (float)TILE;
+
+        if (flow_y > 0.0f)
+        {
+            veg_strip_y1 = oy + (float)top * (float)TILE;
+            veg_strip_y0 = veg_strip_y1 - (float)VEG_STRIP_TILES * (float)TILE;
+        }
+        else
+        {
+            veg_strip_y0 = oy + (float)(bottom + 1) * (float)TILE;
+            veg_strip_y1 = veg_strip_y0 + (float)VEG_STRIP_TILES * (float)TILE;
+        }
+
+        if (veg_strip_y0 < oy)
+        {
+            veg_strip_y0 = oy;
+        }
+
+        if (veg_strip_y1 > oy + (float)ROOM_PX_H)
+        {
+            veg_strip_y1 = oy + (float)ROOM_PX_H;
+        }
+    }
+
+    veg_strip_valid = veg_strip_x1 > veg_strip_x0 && veg_strip_y1 > veg_strip_y0;
+}
 
 static void vegetation_start_jet(void)
 {
-    const RoomDef* def = level_room(level_current_room());
-    float dx = -1.0f;
-    float dy = 0.0f;
+    float flow_x;
+    float flow_y;
 
-    if (def != NULL && (def->current_vx != 0.0f || def->current_vy != 0.0f))
+    level_room_flow(level_current_room(), &flow_x, &flow_y);
+
+    // regurgitacao: o jato vai contra o fluxo
+    veg_jet_dx = -flow_x;
+    veg_jet_dy = -flow_y;
+
+    if (sqrtf(veg_jet_dx * veg_jet_dx + veg_jet_dy * veg_jet_dy) < 0.001f)
     {
-        dx = -def->current_vx;
-        dy = -def->current_vy;
+        veg_jet_dx = -1.0f;
+        veg_jet_dy = 0.0f;
     }
 
-    if (sqrtf(dx * dx + dy * dy) < 0.001f)
-    {
-        dx = -1.0f;
-        dy = 0.0f;
-    }
-
-    veg_jet_dx = dx;
-    veg_jet_dy = dy;
     veg_jet_timer = VEG_JET_TIME;
 }
 
 static void vegetation_update_jet(float dt)
 {
-    int room;
-    const RoomDef* def;
-    int row;
-    int col;
-
     if (veg_jet_timer <= 0.0f)
     {
         return;
@@ -960,20 +1113,9 @@ static void vegetation_update_jet(float dt)
         veg_jet_timer = 0.0f;
     }
 
-    room = level_room_at(player.x, player.y);
-    def = level_room(room);
-
-    if (def == NULL)
-    {
-        return;
-    }
-
-    col = (int)floorf((player.x - level_room_origin_x(room)) / (float)TILE);
-    row = (int)floorf((player.y - level_room_origin_y(room)) / (float)TILE);
-
-    // o jato so existe na faixa de corrente, como uma valvula que vaza
-    if (row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS
-        || def->grid[row][col] != '~')
+    // so o nanobo com o centro dentro da faixa acesa sente o jato
+    if (!veg_strip_valid || player.x < veg_strip_x0 || player.x >= veg_strip_x1
+        || player.y < veg_strip_y0 || player.y >= veg_strip_y1)
     {
         return;
     }
@@ -2848,6 +2990,12 @@ void boss_start(BossKind kind, float x, float y)
 
                 veg_cycle = room != NULL && room->type == ROOM_BOSS
                     && level_room_has_valve(level_current_room());
+
+                // a faixa do jato nasce com a sala do chefe (02/12)
+                if (veg_cycle)
+                {
+                    vegetation_store_strip();
+                }
             }
             break;
 
@@ -3249,6 +3397,28 @@ float boss_cycle_jet(void)
     return boss.active && boss.kind == BOSS_VEGETATION ? veg_jet_timer : 0.0f;
 }
 
+// faixa do jato para o desenho: false quando a sala nao tem a valvula doente
+bool boss_cycle_strip(float* x0, float* y0, float* x1, float* y1)
+{
+    if (!veg_strip_valid || !veg_cycle)
+    {
+        return false;
+    }
+
+    *x0 = veg_strip_x0;
+    *y0 = veg_strip_y0;
+    *x1 = veg_strip_x1;
+    *y1 = veg_strip_y1;
+    return true;
+}
+
+// a faixa acende na virada para a sistole (S1) e apaga com o chefe
+bool boss_cycle_strip_lit(void)
+{
+    return boss.active && boss.kind == BOSS_VEGETATION && veg_cycle
+        && veg_strip_valid && cardiac_systole();
+}
+
 // desenho dos chefes do segundo orgao (02/12)
 float boss_merosome_open(void)
 {
@@ -3337,6 +3507,11 @@ void boss_reset(void)
     veg_jet_timer = 0.0f;
     veg_jet_dx = 0.0f;
     veg_jet_dy = 0.0f;
+    veg_strip_x0 = 0.0f;
+    veg_strip_y0 = 0.0f;
+    veg_strip_x1 = 0.0f;
+    veg_strip_y1 = 0.0f;
+    veg_strip_valid = false;
     veg_last_phase = -1.0f;
     veg_embolus_beat = -1;
     veg_last_fire_beat = -1;
