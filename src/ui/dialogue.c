@@ -373,7 +373,16 @@ static ALLEGRO_BITMAP* speaker_portrait(Speaker speaker, const char* id)
 
 void conversation_open(const char* id)
 {
-    const Conversation* conversation = conversation_find(id);
+    const Conversation* conversation;
+
+    // o card da anotacao ja mostra o texto: a conversa espera o card fechar
+    // (raia ui1, 02/12)
+    if (pending_card() != CARD_NONE)
+    {
+        return;
+    }
+
+    conversation = conversation_find(id);
 
     if (conversation == NULL || conversation->count <= 0 || shown != NULL)
     {
@@ -439,8 +448,16 @@ void conversation_tick(float dt)
 
     if (shown == NULL)
     {
-        // a ui pede a proxima conversa; em combate o gameplay segura a fila
-        const char* id = conversation_take();
+        // a ui pede a proxima conversa; em combate o gameplay segura a fila e,
+        // com um card na tela, a conversa espera o card fechar (raia ui1)
+        const char* id;
+
+        if (pending_card() != CARD_NONE)
+        {
+            return;
+        }
+
+        id = conversation_take();
 
         if (id != NULL)
         {

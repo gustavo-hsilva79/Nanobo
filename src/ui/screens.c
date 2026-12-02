@@ -1599,7 +1599,7 @@ void draw_pause()
 #define HOWTO_PANEL_Y 208.0f
 #define HOWTO_ICON_X  80.0f   // coluna de icone 96x96 entre x 48 e 208
 #define HOWTO_TEXT_X  240.0f
-#define HOWTO_LINES   6
+#define HOWTO_LINES   7
 
 // volta para a cena de onde o como jogar abriu (menu ou pausa)
 void howto_return()
@@ -1691,7 +1691,8 @@ void draw_howto()
             "[Botão direito]: escanear o alvo sob o cursor.",
             "[X]: defesa por 2 s. Contato não fere; toxinas, vírus e",
             "esporos em voo se desfazem. A hifa passa. Recarga: 3 s.",
-            "[Esc]: pausa. [F11]: tela cheia."
+            "[Esc]: pausa. [F11]: tela cheia.",
+            "[Q] pulso: destrói tiros e afasta invasores · 1 carga/órgão"
         },
         {
             "[Botão direito] num agente: eu leio uma camada por vez.",

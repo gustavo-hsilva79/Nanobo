@@ -129,6 +129,12 @@ _Static_assert(HUD_LINE_H >= 12 * UI_SCALE, "linha do HUD apertada demais para a
 _Static_assert((HUD_LINES - 1) * HUD_LINE_H + HUD_FONT_H + 2 * HUD_MARGIN <= PANEL_H,
     "HUD nao cabe no painel");
 
+// minimapa do orgao no canto de cima da faixa do mundo (raia ui1, 02/12):
+// 4x3 salas de 24x14 com 4 px de folga, 6 px de margem interna, 16 px da borda
+#define MINIMAP_MARGIN 16
+#define MINIMAP_W 120
+#define MINIMAP_H 62
+
 // ficha do scanner: tres linhas flutuando na faixa do mundo, so com alvo (#243)
 #define CARD_ROW_H 28
 #define CARD_H (3 * CARD_ROW_H + 16)
