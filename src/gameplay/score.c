@@ -178,8 +178,8 @@ int continues_left(void)
     return CONTINUES_MAX - continues_used;
 }
 
-// continuar: metade dos pontos, vitais com piso de 60 e o orgao de novo da
-// primeira sala (spec §4.3)
+// tente novamente (03/12): os pontos e os vitais do comeco do orgao, sem
+// penalidade, e o orgao de novo da primeira sala
 bool use_continue(void)
 {
     if (continues_used >= CONTINUES_MAX)
@@ -188,8 +188,8 @@ bool use_continue(void)
     }
 
     continues_used = continues_used + 1;
-    score = score / 2;
-    patient_vitals = fmaxf(patient_vitals, VITALS_MIN_BETWEEN);
+    score = organ_start_score;
+    patient_vitals = organ_start_vitals();
     restart_organ();
     return true;
 }

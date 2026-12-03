@@ -237,7 +237,7 @@ const UiButton* screen_buttons(int* count)
         { 1040.0f, 28.0f, 192.0f, 44.0f, "VOLTAR" }
     };
     static const UiButton continue_items[] = {
-        { 304.0f, 500.0f, 320.0f, 56.0f, "CONTINUAR" },
+        { 304.0f, 500.0f, 320.0f, 56.0f, "TENTE NOVAMENTE" },
         { 656.0f, 500.0f, 320.0f, 56.0f, "RECUSAR" }
     };
 

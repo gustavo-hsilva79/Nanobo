@@ -1866,7 +1866,7 @@ void draw_continue(void)
     draw_panel((float)CONTINUE_PANEL_X, (float)CONTINUE_PANEL_Y, (float)CONTINUE_PANEL_W,
         (float)CONTINUE_PANEL_H, UI_INK, UI_RED);
 
-    ui_text(UI_RED, SCREEN_W / 2, 164, ALLEGRO_ALIGN_CENTRE, "CONTINUAR?");
+    ui_text(UI_RED, SCREEN_W / 2, 164, ALLEGRO_ALIGN_CENTRE, "TENTE NOVAMENTE?");
 
     // o numero grande fica do maior tamanho que deixa o resto do painel acima
     // dos botoes; a fonte real tem mais de 8 linhas (o 8x puro encostava na
@@ -1888,19 +1888,19 @@ void draw_continue(void)
         snprintf(line, sizeof(line), "%d", continue_number);
         ui_text_scaled(UI_AMBER, SCREEN_W / 2, 186.0f, ALLEGRO_ALIGN_CENTRE, line, number_scale);
 
-        snprintf(line, sizeof(line), "continues restantes: %d", continues_left());
+        snprintf(line, sizeof(line), "tentativas restantes: %d", continues_left());
         ui_text(UI_DIM, SCREEN_W / 2, text_y, ALLEGRO_ALIGN_CENTRE, line);
 
         y = draw_wrapped_centered(SCREEN_W / 2, text_y + 34.0f, 620.0f, 26.0f, UI_TEXT,
-            "continuar recomeça o órgão atual com a pontuação pela metade");
+            "tentar de novo recomeça o órgão atual do começo");
         ui_text(UI_DIM, SCREEN_W / 2, y + 4.0f, ALLEGRO_ALIGN_CENTRE,
-            "os vitais do paciente voltam ao piso de 60");
+            "pontos e vitais voltam aos do início do órgão");
     }
 
     draw_buttons(buttons, count);
 
     draw_marked_text_aligned(SCREEN_W / 2, 596, UI_DIM, ALLEGRO_ALIGN_CENTRE,
-        "[enter] continua · [esc] recusa");
+        "[enter] tenta de novo · [esc] recusa");
 }
 
 // a ficha do chefe derrotado abre antes da conversa da medica: ela e um painel

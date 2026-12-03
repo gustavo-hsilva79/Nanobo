@@ -151,6 +151,9 @@ RunProgress run_progress = { 0 };
 // sem somar de novo o que a tentativa abandonada ja tinha somado (task 6)
 static RunProgress organ_run_snapshot = { 0 };
 
+// vitais no comeco do orgao (03/12): o tente novamente volta a eles
+static float organ_vitals_snapshot = PATIENT_VITALS_MAX;
+
 // cooldown de invulnerabilidade
 static double invulnerability_timer = 0.0;
 
@@ -6431,6 +6434,13 @@ static void start_phase(int index)
     // orgao sem contar duas vezes o que a tentativa abandonada somou (task 6)
     organ_run_snapshot = run_progress;
 
+    // o tente novamente recomeca o mesmo orgao: a foto dos vitais fica a do
+    // comeco dele
+    if (!same_organ)
+    {
+        organ_vitals_snapshot = patient_vitals;
+    }
+
     phase_index = index;
     agents_count = 0;
     room_agents_restore(NULL, 0, 0);
@@ -10928,8 +10938,14 @@ void restart_organ(void)
     start_phase(phase_index);
 }
 
-// a tela CONTINUAR (task 4) chama isto; use_continue corta os pontos pela
-// metade, poe os vitais no piso de 60 e recomeca o orgao pelo restart_organ
+// vitais do paciente no comeco do orgao atual (03/12)
+float organ_start_vitals(void)
+{
+    return organ_vitals_snapshot;
+}
+
+// a tela TENTE NOVAMENTE chama isto; use_continue volta os pontos e os vitais
+// do comeco do orgao, sem penalidade, e recomeca o orgao pelo restart_organ
 void continue_organ(void)
 {
     use_continue();

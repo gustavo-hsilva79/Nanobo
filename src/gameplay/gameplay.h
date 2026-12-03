@@ -453,6 +453,7 @@ void restart_organ(void);
 // continue (Task 6): a tela CONTINUAR chama isto; gasta um continue e recomeca
 // o orgao atual (a nota e o combo do orgao voltam a zero)
 void continue_organ(void);
+float organ_start_vitals(void);  // vitais no comeco do orgao atual (tente novamente)
 
 // contato: index do agente que o nanobo esta encostando, -1 quando nenhum
 int touching_agent();
