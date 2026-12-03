@@ -6189,8 +6189,8 @@ static void conclude_phase_if_ready()
     phase_finished = true;
     emit_sfx(SFX_EVENT_PHASE_DONE);
 
-    // o paciente mais estavel rende mais: vitais x 0,5 no fim da fase (#218)
-    vitals_bonus = (int)(patient_vitals * VITALS_BONUS_RATE);
+    // o paciente mais estavel rende mais: vitais relativos ao maximo, +50 com vitais cheios (#218)
+    vitals_bonus = (int)(patient_vitals / PATIENT_VITALS_MAX * (100.0f * VITALS_BONUS_RATE));
     score = score + vitals_bonus;
 
     // bonus de identificacao completa, so na conclusao e so uma vez (#67); o
@@ -6590,7 +6590,7 @@ static void start_phase(int index)
     // salas do 3.0, o alvo de tempo cai num valor de seguranca de 5 min
     {
         int max_points = phase_threats * SCORE_PER_THREAT + IDENTIFICATION_BONUS
-            + (int)(PATIENT_VITALS_MAX * VITALS_BONUS_RATE);
+            + (int)(100.0f * VITALS_BONUS_RATE);
         float target_time = 0.0f;
         int r;
 

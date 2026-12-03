@@ -2770,7 +2770,7 @@ void draw_results()
     if (has_next_phase())
     {
         int vitals = (int)fmaxf(patient_vitals, VITALS_MIN_BETWEEN);
-        const char* state = vitals >= 70 ? "estável" : (vitals >= 40 ? "em observação" : "grave");
+        const char* state = (float)vitals >= 0.7f * PATIENT_VITALS_MAX ? "estável" : ((float)vitals >= 0.4f * PATIENT_VITALS_MAX ? "em observação" : "grave");
         const char* next = "escolha a rota";
 
         if (!route_choice_pending())
@@ -2790,7 +2790,7 @@ void draw_results()
     else
     {
         int vitals = (int)fmaxf(patient_vitals, 0.0f);
-        const char* state = vitals >= 70 ? "estável" : (vitals >= 40 ? "em observação" : "grave");
+        const char* state = (float)vitals >= 0.7f * PATIENT_VITALS_MAX ? "estável" : ((float)vitals >= 0.4f * PATIENT_VITALS_MAX ? "em observação" : "grave");
 
         snprintf(line, sizeof(line), "vitais do paciente: %s (%d)", state, vitals);
         ui_text(UI_DIM, SCREEN_W / 2, 52, ALLEGRO_ALIGN_CENTRE, line);
@@ -3075,7 +3075,7 @@ void draw_route()
     int count;
     const UiButton* buttons = screen_buttons(&count);
     int vitals = (int)fmaxf(patient_vitals, VITALS_MIN_BETWEEN);
-    const char* state = vitals >= 70 ? "estável" : (vitals >= 40 ? "em observação" : "grave");
+    const char* state = (float)vitals >= 0.7f * PATIENT_VITALS_MAX ? "estável" : ((float)vitals >= 0.4f * PATIENT_VITALS_MAX ? "em observação" : "grave");
     float lx = to_logical_x(mouse_x);
     float ly = to_logical_y(mouse_y);
     float map_y = camera.y;
