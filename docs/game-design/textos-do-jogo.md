@@ -725,7 +725,7 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | FW-07 | `LASER_SCALPEL` | `Regra do jogo: corta fibrina e hifas. Inspirado na cirurgia.` | 60 | Task 14; regra do jogo inspirada em remédio real |
 | FW-08 | `LASER_NARROW` | `Regra do jogo: poupa a microbiota. Como os de espectro estreito.` | 64 | Task 14; regra do jogo inspirada em remédio real |
 | FW-09 | `LASER_SCHIZONTICIDE` | `Regra do jogo: age no esquizonte. Inspirada nos antimaláricos.` | 62 | Task 14; regra do jogo inspirada em remédio real |
-| FW-10 | `LASER_RADICAL` | `Regra do jogo: atinge o hipnozoíto. Inspirada na fase hepática.` | 63 | Task 14; regra do jogo inspirada em remédio real |
+| FW-10 | `LASER_RADICAL` | `Regra do jogo: atinge o hipnozoíto. Inspirada na fase hepática. Antes da primaquina, o teste de G6PD: sem a enzima, o remédio rompe as hemácias.` | 144 | Task 14; regra do jogo inspirada em remédio real; 02/12: nota do teste de G6PD (Q20) |
 | FW-11 | `LASER_TRYPANOCIDE` | `Regra do jogo: age no tripomastigota. Inspirada no benznidazol.` | 63 | Task 14; regra do jogo inspirada em remédio real |
 | FW-12 | `LASER_COMBINED` | `Regra do jogo: 4 doses. Inspirado na isoniazida e na rifampicina.` | 65 | Task 14; regra do jogo inspirada em remédio real |
 
@@ -1515,3 +1515,17 @@ A roda complementa as teclas 1–4 e mostra, por fatia, o ícone, o nome e a tec
 | INV-11 | E longe da estação, numa sala de puzzle | `chegue perto da estação e aperte E` | 34 | 02/12; fix 1 da revisão do mapa 1 (`interact_press`) |
 | INV-12 | verbo do aviso do E na estação | `estação` | 7 | 02/12; o aviso desenha `[E] estação` (`draw_interact_prompt`) |
 | INV-13 | verbo do aviso do E num item de sala | `pegar` | 5 | 02/12; o aviso desenha `[E] pegar` |
+
+## Teste de G6PD no fígado da malária (02/12)
+
+O pedestal da sala de item do fígado entrega o kit do teste com o **E**; o posto de exame gasta o kit e libera a **Cura radical** (tecla 4). Antes do teste, a tecla 4 avisa e não troca a arma (Q17, Q20).
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| GPD-01 | aviso da tecla 4 antes do teste de G6PD (`select_organ_tool`) | `faça o teste de G6PD antes da primaquina` | 40 | Q17/Q20, 02/12 |
+| GPD-02 | aviso do E no posto de exame sem o kit (`g6pd_exam_press`) | `pegue o kit de teste no pedestal` | 32 | Q20, 02/12 |
+| GPD-03 | card do resultado normal do posto de exame (`g6pd_exam_press`) | `G6PD normal: a primaquina é segura para %s %s.` (`para a Ana`) | 46 | Q20, 02/12; `cases[]` dá o artigo e o primeiro nome |
+| GPD-04 | nome do kit no inventário e no pedestal (`place_g6pd`) | `Kit de teste de G6PD` | 20 | Q20, 02/12; item de sala |
+| GPD-05 | descrição do kit no painel do inventário | `mede a enzima que protege as hemácias da primaquina` | 51 | Q20, 02/12 |
+| GPD-06 | verbo do aviso do E no posto de exame | `exame` | 5 | 02/12; o aviso desenha `[E] exame` |
+| GPD-07 | aviso ao entrar no chefe sem o teste (a equipe fez o exame) | `a equipe fez o teste de G6PD: primaquina liberada` | 49 | Q20, 02/12; `grant_organ_item` |

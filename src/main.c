@@ -90,6 +90,10 @@ ALLEGRO_BITMAP* portrait_paciente4 = NULL;
 ALLEGRO_BITMAP* shots_sheet = NULL;
 ALLEGRO_BITMAP* impacts_sheet = NULL;
 
+// dispositivos de sala (02/12): 48x16, quadro 0 o kit de teste de G6PD e os
+// quadros 1 e 2 o posto de exame desligado e com o resultado normal
+ALLEGRO_BITMAP* dispositivos_sprite = NULL;
+
 // titulo do menu montado a partir da fonte, desenhado ampliado
 ALLEGRO_BITMAP* title_bitmap = NULL;
 
@@ -628,6 +632,15 @@ bool load_resources()
         return false;
     }
 
+    // os tres quadros de 16x16 dos dispositivos de sala (02/12)
+    dispositivos_sprite = al_load_bitmap("assets/sprites/dispositivos.png");
+    if (!dispositivos_sprite || al_get_bitmap_width(dispositivos_sprite) < DEVICE_FRAME * 3
+        || al_get_bitmap_height(dispositivos_sprite) < DEVICE_FRAME)
+    {
+        printf("couldn't load room devices\n");
+        return false;
+    }
+
     nanobo_icon = al_load_bitmap("assets/sprites/icone_nanobo.png");
     map_icons = al_load_bitmap("assets/sprites/icones_mapa.png");
     heart_pulse = al_load_bitmap("assets/sprites/coracao_pulso.png");
@@ -977,6 +990,12 @@ void free_resources()
     {
         al_destroy_bitmap(pulse_icon);
         pulse_icon = NULL;
+    }
+
+    if (dispositivos_sprite)
+    {
+        al_destroy_bitmap(dispositivos_sprite);
+        dispositivos_sprite = NULL;
     }
 
     if (shots_sheet)

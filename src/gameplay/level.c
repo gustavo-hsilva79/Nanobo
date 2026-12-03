@@ -127,6 +127,7 @@ static bool legend_char(char c)
         case 'P':
         case 'H':
         case 'S':
+        case 'G':
         case 'X':
         case 'c':
         case 'a':
@@ -524,6 +525,8 @@ TileKind level_tile_kind(char c)
         case 'P': return TILE_PEDESTAL;
         case 'H': return TILE_REST;
         case 'S': return TILE_STATION;
+        // 'G' e o posto de exame do G6PD no figado da malaria (02/12)
+        case 'G': return TILE_EXAM;
         case 'X': return TILE_EXIT;
         case 'c': return TILE_CELL_ANCHOR;
         case 'a': return TILE_ALLY_ANCHOR;
