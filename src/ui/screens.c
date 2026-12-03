@@ -2136,18 +2136,39 @@ static int phase_at_position(int pos)
     return -1;
 }
 
-// legenda do mapa: os seis icones da folha com o nome embaixo do mapa
+// legenda do mapa: os icones da folha com o nome embaixo do mapa; com a
+// recompensa (03/12) sao sete, espalhados por igual ate a borda do painel
 static void draw_pause_legend(float x, float y)
 {
-    static const RoomType types[5] = { ROOM_ENTRY, ROOM_PUZZLE, ROOM_REST, ROOM_ITEM, ROOM_BOSS };
-    static const char* const words[6] = { "entrada", "desafio", "descanso", "item", "chefe", "você" };
+    static const RoomType types[6] = { ROOM_ENTRY, ROOM_PUZZLE, ROOM_REST, ROOM_ITEM,
+        ROOM_REWARD, ROOM_BOSS };
+    static const char* const words[7] = { "entrada", "desafio", "descanso", "item",
+        "recompensa", "chefe", "você" };
+    float used = 0.0f;
+    float gap;
+    float gx = x;
     int i;
 
-    for (i = 0; i < 6; i++)
+    for (i = 0; i < 7; i++)
     {
-        float gx = x + (float)i * (float)PAUSE_LEGEND_STEP;
+        used = used + 40.0f + (float)ui_text_width(words[i]);
+    }
 
-        if (i < 5)
+    gap = floorf(((float)PAUSE_LEGEND_RIGHT - x - used) / 6.0f);
+
+    if (gap < 8.0f)
+    {
+        gap = 8.0f;
+    }
+
+    for (i = 0; i < 7; i++)
+    {
+        if (i > 0)
+        {
+            gx = gx + 40.0f + (float)ui_text_width(words[i - 1]) + gap;
+        }
+
+        if (i < 6)
         {
             draw_room_icon(types[i], gx + 16.0f, y + 16.0f, 16);
         }
@@ -3546,11 +3567,16 @@ void draw_inventory(void)
 
         if (filled)
         {
-            if (inventory_icon(i) == INV_ICON_PULSE && pulse_icon != NULL)
+            // Pulso, Sonda e Barreira de muco: icone 16x16 em 4x (03/12)
+            ALLEGRO_BITMAP* item_icon = inventory_icon(i) == INV_ICON_PULSE ? pulse_icon
+                : inventory_icon(i) == INV_ICON_PROBE ? probe_icon
+                : inventory_icon(i) == INV_ICON_BARRIER ? barrier_icon : NULL;
+
+            if (item_icon != NULL)
             {
-                al_draw_scaled_bitmap(pulse_icon, 0.0f, 0.0f,
-                    (float)al_get_bitmap_width(pulse_icon),
-                    (float)al_get_bitmap_height(pulse_icon),
+                al_draw_scaled_bitmap(item_icon, 0.0f, 0.0f,
+                    (float)al_get_bitmap_width(item_icon),
+                    (float)al_get_bitmap_height(item_icon),
                     x + 24.0f, y + 24.0f, 64.0f, 64.0f, 0);
             }
             // o kit de G6PD usa o quadro 0 da folha dos dispositivos (02/12)

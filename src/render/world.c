@@ -580,6 +580,59 @@ static void draw_jet_strip(void)
     }
 }
 
+// icone 16x16 do coletavel no chao (03/12): cada tipo com o seu
+static ALLEGRO_BITMAP* pickup_bitmap(PickupKind kind)
+{
+    switch (kind)
+    {
+        case PICKUP_REPAIR:
+            return repair_icon;
+        case PICKUP_SERUM:
+            return serum_icon;
+        case PICKUP_PULSE:
+            return pulse_icon;
+        case PICKUP_PROBE:
+            return probe_icon;
+        case PICKUP_BARRIER:
+            return barrier_icon;
+        default:
+            return NULL;
+    }
+}
+
+// coletaveis no chao: disco escuro para o tracejo branco ler em qualquer
+// tecido, e o icone por cima; o item do orgao e o Pulso do pedestal ficam
+// com o desenho do pedestal (tiles.c)
+static void draw_pickups(void)
+{
+    int i;
+
+    for (i = 0; i < MAX_PICKUPS; i++)
+    {
+        ALLEGRO_BITMAP* icon;
+        float bob;
+
+        if (!pickups[i].active || pickup_on_pedestal(i))
+        {
+            continue;
+        }
+
+        icon = pickup_bitmap(pickups[i].kind);
+
+        if (icon == NULL)
+        {
+            continue;
+        }
+
+        bob = floorf(1.5f * sinf((float)match_time * 4.0f + (float)i));
+        al_draw_filled_circle(view_x(pickups[i].x), view_y(pickups[i].y), 11.0f,
+            al_map_rgba_f(0.04f, 0.06f, 0.10f, 0.70f));
+        al_draw_circle(view_x(pickups[i].x), view_y(pickups[i].y), 11.0f, UI_CYAN, 1.0f);
+        al_draw_bitmap(icon, view_x(pickups[i].x) - 8.0f,
+            view_y(pickups[i].y) - 8.0f + bob, 0);
+    }
+}
+
 void draw_game()
 {
     int i;
@@ -695,6 +748,7 @@ void draw_game()
     // avisos dos ataques assinatura ficam no chao, abaixo dos agentes (02/12)
     draw_telegraphs();
     draw_jet_strip();
+    draw_pickups();
 
     for (i = 0; i < agents_total(); i++)
     {
