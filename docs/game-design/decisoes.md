@@ -21,8 +21,8 @@ Este arquivo registra decisões já tomadas pela dupla. Quando uma decisão impo
 
 ### Extras de 02/12: balanceamento e decisões da revisão (02–03/12/2026)
 
-- Entraram além da spec e ficam, por decisão do dono: dano de contato ×0,75 no primeiro órgão e ×1,2 nos demais, aviso fixo de 0,6 s (`TELEGRAPH_TIME`) nos ataques novos, dica de perigo do Pulso, faixa do jato acesa durante todo o `veg_jet_timer` e o caminho de segurar com barra (sem uso até o primeiro dispositivo irreversível).
-- Da revisão: a linha do mecanismo da roda vale por arma (some em 3 acertos, volta em 2 erros seguidos) e o resultado do G6PD é conversa. Os valores e o detalhe estão em [`2026-12-02-extras-design.md`](../superpowers/specs/2026-12-02-extras-design.md), seção "Decisões de 02/12 durante a construção".
+- Entraram além da spec e ficam, por decisão do dono: dano de contato ×0,75 no primeiro órgão e ×1,2 nos demais, aviso fixo de 0,6 s (`TELEGRAPH_TIME`) nos ataques novos, dica de perigo do Pulso, faixa do jato acesa durante todo o `veg_jet_timer` e o caminho de segurar com barra (sem uso até o primeiro dispositivo irreversível). No primeiro órgão do caso também valem `INVULNERABILITY_FIRST_ORGAN` 1,5 (× o respiro depois do dano) e `DIVISION_FIRST_ORGAN` 1,25 (× o tempo de divisão da bactéria), mantidos; a confirmar com o dono (achados na revisão final de 03/12). `ENEMY_SPEED_FIRST_ORGAN` 0,8 é a constante da Q22.
+- Da revisão: a linha do mecanismo da roda vale por arma (some em 3 acertos; 2 erros seguidos com a arma zeram os acertos dela e a linha volta até 3 acertos novos) e o resultado do G6PD é conversa. Os valores e o detalhe estão em [`2026-12-02-extras-design.md`](../superpowers/specs/2026-12-02-extras-design.md), seção "Decisões de 02/12 durante a construção".
 
 ### Nanobô 2.0 (13/11/2026, visão anterior)
 

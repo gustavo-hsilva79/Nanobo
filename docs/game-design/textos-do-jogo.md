@@ -1511,8 +1511,8 @@ A roda complementa as teclas 1–4 e mostra, por fatia, o ícone, o nome e a tec
 | INV-05 | inventário, rodapé, moldura do item selecionado | `moldura âmbar: o item que o [F] usa` | 35 | 02/12 |
 | INV-06 | inventário, rodapé, teclas | `[setas] mover · [enter] ou [clique] escolher · [I] fechar` | 57 | 02/12 |
 | INV-07 | HUD, linha 1, item selecionado depois do disco e da tampa `[F]` | `%s %d` (`Pulso 1`) | 5 | 02/12; substitui `pulso %d` (CT-48) e a tecla Q |
-| INV-08 | aviso do primeiro Q na partida, quando o Pulso é o único item | `o Pulso agora fica no F` | 23 | 02/12; `inventory_cycle_next` |
-| INV-09 | aviso ao pegar a arma do órgão no pedestal | `[4] %s` (`[4] Bisturi`) | 6 | 02/12; fix 8 da revisão do mapa 1 (`collect`) |
+| INV-08 | aviso do Pulso no F, uma vez por partida: sai sozinho com o Pulso no inventário, sem conversa nem cartão aberto, ou no primeiro Q se ele vier antes | `o Pulso agora fica no F` | 23 | 02/12; 03/12 sai sozinho; `inventory_pulse_tip_take` (chamada em `main.c` na partida) e `inventory_cycle_next`, que dividem `pulse_tip_shown` |
+| INV-09 | aviso ao pegar a arma do órgão no pedestal | `[4] %s` (`[4] Bisturi`) | 6 | 02/12; fix 8 da revisão do mapa 1; mesmo texto da RD-18, que o registra (`announce_organ_weapon`, chamada por `collect` e `g6pd_exam_press`) |
 | INV-10 | conversa pedida ao pegar a arma do órgão | `item_%s` | 7 | 02/12; fix 8; ids `item_leo_sangue` e os demais de `dialogue_texts.c` |
 | INV-11 | E longe da estação, numa sala de puzzle | `chegue perto da estação e aperte E` | 34 | 02/12; fix 1 da revisão do mapa 1 (`interact_press`) |
 | INV-12 | verbo do aviso do E na estação | `estação` | 7 | 02/12; o aviso desenha `[E] estação` (`draw_interact_prompt`) |
