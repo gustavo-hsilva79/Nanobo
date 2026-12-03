@@ -59,7 +59,7 @@
 | FB-46 | a sala travada fica sem ameaça: as portas abrem (espera a mensagem da vez, como a FB-45; `src/gameplay/level.c`) | `sala contida: a passagem abriu` | 30 | D8a, 28/11 |
 | FB-47 | sala de combate contida que não é a sala da saída: o caminho segue para a próxima | `sala contida: siga para a próxima` | 33 | Task 2, 30/11 |
 | FB-48 | sala de puzzle trancada até o desafio ser resolvido (aviso genérico, sem puzzle identificado) | `resolva o desafio da sala para seguir` | 37 | Task 2, 30/11 |
-| FB-48b | sala de puzzle da coloração de Gram | `na estação: [E]; 1, 2, segure o 3 no álcool e o 4 conclui` | 58 | Task 9; 02/12: instrução de uma linha ao entrar |
+| FB-48b | sala de puzzle do antibiograma (sangue) | `colha 2 amostras: leia duas bactérias da sala até o fim` | 55 | 03/12: o antibiograma substitui a coloração de Gram com a ordem na tela |
 | FB-48c | sala de puzzle do Ziehl-Neelsen | `na estação: [E]; 1, 2, segure o 3 e o 4 revela o BAAR` | 51 | Task 9; 02/12: instrução de uma linha ao entrar |
 | FB-48d | sala das células escondidas | `use o <wT:Ataque T> nas células infectadas desta sala` | 49 | Task 9; 02/12: instrução de uma linha ao entrar |
 | FB-48e | sala da ponte de plasmídeo | `corte o pilus com o <wR:Bisturi> antes da passagem` | 47 | Task 9; 02/12: instrução de uma linha ao entrar |
@@ -1289,10 +1289,10 @@ Registro das falas dos puzzles, do HUD novo e da sobreposição da estação de 
 | PZ-21 | HUD da fase | `CICLO` | 5 | Task 9; rótulo do termômetro do ciclo sincronizado |
 | PZ-22 | HUD da fase | `Ataque T: %d cargas` | 19 | Task 9; cargas restantes na sala das células escondidas |
 | PZ-23 | HUD da fase | `pilus: %d s` | 11 | Task 9; contagem até a resistência passar no plasmídeo |
-| PZ-24 | estação, botão | `1 Cristal violeta` | 17 | Task 9; reagente 1 da coloração de Gram |
-| PZ-25 | estação, botão | `2 Iodo` | 6 | Task 9; reagente 2 da coloração de Gram |
-| PZ-26 | estação, botão | `3 Álcool (segure)` | 17 | Task 9; reagente 3 da coloração de Gram, segurado |
-| PZ-27 | estação, botão | `4 Safranina` | 11 | Task 9; reagente 4 da coloração de Gram |
+| PZ-24 | estação, botão | `Cristal violeta` | 15 | 03/12: o número vem da posição embaralhada (`%d %s`) |
+| PZ-25 | estação, botão | `Iodo` | 4 | 03/12: o número vem da posição embaralhada (`%d %s`) |
+| PZ-26 | estação, botão | `Álcool (segure)` | 15 | 03/12: o número vem da posição embaralhada (`%d %s`) |
+| PZ-27 | estação, botão | `Safranina` | 9 | 03/12: o número vem da posição embaralhada (`%d %s`) |
 | PZ-28 | estação, botão | `1 Carbolfucsina` | 15 | Task 9; reagente 1 da coloração de Ziehl-Neelsen |
 | PZ-29 | estação, botão | `2 Calor` | 7 | Task 9; reagente 2 da coloração de Ziehl-Neelsen |
 | PZ-30 | estação, botão | `3 Álcool-ácido (segure)` | 23 | Task 9; reagente 3 da coloração de Ziehl-Neelsen, segurado |
@@ -1307,6 +1307,24 @@ Registro das falas dos puzzles, do HUD novo e da sobreposição da estação de 
 | PZ-39 | feedback | `um ninho rompeu: um tripomastigota escapou de novo` | 50 | Task 9, fix round 1; revisado em 02/12: ninho sem tripomastigota livre nao recomeca a sala, o mais antigo rompe e custa 10 vitais |
 | PZ-40 | nome do agente no scanner | `Merozoíto` | 9 | Task 9, fix round 1; ameaça solta pelo estouro do ciclo |
 | PZ-41 | feedback | `segure o 3 por meio segundo (álcool)` | 37 | raia mapa1, 02/12; toque curto no 3 no Gram: mantém o passo do álcool e ensina a segurar |
+| PZ-42 | feedback | `amostras colhidas: leve-as à estação` | 36 | 03/12, antibiograma |
+| PZ-43 | feedback | `faltam amostras: leia 2 bactérias da sala` | 41 | 03/12, antibiograma |
+| PZ-44 | feedback | `coloração pronta: escolha o disco de halo grande` | 48 | 03/12, antibiograma |
+| PZ-45 | feedback | `segure o álcool por meio segundo` | 32 | 03/12, antibiograma |
+| PZ-46 | feedback | `halo pequeno: esse remédio não age nessa bactéria` | 49 | 03/12, antibiograma |
+| PZ-47 | feedback | `halo grande: esse remédio age; agora a placa 2` | 46 | 03/12, antibiograma |
+| PZ-48 | feedback | `sem bactérias para colher: a sala recomeçou` | 43 | 03/12, antibiograma |
+| PZ-49 | mundo, contador | `amostras: %d de %d` | 18 | 03/12, antibiograma |
+| PZ-50 | estação, título | `Antibiograma` | 12 | 03/12, antibiograma |
+| PZ-51 | estação, placa | `placa %d de %d` | 14 | 03/12, antibiograma |
+| PZ-52 | estação, botão | `%d %s` | 5 | 03/12, antibiograma |
+| PZ-53 | estação, legenda | `halo grande: o remédio age` | 26 | 03/12, antibiograma |
+| PZ-54 | estação, rodapé | `1 a 3 escolhem o disco · E fecha` | 32 | 03/12, antibiograma |
+| PZ-55 | estação, dica | `a ordem da coloração está no fichário` | 37 | 03/12, antibiograma |
+| PZ-56 | fichário, conceito | `Ordem da coloração: cristal violeta, iodo, álcool e safranina. A estação do sangue pede essa sequência.` | 103 | 03/12, antibiograma |
+| PZ-57 | fichário, conceito | `A parede grossa da Gram+ prende o roxo do cristal violeta com o iodo. Na Gram-, o álcool tira o roxo e a safranina deixa rosa.` | 126 | 03/12, antibiograma |
+| PZ-58 | fichário, conceito | `O passo delicado é o álcool: segure de 0,5 a 1,5 s. Com álcool demais, a Gram+ perde o roxo e parece Gram-.` | 107 | 03/12, antibiograma |
+| PZ-59 | fichário, conceito | `No antibiograma, a bactéria cresce na placa com discos de remédio. O halo grande mostra o que age; a escolha real é do médico.` | 126 | 03/12, antibiograma |
 
 O termômetro do ciclo (`CICLO`) e a contagem do pilus (`pilus: %d s`) dividem o canto superior com o contador de cargas; a sobreposição da estação ocupa a faixa do mundo e fecha com [E].
 
