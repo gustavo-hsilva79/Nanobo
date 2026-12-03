@@ -69,7 +69,7 @@
 
 ## Carga de esporos pelo estado do paciente (#231, D4)
 
-`spore_load(vitals, reserve_spent)`: `extras = (vitais < 80) + (vitais < 60) + cargas de Reserva gastas na partida`, com teto `SPORE_LOAD_MAX` (**4**). Os vitais usados são os **do fim da fase anterior à de fungos, antes do piso de 60** de `start_next_phase` (`vitals_before_fungi`): os da Fase 2 na ordem de hoje e os da Fase 1 quando o jogador escolhe o pulmão primeiro na rota pelo corpo (D8c, 28/11). Com o pulmão deixado por último numa rota escolhida, a carga ganha `ROUTE_WAIT_SPORES` (1) esporo, ainda dentro do teto de 4.
+`spore_load(vitals, reserve_spent)`: `extras = (vitais < 80% do máximo) + (vitais < 60% do máximo)` (03/12: eram 80 e 60 com o máximo em 100; com o máximo em 160 são 128 e 96; as cargas de Reserva saíram com a Reserva), com teto `SPORE_LOAD_MAX` (**4**). Os vitais usados são os **do fim da fase anterior à de fungos, antes do piso de 60** de `start_next_phase` (`vitals_before_fungi`): os da Fase 2 na ordem de hoje e os da Fase 1 quando o jogador escolhe o pulmão primeiro na rota pelo corpo (D8c, 28/11). Com o pulmão deixado por último numa rota escolhida, a carga ganha `ROUTE_WAIT_SPORES` (1) esporo, ainda dentro do teto de 4.
 
 | vitais | Reserva gasta | esporos |
 |---:|---:|---:|
@@ -107,7 +107,7 @@ Gerada por script Lua no Aseprite, no estilo aprovado em 14/11, com os scripts e
 | D1 | Trabalho na branch `feat/fase3`; merge na `master` só com o sim do dono. |
 | D2 | Armas da fase: **Perfuração** (tecla 1) e **Ruptura** (tecla 2); tecla 3 sem arma; a roda alterna as duas. |
 | D3 | Sprites e mapa por script Lua no Aseprite, no estilo de 14/11; capturas aprovadas pelo dono em 25/11. |
-| D4 | Carga de esporos: (1 se vitais < 80) + (1 se < 60) + cargas de Reserva gastas, no máximo 4. |
+| D4 | Carga de esporos: (1 se vitais < 80% do máximo) + (1 se < 60% do máximo), no máximo 4 (03/12; antes 80 e 60 absolutos e as cargas de Reserva). |
 | D5 | Esporo voa 1,5 s, pousa e vira ameaça no chão (1 dose mata), germina em colônia em 6 s; com 4 colônias vivas, espera a vaga. Vale também para os esporos da carga inicial. |
 | D6 | A hifa cresce rumo à célula do paciente mais próxima, fixada quando a colônia nasce, e fere o Nanobô (−10) sem ferir a célula. |
 | D7 | Fungos como silhueta até a 1ª camada; a hifa se desenha desde o início. |

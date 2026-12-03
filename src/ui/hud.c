@@ -965,11 +965,11 @@ void draw_hud()
     }
 
     // linha 1: vitais do paciente no ECG, na cor da faixa
-    if (patient_vitals >= VITALS_MIN_BETWEEN)
+    if (patient_vitals >= VITALS_STABLE_FRACTION * PATIENT_VITALS_MAX)
     {
         vitals_color = UI_GREEN;
     }
-    else if (patient_vitals >= VITALS_LOW)
+    else if (patient_vitals >= VITALS_LOW_FRACTION * PATIENT_VITALS_MAX)
     {
         vitals_color = UI_AMBER;
     }

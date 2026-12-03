@@ -225,7 +225,10 @@ _Static_assert(MINIMAP_W == 184 && MINIMAP_H == 80, "minimapa fora da medida");
 
 // largura de cada barra do HUD (integridade e vitais) e a faixa vermelha (#218, #234)
 #define VITALS_BAR_W 72
-#define VITALS_LOW 30.0f
+// faixas dos vitais pela fracao do maximo (03/12): as mesmas do estado nos
+// resultados, para o HUD e a tela dizerem a mesma coisa com o maximo em 160
+#define VITALS_STABLE_FRACTION 0.7f
+#define VITALS_LOW_FRACTION 0.4f
 #define TITLE_SCALE 6
 
 // paleta clinica em azul-petroleo (decisao do dono, 27/11): os hex de decisoes.md

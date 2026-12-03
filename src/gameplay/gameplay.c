@@ -6302,7 +6302,9 @@ static int spore_wait_applied = 0;
 // +1 se abaixo de 60; teto 4
 int spore_load(float vitals)
 {
-    int extras = (vitals < 80.0f ? 1 : 0) + (vitals < 60.0f ? 1 : 0);
+    // 80% e 60% do maximo (03/12): eram 80 e 60 com o maximo em 100
+    int extras = (vitals < 0.8f * PATIENT_VITALS_MAX ? 1 : 0)
+        + (vitals < 0.6f * PATIENT_VITALS_MAX ? 1 : 0);
 
     return extras > SPORE_LOAD_MAX ? SPORE_LOAD_MAX : extras;
 }
