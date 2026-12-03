@@ -461,9 +461,12 @@ void station_hold_decolor(bool held)
 
     station_holding = false;
 
+    // toque curto (02/12): mantem o passo do alcool e ensina a segurar, em vez
+    // de recomecar a sequencia inteira
     if (station_hold_time < STATION_HOLD_MIN)
     {
-        station_wrong();
+        station_hold_time = 0.0f;
+        show_feedback("segure o 3 por meio segundo (álcool)");
         return;
     }
 

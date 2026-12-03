@@ -30,6 +30,10 @@ static RoomState room_state[LEVEL_MAX_ROOMS];
 static int room_count = 0;
 static int current_room = -1;
 
+// calma ao entrar na sala (02/12): conta no level_update, nao no match_time,
+// para a partida nova (match_time volta a zero) nao herdar o relogio da antiga
+static float room_calm_timer = 0.0f;
+
 // transicao: a simulacao para e a camera desliza da sala de origem ate a de
 // destino em ROOM_TRANSITION_TIME
 static bool transition_active = false;
@@ -590,6 +594,7 @@ static void clear_runtime(void)
 {
     memset(room_state, 0, sizeof(room_state));
     current_room = -1;
+    room_calm_timer = 0.0f;
     transition_active = false;
     transition_time = 0.0f;
     transition_from = -1;
@@ -832,13 +837,15 @@ static bool circle_hits_rect(float x, float y, float r, float x0, float y0, floa
     return (x - nx) * (x - nx) + (y - ny) * (y - ny) < r * r;
 }
 
-// a valvula que fecha em cima do nanobo nao pode prendê-lo (02/12): o tile que
-// ele cobria quando ela fechou fica tolerado ate o circulo sair dele, e o
-// empurrao nao o joga na parede vizinha. a marca so nasce com o centro dentro
-// do tile, entao a valvula fechada continua solida para quem chega de fora
+// a valvula que fecha em cima do nanobo nao pode prendê-lo (02/12): a carência
+// cobre a coluna (ou a fileira) inteira de valvas, nao so o tile do centro, e
+// o empurrao nao o joga na parede vizinha. a marca so nasce com o centro dentro
+// de uma valva fechada, entao ela continua solida para quem chega de fora
 static int valve_grace_room = -1;
-static int valve_grace_row = -1;
-static int valve_grace_col = -1;
+static int valve_grace_row0 = -1;
+static int valve_grace_row1 = -1;
+static int valve_grace_col0 = -1;
+static int valve_grace_col1 = -1;
 
 static bool player_in_valve_grace(void)
 {
@@ -854,16 +861,23 @@ static bool player_in_valve_grace(void)
     oy = level_room_origin_y(valve_grace_room);
 
     return circle_hits_rect(player.x, player.y, (float)PLAYER_RADIUS,
-        ox + (float)valve_grace_col * (float)TILE,
-        oy + (float)valve_grace_row * (float)TILE,
-        ox + (float)(valve_grace_col + 1) * (float)TILE,
-        oy + (float)(valve_grace_row + 1) * (float)TILE);
+        ox + (float)valve_grace_col0 * (float)TILE,
+        oy + (float)valve_grace_row0 * (float)TILE,
+        ox + (float)(valve_grace_col1 + 1) * (float)TILE,
+        oy + (float)(valve_grace_row1 + 1) * (float)TILE);
 }
 
 static bool tile_is_valve_grace(int room, int row, int col)
 {
-    return valve_grace_room == room && valve_grace_row == row
-        && valve_grace_col == col && player_in_valve_grace();
+    return valve_grace_room == room && room_tile_is_valve(room, row, col)
+        && row >= valve_grace_row0 && row <= valve_grace_row1
+        && col >= valve_grace_col0 && col <= valve_grace_col1
+        && player_in_valve_grace();
+}
+
+static bool valve_tile_closed(int room, int row, int col)
+{
+    return room_tile_is_valve(room, row, col) && !level_valve_open(room, row, col);
 }
 
 static void refresh_valve_grace(void)
@@ -882,8 +896,10 @@ static void refresh_valve_grace(void)
         }
 
         valve_grace_room = -1;
-        valve_grace_row = -1;
-        valve_grace_col = -1;
+        valve_grace_row0 = -1;
+        valve_grace_row1 = -1;
+        valve_grace_col0 = -1;
+        valve_grace_col1 = -1;
     }
 
     room = level_room_at(player.x, player.y);
@@ -899,14 +915,38 @@ static void refresh_valve_grace(void)
     row = (int)floorf((player.y - oy) / (float)TILE);
 
     if (row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS
-        || !room_tile_is_valve(room, row, col) || level_valve_open(room, row, col))
+        || !valve_tile_closed(room, row, col))
     {
         return;
     }
 
+    // a coluna (ou a fileira) continua de valvas fechadas inteira fica tolerada
+    valve_grace_row0 = row;
+    valve_grace_row1 = row;
+    valve_grace_col0 = col;
+    valve_grace_col1 = col;
+
+    while (valve_grace_row0 > 0 && valve_tile_closed(room, valve_grace_row0 - 1, col))
+    {
+        valve_grace_row0 = valve_grace_row0 - 1;
+    }
+
+    while (valve_grace_row1 < ROOM_ROWS - 1 && valve_tile_closed(room, valve_grace_row1 + 1, col))
+    {
+        valve_grace_row1 = valve_grace_row1 + 1;
+    }
+
+    while (valve_grace_col0 > 0 && valve_tile_closed(room, row, valve_grace_col0 - 1))
+    {
+        valve_grace_col0 = valve_grace_col0 - 1;
+    }
+
+    while (valve_grace_col1 < ROOM_COLS - 1 && valve_tile_closed(room, row, valve_grace_col1 + 1))
+    {
+        valve_grace_col1 = valve_grace_col1 + 1;
+    }
+
     valve_grace_room = room;
-    valve_grace_row = row;
-    valve_grace_col = col;
 
     // a valvula fechou na cara do nanobo: a primeira de cada tipo na partida
     // ganha a linha de consolidacao (02/12)
@@ -985,6 +1025,59 @@ bool circle_hits_solid(float x, float y, float r)
     return circle_hits_solid_ex(x, y, r, false, false);
 }
 
+// porta fechada encostada no circulo: o jato do chefe nao empurra o nanobo
+// para dentro dela (02/12)
+bool level_circle_hits_closed_door(float x, float y, float r)
+{
+    int room = level_room_at(x, y);
+    float ox;
+    float oy;
+    int row0;
+    int row1;
+    int col0;
+    int col1;
+    int row;
+    int col;
+
+    if (room_index(room) == -1)
+    {
+        return false;
+    }
+
+    ox = level_room_origin_x(room);
+    oy = level_room_origin_y(room);
+    col0 = (int)floorf((x - r - ox) / (float)TILE);
+    col1 = (int)floorf((x + r - ox) / (float)TILE);
+    row0 = (int)floorf((y - r - oy) / (float)TILE);
+    row1 = (int)floorf((y + r - oy) / (float)TILE);
+
+    for (row = row0; row <= row1; row++)
+    {
+        for (col = col0; col <= col1; col++)
+        {
+            float tx;
+            float ty;
+
+            if (row < 0 || row >= ROOM_ROWS || col < 0 || col >= ROOM_COLS
+                || rooms[room].grid[row][col] != 'D'
+                || level_door_open(room, row, col))
+            {
+                continue;
+            }
+
+            tx = ox + (float)col * (float)TILE;
+            ty = oy + (float)row * (float)TILE;
+
+            if (circle_hits_rect(x, y, r, tx, ty, tx + (float)TILE, ty + (float)TILE))
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 // tira o circulo de dentro de um retangulo pelo caminho mais curto
 static void push_out_of_rect(float* x, float* y, float r, float x0, float y0, float x1, float y1)
 {
@@ -1035,13 +1128,18 @@ static void push_out_of_rect(float* x, float* y, float r, float x0, float y0, fl
 
 // centro do tile livre mais perto de (x, y) dentro da sala; prefere um onde o
 // circulo cabe inteiro. o canto da sala e parede: prender o ponto la deixava o
-// nanobo dentro da borda (QA de 01/12)
-static bool nearest_free_tile(int room, float x, float y, float r,
+// nanobo dentro da borda (QA de 01/12). para o nanobo, a valvula fechada conta
+// como solida e o empate vai para o lado do fluxo, nunca para tras dele (02/12);
+// os outros corpos mantem a regra antiga, que a luta ja estava calibrada nela
+static bool nearest_free_tile(int room, float x, float y, float r, bool player_body,
     float* out_x, float* out_y)
 {
     float ox;
     float oy;
+    float flow_x;
+    float flow_y;
     float best = 1.0e30f;
+    float best_downstream = 0.0f;
     float closest = 1.0e30f;
     float fallback_x = 0.0f;
     float fallback_y = 0.0f;
@@ -1057,6 +1155,7 @@ static bool nearest_free_tile(int room, float x, float y, float r,
 
     ox = level_room_origin_x(room);
     oy = level_room_origin_y(room);
+    level_room_flow(room, &flow_x, &flow_y);
 
     for (row = 0; row < ROOM_ROWS; row++)
     {
@@ -1082,7 +1181,26 @@ static bool nearest_free_tile(int room, float x, float y, float r,
                 fallback_y = cy;
             }
 
-            if (!circle_hits_solid(cx, cy, r) && (!found || d2 < best))
+            if (player_body)
+            {
+                // a valvula fechada e solida aqui: o nanobo nunca volta para
+                // dentro de uma; no empate, o ponto a jusante ganha (02/12)
+                if (!circle_hits_solid_ex(cx, cy, r, false, true))
+                {
+                    float downstream = dx * flow_x + dy * flow_y;
+
+                    if (!found || d2 < best - 0.01f
+                        || (d2 <= best + 0.01f && downstream > best_downstream))
+                    {
+                        found = true;
+                        best = d2;
+                        best_downstream = downstream;
+                        *out_x = cx;
+                        *out_y = cy;
+                    }
+                }
+            }
+            else if (!circle_hits_solid(cx, cy, r) && (!found || d2 < best))
             {
                 found = true;
                 best = d2;
@@ -1128,8 +1246,8 @@ void push_out_of_solids(float* x, float* y, float r)
         float nx = *x;
         float ny = *y;
 
-        if (nearest_free_tile(level_room_at(*x, *y), *x, *y, r, &nx, &ny)
-            || nearest_free_tile(current_room, *x, *y, r, &nx, &ny))
+        if (nearest_free_tile(level_room_at(*x, *y), *x, *y, r, player_circle, &nx, &ny)
+            || nearest_free_tile(current_room, *x, *y, r, player_circle, &nx, &ny))
         {
             *x = nx;
             *y = ny;
@@ -1157,7 +1275,7 @@ void push_out_of_solids(float* x, float* y, float r)
             float nx = *x;
             float ny = *y;
 
-            if (!nearest_free_tile(current_room, *x, *y, r, &nx, &ny))
+            if (!nearest_free_tile(current_room, *x, *y, r, player_circle, &nx, &ny))
             {
                 return;
             }
@@ -1221,7 +1339,7 @@ void push_out_of_solids(float* x, float* y, float r)
             room = current_room;
         }
 
-        if (nearest_free_tile(room, *x, *y, r, &nx, &ny))
+        if (nearest_free_tile(room, *x, *y, r, player_circle, &nx, &ny))
         {
             *x = nx;
             *y = ny;
@@ -1243,7 +1361,7 @@ void level_keep_player_in_room(void)
         return;
     }
 
-    if (!nearest_free_tile(current_room, x, y, (float)PLAYER_RADIUS, &x, &y))
+    if (!nearest_free_tile(current_room, x, y, (float)PLAYER_RADIUS, true, &x, &y))
     {
         return;
     }
@@ -1394,6 +1512,30 @@ bool level_room_contained(int room)
 
     return room_state[room].contained;
 }
+
+// puzzle da sala ja resolvido: a instrucao do desafio para de aparecer (02/12)
+bool level_room_solved(int room)
+{
+    if (room_index(room) == -1)
+    {
+        return false;
+    }
+
+    return room_state[room].puzzle_solved;
+}
+
+// calma ao entrar na sala (02/12)
+bool level_room_calm(void)
+{
+    return room_calm_timer > 0.0f;
+}
+
+// QA: a calma da entrada termina agora, para o teste que mede o alerta
+void level_clear_room_calm(void)
+{
+    room_calm_timer = 0.0f;
+}
+
 
 bool level_room_visited(int room)
 {
@@ -1659,6 +1801,9 @@ static void enter_room(int room)
 
     current_room = room;
     room_state[room].visited = true;
+
+    // calma ao entrar (02/12): os inimigos da sala esperam 2 s
+    room_calm_timer = ROOM_CALM_TIME;
     clear_transients();
 
     if (room_state[room].has_agents)
@@ -2202,6 +2347,17 @@ void level_update(float dt)
         }
 
         return;
+    }
+
+    // a calma da entrada corre com a simulacao e so depois da transicao (02/12)
+    if (room_calm_timer > 0.0f)
+    {
+        room_calm_timer = room_calm_timer - dt;
+
+        if (room_calm_timer < 0.0f)
+        {
+            room_calm_timer = 0.0f;
+        }
     }
 
     if (room_index(current_room) == -1)

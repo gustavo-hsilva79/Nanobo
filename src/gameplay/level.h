@@ -17,6 +17,10 @@
 #define LEVEL_MAX_ROOMS 8
 #define ROOM_TRANSITION_TIME 0.35f
 
+// calma ao entrar na sala (02/12): nenhum inimigo acorda nem ataca nos
+// primeiros 2 s, para o jogador ver o mapa e ler o aviso da sala
+#define ROOM_CALM_TIME 2.0f
+
 // entrada da sala do chefe: o nanobo entra fundo (nao nasce na porta nem sob a
 // faixa de cima, onde ficam a barra de vida e o cartao de entrada), QA de 01/12
 #define BOSS_ENTRY_DEPTH 140.0f
@@ -58,12 +62,16 @@ TileKind level_tile_at(float wx, float wy);
 // colisao pela grade da sala: ponto, circulo e o empurrao para fora dos solidos
 bool point_in_solid(float x, float y);
 bool circle_hits_solid(float x, float y, float r);
+// o circulo encosta numa porta fechada da sala: o jato do chefe nao empurra
+// o nanobo para dentro dela (02/12)
+bool level_circle_hits_closed_door(float x, float y, float r);
 void push_out_of_solids(float* x, float* y, float r);
 // rede de seguranca do nanobo: centro em parede ou fora da sala atual vai para
 // o chao livre mais perto (nunca o canto, que e parede)
 void level_keep_player_in_room(void);
 bool level_room_locked(int room);
 bool level_room_contained(int room);
+bool level_room_solved(int room);                    // puzzle da sala ja resolvido (02/12)
 bool level_room_visited(int room);
 void level_set_puzzle_solved(int room);
 const char* level_puzzle_instruction(int room);   // NULL fora de sala de puzzle
@@ -79,6 +87,10 @@ int level_transition_from(void);
 int level_transition_to(void);
 bool level_exit_open(void);                          // TILE_EXIT abre quando o chefe cai
 bool level_player_on_exit(void);
+// calma ao entrar na sala: true nos primeiros ROOM_CALM_TIME depois de entrar
+bool level_room_calm(void);
+// QA: a calma da entrada termina agora (teste que precisa do alerta imediato)
+void level_clear_room_calm(void);
 
 // ganchos de teste (contrato): instala n salas a partir do texto, como o orgao
 // atual, sem ler arquivo; false se alguma nao passa no parse. e troca a sala

@@ -932,8 +932,9 @@ static bool veg_valve_char(char c)
     return c == 'A' || c == 'V' || c == 'S';
 }
 
-// guarda a faixa do jato quando a sala do chefe carrega: 6 tiles a partir da
-// coluna da valvula mais perto do chefe, indo contra o fluxo, nas linhas dela
+// guarda a faixa do jato quando a sala do chefe carrega: 6 tiles do lado da
+// arena (a jusante da valvula doente, dentro da sala), nas linhas dela, e
+// nunca por cima de uma porta (02/12)
 static void vegetation_store_strip(void)
 {
     const RoomDef* def = level_room(level_current_room());
@@ -946,6 +947,8 @@ static void vegetation_store_strip(void)
     int best_dist = 0;
     int top = -1;
     int bottom = -1;
+    int used = 0;
+    int step;
     int row;
     int col;
 
@@ -1020,63 +1023,99 @@ static void vegetation_store_strip(void)
 
     level_room_flow(level_current_room(), &flow_x, &flow_y);
 
-    // contra o fluxo: a faixa sai da valvula para o lado de onde o sangue vem
+    // a jusante da valvula: a faixa sai dela para o lado da arena, onde o
+    // nanobo luta, no sentido do fluxo (02/12)
     if (fabsf(flow_x) >= fabsf(flow_y))
     {
-        float edge = ox + (float)best_col * (float)TILE;
+        int dc = flow_x < 0.0f ? -1 : 1;
 
-        if (flow_x < 0.0f)
+        for (step = 1; step <= VEG_STRIP_TILES; step++)
         {
-            veg_strip_x0 = edge;
-            veg_strip_x1 = edge + (float)VEG_STRIP_TILES * (float)TILE;
+            int c = best_col + dc * step;
+            bool blocked = c < 0 || c >= ROOM_COLS;
+
+            for (row = top; row <= bottom && !blocked; row++)
+            {
+                char tile = def->grid[row][c];
+
+                if (tile == '#' || tile == 'D')
+                {
+                    blocked = true;
+                }
+            }
+
+            if (blocked)
+            {
+                break;
+            }
+
+            used = step;
+        }
+
+        if (used == 0)
+        {
+            return;
+        }
+
+        if (dc < 0)
+        {
+            veg_strip_x0 = ox + (float)(best_col - used) * (float)TILE;
+            veg_strip_x1 = ox + (float)best_col * (float)TILE;
         }
         else
         {
-            veg_strip_x1 = edge + (float)TILE;
-            veg_strip_x0 = veg_strip_x1 - (float)VEG_STRIP_TILES * (float)TILE;
+            veg_strip_x0 = ox + (float)(best_col + 1) * (float)TILE;
+            veg_strip_x1 = ox + (float)(best_col + 1 + used) * (float)TILE;
         }
 
         veg_strip_y0 = oy + (float)top * (float)TILE;
         veg_strip_y1 = oy + (float)(bottom + 1) * (float)TILE;
-
-        if (veg_strip_x0 < ox)
-        {
-            veg_strip_x0 = ox;
-        }
-
-        if (veg_strip_x1 > ox + (float)ROOM_PX_W)
-        {
-            veg_strip_x1 = ox + (float)ROOM_PX_W;
-        }
     }
     else
     {
+        int dr = flow_y > 0.0f ? 1 : -1;
+
+        for (step = 1; step <= VEG_STRIP_TILES; step++)
+        {
+            int r = dr < 0 ? top - step : bottom + step;
+            char tile;
+
+            if (r < 0 || r >= ROOM_ROWS)
+            {
+                break;
+            }
+
+            tile = def->grid[r][best_col];
+
+            if (tile == '#' || tile == 'D')
+            {
+                break;
+            }
+
+            used = step;
+        }
+
+        if (used == 0)
+        {
+            return;
+        }
+
         veg_strip_x0 = ox + (float)best_col * (float)TILE;
         veg_strip_x1 = veg_strip_x0 + (float)TILE;
 
-        if (flow_y > 0.0f)
+        if (dr < 0)
         {
+            veg_strip_y0 = oy + (float)(top - used) * (float)TILE;
             veg_strip_y1 = oy + (float)top * (float)TILE;
-            veg_strip_y0 = veg_strip_y1 - (float)VEG_STRIP_TILES * (float)TILE;
         }
         else
         {
             veg_strip_y0 = oy + (float)(bottom + 1) * (float)TILE;
-            veg_strip_y1 = veg_strip_y0 + (float)VEG_STRIP_TILES * (float)TILE;
-        }
-
-        if (veg_strip_y0 < oy)
-        {
-            veg_strip_y0 = oy;
-        }
-
-        if (veg_strip_y1 > oy + (float)ROOM_PX_H)
-        {
-            veg_strip_y1 = oy + (float)ROOM_PX_H;
+            veg_strip_y1 = oy + (float)(bottom + 1 + used) * (float)TILE;
         }
     }
 
-    veg_strip_valid = veg_strip_x1 > veg_strip_x0 && veg_strip_y1 > veg_strip_y0;
+    veg_strip_valid = true;
 }
 
 static void vegetation_start_jet(void)
@@ -1120,8 +1159,20 @@ static void vegetation_update_jet(float dt)
         return;
     }
 
-    player.x += veg_jet_dx * VEG_JET_SPEED * dt;
-    player.y += veg_jet_dy * VEG_JET_SPEED * dt;
+    {
+        float nx = player.x + veg_jet_dx * VEG_JET_SPEED * dt;
+        float ny = player.y + veg_jet_dy * VEG_JET_SPEED * dt;
+
+        // nunca empurra o nanobo para dentro de uma porta trancada (02/12):
+        // o passo que encostaria nela se cancela
+        if (level_circle_hits_closed_door(nx, ny, (float)PLAYER_RADIUS))
+        {
+            return;
+        }
+
+        player.x = nx;
+        player.y = ny;
+    }
 }
 
 // a batida do embolo: o aviso comeca 0,8 s antes da virada para a sistole e
@@ -1147,10 +1198,11 @@ static void vegetation_cycle_embolus(void)
         return;
     }
 
-    // a virada pode cair no mesmo quadro: o aviso ainda precisa existir
-    if (until_wrap < 0.05f)
+    // com menos que o aviso minimo ate a virada, a batida e pulada: o embolo
+    // nunca sai sem TELEGRAPH_TIME de aviso (02/12)
+    if (until_wrap < TELEGRAPH_TIME)
     {
-        until_wrap = 0.05f;
+        return;
     }
 
     if (veg_last_fire_beat >= 0 && beat - veg_last_fire_beat < 2)
@@ -3397,6 +3449,19 @@ float boss_cycle_jet(void)
     return boss.active && boss.kind == BOSS_VEGETATION ? veg_jet_timer : 0.0f;
 }
 
+// aviso do embolo em curso, em segundos; 0 fora dele. os testes conferem que
+// ele nunca comeca com menos de TELEGRAPH_TIME (02/12)
+float boss_embolus_windup(void)
+{
+    if (!boss.active || boss.kind != BOSS_VEGETATION
+        || boss.attack != BOSS_ATTACK_EMBOLUS || boss.windup <= 0.0f)
+    {
+        return 0.0f;
+    }
+
+    return boss.windup;
+}
+
 // faixa do jato para o desenho: false quando a sala nao tem a valvula doente
 bool boss_cycle_strip(float* x0, float* y0, float* x1, float* y1)
 {
@@ -3412,11 +3477,12 @@ bool boss_cycle_strip(float* x0, float* y0, float* x1, float* y1)
     return true;
 }
 
-// a faixa acende na virada para a sistole (S1) e apaga com o chefe
+// a faixa acende no comeco da sistole (S1) e segue acesa ate o jato acabar; o
+// chefe morto apaga tudo (02/12)
 bool boss_cycle_strip_lit(void)
 {
     return boss.active && boss.kind == BOSS_VEGETATION && veg_cycle
-        && veg_strip_valid && cardiac_systole();
+        && veg_strip_valid && (cardiac_systole() || veg_jet_timer > 0.0f);
 }
 
 // desenho dos chefes do segundo orgao (02/12)
