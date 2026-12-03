@@ -2,7 +2,7 @@ sala: leo_intestino_3
 grade: 2 0
 tipo: combate
 alvo: 40
-encontros: 1=A 2=B 3=C
+encontros: 1=A 2=E 3=C
 ---
 ########################################
 ########################################

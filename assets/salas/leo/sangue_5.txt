@@ -2,7 +2,7 @@ sala: leo_sangue_5
 grade: 3 1
 tipo: combate
 alvo: 50
-encontros: 1=B 2=C 3=D
+encontros: 1=B 2=A 3=D
 fluxo: <
 febre: sim
 aviso: a valva com vegetação está adiante: ela não fecha direito
