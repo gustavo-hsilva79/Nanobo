@@ -60,7 +60,7 @@ Regras gerais:
 | --- | --- | --- |
 | Ícone do scanner (16×16) | Página do scanner no "como jogar" e HUD | `assets/sprites/icone_scanner.png` |
 | Ícones Ruptura e Dissolução (16×16) | Ferramenta ativa no HUD | `assets/sprites/icone_ruptura.png`, `icone_dissolucao.png` |
-| Ícones Reserva, Neutralização, Lise e Perfuração (16×16) | Ferramenta ativa no HUD | `assets/sprites/icone_reserva.png`, `icone_neutralizacao.png`, `icone_lise.png`, `icone_perfuracao.png` |
+| Ícones Reserva, Neutralização, Lise e Perfuração (16×16) | Ferramenta ativa no HUD; o da Reserva fica no disco sem uso desde 03/12 (a arma saiu) | `assets/sprites/icone_reserva.png`, `icone_neutralizacao.png`, `icone_lise.png`, `icone_perfuracao.png` |
 | Ícones Bisturi, Espectro, Esquizonticida, Cura radical, Tripanocida, Combinado e Pulso (16×16) | Ferramentas e itens do 3.0 no HUD | `assets/sprites/icone_bisturi.png`, `icone_espectro.png`, `icone_esquizonticida.png`, `icone_cura_radical.png`, `icone_tripanocida.png`, `icone_combinado.png`, `icone_pulso.png` |
 | Tiros (24×72) | Uma linha por ferramenta (Ruptura, Dissolução, Reserva, Neutralização, Lise, Perfuração) × 2 quadros de 12×12 | `assets/sprites/tiros.png` |
 | Impactos (96×72) | Três resultados (dose certa, sem efeito, eliminado) × 4 quadros de 24×24 | `assets/sprites/impactos.png` |
