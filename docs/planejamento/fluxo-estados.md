@@ -9,7 +9,8 @@ Este documento define o fluxo geral da máquina de estados previsto em #7/#98. A
 | `MENU` | Inicialização do jogo, volta do `HOWTO`, do `CODEX` e de `OPTIONS`, e volta da `VICTORY`/`GAME OVER`/`PAUSE` | JOGAR → `CASES`; FICHÁRIO → `CODEX`; COMO JOGAR → `HOWTO`; RECORDES abre painel; OPÇÕES → `OPTIONS`; SAIR → `EXIT` |
 | `CASES` | JOGAR no `MENU` | O cartão escolhido abre a ficha e a conversa → `BRIEFING`; `ESC` → `MENU` |
 | `BRIEFING` | Cartão de `CASES` | Terminar a ficha da abertura → `GAME`; `ESC` pula → `GAME` |
-| `GAME` | Fim do briefing, retomada de `PAUSE`, `CONTINUE` aceito, fase seguinte de `RESULTS` ou `ROUTE` | `ESC` ou perda de foco → `PAUSE`; órgão concluído → `RESULTS`; integridade ou vitais zerados → `CONTINUE` |
+| `GAME` | Fim do briefing, retomada de `PAUSE`, `CONTINUE` aceito, fase seguinte de `RESULTS` ou `ROUTE` | `ESC` ou perda de foco → `PAUSE`; `I` → `INVENTORY`; órgão concluído → `RESULTS`; integridade ou vitais zerados → `CONTINUE` |
+| `INVENTORY` | `I` em `GAME` (pausa a fase; o mundo fica congelado atrás do painel) | `I` ou `ESC` → `GAME`; `ENTER`, `ESPAÇO`, `F` ou clique escolhem o espaço e voltam → `GAME` |
 | `CONTINUE` | Fim de `GAME` por dano | `ENTER` com continue disponível → `GAME` (recomeça o órgão); `ESC`, `ENTER` sem continue ou contador em 0 → `GAME OVER` |
 | `PAUSE` | `ESC` ou perda de foco em `GAME`, volta do `HOWTO`/`CODEX` abertos por ela | Retomar → `GAME`; COMO JOGAR → `HOWTO`; FICHÁRIO → `CODEX`; VOLTAR AO MENU → `MENU` |
 | `HOWTO` | COMO JOGAR no `MENU` ou na `PAUSE`; a cena grava a origem ao entrar | Voltar (`ESC`, ou avançar na última página) → a origem: `MENU` ou `PAUSE`, nunca a outra |
