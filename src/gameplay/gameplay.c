@@ -10894,8 +10894,10 @@ const char* conversation_take(void)
     }
 
     // em combate a conversa espera a transicao de sala (spec §9.2); a fase
-    // concluida ja nao e combate, mesmo com a sala travada no ultimo quadro
-    if (!conversation_ready(level_room_locked(level_current_room()) && !phase_completed(),
+    // concluida ja nao e combate, mesmo com a sala travada no ultimo quadro.
+    // a conversa que explica a sala (sala_*) toca nela, travada (03/12)
+    if (strncmp(conversation_queue[0], "sala_", 5) != 0
+        && !conversation_ready(level_room_locked(level_current_room()) && !phase_completed(),
         level_transition_active()))
     {
         return NULL;

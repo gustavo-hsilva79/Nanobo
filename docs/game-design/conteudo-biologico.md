@@ -344,6 +344,13 @@ Fatos de apoio:
   - "mutação ou troca de genes, selecionada pelo uso desnecessário ou mal feito".
 - Defesas bacterianas: flagelo gira (CC-07a "chicote que gira" é metáfora aceitável), cápsula ajuda a evitar fagocitose, biofilme é matriz de polissacarídeos, endotoxina é o LPS da Gram− ([OpenStax 3.3, 9.1 e 15.3](https://openstax.org/books/microbiology/pages/15-3-virulence-factors-of-bacterial-and-viral-pathogens)). CC-08a/b e CC-09a corretos; CC-09b ("até pelo antibiótico") correto na essência, "pelo antibiótico" **NV**.
 
+### Plasmídeo e conjugação (sala da ponte de plasmídeo, 03/12)
+
+- Na **conjugação**, o DNA passa direto de uma bactéria para outra por um **pilus de conjugação**, que aproxima as duas células; a doadora copia o plasmídeo e manda a cópia, e a receptora passa a ser doadora também ([OpenStax Microbiology 11.6](https://openstax.org/books/microbiology/pages/11-6-how-asexual-prokaryotes-achieve-genetic-diversity)).
+- Os **plasmídeos R** levam genes de resistência a antimicrobianos junto com os genes que controlam a própria transferência; a conjugação de plasmídeos R é um mecanismo importante de espalhamento da resistência entre bactérias (mesma fonte, "Consequences and Applications of Conjugation" e resumo do capítulo 11).
+- **No jogo:** a doadora liga 3 vizinhas por pilus; em 15 s as vizinhas passam a pedir 2 doses a mais. Cortar o pilus com o Bisturi ou eliminar a doadora antes impede a passagem. **Regra do jogo:** o tempo, as 2 doses e o corte pelo Bisturi; na vida real não se corta pilus, e o que freia a resistência é o uso racional do antibiótico.
+- Textos que usam esta seção: a conversa `sala_plasmideo` e a ficha `Plasmídeo` (PLA-01 a PLA-13 em `textos-do-jogo.md`).
+
 ### OA5 a OA7: anticorpos, vírus acelular, lisogênico e lítico
 
 - Vírus: parasitas intracelulares obrigatórios, só ácido nucleico e capsídeo (às vezes envelope) ([Fiocruz/EPSJV, cap. 2](https://www.epsjv.fiocruz.br/sites/default/files/cap2.pdf)); [Brasil Escola](https://brasilescola.uol.com.br/biologia/virus-2.htm) (trecho).

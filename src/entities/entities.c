@@ -643,7 +643,8 @@ static const char* const codex_keys[] =
     "Linfonodo caseoso",
     "Célula da pele",
     "êmbolo",
-    "Coloração de Gram"
+    "Coloração de Gram",
+    "Plasmídeo"
 };
 
 int codex_key_count(void)

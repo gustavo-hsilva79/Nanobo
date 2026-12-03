@@ -62,7 +62,7 @@
 | FB-48b | sala de puzzle do antibiograma (sangue) | `colha 2 amostras: leia duas bactérias da sala até o fim` | 55 | 03/12: o antibiograma substitui a coloração de Gram com a ordem na tela |
 | FB-48c | sala de puzzle do Ziehl-Neelsen | `na estação: [E]; 1, 2, segure o 3 e o 4 revela o BAAR` | 51 | Task 9; 02/12: instrução de uma linha ao entrar |
 | FB-48d | sala das células escondidas | `use o <wT:Ataque T> nas células infectadas desta sala` | 49 | Task 9; 02/12: instrução de uma linha ao entrar |
-| FB-48e | sala da ponte de plasmídeo | `corte o pilus com o <wR:Bisturi> antes da passagem` | 47 | Task 9; 02/12: instrução de uma linha ao entrar |
+| FB-48e | sala da ponte de plasmídeo | `corte o pilus com o <wR:Bisturi> (Tab) ou elimine a doadora` | 54 | Task 9; 02/12: instrução de uma linha ao entrar; 03/12: diz onde está o Bisturi no intestino (a tecla 4 é o Espectro estreito) e a segunda saída |
 | FB-48f | sala do ciclo sincronizado | `trate as hemácias com o <wS:Esquizonticida> antes do ciclo` | 55 | Task 9; 02/12: instrução de uma linha ao entrar |
 | FB-48g | sala da hifa rumo ao vaso | `destrua a colônia com a <wF:Perfuração> antes da hifa` | 51 | Task 9; 02/12: instrução de uma linha ao entrar |
 | FB-48h | sala de interceptação dos tripomastigotas | `intercepte os tripomastigotas antes das células marcadas` | 54 | Task 9; 02/12: instrução de uma linha ao entrar |
@@ -1563,3 +1563,23 @@ O pedestal da sala de item do fígado entrega o kit do teste com o **E**; o post
 | GPD-08 | `g6pd_malaria` · fala 1 (primeiro exame, conversa do Doutor) | `G6PD normal: a primaquina é segura para a Ana.` | 46 | 02/12; `g6pd_exam_press`, depois vem a conversa do item e o aviso `[4] Cura radical` |
 | GPD-09 | título da conversa no fichário (`conversation_title`, ramo `g6pd_`) | `Exame · G6PD` | 12 | 02/12 |
 | GPD-10 | id da conversa pedida no primeiro exame | `g6pd_%s` | 7 | 02/12; `%s` é a chave do caso (`g6pd_malaria`) |
+
+## Ponte de plasmídeo (03/12)
+
+A primeira entrada na sala 4 do intestino do Léo abre a conversa `sala_plasmideo` e a ficha de conceito `Plasmídeo` no tier 4. A conversa toca com a sala travada e congela o mundo, então o pilus só conta depois dela. As frases de biologia têm fonte em `conteudo-biologico.md` §"Plasmídeo e conjugação".
+
+| ID | Onde | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| PLA-01 | `sala_plasmideo` · fala 1 (Doutora) | `A bactéria de onde saem as linhas carrega um plasmídeo.` | 55 | 03/12 |
+| PLA-02 | `sala_plasmideo` · fala 2 (Doutora) | `É um anel de DNA extra, com um gene que resiste ao antibiótico.` | 63 | 03/12 |
+| PLA-03 | `sala_plasmideo` · fala 3 (Nanobô) | `E o pilus é a ponte que copia esse DNA para as vizinhas!` | 56 | 03/12 |
+| PLA-04 | `sala_plasmideo` · fala 4 (Doutora) | `Em 15 s elas resistem: corte o pilus ou elimine a doadora.` | 58 | 03/12 |
+| PLA-05 | `sala_plasmideo` · fala 5 (Nanobô) | `O Bisturi está na roda, no Tab. Anotei o plasmídeo no fichário.` | 63 | 03/12 |
+| PLA-06 | id da conversa pedida na primeira entrada na sala (`enter_room`, `level.c`) | `sala_plasmideo` | 14 | 03/12 |
+| PLA-07 | prefixo das conversas que tocam na sala travada (`conversation_take`) | `sala_` | 5 | 03/12 |
+| PLA-08 | título da conversa no fichário (`conversation_title`) | `Sala · plasmídeo` | 16 | 03/12 |
+| PLA-09 | `Plasmídeo` · nome da ficha (`codex_keys`, aberta no tier 4 na primeira entrada) | `Plasmídeo` | 9 | 03/12 |
+| PLA-10 | `Plasmídeo` · tier 1 | `Anel de DNA extra, separado do cromossomo da bactéria. Pode levar genes de resistência a antibióticos.` | 102 | 03/12 |
+| PLA-11 | `Plasmídeo` · tier 2 | `Na conjugação, a doadora liga um pilus à vizinha e passa por ele uma cópia do plasmídeo.` | 88 | 03/12 |
+| PLA-12 | `Plasmídeo` · tier 3 | `A vizinha passa a resistir sem mutação própria. É assim que a resistência se espalha rápido entre bactérias.` | 108 | 03/12 |
+| PLA-13 | `Plasmídeo` · tier 4 | `No jogo, corte o pilus com o Bisturi ou elimine a doadora antes. Na vida real, antibiótico só com prescrição.` | 109 | 03/12 |

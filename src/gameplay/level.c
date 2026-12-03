@@ -20,6 +20,7 @@ typedef struct
     bool contained;
     bool locked;
     bool puzzle_solved;
+    bool talk_given;
     bool has_agents;
     int agent_count;
     int agent_initial;
@@ -1732,7 +1733,7 @@ static const char* puzzle_instruction(int puzzle)
         case PUZZLE_HIDDEN:
             return "use o <wT:Ataque T> nas células infectadas desta sala";
         case PUZZLE_PLASMID:
-            return "corte o pilus com o <wR:Bisturi> antes da passagem";
+            return "corte o pilus com o <wR:Bisturi> (Tab) ou elimine a doadora";
         case PUZZLE_CYCLE:
             return "trate as hemácias com o <wS:Esquizonticida> antes do ciclo";
         case PUZZLE_HYPHA:
@@ -1828,6 +1829,15 @@ static void enter_room(int room)
             room_state[room].locked = true;
             gameplay_sfx(SFX_EVENT_DOOR);
             show_feedback(puzzle_instruction(rooms[room].puzzle));
+
+            // a ponte de plasmideo explica a conjugacao na primeira entrada e
+            // abre a ficha (03/12): a conversa congela o mundo, o pilus espera
+            if (rooms[room].puzzle == PUZZLE_PLASMID && !room_state[room].talk_given)
+            {
+                room_state[room].talk_given = true;
+                conversation_request("sala_plasmideo");
+                codex_note("Plasmídeo", 4);
+            }
         }
 
         return;

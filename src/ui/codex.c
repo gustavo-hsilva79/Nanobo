@@ -268,7 +268,14 @@ static const CodexEntry codex_entries[] =
       { "Ordem da coloração: cristal violeta, iodo, álcool e safranina. A estação do sangue pede essa sequência.",
         "A parede grossa da Gram+ prende o roxo do cristal violeta com o iodo. Na Gram-, o álcool tira o roxo e a safranina deixa rosa.",
         "O passo delicado é o álcool: segure de 0,5 a 1,5 s. Com álcool demais, a Gram+ perde o roxo e parece Gram-.",
-        "No antibiograma, a bactéria cresce na placa com discos de remédio. O halo grande mostra o que age; a escolha real é do médico." } }
+        "No antibiograma, a bactéria cresce na placa com discos de remédio. O halo grande mostra o que age; a escolha real é do médico." } },
+    // ficha de conceito da ponte de plasmideo (03/12): abre na primeira entrada
+    // na sala do intestino do Leo
+    {
+      { "Anel de DNA extra, separado do cromossomo da bactéria. Pode levar genes de resistência a antibióticos.",
+        "Na conjugação, a doadora liga um pilus à vizinha e passa por ele uma cópia do plasmídeo.",
+        "A vizinha passa a resistir sem mutação própria. É assim que a resistência se espalha rápido entre bactérias.",
+        "No jogo, corte o pilus com o Bisturi ou elimine a doadora antes. Na vida real, antibiótico só com prescrição." } }
 
 };
 

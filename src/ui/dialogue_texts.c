@@ -155,6 +155,17 @@ static const DialogueLine g6pd_malaria_lines[] =
     { SPEAKER_DOCTOR, "G6PD normal: a primaquina é segura para a Ana." }
 };
 
+// ponte de plasmideo no intestino do Leo (03/12): a primeira entrada na sala
+// explica a conjugacao antes do pilus contar
+static const DialogueLine sala_plasmideo_lines[] =
+{
+    { SPEAKER_DOCTOR, "A bactéria de onde saem as linhas carrega um plasmídeo." },
+    { SPEAKER_DOCTOR, "É um anel de DNA extra, com um gene que resiste ao antibiótico." },
+    { SPEAKER_NANOBO, "E o pilus é a ponte que copia esse DNA para as vizinhas!" },
+    { SPEAKER_DOCTOR, "Em 15 s elas resistem: corte o pilus ou elimine a doadora." },
+    { SPEAKER_NANOBO, "O Bisturi está na roda, no Tab. Anotei o plasmídeo no fichário." }
+};
+
 static const DialogueLine item_chagas_entrada_lines[] =
 {
     { SPEAKER_NANOBO, "Regra do jogo: o Ataque T destrói a célula com amastigotas." },
@@ -509,6 +520,7 @@ static const Conversation conversations[] =
     CONVERSATION_ROW(item_chagas_entrada)
     CONVERSATION_ROW(item_tb_linfonodo)
     CONVERSATION_ROW(g6pd_malaria)
+    CONVERSATION_ROW(sala_plasmideo)
     CONVERSATION_ROW(chefe_leo_sangue_inicio)
     CONVERSATION_ROW(chefe_leo_sangue_fim)
     CONVERSATION_ROW(chefe_leo_vias_inicio)
@@ -826,6 +838,10 @@ const char* conversation_title(const char* id)
     else if (strncmp(id, "g6pd_", 5) == 0)
     {
         return "Exame · G6PD";
+    }
+    else if (strcmp(id, "sala_plasmideo") == 0)
+    {
+        return "Sala · plasmídeo";
     }
     else if (strncmp(id, "hospital_", 9) == 0)
     {
