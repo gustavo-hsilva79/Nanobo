@@ -177,6 +177,44 @@ static int interacting_target = -1;
 static float interacting_time = 0.0f;
 static unsigned int interact_events = 0;
 
+// teste de G6PD do figado da malaria (02/12, Q17/Q20): o kit sai do pedestal
+// com o E e o posto de exame gasta o kit; o posto fica no resultado normal e o
+// kit morre com o orgao (Q16)
+static bool g6pd_kit_taken = false;
+static bool g6pd_exam_done = false;
+
+// o show_feedback guarda o ponteiro: a mensagem do resultado precisa sobreviver
+static char g6pd_message[96];
+
+bool g6pd_organ(void)
+{
+    return phases[items_organ].item == ITEM_RADICAL;
+}
+
+bool g6pd_kit_present(void)
+{
+    return g6pd_organ() && !g6pd_kit_taken;
+}
+
+bool g6pd_test_done(void)
+{
+    return g6pd_exam_done;
+}
+
+// tecla 4 (02/12): antes do teste de G6PD o aviso sai e a arma nao troca; nos
+// outros orgaos a tecla segue direto para o item do orgao, como antes
+bool select_organ_tool(void)
+{
+    if (g6pd_organ() && !g6pd_exam_done)
+    {
+        show_feedback("faça o teste de G6PD antes da primaquina");
+        return false;
+    }
+
+    select_tool(3);
+    return true;
+}
+
 static void clear_pickups(void)
 {
     int i;
@@ -202,6 +240,8 @@ void items_reset_case(void)
     inventory_clear();
     interact_clear();
     pulse_tip_shown = false;
+    g6pd_kit_taken = false;
+    g6pd_exam_done = false;
 }
 
 // itens dos orgaos ja vencidos no caso: a Task 7 garante o Bisturi no pulmao
@@ -259,6 +299,8 @@ void items_start_organ(int organ)
     // Q16: o inventario vale so neste orgao; o Pulso volta com as cargas cheias
     inventory_clear();
     interact_clear();
+    g6pd_kit_taken = false;
+    g6pd_exam_done = false;
     inventory_add_item(INVENTORY_PULSE_ID, "Pulso",
         "destrói os tiros inimigos e afasta os invasores da sala",
         PULSE_CHARGES, INV_ICON_PULSE);
@@ -364,6 +406,52 @@ static void collect(int i)
     pickup_event_kind = pickups[i].kind;
 }
 
+// o pedestal do figado entrega o kit do teste de G6PD, e o posto de exame da
+// mesma sala entra na lista do E (02/12, Q17/Q20); o posto continua depois do
+// resultado, para repetir o card
+static void place_g6pd(void)
+{
+    const RoomDef* room;
+    int r;
+    int row;
+    int col;
+
+    if (!g6pd_organ() || level_room_count() == 0)
+    {
+        return;
+    }
+
+    r = level_current_room();
+    room = level_room(r);
+
+    if (room == NULL)
+    {
+        return;
+    }
+
+    for (row = 0; row < ROOM_ROWS; row++)
+    {
+        for (col = 0; col < ROOM_COLS; col++)
+        {
+            TileKind kind = level_tile_kind(room->grid[row][col]);
+            float x = level_room_origin_x(r) + (float)(col * TILE) + (float)TILE / 2.0f;
+            float y = level_room_origin_y(r) + (float)(row * TILE) + (float)TILE / 2.0f;
+
+            if (kind == TILE_PEDESTAL && !g6pd_kit_taken)
+            {
+                interact_add_room_item(x, y, "pegar", G6PD_KIT_ID,
+                    "Kit de teste de G6PD",
+                    "mede a enzima que protege as hemácias da primaquina",
+                    G6PD_KIT_CHARGES, INV_ICON_KIT);
+            }
+            else if (kind == TILE_EXAM)
+            {
+                interact_add(INTERACT_DEVICE, x, y, "exame", false, G6PD_KIT_ID);
+            }
+        }
+    }
+}
+
 // com as salas da Task 2: o item do orgao aparece no pedestal quando o
 // nanobo esta na sala dele e ainda nao o pegou
 static void place_organ_item(void)
@@ -375,6 +463,12 @@ static void place_organ_item(void)
     int i;
 
     if (level_room_count() == 0)
+    {
+        return;
+    }
+
+    // no figado da malaria o pedestal e do kit de G6PD (place_g6pd)
+    if (g6pd_organ())
     {
         return;
     }
@@ -446,6 +540,7 @@ void items_update(float dt)
     int i;
 
     place_organ_item();
+    place_g6pd();
 
     // a barra de segurar do E anda com o mundo (pausa congela)
     interact_tick(dt);
@@ -505,6 +600,48 @@ void grant_organ_item(void)
 
     organ_item_taken = true;
     case_items = case_items | (1u << (unsigned int)phases[items_organ].item);
+
+    // pulou a sala de exame do figado: a equipe fez o teste e a primaquina
+    // sai liberada pelo mesmo caminho, com o aviso da vez (Q20)
+    if (g6pd_organ() && !g6pd_exam_done)
+    {
+        g6pd_exam_done = true;
+        show_feedback("a equipe fez o teste de G6PD: primaquina liberada");
+    }
+}
+
+// o posto de exame do G6PD (02/12): com o kit, gasta o kit, mostra o resultado
+// normal do paciente e libera a Cura radical pelo mesmo caminho do pedestal;
+// sem o kit, ensina onde ele esta; com o exame feito, repete o resultado
+static bool g6pd_exam_press(void)
+{
+    const CaseInfo* info;
+    int id = (int)current_case();
+
+    if (!g6pd_exam_done)
+    {
+        if (!inventory_has(G6PD_KIT_ID))
+        {
+            show_feedback("pegue o kit de teste no pedestal");
+            return false;
+        }
+
+        inventory_consume(G6PD_KIT_ID);
+        g6pd_exam_done = true;
+        grant_organ_item();
+    }
+
+    info = (id >= 0 && id < CASE_COUNT) ? &cases[id] : NULL;
+
+    if (info != NULL && info->article != NULL && info->first_name != NULL)
+    {
+        snprintf(g6pd_message, sizeof(g6pd_message),
+            "G6PD normal: a primaquina é segura para %s %s.",
+            info->article, info->first_name);
+        show_feedback(g6pd_message);
+    }
+
+    return true;
 }
 
 bool case_has_item(OrganItem item)
@@ -1141,6 +1278,12 @@ static bool execute_target(int target)
             return false;
         }
 
+        // o kit do G6PD nao volta para o pedestal depois de pego (02/12)
+        if (interactables[target].data == G6PD_KIT_ID)
+        {
+            g6pd_kit_taken = true;
+        }
+
         interactables[target].activated = true;
         interactables[target].active = false;
         interact_events = interact_events + 1;
@@ -1149,6 +1292,19 @@ static bool execute_target(int target)
 
     if (interactables[target].kind == INTERACT_DEVICE)
     {
+        // o posto de exame do G6PD e o dispositivo que pede o kit (02/12)
+        if (interactables[target].data == G6PD_KIT_ID)
+        {
+            if (!g6pd_exam_press())
+            {
+                return false;
+            }
+
+            interactables[target].activated = true;
+            interact_events = interact_events + 1;
+            return true;
+        }
+
         if (interactables[target].data >= 0
             && !inventory_consume(interactables[target].data))
         {

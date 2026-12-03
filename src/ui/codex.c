@@ -318,7 +318,7 @@ const char* codex_weapon_text(Laser laser)
     case LASER_SCHIZONTICIDE:
         return "Regra do jogo: age no esquizonte. Inspirada nos antimaláricos.";
     case LASER_RADICAL:
-        return "Regra do jogo: atinge o hipnozoíto. Inspirada na fase hepática.";
+        return "Regra do jogo: atinge o hipnozoíto. Inspirada na fase hepática. Antes da primaquina, o teste de G6PD: sem a enzima, o remédio rompe as hemácias.";
     case LASER_TRYPANOCIDE:
         return "Regra do jogo: age no tripomastigota. Inspirada no benznidazol.";
     case LASER_COMBINED:

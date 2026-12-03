@@ -45,7 +45,7 @@ void pickup_event_info(float* x, float* y, PickupKind* kind);
 #define INVENTORY_SLOTS 8
 #define INVENTORY_PULSE_ID 0
 
-typedef enum { INV_ICON_PULSE, INV_ICON_GENERIC } InventoryIcon;
+typedef enum { INV_ICON_PULSE, INV_ICON_GENERIC, INV_ICON_KIT } InventoryIcon;
 
 void inventory_clear(void);
 int inventory_add_item(int id, const char* name, const char* description,
@@ -63,6 +63,17 @@ bool inventory_has(int id);
 bool inventory_consume(int id);                 // gasta 1 carga; remove no zero
 bool use_selected_item(void);                   // F: o Pulso solta o pulso magnetico
 bool inventory_cycle_next(void);                // Q: true quando mostra o aviso do Pulso
+
+// o teste de G6PD no figado da malaria (02/12, Q17/Q20): o pedestal da sala de
+// item entrega o kit com o E, o posto de exame gasta o kit e libera a Cura
+// radical; o kit e um item de sala e vale so neste orgao, como todo item (Q16)
+#define G6PD_KIT_ID 1
+#define G6PD_KIT_CHARGES 1
+
+bool g6pd_organ(void);              // o orgao atual e o figado da malaria
+bool g6pd_kit_present(void);        // o kit ainda esta no pedestal (desenho)
+bool g6pd_test_done(void);          // o posto ja deu o resultado normal
+bool select_organ_tool(void);       // tecla 4: trava antes do teste, com aviso
 
 // tecla E do 3.0 (02/12): dispositivo ou item de sala "perto" quando o centro
 // do Nanobo esta no tile dele ou no tile logo a frente (player.facing). um
