@@ -39,4 +39,54 @@ bool items_drop_roll(int roll);           // roll de 0 a 99 ja sorteado; true se
 unsigned int pickup_event_id(void);
 void pickup_event_info(float* x, float* y, PickupKind* kind);
 
+// inventario do 3.0 (02/12): ate 8 espacos, um item selecionado que o F usa.
+// todo item vale so no orgao em que foi pego: trocar de orgao limpa a lista e
+// devolve o Pulso com as cargas cheias (Q16)
+#define INVENTORY_SLOTS 8
+#define INVENTORY_PULSE_ID 0
+
+typedef enum { INV_ICON_PULSE, INV_ICON_GENERIC } InventoryIcon;
+
+void inventory_clear(void);
+int inventory_add_item(int id, const char* name, const char* description,
+    int charges, InventoryIcon icon);           // -1 sem espaco ou id repetido soma
+int inventory_count(void);
+int inventory_selected(void);
+void inventory_select(int slot);                // fora da faixa nao muda nada
+void inventory_cycle(void);                     // volta ao primeiro depois do ultimo
+int inventory_item_id(int slot);
+const char* inventory_name(int slot);
+const char* inventory_description(int slot);
+int inventory_charges(int slot);
+InventoryIcon inventory_icon(int slot);
+bool inventory_has(int id);
+bool inventory_consume(int id);                 // gasta 1 carga; remove no zero
+bool use_selected_item(void);                   // F: o Pulso solta o pulso magnetico
+bool inventory_cycle_next(void);                // Q: true quando mostra o aviso do Pulso
+
+// tecla E do 3.0 (02/12): dispositivo ou item de sala "perto" quando o centro
+// do Nanobo esta no tile dele ou no tile logo a frente (player.facing). um
+// aviso por vez, o do mais proximo; empate fica com o da frente. toque para o
+// que e instantaneo; segurar de 0,5 a 1 s (barra) para o irreversivel
+#define MAX_INTERACTABLES 8
+#define INTERACT_HOLD_MIN 0.5f
+#define INTERACT_HOLD_MAX 1.0f
+
+typedef enum { INTERACT_STATION, INTERACT_ITEM, INTERACT_DEVICE } InteractKind;
+
+int interact_add(InteractKind kind, float x, float y, const char* verb, bool hold, int data);
+int interact_add_room_item(float x, float y, const char* verb, int item_id,
+    const char* name, const char* description, int charges, InventoryIcon icon);
+void interact_clear(void);
+void interact_remove(int handle);
+bool interact_near(void);
+const char* interact_prompt_verb(void);        // NULL sem interagivel perto
+bool interact_prompt_position(float* x, float* y); // mundo: centro do escolhido
+bool interact_press(void);                     // E: age ou comeca a segurar
+void interact_hold_release(void);              // soltou o E
+void interact_tick(float dt);
+float interact_hold_progress(void);            // 0..1 da barra de segurar
+bool interact_activated(int handle);
+unsigned int interact_event_id(void);          // sobe a cada acao concluida
+
 #endif

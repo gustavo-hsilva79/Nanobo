@@ -3,10 +3,12 @@
 #include "items.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 #include "gameplay.h"
 #include "level.h"
+#include "puzzle.h"
 
 Pickup pickups[MAX_PICKUPS];
 
@@ -135,6 +137,46 @@ static float pickup_event_x = 0.0f;
 static float pickup_event_y = 0.0f;
 static PickupKind pickup_event_kind = PICKUP_REPAIR;
 
+// inventario do 3.0 (02/12): ate 8 itens, um selecionado, e a dica do Q uma
+// vez por partida (o Pulso passou a ficar no F)
+typedef struct
+{
+    int id;
+    const char* name;
+    const char* description;
+    int charges;
+    InventoryIcon icon;
+} InventorySlot;
+
+static InventorySlot inventory[INVENTORY_SLOTS];
+static int inventory_size = 0;
+static int inventory_current = 0;
+static bool pulse_tip_shown = false;
+
+// interagiveis da tecla E: a estacao entra sintetizada, a lista guarda os itens
+// de sala e os dispositivos registrados pelo nivel
+typedef struct
+{
+    bool active;
+    bool hold;
+    bool activated;
+    InteractKind kind;
+    float x;
+    float y;
+    const char* verb;
+    int data;                 // item pedido pelo dispositivo, ou id do item de sala
+    const char* name;
+    const char* description;
+    int charges;
+    InventoryIcon icon;
+} Interactable;
+
+static Interactable interactables[MAX_INTERACTABLES];
+static bool interacting_hold = false;
+static int interacting_target = -1;
+static float interacting_time = 0.0f;
+static unsigned int interact_events = 0;
+
 static void clear_pickups(void)
 {
     int i;
@@ -155,6 +197,11 @@ void items_reset_case(void)
     pedestal_pickup = -1;
     pedestal_pickup_taken = false;
     clear_pickups();
+
+    // o inventario e a dica do F recomecam na partida nova
+    inventory_clear();
+    interact_clear();
+    pulse_tip_shown = false;
 }
 
 // itens dos orgaos ja vencidos no caso: a Task 7 garante o Bisturi no pulmao
@@ -208,6 +255,13 @@ void items_start_organ(int organ)
     pedestal_pickup = -1;
     pedestal_pickup_taken = false;
     clear_pickups();
+
+    // Q16: o inventario vale so neste orgao; o Pulso volta com as cargas cheias
+    inventory_clear();
+    interact_clear();
+    inventory_add_item(INVENTORY_PULSE_ID, "Pulso",
+        "destrói os tiros inimigos e afasta os invasores da sala",
+        PULSE_CHARGES, INV_ICON_PULSE);
 }
 
 int spawn_pickup(PickupKind kind, float x, float y)
@@ -227,6 +281,30 @@ int spawn_pickup(PickupKind kind, float x, float y)
     }
 
     return -1;
+}
+
+// nome da arma que o item do orgao libera: o aviso diz a tecla 4 e o nome
+static const char* organ_weapon_name(Laser laser)
+{
+    switch (laser)
+    {
+    case LASER_SCALPEL:
+        return "Bisturi";
+    case LASER_LYSE:
+        return "Ataque T";
+    case LASER_PERFORATE:
+        return "Perfuração";
+    case LASER_NARROW:
+        return "Espectro estreito";
+    case LASER_RADICAL:
+        return "Cura radical";
+    case LASER_TRYPANOCIDE:
+        return "Tripanocida";
+    case LASER_COMBINED:
+        return "Tratamento combinado";
+    default:
+        return "";
+    }
 }
 
 // o que cada coletavel faz ao ser pego
@@ -252,6 +330,20 @@ static void collect(int i)
             if (phases[items_organ].item != ITEM_NONE)
             {
                 case_items = case_items | (1u << (unsigned int)phases[items_organ].item);
+            }
+
+            // fix 8 da revisao: a conversa do item (que existia sem dono) abre
+            // e o aviso diz a tecla 4 e o nome da arma
+            {
+                static char item_toast[64];
+                char conversation_id[48];
+
+                snprintf(conversation_id, sizeof(conversation_id), "item_%s",
+                    phases[items_organ].key);
+                conversation_request(conversation_id);
+                snprintf(item_toast, sizeof(item_toast), "[4] %s",
+                    organ_weapon_name(phases[items_organ].item_laser));
+                show_feedback(item_toast);
             }
 
             bark_emit(BARK_ITEM);
@@ -353,9 +445,10 @@ void items_update(float dt)
     float reach = (float)PLAYER_RADIUS + 10.0f;
     int i;
 
-    (void)dt;
-
     place_organ_item();
+
+    // a barra de segurar do E anda com o mundo (pausa congela)
+    interact_tick(dt);
 
     if (player.health <= 0.0f)
     {
@@ -542,4 +635,662 @@ void pickup_event_info(float* x, float* y, PickupKind* kind)
     *x = pickup_event_x;
     *y = pickup_event_y;
     *kind = pickup_event_kind;
+}
+
+// ---------------------------------------------------------------
+// inventario (02/12): 8 espacos, item selecionado e o F
+// ---------------------------------------------------------------
+
+static bool inventory_slot_valid(int slot)
+{
+    return slot >= 0 && slot < inventory_size;
+}
+
+void inventory_clear(void)
+{
+    int i;
+
+    for (i = 0; i < INVENTORY_SLOTS; i++)
+    {
+        inventory[i].id = -1;
+        inventory[i].name = "";
+        inventory[i].description = "";
+        inventory[i].charges = 0;
+        inventory[i].icon = INV_ICON_GENERIC;
+    }
+
+    inventory_size = 0;
+    inventory_current = 0;
+}
+
+int inventory_add_item(int id, const char* name, const char* description,
+    int charges, InventoryIcon icon)
+{
+    int i;
+
+    // o mesmo item soma cargas em vez de ocupar dois espacos
+    for (i = 0; i < inventory_size; i++)
+    {
+        if (inventory[i].id == id)
+        {
+            inventory[i].charges = inventory[i].charges + charges;
+            return i;
+        }
+    }
+
+    if (inventory_size >= INVENTORY_SLOTS)
+    {
+        return -1;
+    }
+
+    i = inventory_size;
+    inventory[i].id = id;
+    inventory[i].name = name != NULL ? name : "";
+    inventory[i].description = description != NULL ? description : "";
+    inventory[i].charges = charges;
+    inventory[i].icon = icon;
+    inventory_size = inventory_size + 1;
+    return i;
+}
+
+int inventory_count(void)
+{
+    return inventory_size;
+}
+
+int inventory_selected(void)
+{
+    return inventory_current;
+}
+
+void inventory_select(int slot)
+{
+    if (inventory_slot_valid(slot))
+    {
+        inventory_current = slot;
+    }
+}
+
+void inventory_cycle(void)
+{
+    if (inventory_size <= 0)
+    {
+        return;
+    }
+
+    inventory_current = (inventory_current + 1) % inventory_size;
+}
+
+int inventory_item_id(int slot)
+{
+    return inventory_slot_valid(slot) ? inventory[slot].id : -1;
+}
+
+const char* inventory_name(int slot)
+{
+    return inventory_slot_valid(slot) ? inventory[slot].name : "";
+}
+
+const char* inventory_description(int slot)
+{
+    return inventory_slot_valid(slot) ? inventory[slot].description : "";
+}
+
+int inventory_charges(int slot)
+{
+    if (!inventory_slot_valid(slot))
+    {
+        return 0;
+    }
+
+    // o Pulso guarda as cargas no pulse_left, que o HUD e o teste ja leem
+    if (inventory[slot].id == INVENTORY_PULSE_ID)
+    {
+        return pulse_left;
+    }
+
+    return inventory[slot].charges;
+}
+
+InventoryIcon inventory_icon(int slot)
+{
+    return inventory_slot_valid(slot) ? inventory[slot].icon : INV_ICON_GENERIC;
+}
+
+bool inventory_has(int id)
+{
+    int i;
+
+    for (i = 0; i < inventory_size; i++)
+    {
+        if (inventory[i].id == id)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool inventory_consume(int id)
+{
+    int i;
+    int slot = -1;
+
+    for (i = 0; i < inventory_size; i++)
+    {
+        if (inventory[i].id == id)
+        {
+            slot = i;
+            break;
+        }
+    }
+
+    if (slot < 0)
+    {
+        return false;
+    }
+
+    if (id == INVENTORY_PULSE_ID)
+    {
+        if (pulse_left <= 0)
+        {
+            return false;
+        }
+
+        pulse_left = pulse_left - 1;
+        return true;
+    }
+
+    if (inventory[slot].charges <= 0)
+    {
+        return false;
+    }
+
+    inventory[slot].charges = inventory[slot].charges - 1;
+
+    // sem carga o item sai do inventario e os espacos da frente sobem
+    if (inventory[slot].charges <= 0)
+    {
+        for (i = slot; i < inventory_size - 1; i++)
+        {
+            inventory[i] = inventory[i + 1];
+        }
+
+        inventory_size = inventory_size - 1;
+        inventory[inventory_size].id = -1;
+        inventory[inventory_size].name = "";
+        inventory[inventory_size].description = "";
+        inventory[inventory_size].charges = 0;
+        inventory[inventory_size].icon = INV_ICON_GENERIC;
+
+        if (inventory_current >= inventory_size)
+        {
+            inventory_current = inventory_size > 0 ? inventory_size - 1 : 0;
+        }
+    }
+
+    return true;
+}
+
+bool use_selected_item(void)
+{
+    if (!inventory_slot_valid(inventory_current))
+    {
+        return false;
+    }
+
+    if (inventory[inventory_current].id == INVENTORY_PULSE_ID)
+    {
+        return use_pulse();
+    }
+
+    // item de sala nao dispara: ele e usado pelo dispositivo com o E
+    return false;
+}
+
+bool inventory_cycle_next(void)
+{
+    if (inventory_size <= 0)
+    {
+        return false;
+    }
+
+    inventory_cycle();
+
+    // o Pulso era o Q e agora fica no F: o aviso sai uma vez por partida
+    if (!pulse_tip_shown && inventory_size == 1
+        && inventory[0].id == INVENTORY_PULSE_ID)
+    {
+        pulse_tip_shown = true;
+        return true;
+    }
+
+    return false;
+}
+
+// ---------------------------------------------------------------
+// tecla E (02/12): um aviso por vez, toque ou segurar
+// ---------------------------------------------------------------
+
+void interact_clear(void)
+{
+    int i;
+
+    for (i = 0; i < MAX_INTERACTABLES; i++)
+    {
+        interactables[i].active = false;
+        interactables[i].activated = false;
+        interactables[i].hold = false;
+        interactables[i].kind = INTERACT_DEVICE;
+        interactables[i].x = 0.0f;
+        interactables[i].y = 0.0f;
+        interactables[i].verb = "";
+        interactables[i].data = -1;
+        interactables[i].name = "";
+        interactables[i].description = "";
+        interactables[i].charges = 0;
+        interactables[i].icon = INV_ICON_GENERIC;
+    }
+
+    interacting_hold = false;
+    interacting_target = -1;
+    interacting_time = 0.0f;
+}
+
+int interact_add(InteractKind kind, float x, float y, const char* verb, bool hold, int data)
+{
+    int i;
+
+    // registrar de novo no mesmo quadro nao duplica o interagivel
+    for (i = 0; i < MAX_INTERACTABLES; i++)
+    {
+        if (interactables[i].active && interactables[i].kind == kind
+            && fabsf(interactables[i].x - x) < 0.5f
+            && fabsf(interactables[i].y - y) < 0.5f)
+        {
+            return i;
+        }
+    }
+
+    for (i = 0; i < MAX_INTERACTABLES; i++)
+    {
+        if (interactables[i].active)
+        {
+            continue;
+        }
+
+        interactables[i].active = true;
+        interactables[i].activated = false;
+        interactables[i].hold = hold;
+        interactables[i].kind = kind;
+        interactables[i].x = x;
+        interactables[i].y = y;
+        interactables[i].verb = verb != NULL ? verb : "";
+        interactables[i].data = data;
+        interactables[i].name = "";
+        interactables[i].description = "";
+        interactables[i].charges = 0;
+        interactables[i].icon = INV_ICON_GENERIC;
+        return i;
+    }
+
+    return -1;
+}
+
+int interact_add_room_item(float x, float y, const char* verb, int item_id,
+    const char* name, const char* description, int charges, InventoryIcon icon)
+{
+    int handle = interact_add(INTERACT_ITEM, x, y, verb, false, item_id);
+
+    if (handle < 0)
+    {
+        return -1;
+    }
+
+    interactables[handle].data = item_id;
+    interactables[handle].name = name != NULL ? name : "";
+    interactables[handle].description = description != NULL ? description : "";
+    interactables[handle].charges = charges;
+    interactables[handle].icon = icon;
+    return handle;
+}
+
+void interact_remove(int handle)
+{
+    if (handle < 0 || handle >= MAX_INTERACTABLES)
+    {
+        return;
+    }
+
+    interactables[handle].active = false;
+
+    if (interacting_target == handle)
+    {
+        interacting_hold = false;
+        interacting_target = -1;
+        interacting_time = 0.0f;
+    }
+}
+
+// tile do centro do jogador e o tile a frente, na sala atual
+static bool player_tiles(int* prow, int* pcol, int* frow, int* fcol)
+{
+    int room = level_current_room();
+
+    if (room < 0)
+    {
+        return false;
+    }
+
+    *prow = (int)floorf((player.y - level_room_origin_y(room)) / (float)TILE);
+    *pcol = (int)floorf((player.x - level_room_origin_x(room)) / (float)TILE);
+    *frow = *prow;
+    *fcol = *pcol;
+
+    if (player.facing == PLAYER_FACING_UP)
+    {
+        *frow = *frow - 1;
+    }
+    else if (player.facing == PLAYER_FACING_DOWN)
+    {
+        *frow = *frow + 1;
+    }
+    else if (player.facing == PLAYER_FACING_LEFT)
+    {
+        *fcol = *fcol - 1;
+    }
+    else
+    {
+        *fcol = *fcol + 1;
+    }
+
+    return true;
+}
+
+// "perto": o centro do jogador esta no tile do objeto ou no tile a frente.
+// front diz se o objeto esta no tile da frente, para desempatar
+static bool point_near_player(float x, float y, bool* front)
+{
+    int room = level_current_room();
+    int prow;
+    int pcol;
+    int frow;
+    int fcol;
+    int irow;
+    int icol;
+
+    if (front != NULL)
+    {
+        *front = false;
+    }
+
+    if (room < 0 || !player_tiles(&prow, &pcol, &frow, &fcol))
+    {
+        return false;
+    }
+
+    irow = (int)floorf((y - level_room_origin_y(room)) / (float)TILE);
+    icol = (int)floorf((x - level_room_origin_x(room)) / (float)TILE);
+
+    if (irow == frow && icol == fcol)
+    {
+        if (front != NULL)
+        {
+            *front = true;
+        }
+
+        return true;
+    }
+
+    return irow == prow && icol == pcol;
+}
+
+// escolhe o interagivel mais proximo ao alcance; -2 e a estacao, -1 nenhum
+#define INTERACT_TARGET_STATION (-2)
+
+static int nearest_target(float* out_x, float* out_y, const char** out_verb)
+{
+    int best = -1;
+    float best_dist = 0.0f;
+    bool best_front = false;
+    float sx;
+    float sy;
+    int i;
+
+    if (station_available() && station_player_near()
+        && station_tile_center(&sx, &sy))
+    {
+        bool front = false;
+        float dx = sx - player.x;
+        float dy = sy - player.y;
+
+        point_near_player(sx, sy, &front);
+        best = INTERACT_TARGET_STATION;
+        best_dist = dx * dx + dy * dy;
+        best_front = front;
+        *out_x = sx;
+        *out_y = sy;
+        *out_verb = "estação";
+    }
+
+    for (i = 0; i < MAX_INTERACTABLES; i++)
+    {
+        bool front = false;
+        float dx;
+        float dy;
+        float dist;
+
+        if (!interactables[i].active)
+        {
+            continue;
+        }
+
+        if (!point_near_player(interactables[i].x, interactables[i].y, &front))
+        {
+            continue;
+        }
+
+        dx = interactables[i].x - player.x;
+        dy = interactables[i].y - player.y;
+        dist = dx * dx + dy * dy;
+
+        // empate fica com o que esta no tile da frente (para onde ele olha)
+        if (best < 0 || dist < best_dist - 0.0001f
+            || (fabsf(dist - best_dist) <= 0.0001f && front && !best_front))
+        {
+            best = i;
+            best_dist = dist;
+            best_front = front;
+            *out_x = interactables[i].x;
+            *out_y = interactables[i].y;
+            *out_verb = interactables[i].verb;
+        }
+    }
+
+    return best;
+}
+
+// executa a acao do alvo: a estacao abre, o item de sala entra no inventario
+// e o dispositivo gasta o item que pede, quando pede
+static bool execute_target(int target)
+{
+    if (target == INTERACT_TARGET_STATION)
+    {
+        if (!station_available())
+        {
+            return false;
+        }
+
+        station_open();
+        interact_events = interact_events + 1;
+        return true;
+    }
+
+    if (target < 0 || target >= MAX_INTERACTABLES || !interactables[target].active)
+    {
+        return false;
+    }
+
+    if (interactables[target].kind == INTERACT_ITEM)
+    {
+        if (inventory_add_item(interactables[target].data, interactables[target].name,
+            interactables[target].description, interactables[target].charges,
+            interactables[target].icon) < 0)
+        {
+            return false;
+        }
+
+        interactables[target].activated = true;
+        interactables[target].active = false;
+        interact_events = interact_events + 1;
+        return true;
+    }
+
+    if (interactables[target].kind == INTERACT_DEVICE)
+    {
+        if (interactables[target].data >= 0
+            && !inventory_consume(interactables[target].data))
+        {
+            return false;
+        }
+
+        interactables[target].activated = true;
+        interact_events = interact_events + 1;
+        return true;
+    }
+
+    return false;
+}
+
+bool interact_near(void)
+{
+    float x;
+    float y;
+    const char* verb;
+
+    return nearest_target(&x, &y, &verb) != -1;
+}
+
+const char* interact_prompt_verb(void)
+{
+    float x;
+    float y;
+    const char* verb;
+    int target = nearest_target(&x, &y, &verb);
+
+    return target == -1 ? NULL : verb;
+}
+
+bool interact_prompt_position(float* x, float* y)
+{
+    const char* verb;
+    int target = nearest_target(x, y, &verb);
+
+    return target != -1;
+}
+
+bool interact_press(void)
+{
+    float x;
+    float y;
+    const char* verb;
+    int target = nearest_target(&x, &y, &verb);
+
+    if (target == -1)
+    {
+        // apertar E no meio da sala de puzzle lembra onde e a estacao (fix 1)
+        if (station_available())
+        {
+            show_feedback("chegue perto da estação e aperte E");
+        }
+
+        return false;
+    }
+
+    // toque: a acao instantanea acontece agora
+    if (target == INTERACT_TARGET_STATION || !interactables[target].hold)
+    {
+        return execute_target(target);
+    }
+
+    // irreversivel: segura para a barra encher
+    if (interacting_hold && interacting_target == target)
+    {
+        return true;
+    }
+
+    interacting_hold = true;
+    interacting_target = target;
+    interacting_time = 0.0f;
+    return true;
+}
+
+void interact_hold_release(void)
+{
+    int target;
+
+    if (!interacting_hold)
+    {
+        return;
+    }
+
+    target = interacting_target;
+    interacting_hold = false;
+    interacting_target = -1;
+
+    // soltar antes do meio segundo nao faz nada
+    if (interacting_time >= INTERACT_HOLD_MIN)
+    {
+        execute_target(target);
+    }
+
+    interacting_time = 0.0f;
+}
+
+void interact_tick(float dt)
+{
+    int target;
+
+    if (!interacting_hold)
+    {
+        return;
+    }
+
+    interacting_time = interacting_time + dt;
+
+    // segurou ate o fim da barra: conclui sem precisar soltar
+    if (interacting_time >= INTERACT_HOLD_MAX)
+    {
+        target = interacting_target;
+        interacting_hold = false;
+        interacting_target = -1;
+        interacting_time = 0.0f;
+        execute_target(target);
+    }
+}
+
+float interact_hold_progress(void)
+{
+    if (!interacting_hold)
+    {
+        return 0.0f;
+    }
+
+    return fminf(interacting_time / INTERACT_HOLD_MAX, 1.0f);
+}
+
+bool interact_activated(int handle)
+{
+    if (handle < 0 || handle >= MAX_INTERACTABLES)
+    {
+        return false;
+    }
+
+    return interactables[handle].activated;
+}
+
+unsigned int interact_event_id(void)
+{
+    return interact_events;
 }

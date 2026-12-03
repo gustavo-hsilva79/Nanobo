@@ -51,6 +51,8 @@ float to_logical_x(float window_x);
 float to_logical_y(float window_y);
 void draw_panel(float x, float y, float w, float h, ALLEGRO_COLOR fill, ALLEGRO_COLOR border);
 void draw_rule(float center_x, float y, float w, ALLEGRO_COLOR color);
+// tampa de tecla desenhada no texto marcado ([tecla]); devolve o x depois dela
+float ui_key_cap(float x, float y, const char* name, float alpha);
 // mapa do orgao (02/12): miniatura real das salas, em cache por escala
 int organ_map_width(int scale);
 int organ_map_height(int scale);
@@ -111,6 +113,14 @@ void draw_pause();
 void howto_return();
 void howto_advance();
 void draw_howto();
+
+// screens.c: inventario (02/12), tela que pausa a fase e escolhe o item do F
+void inventory_enter(void);
+void draw_inventory(void);
+void inventory_move(int drow, int dcol);
+void inventory_hover(float lx, float ly);
+void inventory_choose(void);
+bool inventory_click(float lx, float ly);
 void draw_results();
 void draw_route();
 void draw_victory();

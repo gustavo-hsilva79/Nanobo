@@ -85,8 +85,14 @@ void game_set_scene(GameScene scene)
         case GAME_SCENE_GAME:
             // dano com continue vai ao CONTINUAR?; sem continue, direto ao Game Over
             allowed = scene == GAME_SCENE_PAUSE || scene == GAME_SCENE_RESULTS
+                || scene == GAME_SCENE_INVENTORY
                 || scene == GAME_SCENE_CONTINUE
                 || (scene == GAME_SCENE_GAME_OVER && continues_left() <= 0);
+            break;
+
+        case GAME_SCENE_INVENTORY:
+            // o inventario pausa a fase; fechar volta ao jogo
+            allowed = scene == GAME_SCENE_GAME;
             break;
 
         case GAME_SCENE_CONTINUE:

@@ -9,6 +9,7 @@
 
 #include "../core/options.h"
 #include "../gameplay/boss.h"
+#include "../gameplay/items.h"
 #include "../gameplay/level.h"
 #include "../gameplay/score.h"
 #include "dialogue.h"
@@ -2228,29 +2229,10 @@ static void draw_minimap(float x, float y)
     draw_organ_map(x, y, PAUSE_MAP_SCALE, true);
 }
 
-// linha de teclas da pausa: so as armas que o orgao tem agora (02/12)
+// linha de teclas da pausa: as teclas de 02/12 (item no F, inventario no I)
 static const char* pause_tool_hint(void)
 {
-    int keys = phase_tool_keys();
-    bool item = organ_item_key_available();
-
-    if (keys >= 3)
-    {
-        return item
-            ? "[X] defesa · [1] [2] [3]: arma · [4]: item · [Q] pulso"
-            : "[X] defesa · [1] [2] [3]: arma · [Q] pulso";
-    }
-
-    if (keys == 2)
-    {
-        return item
-            ? "[X] defesa · [1] [2]: arma · [4]: item · [Q] pulso"
-            : "[X] defesa · [1] [2]: arma · [Q] pulso";
-    }
-
-    return item
-        ? "[X] defesa · [1]: arma · [4]: item · [Q] pulso"
-        : "[X] defesa · [1]: arma · [Q] pulso";
+    return "[X] defesa · [F] item · [Q] troca · [I] inventário · [E] usar";
 }
 
 // pausa: o jogo fica visivel e congelado atras do painel
@@ -2327,7 +2309,7 @@ void draw_pause()
     // rodape: as tampas de tecla tem ~24 px, entao as linhas ficam a 28 px
     // uma da outra e dentro do painel (QA de 02/12)
     draw_marked_text((float)PAUSE_MAP_X, (float)PAUSE_HINT_Y0, UI_DIM,
-        "[WASD] mover · [clique] dispara · [botão direito] lê");
+        "[WASD] mover · [clique] dispara · [botão direito] lê · [Tab] roda");
     draw_marked_text((float)PAUSE_MAP_X, (float)PAUSE_HINT_Y1, UI_DIM, pause_tool_hint());
 
     draw_buttons(buttons, count);
@@ -2432,12 +2414,12 @@ void draw_howto()
     static const char* lines[HOWTO_PAGES][HOWTO_LINES] = {
         {
             "[Setas] ou [WASD]: mover o Nanobô.",
-            "[Mouse]: mirar. [Botão esquerdo]: disparar a arma.",
-            "[Botão direito]: escanear o alvo sob o cursor.",
-            "[X]: defesa por 2 s. Contato não fere; toxinas, vírus e",
-            "esporos em voo se desfazem. A hifa passa. Recarga: 3 s.",
-            "[Esc]: pausa. [F11]: tela cheia.",
-            "[Q] pulso: destrói tiros e afasta invasores · 1 carga/órgão"
+            "[Mouse]: mirar. [Clique]: disparar a arma.",
+            "[Botão direito]: ler o alvo. [X]: defesa.",
+            "[E]: pegar item e usar a estação à frente.",
+            "[F]: usar o item. [Q]: trocar o item.",
+            "[I]: inventário. [Tab]: roda de armas (1 a 4).",
+            "[Esc]: pausa. [F11]: tela cheia."
         },
         {
             "[Botão direito] num agente: eu leio uma camada por vez.",
@@ -3323,4 +3305,325 @@ void draw_game_over()
 
     draw_marked_text_aligned(SCREEN_W / 2, 596, UI_DIM, ALLEGRO_ALIGN_CENTRE,
         "[enter] também escolhe o caso");
+}
+
+// ---------------------------------------------------------------
+// inventario (02/12): tela que pausa a fase, com a grade 4x2 dos itens
+// ---------------------------------------------------------------
+
+#define INV_PANEL_X 120
+#define INV_PANEL_Y 96
+#define INV_PANEL_W 1040
+#define INV_PANEL_H 528
+#define INV_SLOT 112
+#define INV_GAP 16
+#define INV_COLS 4
+#define INV_ROWS 2
+#define INV_GRID_X 168
+#define INV_GRID_Y 200
+#define INV_INFO_X 712
+#define INV_INFO_Y 200
+#define INV_INFO_W 400
+#define INV_STEP (INV_SLOT + INV_GAP)
+
+// o destaque anda pela grade inteira; o item selecionado tem a moldura ambar
+static int inventory_highlight = 0;
+
+void inventory_enter(void)
+{
+    inventory_highlight = inventory_selected();
+}
+
+// espaco da grade sob o mouse; -1 fora de todos
+static int inventory_slot_at(float lx, float ly)
+{
+    int col;
+    int row;
+    float ox;
+    float oy;
+
+    if (lx < (float)INV_GRID_X || ly < (float)INV_GRID_Y)
+    {
+        return -1;
+    }
+
+    col = (int)((lx - (float)INV_GRID_X) / (float)INV_STEP);
+    row = (int)((ly - (float)INV_GRID_Y) / (float)INV_STEP);
+
+    if (col < 0 || col >= INV_COLS || row < 0 || row >= INV_ROWS)
+    {
+        return -1;
+    }
+
+    ox = (float)(INV_GRID_X + col * INV_STEP);
+    oy = (float)(INV_GRID_Y + row * INV_STEP);
+
+    if (lx > ox + (float)INV_SLOT || ly > oy + (float)INV_SLOT)
+    {
+        return -1;
+    }
+
+    return row * INV_COLS + col;
+}
+
+void inventory_move(int drow, int dcol)
+{
+    int row = inventory_highlight / INV_COLS + drow;
+    int col = inventory_highlight % INV_COLS + dcol;
+
+    if (row < 0)
+    {
+        row = 0;
+    }
+    if (row >= INV_ROWS)
+    {
+        row = INV_ROWS - 1;
+    }
+    if (col < 0)
+    {
+        col = 0;
+    }
+    if (col >= INV_COLS)
+    {
+        col = INV_COLS - 1;
+    }
+
+    inventory_highlight = row * INV_COLS + col;
+}
+
+void inventory_hover(float lx, float ly)
+{
+    int slot = inventory_slot_at(lx, ly);
+
+    if (slot >= 0)
+    {
+        inventory_highlight = slot;
+    }
+}
+
+void inventory_choose(void)
+{
+    if (inventory_highlight < inventory_count())
+    {
+        inventory_select(inventory_highlight);
+    }
+}
+
+bool inventory_click(float lx, float ly)
+{
+    int slot = inventory_slot_at(lx, ly);
+
+    if (slot < 0)
+    {
+        return false;
+    }
+
+    inventory_highlight = slot;
+
+    if (slot >= inventory_count())
+    {
+        return false;
+    }
+
+    inventory_select(slot);
+    return true;
+}
+
+// descricao em linhas de ate a largura do painel da direita, sem markup
+static float draw_inventory_wrapped(float x, float y, float width,
+    ALLEGRO_COLOR color, const char* text)
+{
+    char line[160];
+    size_t used = 0;
+    const char* word = text;
+
+    if (text == NULL || text[0] == '\0')
+    {
+        return y;
+    }
+
+    while (*word != '\0')
+    {
+        const char* end = word;
+        size_t len;
+        size_t take;
+
+        while (*end != '\0' && *end != ' ')
+        {
+            end++;
+        }
+
+        len = (size_t)(end - word);
+
+        // a palavra nao cabe na linha: fecha a linha antes dela
+        if (used > 0)
+        {
+            char probe[160];
+            size_t probe_len = used;
+            size_t room = sizeof(probe) - probe_len - 2;
+            size_t probe_word = len;
+
+            memcpy(probe, line, used);
+            probe[probe_len] = ' ';
+            probe_len = probe_len + 1;
+
+            if (probe_word > room)
+            {
+                probe_word = room;
+            }
+
+            memcpy(probe + probe_len, word, probe_word);
+            probe_len = probe_len + probe_word;
+            probe[probe_len] = '\0';
+
+            if ((float)ui_text_width(probe) > width)
+            {
+                ui_text(color, x, y, 0, line);
+                y = y + (float)ui_line_height() + 6.0f;
+                used = 0;
+            }
+        }
+
+        take = len;
+
+        if (used > 0)
+        {
+            line[used] = ' ';
+            used = used + 1;
+        }
+
+        if (used + take >= sizeof(line))
+        {
+            take = sizeof(line) - used - 1;
+        }
+
+        memcpy(line + used, word, take);
+        used = used + take;
+        line[used] = '\0';
+
+        word = end;
+
+        if (*word == ' ')
+        {
+            word++;
+        }
+    }
+
+    if (used > 0)
+    {
+        ui_text(color, x, y, 0, line);
+        y = y + (float)ui_line_height() + 6.0f;
+    }
+
+    return y;
+}
+
+void draw_inventory(void)
+{
+    char counter[24];
+    char charges[24];
+    char letter[2];
+    int selected = inventory_selected();
+    int count = inventory_count();
+    int i;
+
+    al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H,
+        UI_VEIL(215.0f / 255.0f));
+    draw_panel((float)INV_PANEL_X, (float)INV_PANEL_Y, (float)INV_PANEL_W,
+        (float)INV_PANEL_H, UI_INK, UI_FRAME);
+
+    ui_text(UI_AMBER, (float)(INV_PANEL_X + 48), (float)(INV_PANEL_Y + 24), 0,
+        "Inventário");
+    snprintf(counter, sizeof(counter), "%d/%d", count, INVENTORY_SLOTS);
+    ui_text(UI_DIM, (float)(INV_PANEL_X + INV_PANEL_W - 48),
+        (float)(INV_PANEL_Y + 24), ALLEGRO_ALIGN_RIGHT, counter);
+
+    // grade 4x2: o icone do item, as cargas no canto e as molduras
+    for (i = 0; i < INVENTORY_SLOTS; i++)
+    {
+        int col = i % INV_COLS;
+        int row = i / INV_COLS;
+        float x = (float)(INV_GRID_X + col * INV_STEP);
+        float y = (float)(INV_GRID_Y + row * INV_STEP);
+        bool filled = i < count;
+
+        al_draw_filled_rectangle(x, y, x + (float)INV_SLOT, y + (float)INV_SLOT,
+            filled ? UI_SLOT : UI_VEIL(0.35f));
+        al_draw_rectangle(x + 1.0f, y + 1.0f, x + (float)INV_SLOT - 1.0f,
+            y + (float)INV_SLOT - 1.0f, UI_LINE, 2.0f);
+
+        if (filled)
+        {
+            if (inventory_icon(i) == INV_ICON_PULSE && pulse_icon != NULL)
+            {
+                al_draw_scaled_bitmap(pulse_icon, 0.0f, 0.0f,
+                    (float)al_get_bitmap_width(pulse_icon),
+                    (float)al_get_bitmap_height(pulse_icon),
+                    x + 24.0f, y + 24.0f, 64.0f, 64.0f, 0);
+            }
+            else
+            {
+                // item sem arte propria: a inicial do nome no lugar do icone
+                letter[0] = inventory_name(i)[0];
+                letter[1] = '\0';
+
+                if (letter[0] == '\0')
+                {
+                    letter[0] = '?';
+                }
+
+                ui_text_scaled(UI_TEXT, x + (float)INV_SLOT / 2.0f,
+                    y + 20.0f, ALLEGRO_ALIGN_CENTRE, letter, 4.0f);
+            }
+
+            snprintf(charges, sizeof(charges), "%d", inventory_charges(i));
+            ui_text(UI_DIM, x + (float)INV_SLOT - 12.0f,
+                y + (float)INV_SLOT - 28.0f, ALLEGRO_ALIGN_RIGHT, charges);
+        }
+
+        // moldura ambar grossa: o item que o F usa agora
+        if (i == selected)
+        {
+            al_draw_rectangle(x + 2.0f, y + 2.0f, x + (float)INV_SLOT - 2.0f,
+                y + (float)INV_SLOT - 2.0f, UI_AMBER, 6.0f);
+        }
+
+        // destaque do teclado ou do mouse: moldura fina
+        if (i == inventory_highlight && i != selected)
+        {
+            al_draw_rectangle(x + 7.0f, y + 7.0f, x + (float)INV_SLOT - 7.0f,
+                y + (float)INV_SLOT - 7.0f, UI_TEXT, 2.0f);
+        }
+    }
+
+    // coluna da direita: nome, o que o item faz e as cargas do destacado
+    draw_panel((float)INV_INFO_X, (float)INV_INFO_Y, (float)INV_INFO_W, 240.0f,
+        UI_VEIL(0.45f), UI_LINE);
+
+    if (inventory_highlight < count)
+    {
+        ui_text(UI_AMBER, (float)(INV_INFO_X + 24), (float)(INV_INFO_Y + 20), 0,
+            inventory_name(inventory_highlight));
+        draw_inventory_wrapped((float)(INV_INFO_X + 24),
+            (float)(INV_INFO_Y + 56), (float)(INV_INFO_W - 48), UI_TEXT,
+            inventory_description(inventory_highlight));
+
+        snprintf(charges, sizeof(charges), "cargas %d",
+            inventory_charges(inventory_highlight));
+        ui_text(UI_DIM, (float)(INV_INFO_X + 24),
+            (float)(INV_INFO_Y + 200), 0, charges);
+    }
+    else
+    {
+        ui_text(UI_DIM, (float)(INV_INFO_X + 24), (float)(INV_INFO_Y + 20), 0,
+            "espaço vazio");
+    }
+
+    // rodape: como anda, como escolhe e o que a moldura ambar quer dizer
+    ui_text(UI_DIM, (float)(INV_PANEL_X + 48),
+        (float)(INV_PANEL_Y + INV_PANEL_H - 76), 0,
+        "moldura âmbar: o item que o [F] usa");
+    ui_text(UI_DIM, (float)(INV_PANEL_X + 48),
+        (float)(INV_PANEL_Y + INV_PANEL_H - 44), 0,
+        "[setas] mover · [enter] ou [clique] escolher · [I] fechar");
 }
