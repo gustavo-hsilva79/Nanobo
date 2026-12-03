@@ -55,7 +55,7 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 // divisao binaria: cada bacteria viva se divide a cada 12 s, com 3 s de sorteio
 // para mais ou para menos, ate o teto de bacterias vivas na fase (#217);
 // os 12 s vem da calibracao com os bots, sem drenagem por tempo (#238)
-#define DIVISION_TIME 12.0f
+#define DIVISION_TIME 15.0f
 #define DIVISION_JITTER 3.0f
 #define BACTERIA_CAP 16
 
@@ -189,7 +189,7 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 
 // levedura: em alerta avanca no nanobo; brota a cada 20 +- 3 s ate 12 vivas
 #define YEAST_ALERT_SPEED 42.0f // 35 x 1,2 (02/12)
-#define YEAST_BUD_TIME 20.0f
+#define YEAST_BUD_TIME 25.0f
 #define YEAST_BUD_JITTER 3.0f
 #define YEAST_CAP 12
 #define MOLD_SPEED 0
@@ -251,7 +251,7 @@ int hypnozoites_left(void);
 #define INVULNERABILITY_FIRST_ORGAN 1.5f // respiro depois do dano no primeiro orgao (02/12)
 #define DIVISION_FIRST_ORGAN 1.25f   // tempo de divisao no primeiro orgao (02/12)
 #define CONTACT_DAMAGE 10.0f
-#define PATIENT_VITALS_MAX 130.0f
+#define PATIENT_VITALS_MAX 160.0f
 #define CELL_SHOT_VITALS 15.0f
 #define CELL_LOSS_VITALS 20.0f
 #define CELL_HEALTH 100.0f
