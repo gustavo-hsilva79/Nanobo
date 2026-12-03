@@ -146,3 +146,27 @@ O `nanobo_ranking.txt` foi copiado antes e restaurado depois; o `nanobo_diario.t
 - **Desafio do dia na tela:** coberto pelo harness (mesma semente, mesma disposição); não foi capturado.
 - **Máquina limpa e instalação do `.msi`:** o instalador foi gerado e conferido, mas não instalado numa máquina sem Visual Studio.
 - **Memória fora da Fase 1:** o Release não tem a tecla F, então a rota e as Fases 2 e 3 não entraram na medição.
+
+## Fase viral no Nanobô 3.0 (#91) — 03/12/2026
+
+Build: `master` em `c70d553`, `Debug|x64` com 0 avisos. No 3.0 a fase viral é o órgão **vias aéreas** do caso do Léo, escolhido na rota depois do sangue.
+
+### Automático
+
+- Suíte `python -I ../Nanobo-testes/testar.py`: **5567 passaram, 0 falharam**. Cobrem a fase viral, entre outros: estado lisogênico e eclipse, liberação dos vírions e vírus livre, infecção de célula saudável, neutralização e Ataque T, rota "vírus e fungos" com o custo da espera, "vírus por último começa 3 s mais curto", os três selos da fase viral e o zerar das infecções na fase nova (`harness_combate.c` e áreas `level`, `ia`, `items`, `puzzle` do `t3`).
+
+### Roteiro no jogo (`qa_jogo.ps1`)
+
+| Passo | Resultado | Evidência |
+|---|---|---|
+| Menu → JOGAR → Léo → sangue; `F9` conclui o sangue pela condição real | ok: resultados do órgão com nota A, selos 3/3, conversas do chefe antes da tela | `f2-resultados.png` |
+| Resultados → rota | ok: VIAS AEREAS e PULMAO, com o custo de deixar cada um por último | `f2-rota-e-entrada.png` |
+| Rota → vias aéreas | ok: conversa do hospital ("pegou um vírus respiratório"), objetivo "elimine os vírus e derrote o chefe", selos da fase viral, Neutralização no HUD; **pontos do sangue preservados (50)** e vitais 160 | `f2-rota-e-entrada.png` |
+| Célula infectada lida; `L` encurta o lisogênico | ok: a célula fica com o anel de eclipse, rompe e solta o vírion; abre a anotação "Lisogênico e lítico" | `f2-ciclo-litico.png` |
+
+### O que não foi verificado nesta rodada
+
+- A fase não foi jogada até o chefe por uma pessoa; a multiplicação no limite (teto de vírus livres) e a ação durante o cooldown ficaram só no harness.
+- A neutralização de um vírus livre por tiro não foi capturada na tela (coberta pelo harness).
+
+Nenhuma falha encontrada. Evidências em `.hermes/evidencias-2026-12-03/` (fora do git).

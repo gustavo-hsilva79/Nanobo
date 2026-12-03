@@ -281,3 +281,17 @@ A #118 continua **aberta** até esses dois cenários serem medidos. Se ficarem p
 - **Desvio declarado:** no Release não há a tecla F, então a tela da rota e as Fases 2 e 3 não entraram na medição do Release (o mapa de cada fase é trocado, não somado, desde o `load_phase_map`).
 - **CSV:** `release-T11.csv`, em `.superpowers/sdd/2026-11-28-evolucao-relatorio/mem/` (fora do git).
 
+## 03/12/2026 — Nanobô 3.0: consolidação do limite de 100 MB (#36, #118, #119)
+
+- **Build:** `master` em `00dc6b8` (3.0 com itens e drops, antibiograma, conversa e ficha do plasmídeo), `Release|x64` com 0 avisos.
+- **Método:** `medir_memoria.ps1 -Seconds 45`, iniciado **antes** do jogo; `qa_jogo.ps1` abre o menu, JOGAR, caso do Léo, pula a ficha do paciente e fica 20 s no sangue (sala de entrada, com a anotação aberta). 134 amostras.
+
+| Build e situação | Amostras | Pico (MB) | Privada no pico (MB) | Fase (MB) | Observação |
+|---|---:|---:|---:|---:|---|
+| **Release, 3.0 (03/12)** | 134 | **81,09** | 111,40 | ~72,1 a 72,2 | pico na carga (t ≈ 1,4 a 5,8 s); sangue do Léo estável |
+
+- **Leitura:** o pico fica **18,91 MB abaixo de 100 MB** e 9,53 MB abaixo da última medição (90,62 MB, 29/11, ainda no 2.0). A queda não foi investigada; a conclusão não depende da causa.
+- **Vazamento (#118):** nenhuma medição mostrou crescimento persistente. Os cinco reinícios de 11/11 (§#116) terminaram 1,77 MB **abaixo** do primeiro ciclo, e nesta série a fase só desce depois da carga (81,09 → 72,14 MB) e fica plana até o fim. Não há crescimento anormal para reproduzir, então não há correção a abrir.
+- **Consolidação (#119):** cenários registrados neste documento: carga e menu, fase (#115), reinícios (#116), sprites e áudio carregados (#117 e as medições de 14/11 a 29/11) e agora o 3.0. Pico observado em todo o histórico do 3.0: **81,09 MB**, abaixo de 100 MB. Para repetir: §"Como repetir", com o `qa_jogo.ps1` acima.
+- **Desvio declarado:** a medição fica no primeiro órgão do Léo; os outros órgãos trocam o mapa de salas, não somam (`level_load_organ` descarrega o anterior).
+- **CSV e captura:** `memoria-release.csv` e `memoria-fase.png` em `.hermes/evidencias-2026-12-03/` (fora do git).
