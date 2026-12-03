@@ -1888,8 +1888,7 @@ void draw_continue(void)
         snprintf(line, sizeof(line), "%d", continue_number);
         ui_text_scaled(UI_AMBER, SCREEN_W / 2, 186.0f, ALLEGRO_ALIGN_CENTRE, line, number_scale);
 
-        snprintf(line, sizeof(line), "tentativas restantes: %d", continues_left());
-        ui_text(UI_DIM, SCREEN_W / 2, text_y, ALLEGRO_ALIGN_CENTRE, line);
+        ui_text(UI_DIM, SCREEN_W / 2, text_y, ALLEGRO_ALIGN_CENTRE, "tentativas sem limite");
 
         y = draw_wrapped_centered(SCREEN_W / 2, text_y + 34.0f, 620.0f, 26.0f, UI_TEXT,
             "tentar de novo recomeça o órgão atual do começo");

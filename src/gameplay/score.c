@@ -173,20 +173,16 @@ Rank organ_rank(int organ_score, float organ_time, float vitals, int errors)
     return RANK_C;
 }
 
+// tente novamente sem limite (03/12): sempre ha uma tentativa
 int continues_left(void)
 {
-    return CONTINUES_MAX - continues_used;
+    return CONTINUES_MAX;
 }
 
 // tente novamente (03/12): os pontos e os vitais do comeco do orgao, sem
 // penalidade, e o orgao de novo da primeira sala
 bool use_continue(void)
 {
-    if (continues_used >= CONTINUES_MAX)
-    {
-        return false;
-    }
-
     continues_used = continues_used + 1;
     score = organ_start_score;
     patient_vitals = organ_start_vitals();
