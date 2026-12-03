@@ -12,6 +12,9 @@
 
 Pickup pickups[MAX_PICKUPS];
 
+// texto do aviso da arma do orgao, estatico para o show_feedback guardar
+static char item_toast[64];
+
 // quantas armas e especies a tabela cobre (ids estaveis do contrato)
 #define EFFECT_LASERS 12
 #define EFFECT_SPECIES 14
@@ -349,6 +352,20 @@ static const char* organ_weapon_name(Laser laser)
     }
 }
 
+// fix 8 da revisao: a conversa do item (que existia sem dono) abre e o aviso
+// diz a tecla 4 e o nome da arma; o posto de G6PD usa o mesmo caminho
+static void announce_organ_weapon(void)
+{
+    char conversation_id[48];
+
+    snprintf(conversation_id, sizeof(conversation_id), "item_%s",
+        phases[items_organ].key);
+    conversation_request(conversation_id);
+    snprintf(item_toast, sizeof(item_toast), "[4] %s",
+        organ_weapon_name(phases[items_organ].item_laser));
+    show_feedback(item_toast);
+}
+
 // o que cada coletavel faz ao ser pego
 static void collect(int i)
 {
@@ -374,20 +391,7 @@ static void collect(int i)
                 case_items = case_items | (1u << (unsigned int)phases[items_organ].item);
             }
 
-            // fix 8 da revisao: a conversa do item (que existia sem dono) abre
-            // e o aviso diz a tecla 4 e o nome da arma
-            {
-                static char item_toast[64];
-                char conversation_id[48];
-
-                snprintf(conversation_id, sizeof(conversation_id), "item_%s",
-                    phases[items_organ].key);
-                conversation_request(conversation_id);
-                snprintf(item_toast, sizeof(item_toast), "[4] %s",
-                    organ_weapon_name(phases[items_organ].item_laser));
-                show_feedback(item_toast);
-            }
-
+            announce_organ_weapon();
             bark_emit(BARK_ITEM);
             break;
     }
@@ -616,6 +620,7 @@ void grant_organ_item(void)
 static bool g6pd_exam_press(void)
 {
     const CaseInfo* info;
+    char conversation_id[48];
     int id = (int)current_case();
 
     if (!g6pd_exam_done)
@@ -629,8 +634,19 @@ static bool g6pd_exam_press(void)
         inventory_consume(G6PD_KIT_ID);
         g6pd_exam_done = true;
         grant_organ_item();
+
+        // o resultado vira conversa e a arma e anunciada, nessa ordem
+        if (id >= 0 && id < CASE_COUNT)
+        {
+            snprintf(conversation_id, sizeof(conversation_id), "g6pd_%s", cases[id].key);
+            conversation_request(conversation_id);
+        }
+
+        announce_organ_weapon();
+        return true;
     }
 
+    // exame ja feito: repete o resultado como aviso
     info = (id >= 0 && id < CASE_COUNT) ? &cases[id] : NULL;
 
     if (info != NULL && info->article != NULL && info->first_name != NULL)

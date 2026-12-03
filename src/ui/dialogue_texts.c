@@ -149,6 +149,12 @@ static const DialogueLine item_malaria_lines[] =
     { SPEAKER_DOCTOR, "Sem ela, o hipnozoíto dorme e a doença pode voltar." }
 };
 
+// resultado do exame de G6PD no figado da malaria (02/12)
+static const DialogueLine g6pd_malaria_lines[] =
+{
+    { SPEAKER_DOCTOR, "G6PD normal: a primaquina é segura para a Ana." }
+};
+
 static const DialogueLine item_chagas_lines[] =
 {
     { SPEAKER_NANOBO, "Regra do jogo: o Ataque T destrói a célula com amastigotas." },
@@ -504,6 +510,7 @@ static const Conversation conversations[] =
     CONVERSATION_ROW(item_malaria)
     CONVERSATION_ROW(item_chagas)
     CONVERSATION_ROW(item_tb)
+    CONVERSATION_ROW(g6pd_malaria)
     CONVERSATION_ROW(chefe_leo_sangue_inicio)
     CONVERSATION_ROW(chefe_leo_sangue_fim)
     CONVERSATION_ROW(chefe_leo_vias_inicio)
@@ -819,6 +826,10 @@ const char* conversation_title(const char* id)
     else if (strncmp(id, "item_", 5) == 0)
     {
         snprintf(title, sizeof(title), "Item · %s", organ_title(id + 5));
+    }
+    else if (strncmp(id, "g6pd_", 5) == 0)
+    {
+        return "Exame · G6PD";
     }
     else if (strncmp(id, "hospital_", 9) == 0)
     {

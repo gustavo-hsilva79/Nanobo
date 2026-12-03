@@ -1524,8 +1524,11 @@ O pedestal da sala de item do fígado entrega o kit do teste com o **E**; o post
 |---|---|---|---|---|
 | GPD-01 | aviso da tecla 4 antes do teste de G6PD (`select_organ_tool`) | `faça o teste de G6PD antes da primaquina` | 40 | Q17/Q20, 02/12 |
 | GPD-02 | aviso do E no posto de exame sem o kit (`g6pd_exam_press`) | `pegue o kit de teste no pedestal` | 32 | Q20, 02/12 |
-| GPD-03 | card do resultado normal do posto de exame (`g6pd_exam_press`) | `G6PD normal: a primaquina é segura para %s %s.` (`para a Ana`) | 46 | Q20, 02/12; `cases[]` dá o artigo e o primeiro nome |
+| GPD-03 | aviso que repete o resultado normal no segundo E do posto de exame (`g6pd_exam_press`) | `G6PD normal: a primaquina é segura para %s %s.` (`para a Ana`) | 46 | Q20, 02/12; só na repetição, o primeiro exame abre a conversa GPD-08; `cases[]` dá o artigo e o primeiro nome |
 | GPD-04 | nome do kit no inventário e no pedestal (`place_g6pd`) | `Kit de teste de G6PD` | 20 | Q20, 02/12; item de sala |
 | GPD-05 | descrição do kit no painel do inventário | `mede a enzima que protege as hemácias da primaquina` | 51 | Q20, 02/12 |
 | GPD-06 | verbo do aviso do E no posto de exame | `exame` | 5 | 02/12; o aviso desenha `[E] exame` |
 | GPD-07 | aviso ao entrar no chefe sem o teste (a equipe fez o exame) | `a equipe fez o teste de G6PD: primaquina liberada` | 49 | Q20, 02/12; `grant_organ_item` |
+| GPD-08 | `g6pd_malaria` · fala 1 (primeiro exame, conversa do Doutor) | `G6PD normal: a primaquina é segura para a Ana.` | 46 | 02/12; `g6pd_exam_press`, depois vem a conversa do item e o aviso `[4] Cura radical` |
+| GPD-09 | título da conversa no fichário (`conversation_title`, ramo `g6pd_`) | `Exame · G6PD` | 12 | 02/12 |
+| GPD-10 | id da conversa pedida no primeiro exame | `g6pd_%s` | 7 | 02/12; `%s` é a chave do caso (`g6pd_malaria`) |
