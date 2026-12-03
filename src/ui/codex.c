@@ -261,7 +261,14 @@ static const CodexEntry codex_entries[] =
       { "Coágulo que se solta da vegetação e viaja na corrente. Um trombo solto recebe o nome de êmbolo.",
         "Plaquetas, fibrina e bactérias presas umas nas outras. A fibrina vem do fibrinogênio pela trombina.",
         "Leva a infecção a outro ponto do corpo; a corrente o carrega. Pode atingir rins, baço e cérebro.",
-        "Na endocardite, o êmbolo é uma complicação grave. Chegar à saída custa vitais no jogo da válvula." } }
+        "Na endocardite, o êmbolo é uma complicação grave. Chegar à saída custa vitais no jogo da válvula." } },
+    // ficha de conceito do antibiograma (03/12): a estacao do sangue nao mostra
+    // mais a ordem dos reagentes, ela fica aqui
+    {
+      { "Ordem da coloração: cristal violeta, iodo, álcool e safranina. A estação do sangue pede essa sequência.",
+        "A parede grossa da Gram+ prende o roxo do cristal violeta com o iodo. Na Gram-, o álcool tira o roxo e a safranina deixa rosa.",
+        "O passo delicado é o álcool: segure de 0,5 a 1,5 s. Com álcool demais, a Gram+ perde o roxo e parece Gram-.",
+        "No antibiograma, a bactéria cresce na placa com discos de remédio. O halo grande mostra o que age; a escolha real é do médico." } }
 
 };
 

@@ -4963,6 +4963,12 @@ static int species_speed(Species species)
 // com o orgao que as apresenta, para nenhuma ficha ficar sem caminho (02/12)
 static void unlock_case_concepts(CaseId c)
 {
+    // a estacao do sangue manda ler a ordem da coloracao no fichario (03/12)
+    if (c == CASE_LEO)
+    {
+        codex_note("Coloração de Gram", 4);
+    }
+
     if (c == CASE_MALARIA)
     {
         codex_note("Esporozoíto", 1);

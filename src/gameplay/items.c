@@ -1420,6 +1420,13 @@ static bool execute_target(int target)
         }
 
         station_open();
+
+        // sem as 2 amostras do antibiograma a estacao avisa e nao abre (03/12)
+        if (!station_active())
+        {
+            return false;
+        }
+
         interact_events = interact_events + 1;
         return true;
     }

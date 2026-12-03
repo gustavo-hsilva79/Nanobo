@@ -642,7 +642,8 @@ static const char* const codex_keys[] =
     "Chagoma de inoculação",
     "Linfonodo caseoso",
     "Célula da pele",
-    "êmbolo"
+    "êmbolo",
+    "Coloração de Gram"
 };
 
 int codex_key_count(void)

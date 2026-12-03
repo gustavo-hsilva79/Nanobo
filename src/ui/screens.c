@@ -1176,6 +1176,11 @@ static ALLEGRO_BITMAP* codex_portrait(const char* name)
         return mycobacterium_sprite[1];
     }
 
+    if (strcmp(name, "Coloração de Gram") == 0)
+    {
+        return coccus_grey[0];
+    }
+
     if (strcmp(name, "MDR e adesão") == 0)
     {
         return mycobacterium_sprite[0];
@@ -1260,7 +1265,8 @@ static ALLEGRO_COLOR codex_portrait_tint(const char* name)
     if (strcmp(name, "Staphylococcus aureus") == 0
         || strcmp(name, "Streptococcus pyogenes") == 0
         || strcmp(name, "Clostridium tetani") == 0
-        || strcmp(name, "Clostridioides difficile") == 0)
+        || strcmp(name, "Clostridioides difficile") == 0
+        || strcmp(name, "Coloração de Gram") == 0)
     {
         return GRAM_POS_TINT;
     }

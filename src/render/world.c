@@ -1234,6 +1234,16 @@ void draw_game()
                 UI_INK, UI_FRAME);
             ui_text(UI_WARM, 28.0f, 23.0f, 0, line);
         }
+        else if (puzzle_samples() >= 0)
+        {
+            // antibiograma (03/12): quantas bacterias ja foram lidas ate o fim
+            int samples = puzzle_samples();
+
+            snprintf(line, sizeof(line), "amostras: %d de %d", samples, ANTIBIOGRAM_SAMPLES);
+            draw_panel(16.0f, 16.0f, (float)ui_text_width(line) + 24.0f, 30.0f,
+                UI_INK, UI_FRAME);
+            ui_text(samples >= ANTIBIOGRAM_SAMPLES ? UI_GREEN : UI_WARM, 28.0f, 23.0f, 0, line);
+        }
     }
 
     // flash vermelho curto na faixa do mundo ao levar dano (#221)
