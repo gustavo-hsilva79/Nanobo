@@ -367,10 +367,8 @@ static const DialogueLine anotacao_1_lines[] =
 
 static const DialogueLine anotacao_2_lines[] =
 {
-    { SPEAKER_NANOBO, "Errei... anotado! Dei uma dose e demorei para dar a outra." },
-    { SPEAKER_NANOBO, "A bactéria resistiu: o mesmo antibiótico não age mais nela." },
-    { SPEAKER_NANOBO, "Na vida real, o tratamento mal feito seleciona as resistentes." },
-    { SPEAKER_NANOBO, "A Reserva age na resistente, mas tem só 2 cargas por fase." }
+    { SPEAKER_NANOBO, "Anotado: uma bactéria pode resistir ao antibiótico." },
+    { SPEAKER_NANOBO, "Na vida real, o tratamento mal feito seleciona as resistentes." }
 };
 
 static const DialogueLine anotacao_3_lines[] =
@@ -572,8 +570,6 @@ static const char* const bark_texts[BARK_COUNT][BARK_VARIANTS] =
                            "portas travadas: elimine as ameaças" },
     [BARK_ROOM_CLEARED] = { "sala contida: a passagem abriu",
                             "limpo! As portas abriram" },
-    [BARK_RESISTANT] = { "resistente: use a Reserva",
-                         "ela resistiu: só a Reserva agora" },
     [BARK_BIOFILM] = { "biofilme: a bactéria pede uma dose a mais",
                        "a gosma protege: mais uma dose" },
     [BARK_NO_EFFECT] = { "sem efeito: esse alvo não é bactéria",
@@ -588,8 +584,8 @@ static const char* const bark_texts[BARK_COUNT][BARK_VARIANTS] =
                                "deixei um hipnozoíto dormindo no fígado" },
     [BARK_CHRONIC] = { "fase crônica: o remédio vale menos",
                        "no jogo, a fase virou crônica" },
-    [BARK_TB_STOPPED] = { "parei o tratamento: bacilos resistentes!",
-                          "dose atrasada: a TB resistiu" },
+    [BARK_TB_STOPPED] = { "parei o tratamento: o bacilo se recupera!",
+                          "dose atrasada: a TB ganhou tempo" },
     [BARK_COMBO] = { "combo: leitura certa!",
                      "sequência certa: combo subindo" },
     [BARK_CARD] = { "anotação nova: leio quando a sala acalmar",
@@ -763,7 +759,7 @@ static const char* note_title(const char* number)
 
     if (strcmp(number, "2") == 0)
     {
-        return "Resistência e Reserva";
+        return "Resistência";
     }
 
     if (strcmp(number, "3") == 0)

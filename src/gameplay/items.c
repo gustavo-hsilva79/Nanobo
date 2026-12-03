@@ -28,8 +28,8 @@ _Static_assert(SPECIES_MYCOBACTERIUM + 1 == EFFECT_SPECIES, "a tabela cobre toda
 #define E_K EFFECT_KILL
 #define E_C EFFECT_CUT
 
-// efeito de cada arma (linha) em cada especie (coluna), no estagio livre e sem
-// resistencia. colunas: Gram+, Gram-, celula, virus, levedura, bolor, esporo,
+// efeito de cada arma (linha) em cada especie (coluna), no estagio livre.
+// colunas: Gram+, Gram-, celula, virus, levedura, bolor, esporo,
 // microbiota, macrofago, C. difficile, esporo do C. diff, plasmodio,
 // tripanossomo, micobacteria. regra do jogo, inspirada nos remedios (spec §6.1)
 static const unsigned char effect_table[EFFECT_LASERS][EFFECT_SPECIES] =
@@ -38,7 +38,7 @@ static const unsigned char effect_table[EFFECT_LASERS][EFFECT_SPECIES] =
     { E_D, E_0, E_0, E_0, E_0, E_0, E_0, E_K, E_0, E_D, E_0, E_0, E_0, E_0 },
     // Dissolucao: membrana externa da Gram-; tambem mata a microbiota
     { E_0, E_D, E_0, E_0, E_0, E_0, E_0, E_K, E_0, E_0, E_0, E_0, E_0, E_0 },
-    // Reserva: uma dose elimina qualquer bacteria, ate a TB resistente
+    // Reserva: saiu do jogo (03/12); a linha fica pelos ids, nenhum orgao a oferece
     { E_K, E_K, E_0, E_0, E_0, E_0, E_0, E_K, E_0, E_K, E_0, E_0, E_0, E_K },
     // Neutralizacao: anticorpos so no virus livre
     { E_0, E_0, E_0, E_D, E_0, E_0, E_0, E_0, E_0, E_0, E_0, E_0, E_0, E_0 },
@@ -74,14 +74,7 @@ static const unsigned char gametocyte_plasmodium[EFFECT_LASERS] =
     E_0, E_0, E_0, E_0, E_0, E_0, E_0, E_0, E_0, E_K, E_0, E_0
 };
 
-// armas que a resistencia do tratamento incompleto anula (#215): os antibioticos
-static bool laser_is_antibiotic(Laser laser)
-{
-    return laser == LASER_GRAM_POSITIVE || laser == LASER_GRAM_NEGATIVE
-        || laser == LASER_NARROW || laser == LASER_COMBINED;
-}
-
-ShotEffect laser_effect(Laser laser, Species species, int stage, bool resistant)
+ShotEffect laser_effect(Laser laser, Species species, int stage)
 {
     ShotEffect effect;
 
@@ -102,11 +95,6 @@ ShotEffect laser_effect(Laser laser, Species species, int stage, bool resistant)
     else
     {
         effect = (ShotEffect)effect_table[laser][species];
-    }
-
-    if (resistant && effect == EFFECT_DOSE && laser_is_antibiotic(laser))
-    {
-        return EFFECT_NONE;
     }
 
     return effect;
@@ -294,7 +282,6 @@ void items_start_organ(int organ)
     organ_item_taken = phases[organ].item == ITEM_NONE
         || case_has_item(phases[organ].item);
     pulse_left = PULSE_CHARGES;
-    reserve_set(RESERVE_CHARGES);
     pedestal_pickup = -1;
     pedestal_pickup_taken = false;
     clear_pickups();
@@ -352,9 +339,6 @@ static void collect(int i)
             break;
         case PICKUP_SERUM:
             patient_vitals = fminf(patient_vitals + SERUM_AMOUNT, PATIENT_VITALS_MAX);
-            break;
-        case PICKUP_RESERVE:
-            reserve_set(reserve_charges_left() + 1);
             break;
         case PICKUP_PULSE:
             pulse_left = pulse_left + 1;

@@ -89,7 +89,6 @@
 #define GRAN_CORE_HP 4.0f
 #define GRAN_BACILLI 4
 #define GRAN_DOSE_GAP 1.5f
-#define GRAN_STOP_TIME 6.0f
 
 // Merossomo do figado (spec de conteudo de 01/12, §2): brota a cada 7 s e so
 // abre a membrana por 3 s depois do brotamento
@@ -167,9 +166,6 @@ static int veg_coccus_slots[VEG_COCCUS_CAP];
 static int veg_embolus_slot;
 static float veg_coccus_timer;
 static float veg_embolus_timer;
-static int veg_doses;
-static float veg_dose_timer;
-static bool veg_resistant;
 
 // ciclo cardiaco do chefe (02/12): so na sala do chefe com valvula
 static bool veg_cycle;
@@ -223,7 +219,6 @@ static int gran_carriers[GRAN_CARRIERS];
 static int gran_carrier_count;
 static int gran_doses;
 static float gran_last_dose;
-static bool gran_resistant;
 
 // merossomo: merozoitos do brotamento e o relogio da membrana aberta
 static int mero_slots[MERO_MEROZOITE_CAP];
@@ -402,7 +397,7 @@ static int spawn_boss_agent_named(Species species, const char* name, float x, fl
     agent->cell_health = CELL_HEALTH;
     // mina nao se divide: a divisao do gameplay nao e a do chefe
     agent->division_timer = 9999.0f;
-    agent->dose_timer = 0.0f;
+    agent->dose_wait = 0.0f;
     agent->impulse_timer = 0.0f;
 
     // o parasita escondido fica no centro da hemacia, sem empurrao
@@ -646,9 +641,6 @@ static void boss_after_damage(void)
         boss.hurt_flash = BOSS_HURT_FLASH;
         boss.windup = 0.0f;
         boss.attack = BOSS_ATTACK_NONE;
-        veg_doses = 0;
-        veg_dose_timer = 0.0f;
-        veg_resistant = false;
         veg_coccus_timer = 0.0f;
         veg_embolus_timer = 0.0f;
         progress.correct_decisions = progress.correct_decisions + 1;
@@ -716,12 +708,7 @@ static void boss_after_damage(void)
         boss.hp_max = GRAN_CORE_HP;
         boss.hp = GRAN_CORE_HP;
         gran_doses = 0;
-        gran_resistant = false;
         gran_last_dose = boss_fight_time;
-
-        // a muralha caiu: a Reserva volta cheia, para o nucleo resistente nunca
-        // ficar sem a unica arma que o vence
-        reserve_set(RESERVE_CHARGES);
 
         boss.hurt_flash = BOSS_HURT_FLASH;
         boss_begin_windup(BOSS_ATTACK_OPEN, GRAN_OPEN_WINDUP);
@@ -1246,22 +1233,6 @@ static void vegetation_update(float dt)
     veg_last_phase = phase;
     vegetation_update_jet(dt);
 
-    // a 2a dose abre o prazo da 3a; vencido, o nucleo fica resistente (#215).
-    // o prazo corre tambem durante os avisos do chefe
-    if (!veg_resistant && veg_doses == 2)
-    {
-        veg_dose_timer = veg_dose_timer - dt;
-
-        if (veg_dose_timer <= 0.0f)
-        {
-            veg_dose_timer = 0.0f;
-            veg_doses = 0;
-            veg_resistant = true;
-            bark_emit(BARK_RESISTANT);
-            show_feedback("o núcleo ficou <x:resistente>: use a <wS:Reserva>");
-        }
-    }
-
     // os relogios dos ataques correm tambem durante os avisos: a cadencia
     // continua sendo 8 s de coco e 6 s de embolo, com o aviso dentro dela
     veg_coccus_timer = veg_coccus_timer + dt;
@@ -1319,7 +1290,7 @@ static void vegetation_hit(Laser laser, float x, float y)
     if (boss.phase == 0)
     {
         // a casca de fibrina so cai com o Bisturi (EFFECT_CUT)
-        if (laser_effect(laser, SPECIES_MOLD, STAGE_FREE, false) == EFFECT_CUT)
+        if (laser_effect(laser, SPECIES_MOLD, STAGE_FREE) == EFFECT_CUT)
         {
             boss_damage(1.0f);
             boss_after_damage();
@@ -1331,53 +1302,18 @@ static void vegetation_hit(Laser laser, float x, float y)
         return;
     }
 
-    effect = laser_effect(laser, SPECIES_GRAM_POSITIVE, STAGE_FREE, veg_resistant);
+    effect = laser_effect(laser, SPECIES_GRAM_POSITIVE, STAGE_FREE);
 
+    // cada dose certa fere o nucleo; a dose dada nao vence (03/12)
     if (effect == EFFECT_DOSE)
     {
-        // 3 doses por ciclo, com a regra de 2 doses e a resistencia (#215)
-        veg_doses = veg_doses + 1;
-
-        if (veg_doses >= 3)
-        {
-            veg_doses = 0;
-            veg_dose_timer = 0.0f;
-        }
-        else if (veg_doses == 2)
-        {
-            veg_dose_timer = INCOMPLETE_TIME;
-        }
-
-        boss_damage(1.0f);
-        boss_after_damage();
-        return;
-    }
-
-    if (effect == EFFECT_KILL)
-    {
-        // a Reserva e a saida da resistente; tambem fere o nucleo
-        if (veg_resistant)
-        {
-            veg_resistant = false;
-            show_feedback("a <wS:Reserva> tirou a resistência do núcleo");
-        }
-        else
-        {
-            show_feedback("<wS:Reserva> no núcleo: guarde para a resistente");
-            bark_emit(BARK_NO_EFFECT);
-        }
-
-        veg_doses = 0;
-        veg_dose_timer = 0.0f;
         boss_damage(1.0f);
         boss_after_damage();
         return;
     }
 
     progress.wrong_decisions = progress.wrong_decisions + 1;
-    show_feedback(veg_resistant
-        ? "o núcleo está <x:resistente>: use a <wS:Reserva>"
-        : "o núcleo em biofilme pede <wR:Ruptura>");
+    show_feedback("o núcleo em biofilme pede <wR:Ruptura>");
 }
 
 // ---------------------------------------------------------------
@@ -1529,7 +1465,7 @@ static void sync_hit(Laser laser, float x, float y)
     (void)y;
 
     // o nucleo e a celula fundida: so o Ataque T (EFFECT_KILL na celula) age
-    if (laser_effect(laser, SPECIES_CELL, STAGE_FREE, false) != EFFECT_KILL)
+    if (laser_effect(laser, SPECIES_CELL, STAGE_FREE) != EFFECT_KILL)
     {
         progress.wrong_decisions = progress.wrong_decisions + 1;
         show_feedback("os núcleos pedem o <wT:Ataque T>");
@@ -1761,7 +1697,7 @@ static bool asp_cut_mooring(void)
 
 static void asp_hit(Laser laser, float x, float y)
 {
-    ShotEffect effect = laser_effect(laser, SPECIES_MOLD, STAGE_FREE, false);
+    ShotEffect effect = laser_effect(laser, SPECIES_MOLD, STAGE_FREE);
 
     (void)x;
     (void)y;
@@ -1847,7 +1783,7 @@ static void pseudo_update(float dt)
 static void pseudo_hit(Laser laser, float x, float y)
 {
     // o nucleo e o C. difficile: a tabela de items.c diz o remedio dele
-    ShotEffect effect = laser_effect(laser, SPECIES_CDIFF, STAGE_FREE, false);
+    ShotEffect effect = laser_effect(laser, SPECIES_CDIFF, STAGE_FREE);
 
     (void)x;
     (void)y;
@@ -1966,7 +1902,7 @@ static void schiz_update(float dt)
 // o esquizonte e o parasita dentro da hemacia: so o Esquizonticida doseia
 static void schiz_hit(Laser laser, float x, float y)
 {
-    ShotEffect effect = laser_effect(laser, SPECIES_PLASMODIUM, STAGE_FREE, false);
+    ShotEffect effect = laser_effect(laser, SPECIES_PLASMODIUM, STAGE_FREE);
 
     (void)x;
     (void)y;
@@ -2129,7 +2065,7 @@ static void nest_update(float dt)
 // o ninho fica dentro da celula do musculo: so o Ataque T o atinge
 static void nest_hit(Laser laser, float x, float y)
 {
-    ShotEffect effect = laser_effect(laser, SPECIES_CELL, STAGE_FREE, false);
+    ShotEffect effect = laser_effect(laser, SPECIES_CELL, STAGE_FREE);
 
     (void)x;
     (void)y;
@@ -2250,7 +2186,6 @@ static void gran_open_core(void)
     boss.hp = GRAN_CORE_HP;
     boss.attack = BOSS_ATTACK_NONE;
     gran_doses = 0;
-    gran_resistant = false;
     gran_last_dose = boss_fight_time;
     boss.hurt_flash = BOSS_HURT_FLASH;
     bark_emit(BARK_BOSS_PHASE);
@@ -2274,15 +2209,6 @@ static void gran_update(float dt)
 
         return;
     }
-
-    // parar a serie por mais de 6 s torna o nucleo resistente (TB resistente)
-    if (boss.phase == 2 && !gran_resistant
-        && boss_fight_time - gran_last_dose >= GRAN_STOP_TIME)
-    {
-        gran_resistant = true;
-        bark_emit(BARK_TB_STOPPED);
-        show_feedback("o núcleo ficou <x:resistente>: só a <wS:Reserva>");
-    }
 }
 
 static void gran_hit(Laser laser, float x, float y)
@@ -2304,32 +2230,7 @@ static void gran_hit(Laser laser, float x, float y)
         return;
     }
 
-    if (gran_resistant)
-    {
-        if (laser == LASER_RESERVE)
-        {
-            gran_resistant = false;
-            boss.hp = 0.0f;
-            boss.hurt_flash = BOSS_HURT_FLASH;
-            gameplay_sfx(SFX_EVENT_HIT);
-            boss_after_damage();
-            show_feedback("a <wS:Reserva> eliminou o núcleo resistente");
-        }
-        else
-        {
-            show_feedback("o núcleo ficou <x:resistente>: só a <wS:Reserva>");
-        }
-
-        return;
-    }
-
-    if (laser == LASER_RESERVE)
-    {
-        show_feedback("guarde a <wS:Reserva> para a resistência");
-        return;
-    }
-
-    if (laser_effect(laser, SPECIES_MYCOBACTERIUM, STAGE_FREE, false) != EFFECT_DOSE)
+    if (laser_effect(laser, SPECIES_MYCOBACTERIUM, STAGE_FREE) != EFFECT_DOSE)
     {
         progress.wrong_decisions = progress.wrong_decisions + 1;
         show_feedback("o núcleo do granuloma pede o <wS:Tratamento combinado>");
@@ -3565,9 +3466,6 @@ void boss_reset(void)
     veg_embolus_slot = -1;
     veg_coccus_timer = 0.0f;
     veg_embolus_timer = 0.0f;
-    veg_doses = 0;
-    veg_dose_timer = 0.0f;
-    veg_resistant = false;
     veg_cycle = false;
     veg_cover_told = false;
     veg_jet_timer = 0.0f;
@@ -3632,7 +3530,6 @@ void boss_reset(void)
     gran_carrier_count = 0;
     gran_doses = 0;
     gran_last_dose = 0.0f;
-    gran_resistant = false;
 
     for (i = 0; i < MERO_MEROZOITE_CAP; i++)
     {

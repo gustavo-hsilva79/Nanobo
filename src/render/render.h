@@ -53,7 +53,6 @@ extern bool game_over_patient;
 extern ALLEGRO_BITMAP* scanner_icon;
 extern ALLEGRO_BITMAP* rupture_icon;
 extern ALLEGRO_BITMAP* dissolution_icon;
-extern ALLEGRO_BITMAP* reserve_icon;
 extern ALLEGRO_BITMAP* antibody_icon;
 extern ALLEGRO_BITMAP* lyse_icon;
 extern ALLEGRO_BITMAP* perforate_icon;

@@ -513,7 +513,7 @@ const Phase phases[PHASE_COUNT] =
     { "Fase 1", phase_one_agents, NUM_AGENTES,
       phase_one_encounters, ENCOUNTERS_OF(phase_one_encounters),
       "leo_sangue", CASE_LEO, sangue_rooms, (int)(sizeof(sangue_rooms) / sizeof(sangue_rooms[0])),
-      { LASER_GRAM_POSITIVE, LASER_GRAM_NEGATIVE, LASER_RESERVE }, 3,
+      { LASER_GRAM_POSITIVE, LASER_GRAM_NEGATIVE }, 2,
       ITEM_SCALPEL, LASER_SCALPEL, BOSS_VEGETATION,
       "assets/sprites/tiles/leo_sangue.png", 1 },
     { "Fase 2", phase_two_agents, 8,
@@ -531,7 +531,7 @@ const Phase phases[PHASE_COUNT] =
     { "Fase 4", phase_four_agents, 10,
       phase_four_encounters, ENCOUNTERS_OF(phase_four_encounters),
       "leo_intestino", CASE_LEO, intestino_rooms, (int)(sizeof(intestino_rooms) / sizeof(intestino_rooms[0])),
-      { LASER_GRAM_POSITIVE, LASER_RESERVE }, 2,
+      { LASER_GRAM_POSITIVE }, 1,
       ITEM_NARROW, LASER_NARROW, BOSS_PSEUDOMEMBRANE,
       "assets/sprites/tiles/leo_intestino.png", 1 },
     { "Fase 5", phase_five_agents, (int)(sizeof(phase_five_agents) / sizeof(phase_five_agents[0])),
@@ -552,7 +552,7 @@ const Phase phases[PHASE_COUNT] =
       phase_seven_encounters, ENCOUNTERS_OF(phase_seven_encounters),
       "tb", CASE_TB, tb_rooms,
       (int)(sizeof(tb_rooms) / sizeof(tb_rooms[0])),
-      { LASER_GRAM_POSITIVE, LASER_GRAM_NEGATIVE, LASER_RESERVE }, 3,
+      { LASER_GRAM_POSITIVE, LASER_GRAM_NEGATIVE }, 2,
       ITEM_ZIEHL, LASER_COMBINED, BOSS_GRANULOMA,
       "assets/sprites/tiles/tb.png", 4 },
     // segundo orgao dos casos 2 a 4 (spec de conteudo de 01/12, §1.1): ele
@@ -575,7 +575,7 @@ const Phase phases[PHASE_COUNT] =
       phase_node_encounters, ENCOUNTERS_OF(phase_node_encounters),
       "tb_linfonodo", CASE_TB, linfonodo_rooms,
       (int)(sizeof(linfonodo_rooms) / sizeof(linfonodo_rooms[0])),
-      { LASER_GRAM_POSITIVE, LASER_GRAM_NEGATIVE, LASER_RESERVE }, 3,
+      { LASER_GRAM_POSITIVE, LASER_GRAM_NEGATIVE }, 2,
       ITEM_NONE, LASER_COMBINED, BOSS_CASEOUS_NODE,
       "assets/sprites/tiles/tb_linfonodo.png", 4 }
 };

@@ -151,27 +151,12 @@ static float shot_row(Laser laser)
     return (float)(row * SHOT_FRAME);
 }
 
-// marcas do tratamento sobre a bacteria: o arco ambar esvazia ate a 2a dose
-// e a resistente ganha anel vermelho e um R (#215)
+// marcas sobre o agente: o aviso do ataque; o prazo da 2a dose e a marca de
+// resistente sairam com a resistencia por tratamento incompleto (03/12)
 static void draw_treatment_marks(int index)
 {
     float x = view_x(agents[index].x);
     float y = view_y(agents[index].y);
-
-    if (agents[index].dose_timer > 0.0f)
-    {
-        float left = agents[index].dose_timer / (float)INCOMPLETE_TIME;
-
-        al_draw_arc(x, y, agent_radius(index) + 7.0f, -ALLEGRO_PI / 2.0f,
-            left * 2.0f * ALLEGRO_PI, UI_AMBER, 2.0f);
-    }
-
-    if (agents[index].resistant)
-    {
-        al_draw_circle(x, y, agent_radius(index) + 7.0f, UI_RED, 2.0f);
-        al_draw_text(font, UI_RED, x, y - agent_radius(index) - 21.0f,
-            ALLEGRO_ALIGN_CENTRE, "R");
-    }
 
     // aviso do ataque: anel claro que pisca enquanto o invasor se prepara (#235)
     if (agents[index].windup > 0.0f && (int)(agents[index].windup * 20.0f) % 2 == 0)
@@ -213,6 +198,7 @@ ALLEGRO_COLOR laser_color(Laser laser)
     case LASER_GRAM_NEGATIVE:
         return UI_PINK;
     case LASER_RESERVE:
+        // a Reserva saiu do jogo, mas a cor ambar segue nas marcas <wS:...>
         return UI_AMBER;
     case LASER_NEUTRALIZE:
         return UI_CYAN;
@@ -281,10 +267,6 @@ static void draw_objective_notice(int card_target, float card_y)
     if (boss_defeated() && level_exit_open())
     {
         text = "saída aberta: siga para a saída";
-    }
-    else if (objective_notice_goal() == GOAL_DESTINATION && resistant_isolation_pending())
-    {
-        text = "Sem {Reserva}: a equipe isola as resistentes (-15 vitais cada)";
     }
     else if (objective_notice_goal() == GOAL_DESTINATION
         && level_room_contained(level_current_room()) && !level_exit_open())
@@ -1041,7 +1023,7 @@ void draw_game()
     }
 
     // projetil de cor neutra, a forma mostra o mecanismo (RF-04, #242): cunha
-    // da Ruptura, gota da Dissolucao, losango da Reserva, Y da Neutralizacao e
+    // da Ruptura, gota da Dissolucao, Y da Neutralizacao e
     // anel da Lise; o anel liso da Perfuracao e a 6a linha da folha; o desenho
     // aponta para a direita e gira na direcao do voo
     for (i = 0; i < MAX_PROJECTILES; i++)

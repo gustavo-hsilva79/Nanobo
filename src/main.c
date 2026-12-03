@@ -44,8 +44,7 @@ ALLEGRO_BITMAP* scanner_icon = NULL;
 ALLEGRO_BITMAP* rupture_icon = NULL;
 ALLEGRO_BITMAP* dissolution_icon = NULL;
 
-// icones da Reserva, da Neutralizacao e da Lise, no traco das armas (#242)
-ALLEGRO_BITMAP* reserve_icon = NULL;
+// icones da Neutralizacao e da Lise, no traco das armas (#242)
 ALLEGRO_BITMAP* antibody_icon = NULL;
 ALLEGRO_BITMAP* lyse_icon = NULL;
 
@@ -591,11 +590,10 @@ bool load_resources()
         return false;
     }
 
-    reserve_icon = al_load_bitmap("assets/sprites/icone_reserva.png");
     antibody_icon = al_load_bitmap("assets/sprites/icone_neutralizacao.png");
     lyse_icon = al_load_bitmap("assets/sprites/icone_lise.png");
     perforate_icon = al_load_bitmap("assets/sprites/icone_perfuracao.png");
-    if (!reserve_icon || !antibody_icon || !lyse_icon || !perforate_icon)
+    if (!antibody_icon || !lyse_icon || !perforate_icon)
     {
         printf("couldn't load tool icons\n");
         return false;
@@ -924,12 +922,6 @@ void free_resources()
             al_destroy_bitmap(bacillus_grey[v]);
             bacillus_grey[v] = NULL;
         }
-    }
-
-    if (reserve_icon)
-    {
-        al_destroy_bitmap(reserve_icon);
-        reserve_icon = NULL;
     }
 
     if (antibody_icon)

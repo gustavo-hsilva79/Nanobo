@@ -19,8 +19,10 @@
 // recomeca mesmo com projetil no ar (fix round 1)
 #define HIDDEN_SETTLE_TIME 2.5f
 
-// a ponte de plasmidio passa a resistencia neste tempo
+// a ponte de plasmidio passa a resistencia neste tempo; a vizinha que a
+// recebe pede essas doses a mais do antibiotico certo (03/12)
 #define PLASMID_TIME 6.0f
+#define PLASMID_EXTRA_DOSES 2
 
 // ciclo sincronizado das hemacias: 8 s, com o termometro avisando nos ultimos 2
 #define CYCLE_PERIOD 8.0f
@@ -141,31 +143,6 @@ static int threats_alive(void)
     }
 
     return n;
-}
-
-// so sobraram resistentes: a equipe pode isolar, como no nivel
-static bool only_resistant(void)
-{
-    int i;
-    int found = 0;
-
-    for (i = 0; i < agents_total(); i++)
-    {
-        if (!agents[i].active || agents[i].species == SPECIES_CELL || agents[i].ally
-            || agents[i].stage == STAGE_DORMANT)
-        {
-            continue;
-        }
-
-        found = found + 1;
-
-        if (!species_is_bacterium(agents[i].species) || !agents[i].resistant)
-        {
-            return false;
-        }
-    }
-
-    return found > 0;
 }
 
 static void station_reset(void)
@@ -665,27 +642,13 @@ static void plasmid_setup(void)
 
     plasmid_donor = -1;
 
-    // a doadora e a bacteria resistente da sala; sem nenhuma pronta, a primeira
-    // bacteria assume o papel, para a sala nao ficar sem puzzle
+    // a doadora e a primeira bacteria da sala: ela carrega o plasmidio
     for (i = 0; i < agents_total(); i++)
     {
-        if (agents[i].active && species_is_bacterium(agents[i].species) && agents[i].resistant)
+        if (agents[i].active && species_is_bacterium(agents[i].species))
         {
             plasmid_donor = i;
             break;
-        }
-    }
-
-    if (plasmid_donor == -1)
-    {
-        for (i = 0; i < agents_total(); i++)
-        {
-            if (agents[i].active && species_is_bacterium(agents[i].species))
-            {
-                plasmid_donor = i;
-                agents[i].resistant = true;
-                break;
-            }
         }
     }
 
@@ -1345,11 +1308,11 @@ static void update_plasmid(float dt)
                 if (n >= 0 && n < agents_total() && agents[n].active
                     && species_is_bacterium(agents[n].species))
                 {
-                    agents[n].resistant = true;
+                    agents[n].resistance = agents[n].resistance + PLASMID_EXTRA_DOSES;
                 }
             }
 
-            show_feedback("o pilus passou a resistência para as vizinhas");
+            show_feedback("o pilus passou a resistência: as vizinhas pedem 2 doses a mais");
             gameplay_sfx(SFX_EVENT_WARNING);
         }
     }
@@ -1357,10 +1320,6 @@ static void update_plasmid(float dt)
     if (threats_alive() == 0)
     {
         solve_room("a sala está contida: sem resistentes");
-    }
-    else if (only_resistant() && reserve_charges_left() == 0)
-    {
-        solve_room("a equipe isolou as resistentes");
     }
 }
 

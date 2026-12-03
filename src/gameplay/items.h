@@ -1,13 +1,13 @@
 #ifndef NANOBO_ITEMS_H
 #define NANOBO_ITEMS_H
 
-// itens do 3.0 (contrato, 29/11): coletaveis, Reserva, Pulso, item do orgao
+// itens do 3.0 (contrato, 29/11): coletaveis, Pulso, item do orgao
 // e a tabela de efeito arma x especie em dados
 #include <stdbool.h>
 
 #include "../entities/entities.h"
 
-typedef enum { PICKUP_REPAIR, PICKUP_SERUM, PICKUP_RESERVE, PICKUP_PULSE, PICKUP_ORGAN_ITEM } PickupKind;
+typedef enum { PICKUP_REPAIR, PICKUP_SERUM, PICKUP_PULSE, PICKUP_ORGAN_ITEM } PickupKind;
 #define MAX_PICKUPS 8
 #define REPAIR_AMOUNT 30.0f
 #define SERUM_AMOUNT 10.0f
@@ -16,10 +16,10 @@ typedef struct { bool active; PickupKind kind; float x, y; } Pickup;
 extern Pickup pickups[MAX_PICKUPS];
 
 typedef enum { EFFECT_NONE, EFFECT_DOSE, EFFECT_KILL, EFFECT_CUT } ShotEffect;
-ShotEffect laser_effect(Laser laser, Species species, int stage, bool resistant); // pura, tabela em dados
+ShotEffect laser_effect(Laser laser, Species species, int stage); // pura, tabela em dados
 
 void items_reset_case(void);
-void items_start_organ(int organ);        // Reserva 2, Pulso 1, item do orgao ainda nao pego
+void items_start_organ(int organ);        // Pulso 1, item do orgao ainda nao pego
 void items_update(float dt);              // coleta por contato (raio do nanobo + 10)
 int spawn_pickup(PickupKind kind, float x, float y);
 bool has_organ_item(void);

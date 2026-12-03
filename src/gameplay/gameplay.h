@@ -52,16 +52,6 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 // ate 1,5 tile (24 px) do centro do Nanobo, olhando para qualquer lado
 #define INTERACT_REACH 24.0f
 
-// tratamento em duas doses: depois da 1a, o prazo para a 2a; se ele zera,
-// a bacteria fica resistente ao antibiotico que recebeu (#215)
-#define INCOMPLETE_TIME 6.0
-
-// pontos perdidos por resistencia criada; a pontuacao nao fica negativa (#215)
-#define RESISTANCE_PENALTY 5
-
-// antibiotico de reserva: cargas por fase, que voltam no inicio de cada uma (#216)
-#define RESERVE_CHARGES 2
-
 // divisao binaria: cada bacteria viva se divide a cada 12 s, com 3 s de sorteio
 // para mais ou para menos, ate o teto de bacterias vivas na fase (#217);
 // os 12 s vem da calibracao com os bots, sem drenagem por tempo (#238)
@@ -237,7 +227,6 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 #define MYCOBACTERIUM_SPEED 25
 #define MYCOBACTERIUM_DOSES 4
 #define TB_DOSE_INTERVAL 1.5f   // intervalo minimo entre as doses do combinado
-#define TB_DOSE_DEADLINE 6.0f   // sem dose nesse prazo, o bacilo fica resistente
 
 // inimigos novos (spec 01/12 §3): o gametócito foge para a borda da sala e
 // escapa em 2 s encostado nela; o macrófago infectado leva a amastigota ate a
@@ -265,8 +254,6 @@ int hypnozoites_left(void);
 #define PATIENT_VITALS_MAX 100.0f
 #define CELL_SHOT_VITALS 15.0f
 #define CELL_LOSS_VITALS 20.0f
-// resistente isolada pela equipe ao conter a sala sem Reserva: vitais por bacteria
-#define RESISTANT_ISOLATION_VITALS 15.0f
 #define CELL_HEALTH 100.0f
 #define VITALS_MIN_BETWEEN 60.0f
 #define VITALS_BONUS_RATE 0.5f
@@ -286,9 +273,7 @@ typedef struct
     int wrong_decisions;     // disparos com o modulo errado no alvo
     int cell_attacks;        // disparos que acertaram uma celula propria
     int treatments_completed; // bacterias eliminadas com as duas doses certas (#223)
-    int resistances;          // bacterias que ficaram resistentes (#223)
-    int reserve_on_resistant; // cargas de Reserva gastas numa resistente (#223)
-    int reserve_on_common;    // cargas de Reserva gastas numa bacteria comum (#223)
+    int unread_hits;          // tiros que acertaram ameaca sem leitura completa (selo, 03/12)
     int shape_guesses;        // antibiotico errado depois de ler so a forma (#223)
     int viruses_neutralized;  // virus livres presos pelos anticorpos (#88)
     int cells_lysed;          // celulas infectadas tiradas pela Lise antes de romper (#88)
@@ -296,14 +281,12 @@ typedef struct
     int yeasts_eliminated;    // leveduras eliminadas na Fase 3 (#232)
     int molds_eliminated;     // colonias eliminadas, germinadas incluidas (#232)
     int antibiotic_on_fungus; // tiros de antibiotico que acertaram fungo (#232)
-    int resistants_isolated;  // resistentes isoladas pela equipe sem Reserva (D1)
     int cells_lost;           // celulas perdidas, rompimentos incluidos (selos)
     int antibody_on_cell;     // neutralizacoes que acertaram uma celula (selos)
     int spore_bursts;         // leques de esporos soltos pelas colonias (selos)
     int new_infections;       // virus livres que entraram numa celula saudavel (selos)
     int gametocytes_escaped;  // gametocitos que transmitiram ao mosquito (02/12)
     int mdr_treated;          // bacilos MDR eliminados com o combinado (02/12)
-    int mdr_resistant;        // bacilos MDR que ficaram resistentes (02/12)
 } MatchProgress;
 
 extern MatchProgress progress;
@@ -315,7 +298,6 @@ typedef struct
     int neutralized; // ameacas neutralizadas na run
     int agents;      // agentes das fases ja jogadas
     int identified;  // agentes identificados na run
-    int reserve_spent; // cargas de Reserva gastas na run, para a Fase 3 (#216)
 } RunProgress;
 
 extern RunProgress run_progress;
@@ -464,13 +446,6 @@ bool phase_has_fungi(void);
 #define SEAL_COUNT 3
 bool seal_achieved(int k);
 
-// Reserva: so existe em fase com bacteria; cargas que restam nesta fase (#216)
-bool reserve_available(void);
-int reserve_charges_left(void);
-
-// cargas da Reserva postas direto: o items.c enche no orgao e soma no coletavel
-void reserve_set(int charges);
-
 // continue (Task 6): recomeca o orgao atual da primeira sala, sem sobra de
 // agente, tiro, chefe, coletavel ou puzzle; os pontos e os vitais ficam
 void restart_organ(void);
@@ -573,7 +548,7 @@ float cardiac_beat_period(void);     // periodo do ciclo com a febre aplicada
 // tipo por partida: a linha de consolidacao do ciclo (02/12)
 void valve_consolidation(bool semilunar);
 
-// quadro da mira: pronta, recarregando ou travada (defesa, arma errada, Reserva vazia)
+// quadro da mira: pronta, recarregando ou travada (defesa, arma errada)
 typedef enum
 {
     AIM_READY = 0,
@@ -595,9 +570,6 @@ typedef enum
 
 // meta de agora: sem ameacas, seguir para a proxima sala (ou para a saida)
 ObjectiveGoal objective_goal(void);
-
-// so sobram bacterias resistentes e a Reserva acabou: a equipe as isola na sala
-bool resistant_isolation_pending(void);
 
 // segundos que faltam do aviso na tela, 0 sem aviso; e a meta que ele mostra
 float objective_notice_left(void);
@@ -744,11 +716,11 @@ int spawn_agent_slot(void);
 int spawn_ground_spore(float x, float y);
 
 // esporos extras da Fase 3 pelo estado do paciente (#231, D4): 1 se vitais < 80,
-// +1 se < 60, +1 por carga da Reserva gasta; teto SPORE_LOAD_MAX. os vitais sao
-// os do fim da fase anterior a de fungos, antes do piso de 60 (D8c)
+// +1 se < 60; teto SPORE_LOAD_MAX. os vitais sao os do fim da fase anterior a
+// de fungos, antes do piso de 60 (D8c)
 #define SPORE_LOAD_MAX 4
 #define SPORE_CLEARANCE 48.0f
-int spore_load(float vitals, int reserve_spent);
+int spore_load(float vitals);
 
 // quantos esporos no chao a Fase 3 atual abriu (0 fora dela)
 int spore_load_current(void);
@@ -757,11 +729,11 @@ int spore_load_current(void);
 // defesa fraca do paciente; o relatorio mostra as duas partes separadas
 int spore_wait_current(void);
 
-// microbiota inicial do intestino (spec §8.2.5, Task 10): 6 menos as cargas de
-// Reserva gastas no caso e um a cada 3 tiros errados, com piso de 2
+// microbiota inicial do intestino (spec §8.2.5, Task 10): 6 menos um a cada 3
+// tiros errados no caso, com piso de 2
 #define MICROBIOTA_START_MAX 6
 #define MICROBIOTA_START_MIN 2
-int microbiota_start(int reserve_spent, int wrong_shots);
+int microbiota_start(int wrong_shots);
 
 // centro do segmento k (1 a hypha_len) da hifa do bolor (#229)
 void hypha_segment(int index, int k, float* x, float* y);
@@ -874,7 +846,7 @@ void puzzle_counters_restore(void);
 
 // falas de uma linha (barks): o gameplay emite sem Allegro, a ui consome (3.0)
 typedef enum { BARK_NONE, BARK_WRONG_WEAPON, BARK_LOW_VITALS, BARK_ENDOTOXIN, BARK_ROOM_LOCKED,
-               BARK_ROOM_CLEARED, BARK_RESISTANT, BARK_BIOFILM, BARK_NO_EFFECT, BARK_ITEM,
+               BARK_ROOM_CLEARED, BARK_BIOFILM, BARK_NO_EFFECT, BARK_ITEM,
                BARK_BOSS_PHASE, BARK_ALLY_HIT, BARK_HYPNOZOITE_LEFT, BARK_CHRONIC, BARK_TB_STOPPED,
                BARK_COMBO, BARK_CARD, BARK_COUNT } BarkId;
 // a conversa espera a saida do combate: toca fora da sala travada ou na transicao

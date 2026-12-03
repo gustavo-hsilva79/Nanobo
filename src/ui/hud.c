@@ -326,8 +326,6 @@ static ALLEGRO_BITMAP* weapon_icon(Laser laser)
     {
     case LASER_GRAM_POSITIVE:
         return rupture_icon;
-    case LASER_RESERVE:
-        return reserve_icon;
     case LASER_NEUTRALIZE:
         return antibody_icon;
     case LASER_LYSE:
@@ -380,7 +378,6 @@ static const char* weapon_title(Laser laser)
     case LASER_COMBINED:
         return "<wS:Tratamento combinado>";
     case LASER_GRAM_NEGATIVE:
-    case LASER_RESERVE:
     default:
         return "<wD:Dissolução>";
     }
@@ -398,8 +395,7 @@ static const char* boss_weapon_label(Laser laser)
     return label;
 }
 
-// nome da arma e o que ela atinge, na cor dela (<wX:...>); a Reserva monta o
-// proprio texto com as cargas no draw_hud
+// nome da arma e o que ela atinge, na cor dela (<wX:...>)
 static const char* weapon_label(Laser laser)
 {
     switch (laser)
@@ -426,7 +422,6 @@ static const char* weapon_label(Laser laser)
     case LASER_COMBINED:
         return "<wS:Tratamento combinado> · bacilo de Koch";
     case LASER_GRAM_NEGATIVE:
-    case LASER_RESERVE:
     default:
         return "<wD:Dissolução> · membrana";
     }
@@ -802,7 +797,6 @@ void draw_hud()
     char timer_text[16];
     const char* state_text;
     const char* module_name;
-    char reserve_text[40];
     char combo_text[24];
     char pulse_text[64];
     ALLEGRO_BITMAP* laser_icon;
@@ -983,23 +977,10 @@ void draw_hud()
     }
 
     // o HUD diz a arma pelo nome e o que ela atinge (#199, #243); com um chefe
-    // em luta o alvo e o chefe, e a Reserva (que nao mira chefe) fica de fora
+    // em luta o alvo e o chefe
     laser_icon = weapon_icon(player.laser);
-    module_name = boss_active() && player.laser != LASER_RESERVE
+    module_name = boss_active()
         ? boss_weapon_label(player.laser) : weapon_label(player.laser);
-
-    // Reserva: nome com as cargas e a palavra de estado quando acabam (#216)
-    if (player.laser == LASER_RESERVE)
-    {
-        snprintf(reserve_text, sizeof(reserve_text), "<wS:Reserva> %d/%d · resistente",
-            reserve_charges_left(), RESERVE_CHARGES);
-        module_name = reserve_text;
-
-        if (reserve_charges_left() <= 0 && defense_state() != 1)
-        {
-            state_text = "esgotada";
-        }
-    }
 
     x_word = SCREEN_W - HUD_MARGIN - ui_text_width(state_text);
     x_bar = x_word - 12 - UI_BAR_W;
@@ -1185,15 +1166,7 @@ void draw_wheel(const Laser slots[WHEEL_SLOTS], int highlight)
         const char* line = wheel_mechanism_text(picked);
         char state[32];
 
-        if (picked == LASER_RESERVE)
-        {
-            snprintf(state, sizeof(state), "reserva %d de %d",
-                reserve_charges_left(), RESERVE_CHARGES);
-        }
-        else
-        {
-            snprintf(state, sizeof(state), "%s", attack_ready() ? "pronto" : "recarga");
-        }
+        snprintf(state, sizeof(state), "%s", attack_ready() ? "pronto" : "recarga");
 
         if (line != NULL && wheel_hint_visible(picked))
         {

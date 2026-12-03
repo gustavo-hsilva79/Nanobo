@@ -551,15 +551,15 @@ static const DialogEntry diary_entries[CARD_COUNT] =
     },
     [CARD_RESISTANCE] =
     {
-        "Resistência e Reserva", 4,
+        "Resistência", 3,
         {
             {
-                "Errei... anotado! Dei uma dose e demorei para dar a outra.",
-                "Esta bactéria {resistiu}: o mesmo antibiótico não age",
-                "mais nela nem nas filhas dela."
+                "Anotado! Uma bactéria pode {resistir} ao antibiótico:",
+                "o mesmo remédio não age mais nela",
+                "nem nas filhas dela."
             },
             {
-                "Regra do jogo: duas doses, a segunda em até 6 segundos.",
+                "Regra do jogo: duas doses do antibiótico certo.",
                 "Na vida real, um tratamento mal feito faz {seleção}:",
                 "morrem as sensíveis e sobram as que já resistiam."
             },
@@ -567,11 +567,6 @@ static const DialogEntry diary_entries[CARD_COUNT] =
                 "As sobreviventes se multiplicam e passam a resistência",
                 "para as filhas. Com antibiótico de verdade, a regra é:",
                 "{siga a prescrição até o fim}."
-            },
-            {
-                "A {Reserva} age na resistente, mas tem 2 cargas por fase.",
-                "Até ela pode deixar de funcionar se for usada à toa.",
-                "Vou guardar para quando precisar."
             }
         },
         true
@@ -1371,9 +1366,9 @@ void draw_marked_text_aligned(float x, float y, ALLEGRO_COLOR base, int flags, c
 const char* seal_label(int k)
 {
     static const char* bacteria_seals[SEAL_COUNT] = {
-        "sem resistência",
+        "nenhum erro de arma",
         "nenhuma célula perdida",
-        "<wS:Reserva> intacta"
+        "tudo lido antes do tiro"
     };
     static const char* virus_seals[SEAL_COUNT] = {
         "nenhuma célula rompida",

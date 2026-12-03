@@ -179,8 +179,8 @@ static const CodexEntry codex_entries[] =
     {
       { "Bacilo de Koch multirresistente no pulmão e no linfonodo. É o mesmo bacilo, em tom mais escuro no jogo.",
         "BAAR; a resistência veio de tratamento irregular. As drogas comuns da TB não o eliminam no jogo.",
-        "Pede 6 doses seguidas: pausa longa o torna resistente. Só a Reserva o elimina, e ela é limitada.",
-        "Tratamento irregular gera MDR. Adesão até o fim é a melhor prevenção, e só a Reserva o elimina." } },
+        "Pede 6 doses do tratamento combinado, em vez das 4 do bacilo comum.",
+        "Tratamento irregular gera MDR. Adesão até o fim é a melhor prevenção." } },
     // fichas de conceito da TB e do Chagas (spec de conteudo, §4)
     {
       { "No Ziehl-Neelsen fica vermelha; o resto fica azul. BAAR quer dizer álcool-ácido-resistente.",
@@ -190,8 +190,8 @@ static const CodexEntry codex_entries[] =
     {
       { "Multirresistente: sobrevive aos remédios comuns da TB. Adesão é tomar as doses no ritmo prescrito até o fim.",
         "Nasce de tratamento irregular, com doses atrasadas ou paradas. O esquema dura no mínimo 6 meses e é gratuito no SUS.",
-        "Pede 6 doses seguidas; a pausa longa o torna resistente. É a mesma lição de qualquer antibiótico.",
-        "Adesão até o fim evita a MDR. Só a Reserva o elimina no jogo; na vida real, o caso pede avaliação médica." } },
+        "Pede 6 doses seguidas do combinado. A adesão é a mesma lição de qualquer antibiótico.",
+        "Adesão até o fim evita a MDR. Na vida real, o caso pede avaliação médica." } },
     {
       { "Inchaço de uma pálpebra, na porta de entrada do Chagas. É unilateral e marca a fase aguda.",
         "Não é o parasita: é a inflamação da mucosa invadida. O edema palpebral aparece onde o T. cruzi entrou.",
@@ -303,8 +303,6 @@ const char* codex_weapon_text(Laser laser)
         return "Regra do jogo: quebra a parede Gram+. Inspirada na penicilina.";
     case LASER_GRAM_NEGATIVE:
         return "Regra do jogo: age na membrana Gram-. Inspirada nas polimixinas.";
-    case LASER_RESERVE:
-        return "Regra do jogo: mata a resistente. Como os antibióticos de reserva.";
     case LASER_NEUTRALIZE:
         return "Regra do jogo: prende o vírus livre. Inspirada nos anticorpos.";
     case LASER_LYSE:

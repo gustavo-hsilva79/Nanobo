@@ -879,6 +879,14 @@ static int collect_agents(const char** names, int max)
     return found;
 }
 
+// aba Armas: 11 linhas, na ordem do Laser, sem a Reserva, que saiu do jogo (03/12)
+#define CODEX_WEAPON_ROWS 11
+
+static Laser codex_weapon_at(int row)
+{
+    return row < (int)LASER_RESERVE ? (Laser)row : (Laser)(row + 1);
+}
+
 static int codex_list_count(void)
 {
     const char* names[CODEX_LIST_MAX];
@@ -890,7 +898,7 @@ static int codex_list_count(void)
 
     if (codex_tab_index == 1)
     {
-        return 12;
+        return CODEX_WEAPON_ROWS;
     }
 
     return codex_conversation_count();
@@ -1474,6 +1482,7 @@ static void draw_codex_agents(void)
 static void draw_codex_weapons(void)
 {
     int selected = codex_row[1];
+    Laser picked;
     int top;
     int row;
     float right_x = (float)CODEX_RIGHT_X;
@@ -1489,30 +1498,32 @@ static void draw_codex_weapons(void)
         selected = 0;
     }
 
-    if (selected > 11)
+    if (selected > CODEX_WEAPON_ROWS - 1)
     {
-        selected = 11;
+        selected = CODEX_WEAPON_ROWS - 1;
     }
 
+    picked = codex_weapon_at(selected);
     top = selected - (CODEX_VISIBLE_ROWS - 1);
     top = top < 0 ? 0 : top;
 
-    for (row = 0; row < CODEX_VISIBLE_ROWS && top + row < 12; row++)
+    for (row = 0; row < CODEX_VISIBLE_ROWS && top + row < CODEX_WEAPON_ROWS; row++)
     {
         int index = top + row;
+        Laser laser = codex_weapon_at(index);
 
         // so a arma que o caso ja entregou mostra o nome (02/12)
         snprintf(label, sizeof(label), "%s",
-            laser_obtained((Laser)index) ? laser_name((Laser)index) : "???");
+            laser_obtained(laser) ? laser_name(laser) : "???");
         codex_list_row((float)CODEX_PANEL_X + 16.0f,
             (float)CODEX_PANEL_Y + 20.0f + (float)row * (float)CODEX_ROW_STEP,
             388.0f, label, index == selected);
     }
 
     ui_text(UI_AMBER, right_x + 24.0f, (float)CODEX_PANEL_Y + 28.0f, 0,
-        laser_obtained((Laser)selected) ? laser_name((Laser)selected) : "???");
+        laser_obtained(picked) ? laser_name(picked) : "???");
 
-    text = laser_obtained((Laser)selected) ? codex_weapon_text((Laser)selected) : NULL;
+    text = laser_obtained(picked) ? codex_weapon_text(picked) : NULL;
 
     if (text == NULL)
     {
@@ -2237,7 +2248,7 @@ void draw_pause()
     static const char* goals[][3] = {
         {
             "Elimine as bactérias do sangue do Léo e derrote o chefe.",
-            "<p:Gram+>: <wR:Ruptura>. <r:Gram->: <wD:Dissolução>. Resistente: <wS:Reserva>.",
+            "<p:Gram+>: <wR:Ruptura>. <r:Gram->: <wD:Dissolução>.",
             "Leia antes de disparar. Ler todos vale <g:+15 pontos>."
         },
         {
@@ -2363,7 +2374,7 @@ static void draw_howto_icon(float x, float y)
         row_y = y + 8.0f;
         ui_bitmap(rupture_icon, x, row_y, 0);
         ui_bitmap(dissolution_icon, x + 32.0f, row_y, 0);
-        ui_bitmap(reserve_icon, x + 64.0f, row_y, 0);
+        ui_bitmap(scalpel_icon, x + 64.0f, row_y, 0);
         row_y = y + 56.0f;
         ui_bitmap(antibody_icon, x, row_y, 0);
         ui_bitmap(lyse_icon, x + 32.0f, row_y, 0);
@@ -2494,8 +2505,7 @@ void draw_howto()
 // com os numeros da partida, sem os codigos internos dos objetivos (#223)
 static void results_report_line(int row, char* line, size_t size)
 {
-    int neutralized = threats_neutralized() - progress.resistants_isolated;
-    int reserve_spent = progress.reserve_on_resistant + progress.reserve_on_common;
+    int neutralized = threats_neutralized();
 
     line[0] = '\0';
 
@@ -2609,16 +2619,15 @@ static void results_report_line(int row, char* line, size_t size)
                     progress.cell_attacks);
             }
         }
-        // TB: a Reserva do órgão e o MDR tratado ou resistente
+        // TB: os bacilos tratados até o fim e o MDR tratado
         else if (row == 3)
         {
-            snprintf(line, size, "<wS:Reserva>: %d cargas gastas",
-                progress.reserve_on_resistant + progress.reserve_on_common);
+            snprintf(line, size, "tratei %d bacilos até o fim",
+                progress.treatments_completed);
         }
         else
         {
-            snprintf(line, size, "MDR: %d tratados, %d resistentes",
-                progress.mdr_treated, progress.mdr_resistant);
+            snprintf(line, size, "MDR: %d tratados", progress.mdr_treated);
         }
 
         return;
@@ -2631,11 +2640,7 @@ static void results_report_line(int row, char* line, size_t size)
     }
     else if (row == 1)
     {
-        // nenhuma resistencia nao e perda: o zero fica sem o coral
-        snprintf(line, size, progress.resistances > 0
-                ? "tratei %d até o fim; <x:%d resistiram>"
-                : "tratei %d até o fim; %d resistiram",
-            progress.treatments_completed, progress.resistances);
+        snprintf(line, size, "tratei %d bactérias até o fim", progress.treatments_completed);
     }
     else if (row == 2)
     {
@@ -2651,20 +2656,14 @@ static void results_report_line(int row, char* line, size_t size)
     }
     else if (row == 3)
     {
-        // sem Reserva a equipe isolou as resistentes: diz quantas e o custo (D1)
-        if (progress.resistants_isolated > 0)
+        // selo "tudo lido antes do tiro" (03/12): o tiro sem leitura completa
+        if (progress.unread_hits == 0)
         {
-            snprintf(line, size, "<wS:Reserva> acabou: <x:isolei %d (-15 vitais cada)>",
-                progress.resistants_isolated);
-        }
-        else if (reserve_spent == 0)
-        {
-            snprintf(line, size, "guardei a <wS:Reserva>: nenhuma carga gasta");
+            snprintf(line, size, "li cada ameaça antes do tiro");
         }
         else
         {
-            snprintf(line, size, "<wS:Reserva>: %d na resistente, %d na comum",
-                progress.reserve_on_resistant, progress.reserve_on_common);
+            snprintf(line, size, "<x:%d tiros sem leitura completa>", progress.unread_hits);
         }
     }
     else

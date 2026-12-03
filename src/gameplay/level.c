@@ -1550,8 +1550,6 @@ bool level_room_visited(int room)
     return room_state[room].visited;
 }
 
-static bool room_only_resistant(int room);
-static void isolate_resistants(int room);
 static void contain_room(int room);
 
 void level_set_puzzle_solved(int room)
@@ -1565,19 +1563,7 @@ void level_set_puzzle_solved(int room)
 
     if (room == current_room && room_state[room].locked)
     {
-        bool isolated = room_only_resistant(room);
-
-        if (isolated)
-        {
-            isolate_resistants(room);
-        }
-
         contain_room(room);
-
-        if (isolated)
-        {
-            show_feedback("a equipe isolou as resistentes: <x:-15 vitais cada>");
-        }
     }
 }
 
@@ -1595,15 +1581,11 @@ void level_contain_room(int room)
 }
 
 // ameaca que conta para a trava: a escondida com relogio conta, a dormente sem
-// relogio nao (spec §5.1); celula e aliado nunca contam. Devolve se a sala esta
-// limpa e, por referencia, se so sobraram resistentes sem Reserva.
-static bool room_clear_state(int room, bool* only_resistant_out)
+// relogio nao (spec §5.1); celula e aliado nunca contam; devolve se esta limpa
+static bool room_clear(int room)
 {
     int found = 0;
-    bool only_resistant = true;
     int i;
-
-    *only_resistant_out = false;
 
     if (room_index(room) == -1)
     {
@@ -1619,11 +1601,6 @@ static bool room_clear_state(int room, bool* only_resistant_out)
         }
 
         found = found + 1;
-
-        if (!species_is_bacterium(agents[i].species) || !agents[i].resistant)
-        {
-            only_resistant = false;
-        }
     }
 
     for (i = 0; i < MAX_ENEMY_SHOTS; i++)
@@ -1633,55 +1610,10 @@ static bool room_clear_state(int room, bool* only_resistant_out)
             && level_room_at(enemy_shots[i].x, enemy_shots[i].y) == room)
         {
             found = found + 1;
-            only_resistant = false;
         }
     }
 
-    if (found == 0)
-    {
-        return true;
-    }
-
-    // so resistentes e a Reserva acabou: a equipe isola, como no D1
-    *only_resistant_out = only_resistant && reserve_charges_left() == 0;
-    return *only_resistant_out;
-}
-
-static bool room_clear(int room)
-{
-    bool only_resistant;
-
-    return room_clear_state(room, &only_resistant);
-}
-
-static bool room_only_resistant(int room)
-{
-    bool only_resistant;
-
-    room_clear_state(room, &only_resistant);
-    return only_resistant;
-}
-
-// a equipe isola as resistentes da sala: cada uma sai de cena e custa vitais
-static void isolate_resistants(int room)
-{
-    int i;
-
-    (void)room;
-
-    for (i = 0; i < agents_total(); i++)
-    {
-        if (!agents[i].active || agents[i].species == SPECIES_CELL || agents[i].ally
-            || agents[i].stage == STAGE_DORMANT)
-        {
-            continue;
-        }
-
-        agents[i].active = false;
-        progress.resistants_isolated = progress.resistants_isolated + 1;
-        patient_vitals = fmaxf(patient_vitals - RESISTANT_ISOLATION_VITALS, 0.0f);
-    }
-
+    return found == 0;
 }
 
 // a sala cai contida e as portas abrem; a saida X so abre na sala que tem uma
@@ -1844,19 +1776,7 @@ static void enter_room(int room)
     {
         if (room_clear(room))
         {
-            bool isolated = room_only_resistant(room);
-
-            if (isolated)
-            {
-                isolate_resistants(room);
-            }
-
             contain_room(room);
-
-            if (isolated)
-            {
-                show_feedback("a equipe isolou as resistentes: <x:-15 vitais cada>");
-            }
         }
         else
         {
@@ -2373,19 +2293,7 @@ void level_update(float dt)
     if (room_state[current_room].locked && rooms[current_room].type == ROOM_COMBAT
         && room_clear(current_room))
     {
-        bool isolated = room_only_resistant(current_room);
-
-        if (isolated)
-        {
-            isolate_resistants(current_room);
-        }
-
         contain_room(current_room);
-
-        if (isolated)
-        {
-            show_feedback("a equipe isolou as resistentes: <x:-15 vitais cada>");
-        }
     }
 
     // cruzou a borda por uma porta aberta: a tela desliza para a sala vizinha
