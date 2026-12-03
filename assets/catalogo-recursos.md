@@ -149,8 +149,8 @@ Os scripts ficam fora do repositório, em `../Nanobo-testes/`:
 - tiles do Léo: `gerar_tiles_leo.lua`;
 - chefes e espécies do Léo: `gerar_chefes_leo.lua`;
 - adereços do Léo: `gerar_aderecos_leo.lua`;
-- retratos: `gerar_retratos.lua`;
-- tiles, espécies e chefes dos casos 2–4: `gerar_tiles_casos.lua`, `gerar_casos_sprites.lua` e `gerar_retratos_casos.lua`;
+- retratos (os 6 de diálogo, desde 03/12): `gerar_retratos_v2.lua`; os antigos `gerar_retratos.lua` e `gerar_retratos_casos.lua` ficam como histórico;
+- tiles, espécies e chefes dos casos 2–4: `gerar_tiles_casos.lua` e `gerar_casos_sprites.lua`;
 - fonte de bitmap: `gerar_fonte.py`;
 - música e efeitos: `sintetizar_musica.py`; efeitos antigos: `gerar_audio.py`.
 
