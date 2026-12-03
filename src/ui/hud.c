@@ -480,21 +480,34 @@ static void draw_minimap(void)
 #define STATION_BTN_Y 200.0f
 #define STATION_BTN_GAP 10.0f
 
-static const char* station_labels[2][4] =
+// reagentes do Gram por indice: a tela os mostra embaralhados (03/12), com o
+// numero da posicao na frente
+static const char* gram_reagent_names[4] =
 {
-    {
-        "1 Cristal violeta",
-        "2 Iodo",
-        "3 Álcool (segure)",
-        "4 Safranina"
-    },
-    {
-        "1 Carbolfucsina",
-        "2 Calor",
-        "3 Álcool-ácido (segure)",
-        "4 Azul de metileno"
-    }
+    "Cristal violeta",
+    "Iodo",
+    "Álcool (segure)",
+    "Safranina"
 };
+
+static const char* zn_station_labels[4] =
+{
+    "1 Carbolfucsina",
+    "2 Calor",
+    "3 Álcool-ácido (segure)",
+    "4 Azul de metileno"
+};
+
+// placa de agar do antibiograma (03/12): o tapete de bacteria cobre a placa e
+// o halo em volta do disco e o agar limpo, onde o remedio impediu o crescimento
+#define PLATE_CX (STATION_PANEL_X + 134.0f)
+#define PLATE_CY (STATION_PANEL_Y + 190.0f)
+#define PLATE_R 110.0f
+#define PLATE_DISC_R 16.0f
+#define PLATE_DISC_DIST 60.0f
+#define PLATE_BTN_X (STATION_PANEL_X + 296.0f)
+#define PLATE_BTN_Y (STATION_PANEL_Y + 130.0f)
+#define PLATE_BTN_W 320.0f
 
 static void station_button(int i, float* x, float* y, float* w, float* h)
 {
@@ -504,18 +517,35 @@ static void station_button(int i, float* x, float* y, float* w, float* h)
     *h = STATION_BTN_H;
 }
 
+// botao do disco na legenda da placa: a tecla e o remedio de cada posicao
+static void plate_button(int i, float* x, float* y, float* w, float* h)
+{
+    *x = PLATE_BTN_X;
+    *y = PLATE_BTN_Y + (float)i * (STATION_BTN_H + STATION_BTN_GAP);
+    *w = PLATE_BTN_W;
+    *h = STATION_BTN_H;
+}
+
 static int station_overlay_hit(float lx, float ly)
 {
     int i;
+    bool plate = station_plate_stage();
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < (plate ? ANTIBIOGRAM_DISCS : 4); i++)
     {
         float x;
         float y;
         float w;
         float h;
 
-        station_button(i, &x, &y, &w, &h);
+        if (plate)
+        {
+            plate_button(i, &x, &y, &w, &h);
+        }
+        else
+        {
+            station_button(i, &x, &y, &w, &h);
+        }
 
         if (lx >= x && lx < x + w && ly >= y && ly < y + h)
         {
@@ -543,15 +573,10 @@ bool station_overlay_click(int button, float lx, float ly)
 
     hit = station_overlay_hit(lx, ly);
 
-    if (hit == 2)
-    {
-        station_hold_decolor(true);
-        return true;
-    }
-
+    // o botao segue a posicao, como a tecla: o do alcool segura (03/12)
     if (hit >= 0)
     {
-        station_press(hit);
+        station_key_down(hit);
         return true;
     }
 
@@ -572,6 +597,72 @@ void station_overlay_release(void)
     }
 }
 
+// etapa 3 do antibiograma: a placa da amostra com os 3 discos e a legenda
+static void draw_plate_overlay(void)
+{
+    int plate = station_plate_index();
+    const char* name = station_plate_sample_name();
+    char line[48];
+    int i;
+    float x;
+    float y;
+    float w;
+    float h;
+
+    draw_panel(STATION_PANEL_X, STATION_PANEL_Y, STATION_PANEL_W, STATION_PANEL_H,
+        UI_PANEL, UI_FRAME);
+    ui_text(UI_WARM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 16.0f, 0, "Antibiograma");
+    ui_text(UI_DIM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 42.0f, 0,
+        name != NULL ? name : "");
+
+    // marcador das 2 placas, no canto do titulo
+    for (i = 0; i < ANTIBIOGRAM_SAMPLES; i++)
+    {
+        float dx = STATION_PANEL_X + STATION_PANEL_W - 24.0f
+            - (float)(ANTIBIOGRAM_SAMPLES - i) * 24.0f;
+        ALLEGRO_COLOR color = i < plate ? UI_GREEN : (i == plate ? UI_AMBER : UI_SLOT);
+
+        al_draw_filled_rectangle(dx, STATION_PANEL_Y + 18.0f, dx + 16.0f,
+            STATION_PANEL_Y + 34.0f, color);
+    }
+
+    al_draw_filled_circle(PLATE_CX, PLATE_CY, PLATE_R + 6.0f, UI_FRAME);
+    al_draw_filled_circle(PLATE_CX, PLATE_CY, PLATE_R, al_map_rgb(196, 172, 104));
+
+    for (i = 0; i < ANTIBIOGRAM_DISCS; i++)
+    {
+        float angle = -1.5707963f + (float)i * 2.0943951f;
+        float dx = PLATE_CX + cosf(angle) * PLATE_DISC_DIST;
+        float dy = PLATE_CY + sinf(angle) * PLATE_DISC_DIST;
+        float halo = station_plate_halo(i) * (float)UI_SCALE;
+
+        snprintf(line, sizeof(line), "%d", i + 1);
+        al_draw_filled_circle(dx, dy, PLATE_DISC_R + halo, al_map_rgb(96, 84, 58));
+        al_draw_filled_circle(dx, dy, PLATE_DISC_R, al_map_rgb(236, 232, 220));
+        al_draw_circle(dx, dy, PLATE_DISC_R, UI_FRAME, 1.0f);
+        ui_text(UI_INK, dx, dy - 8.0f, ALLEGRO_ALIGN_CENTRE, line);
+    }
+
+    snprintf(line, sizeof(line), "placa %d de %d", plate + 1, ANTIBIOGRAM_SAMPLES);
+    ui_text(UI_TEXT, PLATE_BTN_X, STATION_PANEL_Y + 96.0f, 0, line);
+
+    for (i = 0; i < ANTIBIOGRAM_DISCS; i++)
+    {
+        int disc = station_plate_disc(i);
+
+        plate_button(i, &x, &y, &w, &h);
+        draw_panel(x, y, w, h, UI_PANEL, UI_FRAME);
+        snprintf(line, sizeof(line), "%d %s", i + 1,
+            disc >= 0 ? laser_name((Laser)disc) : "");
+        ui_text(UI_TEXT, x + 12.0f, y + 13.0f, 0, line);
+    }
+
+    ui_text(UI_DIM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 316.0f, 0,
+        "halo grande: o remédio age");
+    ui_text(UI_DIM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 360.0f, 0,
+        "1 a 3 escolhem o disco · E fecha");
+}
+
 static void draw_station_overlay(void)
 {
     bool zn;
@@ -584,6 +675,12 @@ static void draw_station_overlay(void)
 
     if (!station_active())
     {
+        return;
+    }
+
+    if (station_plate_stage())
+    {
+        draw_plate_overlay();
         return;
     }
 
@@ -609,15 +706,31 @@ static void draw_station_overlay(void)
 
     for (i = 0; i < 4; i++)
     {
+        int reagent = station_slot_reagent(i);
+        char label[48];
+
         station_button(i, &x, &y, &w, &h);
 
-        draw_panel(x, y, w, h, i == step ? UI_SLOT : UI_PANEL,
-            i == step ? UI_AMBER : UI_FRAME);
-        ui_text(i <= step ? UI_TEXT : UI_DIM, x + 12.0f, y + 13.0f, 0,
-            station_labels[zn ? 1 : 0][i]);
+        if (zn)
+        {
+            draw_panel(x, y, w, h, i == step ? UI_SLOT : UI_PANEL,
+                i == step ? UI_AMBER : UI_FRAME);
+            ui_text(i <= step ? UI_TEXT : UI_DIM, x + 12.0f, y + 13.0f, 0,
+                zn_station_labels[i]);
+        }
+        else
+        {
+            // no Gram a tela nao aponta o proximo: so marca o que ja foi
+            bool done = reagent >= 0 && reagent < step;
+
+            snprintf(label, sizeof(label), "%d %s", i + 1,
+                reagent >= 0 ? gram_reagent_names[reagent] : "");
+            draw_panel(x, y, w, h, done ? UI_SLOT : UI_PANEL, done ? UI_GREEN : UI_FRAME);
+            ui_text(done ? UI_GREEN : UI_TEXT, x + 12.0f, y + 13.0f, 0, label);
+        }
 
         // barra do alcool segurado dentro do botao do passo
-        if (i == 2 && step == 2)
+        if (reagent == 2 && step == 2 && (zn || station_hold_progress() > 0.0f))
         {
             float fill = station_hold_progress();
             float bx = x + w - 128.0f;
@@ -630,7 +743,7 @@ static void draw_station_overlay(void)
     }
 
     ui_text(UI_DIM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 292.0f, 0,
-        "siga a ordem dos reagentes");
+        zn ? "siga a ordem dos reagentes" : "a ordem da coloração está no fichário");
 
     if (station_overdone())
     {

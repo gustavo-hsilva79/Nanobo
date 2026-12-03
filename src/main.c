@@ -2262,23 +2262,14 @@ void handle_key_down(int key)
         }
     }
 
-    // estacao de coloracao aberta (Task 9): 1 a 4 escolhem o reagente, o 3
-    // segura o alcool, e E ou ESC fecham sem sair da fase
+    // estacao de coloracao aberta (Task 9): 1 a 4 escolhem o reagente da
+    // posicao mostrada (o do alcool segura) ou o disco da placa do antibiograma
+    // (03/12), e E ou ESC fecham sem sair da fase
     if (station_active())
     {
         if (key >= ALLEGRO_KEY_1 && key <= ALLEGRO_KEY_4)
         {
-            int reagent = key - ALLEGRO_KEY_1;
-
-            if (reagent == 2)
-            {
-                station_hold_decolor(true);
-            }
-            else
-            {
-                station_press(reagent);
-            }
-
+            station_key_down(key - ALLEGRO_KEY_1);
             return;
         }
 
@@ -2457,10 +2448,11 @@ void handle_key_up(int key)
         key_right = false;
     }
 
-    // soltou o 3 com a estacao aberta: fecha a contagem do alcool (Task 9)
-    if (key == ALLEGRO_KEY_3 && station_active())
+    // soltou a tecla do alcool com a estacao aberta: fecha a contagem (Task 9);
+    // no Gram o alcool muda de posicao a cada abertura (03/12)
+    if (key >= ALLEGRO_KEY_1 && key <= ALLEGRO_KEY_4 && station_active())
     {
-        station_hold_decolor(false);
+        station_key_up(key - ALLEGRO_KEY_1);
     }
 
     // soltou o E na fase: a barra do interagivel irreversivel fecha (02/12)

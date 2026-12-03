@@ -1698,7 +1698,7 @@ static const char* puzzle_instruction(int puzzle)
     switch ((PuzzleKind)puzzle)
     {
         case PUZZLE_GRAM:
-            return "na estação: [E]; 1, 2, segure o 3 no álcool e o 4 conclui";
+            return "colha 2 amostras: leia duas bactérias da sala até o fim";
         case PUZZLE_ZN:
             return "na estação: [E]; 1, 2, segure o 3 e o 4 revela o BAAR";
         case PUZZLE_HIDDEN:
