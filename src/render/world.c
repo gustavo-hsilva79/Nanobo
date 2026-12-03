@@ -872,6 +872,28 @@ void draw_game()
                 }
             }
 
+            // o nanobo atravessa a celula: com o centro dele sobre ela, ela fica
+            // a 40% e o alfa sobe linear ate 100% a 12 px da borda (03/12)
+            if (agents[i].species == SPECIES_CELL)
+            {
+                float pdx = player.x - agents[i].x;
+                float pdy = player.y - agents[i].y;
+                float inner = agent_radius(i) + (float)PLAYER_RADIUS;
+                float over = sqrtf(pdx * pdx + pdy * pdy) - inner;
+                float alpha = 1.0f;
+
+                if (over <= 0.0f)
+                {
+                    alpha = 0.4f;
+                }
+                else if (over < 12.0f)
+                {
+                    alpha = 0.4f + 0.6f * over / 12.0f;
+                }
+
+                tint = al_map_rgba_f(alpha, alpha, alpha, alpha);
+            }
+
             // o MDR é o mesmo bacilo, em tom mais escuro (spec 01/12 §3)
             if (agents[i].species == SPECIES_MYCOBACTERIUM && agents[i].mdr)
             {

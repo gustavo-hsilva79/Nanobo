@@ -7018,8 +7018,8 @@ static void collide_boss_body(void)
 #define CELL_YIELD_STEP 2.0f
 #define MOLD_TOUCH_MARGIN 0.5f
 #define CELL_DRIFT_SPEED 10.0f
-#define CELL_FLEE_SPEED 30.0f
-#define CELL_FLEE_RANGE 90.0f
+#define CELL_FLEE_SPEED 45.0f
+#define CELL_FLEE_RANGE 130.0f
 #define CELL_HOME_RADIUS 48.0f
 #define CELL_MIN_GAP (2 * CELL_RADIUS + 2 * PLAYER_RADIUS + 8)
 #define CELL_TURN_MIN 2.0f
@@ -7032,11 +7032,8 @@ static void collide_boss_body(void)
 
 // nanobo preso contra a celula: depois de meio segundo empurrando ele desliza a
 // celula de lado, ate 32 px da casa; a celula fixa volta a 10 px/s (02/12)
-#define CELL_NUDGE_HOLD 0.5f
 #define CELL_NUDGE_SPEED 20.0f
 #define CELL_NUDGE_RADIUS 32.0f
-#define CELL_NUDGE_MIN_SPEED 10.0f
-#define CELL_NUDGE_DOT 0.35f
 #define CELL_RETURN_SPEED 10.0f
 
 // sobreposicao do nanobo com um corpo fixo (celula ou colonia de bolor); a
@@ -7055,7 +7052,8 @@ static bool player_hits_fixed_body(int index, float margin, float* nx, float* ny
         return false;
     }
 
-    if (agents[index].species != SPECIES_CELL && agents[index].species != SPECIES_MOLD)
+    // so a colonia de bolor e corpo fixo: o nanobo atravessa a celula (03/12)
+    if (agents[index].species != SPECIES_MOLD)
     {
         return false;
     }
@@ -7428,11 +7426,10 @@ static bool cell_can_slide(int index)
     return true;
 }
 
-// celula que deriva e foge: a Fase 1 e o endotelio que forra o vaso e as
-// celulas de 64 px sao os alvos da colonizacao do coco (#235)
+// celula que deriva e foge em todo orgao, o endotelio do sangue incluso (03/12)
 static bool cell_is_movable(int index)
 {
-    return phase_index != 0 && cell_can_slide(index);
+    return cell_can_slide(index);
 }
 
 // distancia do centro ao retangulo de solido mais perto, ate o teto da folga;
@@ -7895,82 +7892,6 @@ static void cell_return_home(int index, float dt)
 
     clamp_agent_to_room(&agents[index].x, &agents[index].y, agent_radius(index));
     push_out_of_solids(&agents[index].x, &agents[index].y, agent_radius(index));
-}
-
-// o nanobo preso contra uma celula saudavel por mais de CELL_NUDGE_HOLD a
-// empurra para o lado; enquanto ele continua encostado e apertando a celula
-// segue deslizando, e quando ele solta a celula fixa volta para casa (02/12)
-static void update_cell_nudge_state(float dir_x, float dir_y, float step_speed, float dt)
-{
-    float input_len = sqrtf(dir_x * dir_x + dir_y * dir_y);
-    int i;
-
-    for (i = 0; i < agents_count; i++)
-    {
-        float dx;
-        float dy;
-        float dist;
-        float reach;
-        float dot;
-        bool pressing;
-
-        if (!agents[i].active || agents[i].species != SPECIES_CELL
-            || !cell_can_slide(i))
-        {
-            agents[i].nudging = false;
-            agents[i].press_timer = 0.0f;
-            continue;
-        }
-
-        reach = (float)PLAYER_RADIUS + agent_radius(i);
-        dx = agents[i].x - player.x;
-        dy = agents[i].y - player.y;
-        dist = sqrtf(dx * dx + dy * dy);
-
-        if (dist < 0.001f)
-        {
-            dx = 1.0f;
-            dy = 0.0f;
-            dist = 1.0f;
-        }
-
-        if (input_len < 0.001f)
-        {
-            dot = 0.0f;
-        }
-        else
-        {
-            dot = (dir_x * dx + dir_y * dy) / (input_len * dist);
-        }
-
-        pressing = dist <= reach + 2.0f && dot > CELL_NUDGE_DOT;
-
-        if (!pressing)
-        {
-            agents[i].nudging = false;
-            agents[i].press_timer = 0.0f;
-            continue;
-        }
-
-        if (agents[i].nudging)
-        {
-            continue;
-        }
-
-        if (step_speed < CELL_NUDGE_MIN_SPEED)
-        {
-            agents[i].press_timer = agents[i].press_timer + dt;
-
-            if (agents[i].press_timer > CELL_NUDGE_HOLD)
-            {
-                agents[i].nudging = true;
-            }
-        }
-        else
-        {
-            agents[i].press_timer = 0.0f;
-        }
-    }
 }
 
 // a partida so anda no estado GAME; o mundo vem das constantes
@@ -10192,9 +10113,6 @@ void update_match(double dt)
         (dir_y != 0.0f ? PLAYER_ACCEL : PLAYER_DECEL) * (float)dt);
 
     // no biofilme o nanobo anda pela metade (#237)
-    float step_start_x = player.x;
-    float step_start_y = player.y;
-
     player.x = player.x + player.vx * player_slow_factor() * (float)dt;
     player.y = player.y + player.vy * player_slow_factor() * (float)dt;
 
@@ -10255,16 +10173,6 @@ void update_match(double dt)
     // rede de seguranca roda antes do level_update para um empurrao lateral nao
     // virar transicao de sala atraves da parede (QA de 01/12)
     push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
-
-    // preso contra uma celula saudavel: meio segundo apertando faz a celula
-    // deslizar de lado e abrir a passagem (spec de 02/12)
-    {
-        float moved_x = player.x - step_start_x;
-        float moved_y = player.y - step_start_y;
-        float moved = sqrtf(moved_x * moved_x + moved_y * moved_y);
-
-        update_cell_nudge_state(dir_x, dir_y, moved / (float)dt, (float)dt);
-    }
 
     level_keep_player_in_room();
     level_update((float)dt);
