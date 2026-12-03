@@ -1071,38 +1071,22 @@ void draw_hud()
 #define WHEEL_INFO_W 680.0f
 #define WHEEL_INFO_H 52.0f
 
-// nome da arma sozinho na fatia (o laser_name do screens.c e estatico de la)
+// largura livre do nome na fatia: o nome fica fora do anel, no lado da fatia
+// (wheel_name_at); a lateral livre vai do anel (mais 8 px) ate a borda, com 8 px
+// de folga, e e a mesma para as teclas 2 e 4 por a roda ser centrada
+#define WHEEL_NAME_MAX_W ((int)(WHEEL_CX - WHEEL_RADIUS - 16.0f))
+
+// nome longo; passa ao curto so se nao couber na lateral
 static const char* wheel_name(Laser laser)
 {
-    switch (laser)
+    const char* name = laser_name(laser);
+
+    if (ui_text_width(name) > WHEEL_NAME_MAX_W)
     {
-    case LASER_GRAM_POSITIVE:
-        return "Ruptura";
-    case LASER_GRAM_NEGATIVE:
-        return "Dissolução";
-    case LASER_RESERVE:
-        return "Reserva";
-    case LASER_NEUTRALIZE:
-        return "Neutralização";
-    case LASER_LYSE:
-        return "Ataque T";
-    case LASER_PERFORATE:
-        return "Perfuração";
-    case LASER_SCALPEL:
-        return "Bisturi";
-    case LASER_NARROW:
-        return "Espectro estreito";
-    case LASER_SCHIZONTICIDE:
-        return "Esquizonticida";
-    case LASER_RADICAL:
-        return "Cura radical";
-    case LASER_TRYPANOCIDE:
-        return "Tripanocida";
-    case LASER_COMBINED:
-        return "Combinado";
-    default:
-        return "";
+        return laser_short_name(laser);
     }
+
+    return name;
 }
 
 // posicao do nome da fatia: fora do anel, no lado da direcao dela

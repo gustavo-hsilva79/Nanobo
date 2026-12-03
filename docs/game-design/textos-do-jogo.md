@@ -1249,7 +1249,7 @@ Registro das telas de casos, opções, fichário, continuar e dos textos que pas
 | ID | Local | Texto | Caracteres | Origem |
 |---|---|---|---|---|
 | UI2-01 | cartão de CASOS e ficha, órgãos de cada caso | `sangue · vias aéreas · pulmão · intestino` · `malária` · `doença de Chagas` · `tuberculose` | 43 / 7 / 16 / 11 | 3.0, 30/11; `cases[]` e `case_organ_text` |
-| UI2-02 | fichário, aba Armas: nomes das armas novas | `Bisturi` · `Espectro estreito` · `Esquizonticida` · `Cura radical` · `Tripanocida` · `Combinado` | 7 / 17 / 15 / 12 / 11 / 9 | 3.0, 30/11; `laser_name` |
+| UI2-02 | fichário, aba Armas: nomes das armas novas | `Bisturi` · `Espectro estreito` · `Esquizonticida` · `Cura radical` · `Tripanocida` · `Tratamento combinado` | 7 / 17 / 15 / 12 / 11 / 20 | 3.0, 30/11; 02/12: o Combinado passa ao nome longo; `laser_name` (gameplay.c), o curto `Combinado` (9) só na roda se o longo não couber (`laser_short_name`) |
 | UI2-03 | menu, rodapé | `uma partida é um caso, do começo ao fim` · `[setas] trocam o caso · [enter] ou [esc] fecha` | 39 / 51 | 3.0, 30/11 |
 | UI2-04 | CASOS, cartões e rodapé | `CASOS` · `escolha o paciente` · `%d anos` · `melhor: %d` · `sem recorde ainda` · `vença os 3 casos` · `[setas] escolhem · [enter] abre a ficha · [esc] volta` · `os casos 1 a 3 estão abertos; o 4 abre com os três vencidos` · `abertura_%s` | 5 / 18 / 8 / 11 / 18 / 16 / 55 / 63 / 11 | 3.0, 30/11; `draw_cases` |
 | UI2-05 | OPÇÕES | `OPÇÕES` · `Música` · `Efeitos` · `Tela cheia` · `Tremor de tela` · `Velocidade do texto` · `%d%%` · `ligada` · `desligada` · `reduzido` · `lenta` · `normal` · `rápida` · `setas esquerda e direita ajustam · cima e baixo escolhem · [esc] volta e salva` | 6 / 6 / 7 / 10 / 14 / 19 / 4 / 6 / 9 / 8 / 5 / 6 / 6 / 75 | 3.0, 30/11; `draw_options` |
@@ -1497,6 +1497,8 @@ A roda complementa as teclas 1–4 e mostra, por fatia, o ícone, o nome e a tec
 | RD-14 | OPÇÕES, tempo na roda | `Tempo na roda` · `desacelerar` · `pausar` | 13 / 12 / 7 | 02/12; `draw_options` |
 | RD-15 | roda, estado da recarga abaixo do mecanismo | `reserva %d de %d` · `pronto` · `recarga` | 16 / 6 / 7 | 02/12; `draw_wheel` |
 | RD-16 | arquivo de opções (não desenhado) | `roda` · `roda_tempo` | 4 / 10 | 02/12; formato do arquivo em `options.c` |
+| RD-17 | roda, nome da fatia do Combinado (curto só se o longo passar de `WHEEL_NAME_MAX_W`) | `Tratamento combinado` · `Combinado` | 20 / 9 | 02/12; `wheel_name`, `laser_name`, `laser_short_name` |
+| RD-18 | aviso da tecla 4 ao pegar o item do órgão (tuberculose) | `[4] %s` | 4 | 02/12; `announce_organ_weapon`; na tuberculose sai `[4] Tratamento combinado` |
 
 ## Inventário e tecla E (02/12)
 

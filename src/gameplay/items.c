@@ -328,30 +328,6 @@ int spawn_pickup(PickupKind kind, float x, float y)
     return -1;
 }
 
-// nome da arma que o item do orgao libera: o aviso diz a tecla 4 e o nome
-static const char* organ_weapon_name(Laser laser)
-{
-    switch (laser)
-    {
-    case LASER_SCALPEL:
-        return "Bisturi";
-    case LASER_LYSE:
-        return "Ataque T";
-    case LASER_PERFORATE:
-        return "Perfuração";
-    case LASER_NARROW:
-        return "Espectro estreito";
-    case LASER_RADICAL:
-        return "Cura radical";
-    case LASER_TRYPANOCIDE:
-        return "Tripanocida";
-    case LASER_COMBINED:
-        return "Tratamento combinado";
-    default:
-        return "";
-    }
-}
-
 // fix 8 da revisao: a conversa do item (que existia sem dono) abre e o aviso
 // diz a tecla 4 e o nome da arma; o posto de G6PD usa o mesmo caminho
 static void announce_organ_weapon(void)
@@ -362,7 +338,7 @@ static void announce_organ_weapon(void)
         phases[items_organ].key);
     conversation_request(conversation_id);
     snprintf(item_toast, sizeof(item_toast), "[4] %s",
-        organ_weapon_name(phases[items_organ].item_laser));
+        laser_name(phases[items_organ].item_laser));
     show_feedback(item_toast);
 }
 

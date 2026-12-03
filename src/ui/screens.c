@@ -250,40 +250,6 @@ static ALLEGRO_COLOR rank_color(Rank rank)
     }
 }
 
-// nome de cada arma no fichario e nas telas
-static const char* laser_name(Laser laser)
-{
-    switch (laser)
-    {
-        case LASER_GRAM_POSITIVE:
-            return "Ruptura";
-        case LASER_GRAM_NEGATIVE:
-            return "Dissolução";
-        case LASER_RESERVE:
-            return "Reserva";
-        case LASER_NEUTRALIZE:
-            return "Neutralização";
-        case LASER_LYSE:
-            return "Ataque T";
-        case LASER_PERFORATE:
-            return "Perfuração";
-        case LASER_SCALPEL:
-            return "Bisturi";
-        case LASER_NARROW:
-            return "Espectro estreito";
-        case LASER_SCHIZONTICIDE:
-            return "Esquizonticida";
-        case LASER_RADICAL:
-            return "Cura radical";
-        case LASER_TRYPANOCIDE:
-            return "Tripanocida";
-        case LASER_COMBINED:
-            return "Combinado";
-        default:
-            return "";
-    }
-}
-
 // ---------------------------------------------------------------
 // menu inicial (3.0): logo, Nanobo animado e a coluna de botoes
 // ---------------------------------------------------------------

@@ -11333,6 +11333,51 @@ int wheel_next_slot(const Laser slots[WHEEL_SLOTS], int current, int step)
     return current;
 }
 
+// nome da arma, uma fonte so para a roda, o fichario e o aviso da tecla 4 (02/12)
+const char* laser_name(Laser laser)
+{
+    switch (laser)
+    {
+    case LASER_GRAM_POSITIVE:
+        return "Ruptura";
+    case LASER_GRAM_NEGATIVE:
+        return "Dissolução";
+    case LASER_RESERVE:
+        return "Reserva";
+    case LASER_NEUTRALIZE:
+        return "Neutralização";
+    case LASER_LYSE:
+        return "Ataque T";
+    case LASER_PERFORATE:
+        return "Perfuração";
+    case LASER_SCALPEL:
+        return "Bisturi";
+    case LASER_NARROW:
+        return "Espectro estreito";
+    case LASER_SCHIZONTICIDE:
+        return "Esquizonticida";
+    case LASER_RADICAL:
+        return "Cura radical";
+    case LASER_TRYPANOCIDE:
+        return "Tripanocida";
+    case LASER_COMBINED:
+        return "Tratamento combinado";
+    default:
+        return "";
+    }
+}
+
+// nome curto para quando o longo nao cabe: so o Combinado muda
+const char* laser_short_name(Laser laser)
+{
+    if (laser == LASER_COMBINED)
+    {
+        return "Combinado";
+    }
+
+    return laser_name(laser);
+}
+
 // uma linha do mecanismo por arma, ate 34 caracteres e sem alvo nenhum: nada de
 // Gram+, de especie, de celula ou de "funciona em"; so como a arma age (02/12)
 const char* wheel_mechanism_text(Laser laser)

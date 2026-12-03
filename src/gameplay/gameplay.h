@@ -440,6 +440,9 @@ int wheel_build_slots(const Laser* tools, int tool_count, bool organ_present,
 int wheel_slots_now(Laser out[WHEEL_SLOTS]);
 int wheel_next_slot(const Laser slots[WHEEL_SLOTS], int current, int step);
 const char* wheel_mechanism_text(Laser laser);
+// nome longo e curto da arma (o curto so difere no Combinado)
+const char* laser_name(Laser laser);
+const char* laser_short_name(Laser laser);
 void wheel_hint_record(Laser laser, bool correct);
 bool wheel_hint_visible(Laser laser);
 void wheel_observe(Laser current);
