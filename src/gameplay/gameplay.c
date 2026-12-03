@@ -126,10 +126,16 @@ static int phase_step = 0;
 static bool route_chosen = false;
 
 // o primeiro orgao do caso recebe o balanceamento de entrada (02/12): dano de
-// contato pela metade e divisao mais lenta
+// contato pela metade, divisao mais lenta e inimigos a 80% da velocidade
 static bool first_organ_of_case(void)
 {
     return phase_position(phase_index) == 1;
+}
+
+// fator de velocidade dos inimigos no primeiro orgao do caso (02/12)
+static float enemy_speed_factor(void)
+{
+    return first_organ_of_case() ? ENEMY_SPEED_FIRST_ORGAN : 1.0f;
 }
 
 // caso da partida: reset_match repete o ultimo escolhido (o Leo no comeco)
@@ -3835,6 +3841,8 @@ static float reach_entry_y;
 static int reach_target_count;
 static float reach_target_x[REACH_MAX_TARGETS];
 static float reach_target_y[REACH_MAX_TARGETS];
+// ancora de encontro: o proprio bicho do encontro pode nascer em cima dela
+static bool reach_target_anchor[REACH_MAX_TARGETS];
 static bool reach_base_ok[REACH_MAX_TARGETS];
 static bool reach_now_ok[REACH_MAX_TARGETS];
 static int reach_solid_count;
@@ -3964,6 +3972,71 @@ static void reach_flood(int start_row, int start_col)
     }
 }
 
+// a ancora coberta pelo corpo do proprio encontro vale pelo corpo: chega quem
+// consegue encostar nele, de fora (02/12)
+static bool reach_anchor_body_seen(int target)
+{
+    int i;
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        float gap;
+        float reach;
+        int row0;
+        int row1;
+        int col0;
+        int col1;
+        int row;
+        int col;
+
+        if (!agents[i].active || !reach_is_solid_species(agents[i].species))
+        {
+            continue;
+        }
+
+        gap = (float)PLAYER_RADIUS + agent_radius(i);
+
+        if (squared_distance(agents[i].x, agents[i].y, reach_target_x[target],
+            reach_target_y[target]) > gap * gap)
+        {
+            continue;
+        }
+
+        reach = gap + 24.0f;
+        col0 = (int)floorf((agents[i].x - reach - reach_ox) / (float)REACH_STEP);
+        col1 = (int)floorf((agents[i].x + reach - reach_ox) / (float)REACH_STEP);
+        row0 = (int)floorf((agents[i].y - reach - reach_oy) / (float)REACH_STEP);
+        row1 = (int)floorf((agents[i].y + reach - reach_oy) / (float)REACH_STEP);
+
+        for (row = row0; row <= row1; row++)
+        {
+            for (col = col0; col <= col1; col++)
+            {
+                float dx;
+                float dy;
+                float d2;
+
+                if (row < 0 || row >= REACH_ROWS || col < 0 || col >= REACH_COLS
+                    || !reach_seen[row][col])
+                {
+                    continue;
+                }
+
+                dx = reach_sample_x(col) - agents[i].x;
+                dy = reach_sample_y(row) - agents[i].y;
+                d2 = dx * dx + dy * dy;
+
+                if (d2 >= gap * gap && d2 <= reach * reach)
+                {
+                    return true;
+                }
+            }
+        }
+    }
+
+    return false;
+}
+
 // calcula reach_now_ok com os agentes parados atuais; false se o nanobo nem
 // tem onde ficar na porta de entrada
 static bool reach_eval(void)
@@ -3991,6 +4064,13 @@ static bool reach_eval(void)
 
         reach_now_ok[i] = reach_nearest(reach_target_x[i], reach_target_y[i],
             REACH_GOAL_WINDOW, &row, &col) && reach_seen[row][col] != 0;
+
+        // a ancora com o bicho do proprio encontro em cima vale pelo corpo:
+        // chega quem chega ao lado dele (02/12)
+        if (!reach_now_ok[i] && reach_target_anchor[i])
+        {
+            reach_now_ok[i] = reach_anchor_body_seen(i);
+        }
     }
 
     return true;
@@ -4016,6 +4096,7 @@ static bool reach_holds(void)
 
     return true;
 }
+
 
 // o circulo do nanobo encosta numa porta: conta como fechada (conservador)
 static bool reach_touches_door(const RoomDef* def, float x, float y, float r)
@@ -4058,8 +4139,10 @@ static bool reach_touches_door(const RoomDef* def, float x, float y, float r)
 }
 
 // prepara a checagem da sala (uma vez por entrada, so se ha agente parado):
-// chao, pontos de alcance e o que ja era alcancavel sem agente nenhum
-static void reach_begin(const RoomDef* def, float ox, float oy)
+// chao, pontos de alcance e o que ja era alcancavel sem agente nenhum. as
+// ancoras de encontro entram so no passe de reparo, depois de a sala estar
+// montada, para a colocacao normal nao mudar de comportamento (02/12)
+static void reach_begin(const RoomDef* def, float ox, float oy, bool with_anchors)
 {
     bool has_entry = false;
     int row;
@@ -4076,7 +4159,8 @@ static void reach_begin(const RoomDef* def, float ox, float oy)
         return;
     }
 
-    // alvos como o harness: a porta vira o ponto de dentro; P, H, S e B ficam
+    // alvos como o harness: a porta vira o ponto de dentro; P, H, S e B, as
+    // ancoras de encontro (1-9) e as de celula/aliado (c, a) ficam (02/12)
     for (row = 0; row < ROOM_ROWS && reach_target_count < REACH_MAX_TARGETS; row++)
     {
         for (col = 0; col < ROOM_COLS && reach_target_count < REACH_MAX_TARGETS; col++)
@@ -4084,6 +4168,7 @@ static void reach_begin(const RoomDef* def, float ox, float oy)
             char tile = def->grid[row][col];
             int tr = row;
             int tc = col;
+            bool anchor = tile == 'a' || tile == 'c' || (tile >= '1' && tile <= '9');
 
             if (tile == 'D')
             {
@@ -4111,13 +4196,16 @@ static void reach_begin(const RoomDef* def, float ox, float oy)
                     reach_entry_y = oy + (float)tr * (float)TILE + (float)TILE / 2.0f;
                 }
             }
-            else if (tile != 'P' && tile != 'H' && tile != 'S' && tile != 'B')
+            else if (tile != 'P' && tile != 'H' && tile != 'S' && tile != 'B'
+                && (!with_anchors || (tile != 'a' && tile != 'c'
+                    && (tile < '1' || tile > '9'))))
             {
                 continue;
             }
 
             reach_target_x[reach_target_count] = ox + (float)tc * (float)TILE + (float)TILE / 2.0f;
             reach_target_y[reach_target_count] = oy + (float)tr * (float)TILE + (float)TILE / 2.0f;
+            reach_target_anchor[reach_target_count] = anchor;
             reach_target_count = reach_target_count + 1;
         }
     }
@@ -4290,7 +4378,7 @@ bool room_stays_reachable(const float* xs, const float* ys, int count, float rad
     int room = level_current_room();
     int i;
 
-    reach_begin(level_room(room), level_room_origin_x(room), level_room_origin_y(room));
+    reach_begin(level_room(room), level_room_origin_x(room), level_room_origin_y(room), false);
 
     if (!reach_active)
     {
@@ -4412,7 +4500,7 @@ void place_room_agents(int room)
                 {
                     if (!reach_begun)
                     {
-                        reach_begin(def, ox, oy);
+                        reach_begin(def, ox, oy, false);
                         reach_begun = true;
                     }
 
@@ -4544,7 +4632,7 @@ void place_room_agents(int room)
             {
                 if (!reach_begun)
                 {
-                    reach_begin(def, ox, oy);
+                    reach_begin(def, ox, oy, false);
                     reach_begun = true;
                 }
 
@@ -8632,10 +8720,11 @@ static int nearest_cell(int index)
 }
 
 // alerta: o nanobo a ALERT_RANGE acorda o invasor; longe de LOSE_RANGE por
-// LOSE_TIME, ele volta a vagar (#235)
+// LOSE_TIME, ele volta a vagar (#235). ninguem acorda nos 2 s da entrada da
+// sala (02/12), que e o tempo de ler o mapa e o aviso
 static void update_alert(int index, float dist, float dt)
 {
-    if (match_time < AI_GRACE_TIME)
+    if (match_time < AI_GRACE_TIME || level_room_calm())
     {
         return;
     }
@@ -8736,9 +8825,10 @@ static float bacillus_ai(int index, float dx, float dy, float dist, float dt)
     if (a->attack_timer <= 0.0f)
     {
         // a primeira investida abre o card do flagelo (#235); a pista no chao
-        // mostra a direcao travada enquanto o aviso dura (02/12)
-        a->windup = WINDUP_TIME;
-        a->windup_total = WINDUP_TIME;
+        // mostra a direcao travada enquanto o aviso dura (02/12). o primeiro
+        // orgao do caso avisa por mais tempo (02/12)
+        a->windup = first_organ_of_case() ? WINDUP_FIRST_ORGAN : WINDUP_TIME;
+        a->windup_total = a->windup;
         if (a->species == SPECIES_GRAM_POSITIVE || a->species == SPECIES_GRAM_NEGATIVE)
         {
             queue_card(CARD_FLAGELLUM);
@@ -8838,7 +8928,9 @@ static int fire_enemy_shot(EnemyShotKind kind, float x, float y, float dx, float
             enemy_shots[i].y = y;
             enemy_shots[i].dx = dx;
             enemy_shots[i].dy = dy;
-            enemy_shots[i].speed = speed;
+
+            // tiro de inimigo tambem corre a 80% no primeiro orgao do caso (02/12)
+            enemy_shots[i].speed = speed * enemy_speed_factor();
             enemy_shots[i].damage = damage;
             enemy_shots[i].life = ENEMY_SHOT_LIFE;
             return i;
@@ -10166,6 +10258,10 @@ void update_match(double dt)
         {
             float step_x = (float)(agents[i].dx * move_speed * speed_factor * dt);
             float step_y = (float)(agents[i].dy * move_speed * speed_factor * dt);
+
+            // o primeiro orgao do caso corre a 80% (02/12)
+            step_x = step_x * enemy_speed_factor();
+            step_y = step_y * enemy_speed_factor();
 
             agents[i].x += step_x;
             agents[i].y += step_y;

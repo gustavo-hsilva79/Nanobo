@@ -1842,7 +1842,9 @@ static void map_cache_build(MapCache* cache, int scale, unsigned long long signa
                 }
                 else if (tile == 'S')
                 {
-                    color = MAP_VALVE_BLUE;
+                    // o 'S' da sala de puzzle e a estacao de coloracao, nao
+                    // uma valvula: no mapa ele aparece em ambar (02/12)
+                    color = level_puzzle_instruction(i) != NULL ? UI_AMBER : MAP_VALVE_BLUE;
                 }
 
                 al_draw_filled_rectangle((float)(bx + col * scale),

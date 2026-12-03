@@ -385,54 +385,47 @@ void draw_phase_map(float x, float y, float h)
     al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, h, MAP_VEIL);
 }
 
-// a instrucao do puzzle e o primeiro aviso da sala (level.c): o toast ganha o
-// prefixo "desafio: " e fica 5 s, em vez dos 2,5 s do feedback normal; outro
-// aviso na sala troca o da vez (raia ui1, 02/12)
+// a instrucao do puzzle fica na tela ate a sala ser resolvida (02/12): o toast
+// ganha o prefixo "desafio: ", outro aviso entra no lugar dela enquanto dura e
+// a instrucao volta quando ele sai (raia mapa1)
 static char puzzle_room_toast[256];
-static const char* puzzle_room_source = NULL;
-static double puzzle_room_until = 0.0;
 static int puzzle_room_index = -1;
 
 static const char* room_kind_toast(const char* message)
 {
     int room = level_current_room();
     const RoomDef* def = level_room(room);
+    const char* instruction;
 
-    if (def == NULL || def->type != ROOM_PUZZLE)
+    if (def == NULL || def->type != ROOM_PUZZLE || level_room_solved(room))
     {
-        puzzle_room_source = NULL;
         puzzle_room_index = -1;
         return message;
     }
 
-    // entrada na sala: so a instrucao do desafio ganha o prefixo, nunca um aviso
-    // de dano que chegue antes (QA de 02/12)
-    if (message != NULL && message != puzzle_room_source && room != puzzle_room_index
-        && level_puzzle_instruction(room) != NULL
-        && strcmp(message, level_puzzle_instruction(room)) == 0)
+    instruction = level_puzzle_instruction(room);
+
+    if (instruction == NULL)
     {
-        snprintf(puzzle_room_toast, sizeof(puzzle_room_toast), "desafio: %s", message);
-        puzzle_room_source = message;
-        puzzle_room_until = match_time + 5.0;
+        puzzle_room_index = -1;
+        return message;
+    }
+
+    // entrada na sala (ou troca de sala): so a instrucao do desafio ganha o
+    // prefixo, nunca um aviso de dano que chegue antes (QA de 02/12)
+    if (room != puzzle_room_index)
+    {
+        snprintf(puzzle_room_toast, sizeof(puzzle_room_toast), "desafio: %s", instruction);
         puzzle_room_index = room;
-        return puzzle_room_toast;
     }
 
-    // outro aviso chegou: o desafio sai de cena
-    if (message != NULL && message != puzzle_room_source)
+    // outro aviso na tela: ele vale no lugar da instrucao enquanto dura
+    if (message != NULL && strcmp(message, instruction) != 0)
     {
-        puzzle_room_source = NULL;
-        puzzle_room_index = -1;
         return message;
     }
 
-    // o feedback do gameplay ja venceu, mas a instrucao segue ate os 5 s
-    if (puzzle_room_source != NULL && match_time < puzzle_room_until)
-    {
-        return puzzle_room_toast;
-    }
-
-    return message;
+    return puzzle_room_toast;
 }
 
 // cor do aviso de cada familia de ameaca (02/12)

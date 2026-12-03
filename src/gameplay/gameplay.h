@@ -93,8 +93,9 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 #define LOSE_RANGE 320.0f
 #define LOSE_TIME 3.0f
 #define WINDUP_TIME 0.6f
+#define WINDUP_FIRST_ORGAN 0.75f // aviso da investida no primeiro orgao do caso (02/12)
 #define BACILLUS_CHASE_SPEED 84.0f // 70 x 1,2 (02/12)
-#define BACILLUS_LUNGE_SPEED 150.0f
+#define BACILLUS_LUNGE_SPEED 130.0f // 150 x 0,8, mais o fator do primeiro orgao (02/12)
 #define BACILLUS_LUNGE_TIME 0.4f
 #define BACILLUS_LUNGE_INTERVAL 2.5f
 #define BACILLUS_RECOVERY 0.8f       // recuperacao do bacilo depois da investida (02/12)
@@ -122,8 +123,8 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 #define MEROZOITE_HIDE_TIME 2.0f     // tempo escondido, sem poder ser alvo
 #define MEROZOITE_HIDE_COOLDOWN 5.0f // espera entre dois esconderijos
 #define TRYPANOSOMA_SPEED 36         // fuga do tripomastigota (30 x 1,2)
-#define TRYPANOSOMA_ZIG_AMPLITUDE 24.0f // amplitude da senoide do tripomastigota
-#define TRYPANOSOMA_ZIG_PERIOD 0.8f  // periodo da senoide do tripomastigota
+#define TRYPANOSOMA_ZIG_AMPLITUDE 12.0f // amplitude da senoide do tripomastigota (02/12)
+#define TRYPANOSOMA_ZIG_PERIOD 1.2f  // periodo da senoide do tripomastigota (02/12)
 #define MYCOBACTERIUM_SHOOT_RANGE 260.0f // alcance do tiro teleguiado de Koch
 #define MYCOBACTERIUM_SHOOT_TIME 6.0f    // intervalo do tiro teleguiado
 #define HOMING_SHOT_SPEED 60.0f          // velocidade do tiro teleguiado
@@ -150,7 +151,7 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 // colonia. A nuvem de endotoxina dura ENDOTOXIN_TIME e fere ENDOTOXIN_DPS por segundo
 #define BIOFILM_TIME 6.0f
 #define BIOFILM_RADIUS 72.0f
-#define BIOFILM_SLOW 0.5f
+#define BIOFILM_SLOW 0.7f // o nanobo anda a 70% no biofilme (02/12)
 #define BIOFILM_LINGER 10.0f
 #define ENDOTOXIN_RADIUS 36.0f
 #define ENDOTOXIN_TIME 2.5f
@@ -252,6 +253,7 @@ int hypnozoites_left(void);
 // o fere; os vitais do paciente caem quando uma celula dele e perdida ou ferida.
 // nao ha drenagem por tempo: a pressao vem dos invasores (revisao de 14/11)
 #define CONTACT_FIRST_ORGAN 0.75f    // dano de contato no primeiro orgao do caso (02/12)
+#define ENEMY_SPEED_FIRST_ORGAN 0.8f // velocidade dos inimigos no primeiro orgao do caso (02/12)
 #define CONTACT_LATER_ORGAN 1.2f     // dano de contato nos outros orgaos (02/12)
 #define INVULNERABILITY_FIRST_ORGAN 1.5f // respiro depois do dano no primeiro orgao (02/12)
 #define DIVISION_FIRST_ORGAN 1.25f   // tempo de divisao no primeiro orgao (02/12)
