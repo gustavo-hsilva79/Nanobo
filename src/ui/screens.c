@@ -2331,10 +2331,12 @@ void draw_pause()
     }
 
     // rodape: as tampas de tecla tem ~24 px, entao as linhas ficam a 28 px
-    // uma da outra e dentro do painel (QA de 02/12)
-    draw_marked_text((float)PAUSE_MAP_X, (float)PAUSE_HINT_Y0, UI_DIM,
+    // uma da outra e dentro do painel (QA de 02/12); centradas no painel (03/12)
+    draw_marked_text_aligned((float)(PAUSE_PANEL_X + PAUSE_PANEL_W / 2), (float)PAUSE_HINT_Y0,
+        UI_DIM, ALLEGRO_ALIGN_CENTRE,
         "[WASD] mover · [clique] dispara · [botão direito] lê · [Tab] roda");
-    draw_marked_text((float)PAUSE_MAP_X, (float)PAUSE_HINT_Y1, UI_DIM, pause_tool_hint());
+    draw_marked_text_aligned((float)(PAUSE_PANEL_X + PAUSE_PANEL_W / 2), (float)PAUSE_HINT_Y1,
+        UI_DIM, ALLEGRO_ALIGN_CENTRE, pause_tool_hint());
 
     draw_buttons(buttons, count);
 
