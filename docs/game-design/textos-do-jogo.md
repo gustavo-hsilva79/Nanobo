@@ -100,7 +100,7 @@ Desenhada **em toda partida**: `MENU → BRIEFING → GAME`, e também depois de
 | AB-08b |  | `Anoto aqui tudo o que aprender, até os meus erros.` | 50 | #244 |
 | NR-15 | — | `sinais vitais: %s (%d) · a seguir: %s` | — | #244; saiu em 28/11: substituída pela RS-01 |
 | NR-16 | — | o `%s` do NR-15 depois da Fase 2 era `fungos no pulmão` | — | #227; saiu em 28/11: substituída pela RS-01 |
-| RS-01 | interlúdio: Resultados entre as fases, subtítulo (y 46) | `vitais do Léo: %s (%d) · a seguir: %s`, com `escolha a rota` depois da Fase 1 (D8c) e, depois da segunda fase jogada, a que sobrou: `vírus nas vias aéreas` ou `fungos no pulmão` (`estável` ≥ 70, `em observação` 40–69, `grave` < 40, já com o piso de 60) | até 67 | redesenho de 28/11; substitui a NR-15 e a NR-16; `escolha a rota` desde a rota pelo corpo (28/11) |
+| RS-01 | interlúdio: Resultados entre as fases, subtítulo (y 46) | `vitais do Léo: %s (%d) · a seguir: %s`, com `escolha a rota` depois da Fase 1 (D8c) e, depois da segunda fase jogada, a que sobrou: `vírus nas vias aéreas` ou `fungos no pulmão` (`estável` ≥ 70% do máximo de 130, `em observação` 40% a 70%, `grave` < 40%, já com o piso de 60) | até 67 | redesenho de 28/11; substitui a NR-15 e a NR-16; `escolha a rota` desde a rota pelo corpo (28/11) |
 | RS-02 | Resultados da última fase, subtítulo (y 46) | `vitais do Léo: %s (%d)` (mesmos estados da RS-01, com os vitais reais, sem o piso de 60) | até 34 | redesenho de 28/11; substitui a CT-30; a alta aparece na Vitória |
 
 Os textos do briefing de 04/11 (BR-07 a BR-19, sobre a coloração de Gram e as armas) saíram do jogo em 15/11 e ficam no histórico do git.

@@ -251,7 +251,7 @@ int hypnozoites_left(void);
 #define INVULNERABILITY_FIRST_ORGAN 1.5f // respiro depois do dano no primeiro orgao (02/12)
 #define DIVISION_FIRST_ORGAN 1.25f   // tempo de divisao no primeiro orgao (02/12)
 #define CONTACT_DAMAGE 10.0f
-#define PATIENT_VITALS_MAX 100.0f
+#define PATIENT_VITALS_MAX 130.0f
 #define CELL_SHOT_VITALS 15.0f
 #define CELL_LOSS_VITALS 20.0f
 #define CELL_HEALTH 100.0f
