@@ -757,7 +757,7 @@ static void draw_ecg_trace(float x, float y, float phase)
 static void draw_pulse_hint(void)
 {
     static const char* text =
-        "Q: o pulso destrói os tiros inimigos e afasta os invasores";
+        "F: o pulso destrói os tiros inimigos e afasta os invasores";
     int width;
     float x;
     float y = (float)PLAY_H - 150.0f;
@@ -804,7 +804,7 @@ void draw_hud()
     const char* module_name;
     char reserve_text[40];
     char combo_text[24];
-    char pulse_text[24];
+    char pulse_text[64];
     ALLEGRO_BITMAP* laser_icon;
     int card_target;
     bool card_from_cursor;
@@ -912,39 +912,54 @@ void draw_hud()
 
     right_x = SCREEN_W - HUD_MARGIN - ui_text_width(line);
 
-    // o Pulso magnetico do 3.0: 1 carga por orgao, tecla [Q] para soltar
-    // (task 6); o conjunto fica apagado quando nao ha carga (raia ui1, 02/12)
+    // o item selecionado do 3.0: o F usa e o Q troca (02/12); o Pulso comeca
+    // com 1 carga por orgao, como antes (#Q13, Q16)
+    if (inventory_count() > 0)
     {
-        ALLEGRO_COLOR pulse_color = pulse_charges() > 0 ? UI_CYAN : UI_SLOT;
-        float pulse_alpha = pulse_charges() > 0 ? 1.0f : 0.55f;
-        // o disco do pulso tem 16 px de arte, 32 na tela: a tampa da tecla vem
+        int slot = inventory_selected();
+        int left = inventory_charges(slot);
+        ALLEGRO_COLOR item_color = left > 0 ? UI_CYAN : UI_SLOT;
+        float item_alpha = left > 0 ? 1.0f : 0.55f;
+        // o disco do item tem 16 px de arte, 32 na tela: a tampa da tecla vem
         // depois dele, com 8 px de folga, e o texto depois da tampa
         int icon_w = ui_bitmap_w(pulse_icon);
-        int cap_w = ui_text_width("Q") + 2 * KEY_CAP_PAD;
+        int cap_w = ui_text_width("F") + 2 * KEY_CAP_PAD;
         int text_x;
-        int pulse_w;
+        int item_w;
 
-        snprintf(pulse_text, sizeof(pulse_text), "pulso %d", pulse_charges());
-        pulse_w = icon_w + 8 + cap_w + 8 + ui_text_width(pulse_text);
+        snprintf(pulse_text, sizeof(pulse_text), "%s %d",
+            inventory_name(slot), left);
+        item_w = icon_w + 8 + cap_w + 8 + ui_text_width(pulse_text);
 
-        // sem espaco para a palavra, fica o disco, a tecla e o numero; sem
+        // sem espaco para o nome, fica o disco, a tecla e o numero; sem
         // espaco nem para isso, o contador sai da linha 1
-        if (x + pulse_w > right_x - 8)
+        if (x + item_w > right_x - 8)
         {
-            snprintf(pulse_text, sizeof(pulse_text), "%d", pulse_charges());
-            pulse_w = icon_w + 8 + cap_w + 8 + ui_text_width(pulse_text);
+            snprintf(pulse_text, sizeof(pulse_text), "%d", left);
+            item_w = icon_w + 8 + cap_w + 8 + ui_text_width(pulse_text);
         }
 
-        if (x + pulse_w <= right_x - 8)
+        if (x + item_w <= right_x - 8)
         {
             float cap_x = (float)x + (float)icon_w + 8.0f;
 
-            ui_tinted_bitmap(pulse_icon,
-                pulse_charges() > 0 ? al_map_rgb(255, 255, 255) : UI_SLOT,
-                (float)x, (float)(hud_y(1) - 1), 0);
-            cap_x = cap_x + ui_key_cap(cap_x, (float)hud_y(1), "Q", pulse_alpha);
+            if (inventory_icon(slot) == INV_ICON_PULSE)
+            {
+                ui_tinted_bitmap(pulse_icon,
+                    left > 0 ? al_map_rgb(255, 255, 255) : UI_SLOT,
+                    (float)x, (float)(hud_y(1) - 1), 0);
+            }
+            else
+            {
+                al_draw_filled_rectangle((float)x, (float)(hud_y(1) - 1),
+                    (float)(x + icon_w), (float)(hud_y(1) - 1 + icon_w), UI_SLOT);
+                al_draw_rectangle((float)x, (float)(hud_y(1) - 1),
+                    (float)(x + icon_w), (float)(hud_y(1) - 1 + icon_w), UI_LINE, 2.0f);
+            }
+
+            cap_x = cap_x + ui_key_cap(cap_x, (float)hud_y(1), "F", item_alpha);
             text_x = (int)(cap_x + 8.0f);
-            ui_text(pulse_color, (float)text_x, (float)hud_y(1), 0, pulse_text);
+            ui_text(item_color, (float)text_x, (float)hud_y(1), 0, pulse_text);
         }
     }
 

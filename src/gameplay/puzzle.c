@@ -294,6 +294,92 @@ bool station_available(void)
     return !solved && (active_kind == PUZZLE_GRAM || active_kind == PUZZLE_ZN);
 }
 
+// centro do tile 'S' da sala atual: a porta de entrada da estacao para o E
+bool station_tile_center(float* x, float* y)
+{
+    const RoomDef* room;
+    int index = level_current_room();
+    int row;
+    int col;
+
+    if (index < 0)
+    {
+        return false;
+    }
+
+    room = level_room(index);
+
+    if (room == NULL)
+    {
+        return false;
+    }
+
+    for (row = 0; row < ROOM_ROWS; row++)
+    {
+        for (col = 0; col < ROOM_COLS; col++)
+        {
+            float cx = level_room_origin_x(index) + (float)(col * TILE) + (float)TILE / 2.0f;
+            float cy = level_room_origin_y(index) + (float)(row * TILE) + (float)TILE / 2.0f;
+
+            if (room->grid[row][col] == 'S' && level_tile_at(cx, cy) == TILE_STATION)
+            {
+                *x = cx;
+                *y = cy;
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+// a estacao aceita E no tile dela e no tile logo a frente do Nanobo (fix 1 da
+// revisao do mapa 1): o centro do jogador decide o tile, como no resto do nivel
+bool station_player_near(void)
+{
+    float x;
+    float y;
+    int index = level_current_room();
+    int prow;
+    int pcol;
+    int frow;
+    int fcol;
+    int srow;
+    int scol;
+
+    if (index < 0 || !station_tile_center(&x, &y))
+    {
+        return false;
+    }
+
+    prow = (int)floorf((player.y - level_room_origin_y(index)) / (float)TILE);
+    pcol = (int)floorf((player.x - level_room_origin_x(index)) / (float)TILE);
+    frow = prow;
+    fcol = pcol;
+
+    if (player.facing == PLAYER_FACING_UP)
+    {
+        frow--;
+    }
+    else if (player.facing == PLAYER_FACING_DOWN)
+    {
+        frow++;
+    }
+    else if (player.facing == PLAYER_FACING_LEFT)
+    {
+        fcol--;
+    }
+    else
+    {
+        fcol++;
+    }
+
+    srow = (int)floorf((y - level_room_origin_y(index)) / (float)TILE);
+    scol = (int)floorf((x - level_room_origin_x(index)) / (float)TILE);
+
+    return (prow == srow && pcol == scol) || (frow == srow && fcol == scol);
+}
+
 bool station_active(void)
 {
     return station_open_flag;

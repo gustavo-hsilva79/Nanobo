@@ -1725,6 +1725,10 @@ void render()
         {
             results_enter();
         }
+        else if (scene == GAME_SCENE_INVENTORY)
+        {
+            inventory_enter();
+        }
 
         ui_last_scene = scene;
 
@@ -1735,7 +1739,8 @@ void render()
             barks_reset();
         }
         else if (scene == GAME_SCENE_GAME
-            && previous_scene != GAME_SCENE_PAUSE && previous_scene != GAME_SCENE_HOWTO)
+            && previous_scene != GAME_SCENE_PAUSE && previous_scene != GAME_SCENE_HOWTO
+            && previous_scene != GAME_SCENE_INVENTORY)
         {
             // entrou na fase por briefing, resultados ou rota: orgao novo
             organ_started = true;
@@ -1745,7 +1750,8 @@ void render()
         // dos resultados, da rota ou do game over (QA de 01/12); a pausa e o
         // como jogar congelam o jogo e mantem o que estava na tela
         if (previous_scene == GAME_SCENE_GAME && scene != GAME_SCENE_GAME
-            && scene != GAME_SCENE_PAUSE && scene != GAME_SCENE_HOWTO)
+            && scene != GAME_SCENE_PAUSE && scene != GAME_SCENE_HOWTO
+            && scene != GAME_SCENE_INVENTORY)
         {
             barks_reset();
             feedback_clear();
@@ -1800,6 +1806,9 @@ void render()
     {
         draw_game();
 
+        // o aviso da tecla E fica sobre o mundo, abaixo do card e da caixa
+        draw_interact_prompt();
+
         // roda de armas (02/12): por cima do mundo e do HUD; a linha do
         // mecanismo entra na conta na primeira vez que ela aparece no quadro
         if (wheel_active())
@@ -1823,6 +1832,12 @@ void render()
         // o jogo congelado continua visivel atras do painel
         draw_game();
         draw_pause();
+    }
+    else if (scene == GAME_SCENE_INVENTORY)
+    {
+        // o inventario tambem deixa o mundo congelado atras do painel
+        draw_game();
+        draw_inventory();
     }
     else if (scene == GAME_SCENE_RESULTS)
     {
@@ -1929,6 +1944,40 @@ void handle_key_down(int key)
         else if (key == ALLEGRO_KEY_ESCAPE)
         {
             conversation_skip();
+        }
+
+        return;
+    }
+
+    // inventario aberto (02/12): setas andam a grade 4x2, enter, F ou clique
+    // escolhem o item e voltam ao jogo, I ou ESC fecham
+    if (scene == GAME_SCENE_INVENTORY)
+    {
+        if (key == ALLEGRO_KEY_UP || key == ALLEGRO_KEY_W)
+        {
+            inventory_move(-1, 0);
+        }
+        else if (key == ALLEGRO_KEY_DOWN || key == ALLEGRO_KEY_S)
+        {
+            inventory_move(1, 0);
+        }
+        else if (key == ALLEGRO_KEY_LEFT || key == ALLEGRO_KEY_A)
+        {
+            inventory_move(0, -1);
+        }
+        else if (key == ALLEGRO_KEY_RIGHT || key == ALLEGRO_KEY_D)
+        {
+            inventory_move(0, 1);
+        }
+        else if (key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_PAD_ENTER
+            || key == ALLEGRO_KEY_SPACE || key == ALLEGRO_KEY_F)
+        {
+            inventory_choose();
+            game_set_scene(GAME_SCENE_GAME);
+        }
+        else if (key == ALLEGRO_KEY_I || key == ALLEGRO_KEY_ESCAPE)
+        {
+            game_set_scene(GAME_SCENE_GAME);
         }
 
         return;
@@ -2243,7 +2292,8 @@ void handle_key_down(int key)
 
         // com a estacao aberta o nanobo nao anda e as acoes de combate nao
         // atravessam a bancada: o jogador fica na coloracao (Task 9)
-        if (key == ALLEGRO_KEY_X || key == ALLEGRO_KEY_Q
+        if (key == ALLEGRO_KEY_X || key == ALLEGRO_KEY_Q || key == ALLEGRO_KEY_F
+            || key == ALLEGRO_KEY_I
             || key == ALLEGRO_KEY_UP || key == ALLEGRO_KEY_W
             || key == ALLEGRO_KEY_DOWN || key == ALLEGRO_KEY_S
             || key == ALLEGRO_KEY_LEFT || key == ALLEGRO_KEY_A
@@ -2277,13 +2327,11 @@ void handle_key_down(int key)
     {
         activate_defense();
     }
-    // E no tile S abre a estacao de coloracao da sala (Task 9)
+    // E e a tecla de interacao (02/12): estacao, item de sala e dispositivo
+    // perto; fora de alcance, a estacao lembra como chegar
     else if (key == ALLEGRO_KEY_E)
     {
-        if (station_available() && level_tile_at(player.x, player.y) == TILE_STATION)
-        {
-            station_open();
-        }
+        interact_press();
     }
     // 1, 2 e 3 escolhem a ferramenta da posicao na fase atual (#216, #88)
     else if (key == ALLEGRO_KEY_1)
@@ -2303,15 +2351,28 @@ void handle_key_down(int key)
     {
         select_tool(3);
     }
-    // Q solta o Pulso magnetico: destroi os tiros inimigos e empurra os agentes
+    // Q troca o item selecionado (02/12): o Pulso agora usa o F
     else if (key == ALLEGRO_KEY_Q)
     {
-        use_pulse();
+        if (inventory_cycle_next())
+        {
+            show_feedback("o Pulso agora fica no F");
+        }
+    }
+    // F usa o item selecionado: o Pulso solta o pulso magnetico
+    else if (key == ALLEGRO_KEY_F)
+    {
+        use_selected_item();
+    }
+    // I abre o inventario, que pausa a fase (02/12)
+    else if (key == ALLEGRO_KEY_I)
+    {
+        game_set_scene(GAME_SCENE_INVENTORY);
     }
 #ifdef _DEBUG
     // teclas de QA: so existem no Debug, nunca no Release (#76)
-    // F forca a condicao real de conclusao para testar a transicao da #70
-    else if (key == ALLEGRO_KEY_F)
+    // F9 forca a condicao real de conclusao para testar a transicao da #70
+    else if (key == ALLEGRO_KEY_F9)
     {
         debug_complete_phase(false);
     }
@@ -2402,6 +2463,12 @@ void handle_key_up(int key)
     {
         station_hold_decolor(false);
     }
+
+    // soltou o E na fase: a barra do interagivel irreversivel fecha (02/12)
+    if (key == ALLEGRO_KEY_E && game_get_scene() == GAME_SCENE_GAME)
+    {
+        interact_hold_release();
+    }
 }
 
 // clique na fase: esquerdo atira para o cursor, direito escaneia o alvo sob ele (#198)
@@ -2473,6 +2540,17 @@ void handle_mouse_click(int button, float x, float y)
         if (button == 1)
         {
             results_boss_sheet_dismiss();
+        }
+
+        return;
+    }
+
+    // inventario aberto: o clique escolhe o espaco e volta ao jogo (02/12)
+    if (game_get_scene() == GAME_SCENE_INVENTORY)
+    {
+        if (button == 1 && inventory_click(lx, ly))
+        {
+            game_set_scene(GAME_SCENE_GAME);
         }
 
         return;
@@ -2585,9 +2663,9 @@ int wanted_music_track()
     int room;
     int track;
 
-    // como jogar, resultados e rota mantem a faixa que ja toca
-    if ((scene == GAME_SCENE_HOWTO || scene == GAME_SCENE_RESULTS || scene == GAME_SCENE_ROUTE)
-        && music_track >= 0)
+    // como jogar, resultados, rota e o inventario mantem a faixa que ja toca
+    if ((scene == GAME_SCENE_HOWTO || scene == GAME_SCENE_RESULTS || scene == GAME_SCENE_ROUTE
+        || scene == GAME_SCENE_INVENTORY) && music_track >= 0)
     {
         return music_track;
     }
@@ -3080,9 +3158,11 @@ int main()
 
                 feel_trigger();
 
-                // na pausa (e no como jogar/fichario) os efeitos ficam parados junto com o jogo
+                // na pausa (e no como jogar/fichario/inventario) os efeitos
+                // ficam parados junto com o jogo
                 if (game_get_scene() != GAME_SCENE_PAUSE && game_get_scene() != GAME_SCENE_HOWTO
-                    && game_get_scene() != GAME_SCENE_CODEX)
+                    && game_get_scene() != GAME_SCENE_CODEX
+                    && game_get_scene() != GAME_SCENE_INVENTORY)
                 {
                     feel_update((float)deltaTime);
                 }
@@ -3151,6 +3231,12 @@ int main()
                 // hover: guarda o pixel da janela, quem desenha converte
                 mouse_x = event.mouse.x;
                 mouse_y = event.mouse.y;
+
+                // inventario: passar o mouse pela grade move o destaque (02/12)
+                if (game_get_scene() == GAME_SCENE_INVENTORY)
+                {
+                    inventory_hover(to_logical_x(mouse_x), to_logical_y(mouse_y));
+                }
 
                 // roda do mouse troca o modulo dentro da fase (#198); com a
                 // conversa aberta ela nao atravessa a caixa (F2c)

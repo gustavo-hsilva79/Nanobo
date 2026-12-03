@@ -19,6 +19,8 @@ typedef enum GameScene
     GAME_SCENE_OPTIONS,
     GAME_SCENE_CODEX,
     GAME_SCENE_CONTINUE,
+    // inventario (02/12): tela que pausa a fase e escolhe o item do F
+    GAME_SCENE_INVENTORY,
     GAME_SCENE_EXIT
 
 } GameScene;

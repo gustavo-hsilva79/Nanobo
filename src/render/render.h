@@ -156,6 +156,8 @@ float view_offset(float camera_coord);
 ALLEGRO_COLOR laser_color(Laser laser);
 void draw_phase_map(float x, float y, float h);
 void draw_game();
+// world.c: aviso "[E] verbo" do interagivel mais proximo (02/12)
+void draw_interact_prompt(void);
 
 // boss_draw.c (Task 7): o chefe da sala, por cima dos agentes
 void draw_boss(void);

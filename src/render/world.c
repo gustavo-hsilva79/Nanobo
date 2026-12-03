@@ -1278,3 +1278,67 @@ void draw_game()
 
     draw_hud();
 }
+
+// aviso "[E] verbo" do interagivel mais proximo (02/12): a tampa da tecla e o
+// verbo ficam sobre o objeto, na faixa do mundo; a barra enche enquanto segura
+void draw_interact_prompt()
+{
+    const char* verb = interact_prompt_verb();
+    float wx;
+    float wy;
+    float sx;
+    float sy;
+    float width;
+    float x;
+    float fill;
+
+    if (verb == NULL || verb[0] == '\0' || !interact_prompt_position(&wx, &wy))
+    {
+        return;
+    }
+
+    // a bancada aberta e modal: o aviso do E nao fica por cima dela
+    if (station_active())
+    {
+        return;
+    }
+
+    sx = view_x(wx) * (float)WORLD_SCALE;
+    sy = view_y(wy) * (float)WORLD_SCALE - 44.0f;
+    width = 2.0f * (float)KEY_CAP_PAD + (float)ui_text_width("E") + 8.0f
+        + (float)ui_text_width(verb);
+
+    // o aviso nao sai da faixa jogavel nem da tela
+    x = sx - width / 2.0f;
+    if (x < 8.0f)
+    {
+        x = 8.0f;
+    }
+    if (x + width > (float)SCREEN_W - 8.0f)
+    {
+        x = (float)SCREEN_W - 8.0f - width;
+    }
+    if (sy < 8.0f)
+    {
+        sy = 8.0f;
+    }
+    if (sy + 40.0f > (float)PLAY_H)
+    {
+        sy = (float)PLAY_H - 40.0f;
+    }
+
+    draw_panel(x - (float)UI_PAD, sy - 6.0f, width + 2.0f * (float)UI_PAD, 34.0f,
+        UI_VEIL(0.92f), UI_KEY);
+
+    sx = ui_key_cap(x, sy, "E", 1.0f);
+    ui_text(UI_TEXT, sx + 8.0f, sy, 0, verb);
+
+    // barra de segurar: enche de 0 a 1 s, o meio segundo ja conclui
+    fill = interact_hold_progress();
+
+    if (fill > 0.0f)
+    {
+        al_draw_filled_rectangle(x, sy + 24.0f, x + width, sy + 28.0f, UI_SLOT);
+        al_draw_filled_rectangle(x, sy + 24.0f, x + width * fill, sy + 28.0f, UI_AMBER);
+    }
+}

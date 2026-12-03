@@ -22,6 +22,8 @@ bool station_overdone(void);              // resultado errado: Gram+ parece Gram
 bool station_available(void);             // a sala atual pede coloracao e nao foi resolvida
 void station_open(void);                  // abre a sobreposicao (tecla E no tile S)
 void station_close(void);                 // fecha sem resolver
+bool station_tile_center(float* x, float* y); // centro do 'S' da sala atual
+bool station_player_near(void);           // o Nanobo esta no 'S' ou no tile a frente
 bool station_is_zn(void);                 // a estacao e Ziehl-Neelsen (nao Gram)
 float station_hold_progress(void);        // 0..1 do alcool segurado, para a barra
 bool puzzle_is(PuzzleKind kind);          // o puzzle ativo e deste tipo

@@ -68,7 +68,7 @@
 | FB-48h | sala de interceptação dos tripomastigotas | `intercepte os tripomastigotas antes das células marcadas` | 54 | Task 9; 02/12: instrução de uma linha ao entrar |
 | FB-48i | prefixo do toast da sala de puzzle (raia ui1, 02/12) | `desafio: %s` | 9 | o primeiro aviso da sala ganha o tipo e fica 5 s; o texto base é a FB-48b a FB-48h |
 | FB-49 | posto da sala 2: o aviso lista só o que o posto repôs (integridade, Reserva onde existe e Pulso coletado) | `posto: recarreguei a integridade, a Reserva e o Pulso` · `posto: recarreguei a integridade e a Reserva` · `posto: recarreguei a integridade e o Pulso` · `posto: recarreguei a Reserva e o Pulso` · `posto: recarreguei a integridade` · `posto: recarreguei a Reserva` · `posto: recarreguei o Pulso` · `posto: nada a recarregar` | 47 / 38 / 37 / 35 / 29 / 26 / 25 / 23 | Task 10, 30/11; 02/12: sem citar a Reserva nos órgãos que não a têm |
-| FB-50 | dica do Pulso, uma vez por partida, no HUD da fase (4 s) | `Q: o pulso destrói os tiros inimigos e afasta os invasores` | 58 | raia ui1, 02/12: com carga e 3 tiros inimigos a menos de 160 px ou integridade abaixo de 40 |
+| FB-50 | dica do Pulso, uma vez por partida, no HUD da fase (4 s) | `F: o pulso destrói os tiros inimigos e afasta os invasores` | 58 | raia ui1, 02/12: com carga e 3 tiros inimigos a menos de 160 px ou integridade abaixo de 40; 02/12: a tecla virou F |
 | FB-51 | broto cuspido pela levedura acerta o Nanobô (02/12) | `broto da levedura: <x:-6 de integridade>` | 36 | raia ia, 02/12 (ataque assinatura da levedura) |
 | FB-52 | tiro teleguiado do bacilo de Koch acerta o Nanobô (02/12) | `tiro do bacilo: <x:-6 de integridade>` | 33 | raia ia, 02/12 (ataque assinatura da micobactéria) |
 | FB-53 | virion do pulso do aglomerado de vírus acerta o Nanobô (02/12) | `vírus do aglomerado: <x:-6 de integridade>` | 38 | raia ia, 02/12 (ataque assinatura do vírus livre) |
@@ -838,7 +838,8 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | PA-03g | pausa, objetivo da Fase 3, linha 1 | `Elimine os fungos no pulmão do Léo e derrote o chefe.` | 53 | redesenho de 28/11; 3.0 (01/12): o órgão termina no chefe |
 | PA-03h | pausa, objetivo da Fase 3, linha 2 | `Antibiótico não tem alvo no fungo: use a <wF:Perfuração>.` | 52 | redesenho de 28/11 |
 | PA-03i | pausa, objetivo da Fase 3, linha 3 | `No bolor, mire na base da colônia, não na hifa.` | 47 | redesenho de 28/11; RT-18 |
-| PA-04a | pausa, lembrete de teclas, linha 1 (`UI_DIM`, y 624) | `[WASD] mover · [clique] dispara · [botão direito] lê` | 46 | redesenho de 28/11 |
+| PA-04a | pausa, lembrete de teclas, linha 1 (`UI_DIM`, y 624) | `[WASD] mover · [clique] dispara · [botão direito] lê · [Tab] roda` | 65 | redesenho de 28/11; 02/12: a roda de armas entra no Tab |
+| PA-04b | pausa, lembrete de teclas, linha 2 (`UI_DIM`, y 652) | `[X] defesa · [F] item · [Q] troca · [I] inventário · [E] usar` | 61 | 02/12: o item vai para o F, o Q troca, o I abre o inventário e o E interage |
 | PA-05 | pausa, segundo botão (x 656, y 492, ao lado do CONTINUAR em x 304; a segunda fileira fica em y 556) | `COMO JOGAR` | 10 | redesenho de 28/11; o mesmo literal da MN-01; de volta do como jogar, o foco cai nele |
 | PA-06 | pausa, canto superior direito do painel (y 62, alinhado à direita; QA de 02/12) | `[esc] continua` | 12 | redesenho de 28/11; substitui a CT-54 |
 | PA-07 | pausa, legenda do mapa (abaixo do mapa, y 366) | `entrada` · `desafio` · `descanso` · `item` · `chefe` · `você` | 7 / 7 / 8 / 4 / 5 / 4 | 02/12: os seis ícones 16x16 da folha `icones_mapa.png` (`draw_pause_legend`) |
@@ -897,12 +898,12 @@ Cena própria, aberta pelo botão COMO JOGAR (MN-01) do menu e da pausa; volta p
 | HW-00c | rodapé, última página | `[enter], [espaço] ou [clique] volta · [setas] trocam · [esc] volta` | 56 | redesenho de 28/11; a última página passou a ser a 5 em 30/11 |
 | HW-01 | página 1, título | `Controles` | 9 | redesenho de 28/11; título novo em 30/11 |
 | HW-01a | página 1, linha 1 | `[Setas] ou [WASD]: mover o Nanobô.` | 30 | redesenho de 28/11 |
-| HW-01b | página 1, linha 2 | `[Mouse]: mirar. [Botão esquerdo]: disparar a arma.` | 46 | redesenho de 28/11 |
-| HW-01c | página 1, linha 3 | `[Botão direito]: escanear o alvo sob o cursor.` | 44 | redesenho de 28/11 |
-| HW-01d | página 1, linha 4 | `[X]: defesa por 2 s. Contato não fere; toxinas, vírus e` | 53 | redesenho de 28/11 |
-| HW-01e | página 1, linha 5 | `esporos em voo se desfazem. A hifa passa. Recarga: 3 s.` | 55 | redesenho de 28/11 |
-| HW-01f | página 1, linha 6 | `[Esc]: pausa. [F11]: tela cheia.` | 28 | redesenho de 28/11 |
-| HW-01g | página 1, linha 7 | `[Q] pulso: destrói tiros e afasta invasores · 1 carga/órgão` | 57 | raia ui1, 02/12; a página passou a ter 7 linhas; `PULSE_CHARGES` 1 por órgão |
+| HW-01b | página 1, linha 2 | `[Mouse]: mirar. [Clique]: disparar a arma.` | 43 | redesenho de 28/11; 02/12: a página lista E, F, Q, I e Tab |
+| HW-01c | página 1, linha 3 | `[Botão direito]: ler o alvo. [X]: defesa.` | 44 | redesenho de 28/11; 02/12: defesa resumida para caber o E |
+| HW-01d | página 1, linha 4 | `[E]: pegar item e usar a estação à frente.` | 43 | 02/12: a tecla de interação |
+| HW-01e | página 1, linha 5 | `[F]: usar o item. [Q]: trocar o item.` | 39 | 02/12: item no F, troca no Q |
+| HW-01f | página 1, linha 6 | `[I]: inventário. [Tab]: roda de armas (1 a 4).` | 50 | 02/12: inventário no I e a roda no Tab |
+| HW-01g | página 1, linha 7 | `[Esc]: pausa. [F11]: tela cheia.` | 32 | redesenho de 28/11 |
 | HW-02 | página 2, título | `Scanner` | 7 | redesenho de 28/11; título novo em 30/11 |
 | HW-02a | página 2, linha 1 | `[Botão direito] num agente: eu leio uma camada por vez.` | 53 | redesenho de 28/11 |
 | HW-02b | página 2, linha 2 | `Camada 1: a {forma}. Coco, bacilo, levedura, bolor...` | 51 | redesenho de 28/11; `forma` em âmbar |
@@ -1256,7 +1257,7 @@ Registro das telas de casos, opções, fichário, continuar e dos textos que pas
 | UI2-07 | CONTINUAR? | `CONTINUAR?` · `continues restantes: %d` · `continuar recomeça o órgão atual com a pontuação pela metade` · `os vitais do paciente voltam ao piso de 60` · `[enter] continua · [esc] recusa` | 10 / 22 / 62 / 42 / 28 | 3.0, 30/11; `draw_continue` |
 | UI2-08 | abertura dos casos 2 a 4 e conversa do hospital | `hospital_%s` · `Paciente: %s, %d anos.` · `Cidade: %s.` · `não informada` · `Órgão em foco: %s.` · `A equipe prepara o {Nanobô} para examinar o foco da infecção.` · `A conversa de abertura apresenta o caso; [enter] segue para o órgão.` | 11 / 21 / 11 / 13 / 17 / 59 / 61 | 3.0, 30/11; `start_opening` e `results_enter` |
 | UI2-09 | pausa, nome curto do órgão nos casos novos | `bactérias no intestino` · `malária no sangue` · `tuberculose no pulmão` | 21 / 17 / 22 | 3.0, 30/11; `phase_short_name` |
-| UI2-10 | pausa, objetivos genéricos e minimapa | `Elimine as ameaças do órgão e derrote o chefe.` · `Leia antes de disparar e use a arma certa.` · `A sala trava ao entrar com ameaça; contenha a infecção.` · `mapa do órgão` · `[X] defesa · [1] [2] [3]: arma · [4]: item · [Q] pulso` · `[X] defesa · [1] [2] [3]: arma · [Q] pulso` · `[X] defesa · [1] [2]: arma · [4]: item · [Q] pulso` · `[X] defesa · [1] [2]: arma · [Q] pulso` · `[X] defesa · [1]: arma · [4]: item · [Q] pulso` · `[X] defesa · [1]: arma · [Q] pulso` | 46 / 43 / 52 / 13 / 55 / 43 / 50 / 40 / 45 / 34 | 3.0, 30/11; `draw_pause`; 02/12: só as teclas de arma que o órgão tem (`phase_tool_keys()`, `organ_item_key_available()`) |
+| UI2-10 | pausa, objetivos genéricos e minimapa | `Elimine as ameaças do órgão e derrote o chefe.` · `Leia antes de disparar e use a arma certa.` · `A sala trava ao entrar com ameaça; contenha a infecção.` · `mapa do órgão` | 46 / 43 / 52 / 13 | 3.0, 30/11; `draw_pause`; 02/12: as linhas de teclas saíram para PA-04a e PA-04b |
 | UI2-11 | resultados do órgão | `Órgão %d concluído · %s` · `vitais do paciente: %s (%d) · a seguir: %s` · `vitais do paciente: %s (%d)` · `Pontos do órgão` · `pontos do órgão` · `ameaças eliminadas` · `bônus de sala` · `combo` · `bônus de chefe` · `vitais do paciente` · `bônus pelos vitais` · `bônus de identificação` · `não obtido` · `erros de arma` · `Selos da fase: %d/%d` · `NOTA DO ÓRGÃO` · `tempo do órgão: %02d:%02d` · `tempo, vitais e erros` · `LÉO` · `MALÁRIA` · `CHAGAS` · `TB` · `vença um caso para entrar aqui` · `esporos pela defesa fraca do paciente: %d` · `acertei %d células do paciente por engano` | 25 / 39 / 27 / 16 / 16 / 18 / 13 / 5 / 14 / 18 / 18 / 22 / 10 / 13 / 21 / 13 / 26 / 23 / 3 / 7 / 6 / 2 / 30 / 41 / 40 | 3.0, 30/11; `draw_results` |
 | UI2-12 | vitória e game over dos casos | `O %s recebeu alta e vai para casa.` · `[enter] volta ao menu` · `Os vitais do paciente caíram demais: a equipe retirou o Nanobô.` · `O paciente segue no tratamento convencional do hospital.` · `[enter] também escolhe o caso` | 34 / 20 / 62 / 55 / 29 | 3.0, 30/11; `draw_victory` e `draw_game_over` |
 | UI2-13 | botões das telas novas | `JOGAR` · `FICHÁRIO` · `OPÇÕES` · `SAIR` · `VOLTAR AO MENU` · `ESCOLHER CASO` · `VOLTAR` · `RECUSAR` | 5 / 8 / 6 / 4 / 14 / 13 / 6 / 7 | 3.0, 30/11; `screen_buttons` |
@@ -1495,3 +1496,21 @@ A roda complementa as teclas 1–4 e mostra, por fatia, o ícone, o nome e a tec
 | RD-14 | OPÇÕES, tempo na roda | `Tempo na roda` · `desacelerar` · `pausar` | 13 / 12 / 7 | 02/12; `draw_options` |
 | RD-15 | roda, estado da recarga abaixo do mecanismo | `reserva %d de %d` · `pronto` · `recarga` | 16 / 6 / 7 | 02/12; `draw_wheel` |
 | RD-16 | arquivo de opções (não desenhado) | `roda` · `roda_tempo` | 4 / 10 | 02/12; formato do arquivo em `options.c` |
+
+## Inventário e tecla E (02/12)
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| INV-01 | inventário (`draw_inventory`), título do painel | `Inventário` | 10 | 02/12; tela que pausa a fase (Q5, Q12, Q15) |
+| INV-02 | inventário, descrição do Pulso no painel da direita | `destrói os tiros inimigos e afasta os invasores da sala` | 55 | 02/12; `items_start_organ` |
+| INV-03 | inventário, cargas do item destacado | `cargas %d` | 9 | 02/12 |
+| INV-04 | inventário, espaço ainda vazio destacado | `espaço vazio` | 12 | 02/12 |
+| INV-05 | inventário, rodapé, moldura do item selecionado | `moldura âmbar: o item que o [F] usa` | 35 | 02/12 |
+| INV-06 | inventário, rodapé, teclas | `[setas] mover · [enter] ou [clique] escolher · [I] fechar` | 57 | 02/12 |
+| INV-07 | HUD, linha 1, item selecionado depois do disco e da tampa `[F]` | `%s %d` (`Pulso 1`) | 5 | 02/12; substitui `pulso %d` (CT-48) e a tecla Q |
+| INV-08 | aviso do primeiro Q na partida, quando o Pulso é o único item | `o Pulso agora fica no F` | 23 | 02/12; `inventory_cycle_next` |
+| INV-09 | aviso ao pegar a arma do órgão no pedestal | `[4] %s` (`[4] Bisturi`) | 6 | 02/12; fix 8 da revisão do mapa 1 (`collect`) |
+| INV-10 | conversa pedida ao pegar a arma do órgão | `item_%s` | 7 | 02/12; fix 8; ids `item_leo_sangue` e os demais de `dialogue_texts.c` |
+| INV-11 | E longe da estação, numa sala de puzzle | `chegue perto da estação e aperte E` | 34 | 02/12; fix 1 da revisão do mapa 1 (`interact_press`) |
+| INV-12 | verbo do aviso do E na estação | `estação` | 7 | 02/12; o aviso desenha `[E] estação` (`draw_interact_prompt`) |
+| INV-13 | verbo do aviso do E num item de sala | `pegar` | 5 | 02/12; o aviso desenha `[E] pegar` |
