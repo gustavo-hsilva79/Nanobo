@@ -81,7 +81,7 @@ static void draw_scan_swatch(Species species, bool misread, float x, float y)
     }
 
     al_draw_filled_rectangle(x, y + 2.0f, x + 16.0f, y + 18.0f,
-        species == SPECIES_GRAM_POSITIVE && !misread ? UI_PURPLE : UI_PINK);
+        species_is_gram_positive(species) && !misread ? UI_PURPLE : UI_PINK);
 }
 
 // alvo da ficha do scanner: o agente sob o cursor ou a ultima leitura, enquanto
@@ -161,7 +161,7 @@ static void draw_scan_portrait(int target, float x, float y)
 
         if (agents[target].layers >= MAX_LAYERS)
         {
-            tint = agents[target].species == SPECIES_GRAM_POSITIVE && !agents[target].misread
+            tint = species_is_gram_positive(agents[target].species) && !agents[target].misread
                 ? GRAM_POS_TINT : GRAM_NEG_TINT;
         }
     }

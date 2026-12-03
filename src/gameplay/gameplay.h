@@ -351,6 +351,8 @@ float agent_radius(int index);
 
 // grupos de especie: bacteria e Gram+ ou Gram-; fungo e levedura, bolor ou esporo
 bool species_is_bacterium(Species species);
+// cora de roxo no Gram: a Gram+ da Fase 1 e o C. difficile (03/12)
+bool species_is_gram_positive(Species species);
 bool species_is_fungus(Species species);
 
 // velocidade do nanobo agora: BIOFILM_SLOW dentro do biofilme, 1 fora (#237)

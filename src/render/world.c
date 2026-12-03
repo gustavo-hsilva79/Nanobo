@@ -416,6 +416,7 @@ static ALLEGRO_COLOR threat_color(Species species)
     switch (species)
     {
     case SPECIES_GRAM_POSITIVE:
+    case SPECIES_CDIFF:
         return UI_PURPLE;
     case SPECIES_GRAM_NEGATIVE:
         return UI_PINK;
@@ -789,7 +790,7 @@ void draw_game()
             if (stained)
             {
                 // a leitura errada da estacao de Gram tinge a Gram+ de rosa (Task 9)
-                tint = agents[i].species == SPECIES_GRAM_POSITIVE && !agents[i].misread
+                tint = species_is_gram_positive(agents[i].species) && !agents[i].misread
                     ? GRAM_POS_TINT : GRAM_NEG_TINT;
             }
 
@@ -801,7 +802,7 @@ void draw_game()
             {
                 al_draw_circle(view_x(agents[i].x), view_y(agents[i].y),
                     (float)AGENT_RADIUS + 2.0f,
-                    agents[i].species == SPECIES_GRAM_POSITIVE && !agents[i].misread
+                    species_is_gram_positive(agents[i].species) && !agents[i].misread
                         ? UI_PURPLE : UI_PINK, 1.0f);
             }
 

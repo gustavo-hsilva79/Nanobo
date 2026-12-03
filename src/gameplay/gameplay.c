@@ -269,6 +269,13 @@ bool species_is_bacterium(Species species)
         || species == SPECIES_CDIFF || species == SPECIES_MYCOBACTERIUM;
 }
 
+// o C. difficile e Gram+: o sprite, o anel e a ficha ficam roxos como os da
+// Fase 1, porque a Ruptura (parede Gram+) e a arma dele (03/12)
+bool species_is_gram_positive(Species species)
+{
+    return species == SPECIES_GRAM_POSITIVE || species == SPECIES_CDIFF;
+}
+
 bool species_is_fungus(Species species)
 {
     return species == SPECIES_YEAST || species == SPECIES_MOLD || species == SPECIES_SPORE;
