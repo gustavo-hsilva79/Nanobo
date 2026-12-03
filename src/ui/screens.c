@@ -3588,6 +3588,12 @@ void draw_inventory(void)
                     (float)al_get_bitmap_height(pulse_icon),
                     x + 24.0f, y + 24.0f, 64.0f, 64.0f, 0);
             }
+            // o kit de G6PD usa o quadro 0 da folha dos dispositivos (02/12)
+            else if (inventory_icon(i) == INV_ICON_KIT && dispositivos_sprite != NULL)
+            {
+                al_draw_scaled_bitmap(dispositivos_sprite, 0.0f, 0.0f, 16.0f, 16.0f,
+                    x + 24.0f, y + 24.0f, 64.0f, 64.0f, 0);
+            }
             else
             {
                 // item sem arte propria: a inicial do nome no lugar do icone

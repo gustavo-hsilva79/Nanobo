@@ -2365,10 +2365,11 @@ void handle_key_down(int key)
     {
         select_tool(2);
     }
-    // 4 escolhe o item do orgao, quando o caso ja o carrega (task 6)
+    // 4 escolhe a arma do orgao; no figado da malaria ela espera o teste de
+    // G6PD e avisa (02/12)
     else if (key == ALLEGRO_KEY_4)
     {
-        select_tool(3);
+        select_organ_tool();
     }
     // Q troca o item selecionado (02/12): o Pulso agora usa o F
     else if (key == ALLEGRO_KEY_Q)
