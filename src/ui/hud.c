@@ -73,9 +73,9 @@ void draw_stat(float x, float y, float right, const char* label, const char* val
 
 static void draw_scan_swatch(Species species, bool misread, float x, float y)
 {
-    // célula e vírus não têm coloração de Gram: sem amostra (#M4)
-    if (species == SPECIES_CELL || species == SPECIES_VIRUS
-        || species_is_fungus(species))
+    // só a bactéria tingida pelo Gram no mapa tem amostra (#M4); a micobactéria
+    // é BAAR e os parasitas, aliados e células não passam pelo Gram (03/12)
+    if (!species_is_bacterium(species) || species == SPECIES_MYCOBACTERIUM)
     {
         return;
     }
@@ -154,6 +154,17 @@ static void draw_scan_portrait(int target, float x, float y)
     if (agents[target].layers == 0)
     {
         bmp = silhouette_sprite;
+    }
+    else if (agents[target].species == SPECIES_MYCOBACTERIUM)
+    {
+        // o bacilo da TB tem sprite proprio no mapa, sem o tingimento de Gram;
+        // o MDR e o mesmo bacilo, mais escuro, como no world.c (03/12)
+        bmp = species_sprite(SPECIES_MYCOBACTERIUM, agents[target].variant);
+
+        if (agents[target].mdr)
+        {
+            tint = al_map_rgb_f(0.55f, 0.55f, 0.68f);
+        }
     }
     else if (species_is_bacterium(agents[target].species))
     {
