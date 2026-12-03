@@ -1274,7 +1274,7 @@ void draw_game()
 
 // aviso "[E] verbo" do interagivel mais proximo (02/12): a tampa da tecla e o
 // verbo ficam sobre o objeto, na faixa do mundo; a barra enche enquanto segura
-void draw_interact_prompt()
+void draw_interact_prompt(void)
 {
     const char* verb = interact_prompt_verb();
     float wx;
