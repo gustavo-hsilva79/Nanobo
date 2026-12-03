@@ -711,3 +711,13 @@ Decisão do dono, depois de uma sessão de perguntas sobre refatorar, otimizar e
 - **Fases 2 e 3** (não têm bactéria; números finais da branch, 1000 partidas): Fase 2 (77) 100 % / 10 %, (60) 100 % / 0 %; Fase 3 (70) 95 % / 6 %, (50) 87 % / 2 %.
 - **Testes novos** (harness 744): sala de partida visitada e as outras não, relógio mais lento na sala não visitada e normal na visitada, nenhuma divisão no intervalo normal e divisão no intervalo esticado, entrar na sala marca a visita e devolve o ritmo normal, fase nova zera as visitas, orçamento de 15 divisões inalterado na sala não visitada. O caso antigo "em 26 s cada bactéria se dividiu uma vez" virou dois: a sala visitada divide no tempo normal e as outras no tempo esticado.
 
+
+
+## Teste jogando de 03/12: alcance do E e salas que travavam
+
+- **Alcance do E** (decisão do dono, 03/12): o E vale com o centro do Nanobô no tile do alvo, com o alvo no tile da frente (regra de 02/12) ou com o alvo a até 1,5 tile (`INTERACT_REACH`, 24 px) do centro, olhando para qualquer lado. Vale para a estação de coloração, o kit e o exame do G6PD e os dispositivos. O aviso [E] segue a mesma regra. Motivo: no teste jogando, achar o tile exato da estação de Gram sem o aviso [E] levou várias tentativas, provável causa da trava do amigo no puzzle de Gram.
+- **Âncoras fora dos bolsões** (decisão do dono, 03/12): o bot do 3.0 (`../Nanobo-testes/t3/bot3.c`) mostrou que, nestas salas, a célula do paciente do encontro caía na boca de um bolsão de 4 tiles e prendia a ameaça atrás dela. Empurrar não abria a passagem, e o tiro pela célula zerava os vitais.
+  - `leo_intestino_3`: âncora 1 de (2,9) para (9,9).
+  - `leo_intestino_5`: âncora 1 de (4,9) para (9,9) e âncora 2 de (14,33) para (9,27).
+  - `malaria_3`: âncora 3 de (4,30) para (7,31).
+  - O bot fecha as três salas em todas as sementes medidas.
