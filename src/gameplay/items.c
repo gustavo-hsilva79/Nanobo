@@ -1022,6 +1022,29 @@ bool inventory_cycle_next(void)
     return false;
 }
 
+// o mesmo aviso sem depender do Q: true uma vez por partida, com o Pulso no
+// inventario (02/12)
+bool inventory_pulse_tip_take(void)
+{
+    int i;
+
+    if (pulse_tip_shown)
+    {
+        return false;
+    }
+
+    for (i = 0; i < inventory_size; i++)
+    {
+        if (inventory[i].id == INVENTORY_PULSE_ID)
+        {
+            pulse_tip_shown = true;
+            return true;
+        }
+    }
+
+    return false;
+}
+
 // ---------------------------------------------------------------
 // tecla E (02/12): um aviso por vez, toque ou segurar
 // ---------------------------------------------------------------

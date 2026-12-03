@@ -63,6 +63,7 @@ bool inventory_has(int id);
 bool inventory_consume(int id);                 // gasta 1 carga; remove no zero
 bool use_selected_item(void);                   // F: o Pulso solta o pulso magnetico
 bool inventory_cycle_next(void);                // Q: true quando mostra o aviso do Pulso
+bool inventory_pulse_tip_take(void);            // true uma vez por partida: aviso do Pulso no F
 
 // o teste de G6PD no figado da malaria (02/12, Q17/Q20): o pedestal da sala de
 // item entrega o kit com o E, o posto de exame gasta o kit e libera a Cura

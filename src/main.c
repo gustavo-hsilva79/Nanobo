@@ -3098,6 +3098,13 @@ int main()
                             wheel_observe(player.laser);
                         }
 
+                        // o aviso do Pulso no F sai sozinho, uma vez por partida,
+                        // sem card na tela (02/12)
+                        if (pending_card() == CARD_NONE && inventory_pulse_tip_take())
+                        {
+                            show_feedback("o Pulso agora fica no F");
+                        }
+
                         if (player.health <= 0.0f || patient_vitals <= 0.0f)
                         {
                             // a tela diz qual barra zerou (#234)
