@@ -1132,7 +1132,7 @@ static void wheel_name_at(int key, float* x, float* y, int* flags)
     }
 }
 
-void draw_wheel(const Laser slots[WHEEL_SLOTS], int highlight, bool show_hint)
+void draw_wheel(const Laser slots[WHEEL_SLOTS], int highlight)
 {
     const float quarter = (float)(M_PI / 4.0);
     ALLEGRO_COLOR slice_fill = faded_color(UI_SLOT, 0.55f);
@@ -1211,7 +1211,7 @@ void draw_wheel(const Laser slots[WHEEL_SLOTS], int highlight, bool show_hint)
             snprintf(state, sizeof(state), "%s", attack_ready() ? "pronto" : "recarga");
         }
 
-        if (show_hint && line != NULL)
+        if (line != NULL && wheel_hint_visible(picked))
         {
             ui_text(UI_TEXT, WHEEL_CX, WHEEL_INFO_Y + 6.0f, ALLEGRO_ALIGN_CENTRE, line);
             ui_text(UI_DIM, WHEEL_CX, WHEEL_INFO_Y + 30.0f, ALLEGRO_ALIGN_CENTRE, state);

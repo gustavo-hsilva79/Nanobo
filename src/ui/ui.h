@@ -106,7 +106,7 @@ void station_overlay_release(void);
 #define WHEEL_DEADZONE 0.22f
 // desenho da roda: as fatias por tecla, a tecla destacada (0 sem destaque) e a
 // linha do mecanismo quando ela entra nesta abertura
-void draw_wheel(const Laser slots[WHEEL_SLOTS], int highlight, bool show_hint);
+void draw_wheel(const Laser slots[WHEEL_SLOTS], int highlight);
 
 // dialogue.c (3.0): zera a fala corrente ao trocar de orgao ou sair da fase
 void barks_reset(void);

@@ -1977,6 +1977,28 @@ static void alert_kin(int index)
     }
 }
 
+// credita a uma arma os acertos e erros que os contadores ganharam desde o
+// valor guardado (a roda usa isso para a linha do mecanismo)
+static void wheel_hint_credit(Laser laser, int correct_before, int wrong_before)
+{
+    int k;
+
+    if (laser == LASER_NONE)
+    {
+        return;
+    }
+
+    for (k = correct_before; k < progress.correct_decisions; k++)
+    {
+        wheel_hint_record(laser, true);
+    }
+
+    for (k = wrong_before; k < progress.wrong_decisions; k++)
+    {
+        wheel_hint_record(laser, false);
+    }
+}
+
 // um projetil contra os agentes: o primeiro que cruzar leva o acerto e o projetil some (#49)
 static void hit_projectiles()
 {
@@ -1985,9 +2007,19 @@ static void hit_projectiles()
     float reach;
     ShotEffect effect;
     static char cell_hit_text[128];
+    Laser credit_laser = LASER_NONE;
+    int credit_correct = progress.correct_decisions;
+    int credit_wrong = progress.wrong_decisions;
 
     for (i = 0; i < MAX_PROJECTILES; i++)
     {
+        // o que mudou nos contadores desde o projetil anterior e dele: a linha
+        // do mecanismo da roda credita acerto e erro a arma que o causou
+        wheel_hint_credit(credit_laser, credit_correct, credit_wrong);
+        credit_laser = projectiles[i].active ? projectiles[i].laser : LASER_NONE;
+        credit_correct = progress.correct_decisions;
+        credit_wrong = progress.wrong_decisions;
+
         if (!projectiles[i].active)
         {
             continue;
@@ -2438,6 +2470,8 @@ static void hit_projectiles()
             hit_hypha(i);
         }
     }
+
+    wheel_hint_credit(credit_laser, credit_correct, credit_wrong);
 }
 
 // projetis andam em linha reta e somem ao sair do mundo (#63)
@@ -11334,54 +11368,69 @@ const char* wheel_mechanism_text(Laser laser)
     }
 }
 
-// estado da linha do mecanismo, por orgao: as 3 primeiras aberturas mostram,
-// depois ela some; um erro novo em wrong_decisions a traz de volta por 2
+// estado da linha do mecanismo, por orgao e por arma: some depois de
+// WHEEL_HINT_HITS acertos com aquela arma e volta depois de WHEEL_HINT_MISSES
+// erros seguidos com ela (02/12); LASER_COMBINED e a ultima arma do enum
+#define WHEEL_HINT_SLOTS ((int)LASER_COMBINED + 1)
+
 static struct
 {
     int organ;
-    int opens;
-    int show_left;
-    int wrong_last;
-} wheel_hint = { -1, 0, 0, 0 };
+    int hits[WHEEL_HINT_SLOTS];
+    int miss_streak[WHEEL_HINT_SLOTS];
+} wheel_hint = { -1, { 0 }, { 0 } };
 
-bool wheel_hint_open(int organ, int wrong_now)
+// trocar de orgao zera tudo
+static void wheel_hint_sync(void)
 {
-    if (organ != wheel_hint.organ)
+    if (phase_index != wheel_hint.organ)
     {
-        wheel_hint.organ = organ;
-        wheel_hint.opens = 0;
-        wheel_hint.show_left = 0;
-        wheel_hint.wrong_last = wrong_now;
+        int k;
+
+        wheel_hint.organ = phase_index;
+
+        for (k = 0; k < WHEEL_HINT_SLOTS; k++)
+        {
+            wheel_hint.hits[k] = 0;
+            wheel_hint.miss_streak[k] = 0;
+        }
+    }
+}
+
+void wheel_hint_record(Laser laser, bool correct)
+{
+    if ((int)laser < 0 || (int)laser >= WHEEL_HINT_SLOTS)
+    {
+        return;
     }
 
-    wheel_hint.opens = wheel_hint.opens + 1;
+    wheel_hint_sync();
 
-    if (wheel_hint.opens <= WHEEL_HINT_OPENS)
+    if (correct)
     {
-        wheel_hint.wrong_last = wrong_now;
-        return true;
+        wheel_hint.hits[laser] = wheel_hint.hits[laser] + 1;
+        wheel_hint.miss_streak[laser] = 0;
+        return;
     }
 
-    // o jogador errou de novo desde a ultima abertura: a linha volta
-    if (wrong_now > wheel_hint.wrong_last)
+    wheel_hint.miss_streak[laser] = wheel_hint.miss_streak[laser] + 1;
+
+    if (wheel_hint.miss_streak[laser] >= WHEEL_HINT_MISSES)
     {
-        wheel_hint.show_left = WHEEL_HINT_RETURNS;
+        wheel_hint.hits[laser] = 0;
+        wheel_hint.miss_streak[laser] = 0;
     }
+}
 
-    wheel_hint.wrong_last = wrong_now;
-
-    if (wheel_hint.show_left <= 0)
+bool wheel_hint_visible(Laser laser)
+{
+    if ((int)laser < 0 || (int)laser >= WHEEL_HINT_SLOTS)
     {
         return false;
     }
 
-    wheel_hint.show_left = wheel_hint.show_left - 1;
-    return true;
-}
-
-bool wheel_hint_open_now(void)
-{
-    return wheel_hint_open(phase_index, progress.wrong_decisions);
+    wheel_hint_sync();
+    return wheel_hint.hits[laser] < WHEEL_HINT_HITS;
 }
 
 // memoria da arma anterior: cada troca de arma avisa a roda, que guarda a que

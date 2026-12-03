@@ -1432,8 +1432,6 @@ static Laser wheel_slots[WHEEL_SLOTS];
 static Laser wheel_before = LASER_NONE;     // arma de antes de abrir, para cancelar
 static float wheel_dx = 0.0f;               // vetor do mouse desde o centro
 static float wheel_dy = 0.0f;
-static bool wheel_hint_counted = false;     // a abertura ja entrou na conta da linha
-static bool wheel_show_hint = false;
 static bool wheel_mouse_hidden = false;
 static float wheel_mouse_x = 0.0f;          // mira guardada para devolver ao fechar
 static float wheel_mouse_y = 0.0f;
@@ -1455,8 +1453,6 @@ static void wheel_close(void)
     wheel_highlight = 0;
     wheel_dx = 0.0f;
     wheel_dy = 0.0f;
-    wheel_hint_counted = false;
-    wheel_show_hint = false;
 }
 
 // a roda esta na tela de fato: no segurar, so depois do tempo; no alternar, do
@@ -1557,8 +1553,6 @@ static void wheel_begin(void)
     wheel_highlight = wheel_key_of(player.laser);
     wheel_dx = 0.0f;
     wheel_dy = 0.0f;
-    wheel_hint_counted = false;
-    wheel_show_hint = false;
 }
 
 static void wheel_confirm(void)
@@ -1828,17 +1822,10 @@ void render()
         // o aviso da tecla E fica sobre o mundo, abaixo do card e da caixa
         draw_interact_prompt();
 
-        // roda de armas (02/12): por cima do mundo e do HUD; a linha do
-        // mecanismo entra na conta na primeira vez que ela aparece no quadro
+        // roda de armas (02/12): por cima do mundo e do HUD
         if (wheel_active())
         {
-            if (!wheel_hint_counted)
-            {
-                wheel_hint_counted = true;
-                wheel_show_hint = wheel_hint_open_now();
-            }
-
-            draw_wheel(wheel_slots, wheel_highlight, wheel_show_hint);
+            draw_wheel(wheel_slots, wheel_highlight);
         }
 
         // o card de conceito e a caixa modal da fase: por cima do HUD e do

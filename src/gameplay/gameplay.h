@@ -432,16 +432,16 @@ bool laser_obtained(Laser laser);
 #define WHEEL_SLOTS 4
 #define WHEEL_PHASE_KEYS 3
 #define WHEEL_NONE 0
-#define WHEEL_HINT_OPENS 3
-#define WHEEL_HINT_RETURNS 2
+#define WHEEL_HINT_HITS 3
+#define WHEEL_HINT_MISSES 2
 int wheel_slot_for_vector(float dx, float dy, float deadzone_px);
 int wheel_build_slots(const Laser* tools, int tool_count, bool organ_present,
     Laser out[WHEEL_SLOTS]);
 int wheel_slots_now(Laser out[WHEEL_SLOTS]);
 int wheel_next_slot(const Laser slots[WHEEL_SLOTS], int current, int step);
 const char* wheel_mechanism_text(Laser laser);
-bool wheel_hint_open(int organ, int wrong_now);
-bool wheel_hint_open_now(void);
+void wheel_hint_record(Laser laser, bool correct);
+bool wheel_hint_visible(Laser laser);
 void wheel_observe(Laser current);
 Laser wheel_quick_swap(Laser current);
 void wheel_memory_reset(void);
