@@ -217,6 +217,10 @@ static double feedback_timer = 0.0;
 // aviso das salas esperando a mensagem da vez sair da tela (D8a)
 static const char* feedback_next = NULL;
 
+// a mensagem na tela e a do contato: qualquer aviso pode tomar o lugar dela,
+// porque o dano ja aparece no flash e na barra (teste jogando de 03/12)
+static bool feedback_contact = false;
+
 // teclas seguradas agora, quem escreve nelas e o handle_key_down/handle_key_up
 bool key_up = false;
 bool key_down = false;
@@ -1350,13 +1354,16 @@ static void set_feedback(const char* text)
 {
     feedback = text;
     feedback_timer = FEEDBACK_TIME;
+    feedback_contact = false;
 }
 
 // as salas (dungeon.c) avisam pelo mesmo feedback (D8a); com uma mensagem na
 // tela, o aviso espera ela sair, para nao apagar o que a decisao ensinou
 void show_feedback(const char* text)
 {
-    if (feedback == NULL)
+    // o aviso da sala passa na frente do contato, senao o contato repetido
+    // segura o aviso na fila (pilus do plasmidio, 03/12)
+    if (feedback == NULL || feedback_contact)
     {
         set_feedback(text);
     }
@@ -1379,6 +1386,7 @@ void feedback_clear(void)
     feedback = NULL;
     feedback_next = NULL;
     feedback_timer = 0.0;
+    feedback_contact = false;
 }
 
 // cards da run: cada um aparece uma vez por partida, na ordem em que acontece (#222)
@@ -6606,6 +6614,7 @@ static void start_phase(int index)
     feedback = NULL;
     feedback_next = NULL;
     feedback_timer = 0.0;
+    feedback_contact = false;
     match_time = 0;
     invulnerability_timer = 0.0;
     barrier_timer = 0.0;
@@ -10235,9 +10244,14 @@ void update_match(double dt)
         && defense_timer <= 0.0)
     {
         // contato a cada quadro nao pode reescrever a mensagem sem dano novo (#178)
-        if (damage_player(contact_damage_amount()))
+        // o contato nao apaga outra mensagem nem a que espera a vez: o dano ja
+        // aparece no flash e na barra (teste jogando de 03/12)
+        if (damage_player(contact_damage_amount())
+            && feedback_next == NULL
+            && (feedback == NULL || feedback_contact))
         {
             set_feedback("contato com invasor: <x:perdi integridade>");
+            feedback_contact = true;
         }
     }
 
