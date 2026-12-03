@@ -237,7 +237,7 @@ const UiButton* screen_buttons(int* count)
         { 1040.0f, 28.0f, 192.0f, 44.0f, "VOLTAR" }
     };
     static const UiButton continue_items[] = {
-        { 304.0f, 500.0f, 320.0f, 56.0f, "CONTINUAR" },
+        { 304.0f, 500.0f, 320.0f, 56.0f, "TENTE NOVAMENTE" },
         { 656.0f, 500.0f, 320.0f, 56.0f, "RECUSAR" }
     };
 
@@ -551,15 +551,15 @@ static const DialogEntry diary_entries[CARD_COUNT] =
     },
     [CARD_RESISTANCE] =
     {
-        "Resistência e Reserva", 4,
+        "Resistência", 3,
         {
             {
-                "Errei... anotado! Dei uma dose e demorei para dar a outra.",
-                "Esta bactéria {resistiu}: o mesmo antibiótico não age",
-                "mais nela nem nas filhas dela."
+                "Anotado! Uma bactéria pode {resistir} ao antibiótico:",
+                "o mesmo remédio não age mais nela",
+                "nem nas filhas dela."
             },
             {
-                "Regra do jogo: duas doses, a segunda em até 6 segundos.",
+                "Regra do jogo: duas doses do antibiótico certo.",
                 "Na vida real, um tratamento mal feito faz {seleção}:",
                 "morrem as sensíveis e sobram as que já resistiam."
             },
@@ -567,11 +567,6 @@ static const DialogEntry diary_entries[CARD_COUNT] =
                 "As sobreviventes se multiplicam e passam a resistência",
                 "para as filhas. Com antibiótico de verdade, a regra é:",
                 "{siga a prescrição até o fim}."
-            },
-            {
-                "A {Reserva} age na resistente, mas tem 2 cargas por fase.",
-                "Até ela pode deixar de funcionar se for usada à toa.",
-                "Vou guardar para quando precisar."
             }
         },
         true
@@ -1371,9 +1366,9 @@ void draw_marked_text_aligned(float x, float y, ALLEGRO_COLOR base, int flags, c
 const char* seal_label(int k)
 {
     static const char* bacteria_seals[SEAL_COUNT] = {
-        "sem resistência",
+        "nenhum erro de arma",
         "nenhuma célula perdida",
-        "<wS:Reserva> intacta"
+        "tudo lido antes do tiro"
     };
     static const char* virus_seals[SEAL_COUNT] = {
         "nenhuma célula rompida",
@@ -1643,28 +1638,8 @@ static bool map_room_known(int room)
     return false;
 }
 
-// coluna do tipo da sala na folha icones_mapa.png; -1 sem icone
-static int map_icon_column(RoomType type)
-{
-    switch (type)
-    {
-    case ROOM_ENTRY:
-        return 0;
-    case ROOM_PUZZLE:
-        return 1;
-    case ROOM_REST:
-        return 2;
-    case ROOM_ITEM:
-    case ROOM_REWARD:
-        return 3;
-    case ROOM_BOSS:
-        return 4;
-    default:
-        return -1;
-    }
-}
-
-// icone do tipo centrado em (cx, cy); 8 px vem da linha de baixo da folha
+// icone do tipo (a coluna vem do map_icon_column do level.c; a recompensa tem
+// a dela desde 03/12) centrado em (cx, cy); 8 px vem da linha de baixo da folha
 void draw_room_icon(RoomType type, float cx, float cy, int size)
 {
     int column = map_icon_column(type);
@@ -1842,7 +1817,9 @@ static void map_cache_build(MapCache* cache, int scale, unsigned long long signa
                 }
                 else if (tile == 'S')
                 {
-                    color = MAP_VALVE_BLUE;
+                    // o 'S' da sala de puzzle e a estacao de coloracao, nao
+                    // uma valvula: no mapa ele aparece em ambar (02/12)
+                    color = level_puzzle_instruction(i) != NULL ? UI_AMBER : MAP_VALVE_BLUE;
                 }
 
                 al_draw_filled_rectangle((float)(bx + col * scale),

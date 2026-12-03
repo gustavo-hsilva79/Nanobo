@@ -5,6 +5,7 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "gameplay.h"
 #include "level.h"
@@ -19,8 +20,10 @@
 // recomeca mesmo com projetil no ar (fix round 1)
 #define HIDDEN_SETTLE_TIME 2.5f
 
-// a ponte de plasmidio passa a resistencia neste tempo
+// a ponte de plasmidio passa a resistencia neste tempo; a vizinha que a
+// recebe pede essas doses a mais do antibiotico certo (03/12)
 #define PLASMID_TIME 6.0f
+#define PLASMID_EXTRA_DOSES 2
 
 // ciclo sincronizado das hemacias: 8 s, com o termometro avisando nos ultimos 2
 #define CYCLE_PERIOD 8.0f
@@ -65,6 +68,18 @@ static int station_step_value = 0;
 static bool station_holding = false;
 static float station_hold_time = 0.0f;
 static bool station_overdone_value = false;
+
+// antibiograma da sala de Gram (03/12): as amostras colhidas, a ordem dos
+// reagentes na tela (posicao -> reagente) e a placa de agar da vez
+static int sample_agent[ANTIBIOGRAM_SAMPLES];
+static bool sample_negative[ANTIBIOGRAM_SAMPLES];
+static const char* sample_name[ANTIBIOGRAM_SAMPLES];
+static int sample_count = 0;
+static bool sample_restartable = false;
+static int station_order[4] = { 0, 1, 2, 3 };
+static bool plate_stage = false;
+static int plate_index = 0;
+static int plate_discs[ANTIBIOGRAM_DISCS];
 
 // celulas escondidas
 static int hidden_charges = 0;
@@ -143,38 +158,37 @@ static int threats_alive(void)
     return n;
 }
 
-// so sobraram resistentes: a equipe pode isolar, como no nivel
-static bool only_resistant(void)
-{
-    int i;
-    int found = 0;
-
-    for (i = 0; i < agents_total(); i++)
-    {
-        if (!agents[i].active || agents[i].species == SPECIES_CELL || agents[i].ally
-            || agents[i].stage == STAGE_DORMANT)
-        {
-            continue;
-        }
-
-        found = found + 1;
-
-        if (!species_is_bacterium(agents[i].species) || !agents[i].resistant)
-        {
-            return false;
-        }
-    }
-
-    return found > 0;
-}
-
 static void station_reset(void)
 {
+    int i;
+
     station_open_flag = false;
     station_step_value = 0;
     station_holding = false;
     station_hold_time = 0.0f;
     station_overdone_value = false;
+
+    sample_count = 0;
+    sample_restartable = false;
+    plate_stage = false;
+    plate_index = 0;
+
+    for (i = 0; i < ANTIBIOGRAM_SAMPLES; i++)
+    {
+        sample_agent[i] = -1;
+        sample_negative[i] = false;
+        sample_name[i] = NULL;
+    }
+
+    for (i = 0; i < 4; i++)
+    {
+        station_order[i] = i;
+    }
+
+    for (i = 0; i < ANTIBIOGRAM_DISCS; i++)
+    {
+        plate_discs[i] = -1;
+    }
 }
 
 static void plasmid_reset(void)
@@ -294,6 +308,294 @@ bool station_available(void)
     return !solved && (active_kind == PUZZLE_GRAM || active_kind == PUZZLE_ZN);
 }
 
+// centro do tile 'S' da sala atual: a porta de entrada da estacao para o E
+bool station_tile_center(float* x, float* y)
+{
+    const RoomDef* room;
+    int index = level_current_room();
+    int row;
+    int col;
+
+    if (index < 0)
+    {
+        return false;
+    }
+
+    room = level_room(index);
+
+    if (room == NULL)
+    {
+        return false;
+    }
+
+    for (row = 0; row < ROOM_ROWS; row++)
+    {
+        for (col = 0; col < ROOM_COLS; col++)
+        {
+            float cx = level_room_origin_x(index) + (float)(col * TILE) + (float)TILE / 2.0f;
+            float cy = level_room_origin_y(index) + (float)(row * TILE) + (float)TILE / 2.0f;
+
+            if (room->grid[row][col] == 'S' && level_tile_at(cx, cy) == TILE_STATION)
+            {
+                *x = cx;
+                *y = cy;
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+// a estacao aceita E no tile dela e no tile logo a frente do Nanobo (fix 1 da
+// revisao do mapa 1): o centro do jogador decide o tile, como no resto do nivel
+bool station_player_near(void)
+{
+    float x;
+    float y;
+    int index = level_current_room();
+    int prow;
+    int pcol;
+    int frow;
+    int fcol;
+    int srow;
+    int scol;
+
+    if (index < 0 || !station_tile_center(&x, &y))
+    {
+        return false;
+    }
+
+    prow = (int)floorf((player.y - level_room_origin_y(index)) / (float)TILE);
+    pcol = (int)floorf((player.x - level_room_origin_x(index)) / (float)TILE);
+    frow = prow;
+    fcol = pcol;
+
+    if (player.facing == PLAYER_FACING_UP)
+    {
+        frow--;
+    }
+    else if (player.facing == PLAYER_FACING_DOWN)
+    {
+        frow++;
+    }
+    else if (player.facing == PLAYER_FACING_LEFT)
+    {
+        fcol--;
+    }
+    else
+    {
+        fcol++;
+    }
+
+    srow = (int)floorf((y - level_room_origin_y(index)) / (float)TILE);
+    scol = (int)floorf((x - level_room_origin_x(index)) / (float)TILE);
+
+    if ((prow == srow && pcol == scol) || (frow == srow && fcol == scol))
+    {
+        return true;
+    }
+
+    // ate 1,5 tile do centro do S, olhando para qualquer lado (03/12)
+    return (x - player.x) * (x - player.x) + (y - player.y) * (y - player.y)
+        <= INTERACT_REACH * INTERACT_REACH;
+}
+
+// ---------------------------------------------------------------
+// antibiograma da sala de Gram (03/12): colher, corar e ler a placa
+// ---------------------------------------------------------------
+
+// as bacterias que o Gram cora: a amostra e uma delas lida ate a camada 2
+static bool gram_sample_species(Species species)
+{
+    return species == SPECIES_GRAM_POSITIVE || species == SPECIES_GRAM_NEGATIVE
+        || species == SPECIES_CDIFF;
+}
+
+static bool is_sample(int index)
+{
+    int i;
+
+    for (i = 0; i < sample_count; i++)
+    {
+        if (sample_agent[i] == index)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// bacterias da sala que ainda podem virar amostra
+static int sample_candidates(void)
+{
+    int i;
+    int n = 0;
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        if (agents[i].active && gram_sample_species(agents[i].species) && !is_sample(i))
+        {
+            n = n + 1;
+        }
+    }
+
+    return n;
+}
+
+// leitura completa vira amostra; a amostra colhida fica mesmo se a bacteria cair
+static void collect_samples(void)
+{
+    int i;
+
+    if (active_kind != PUZZLE_GRAM || solved || sample_count >= ANTIBIOGRAM_SAMPLES)
+    {
+        return;
+    }
+
+    for (i = 0; i < agents_total() && sample_count < ANTIBIOGRAM_SAMPLES; i++)
+    {
+        if (!agents[i].active || !gram_sample_species(agents[i].species)
+            || agents[i].layers < MAX_LAYERS || is_sample(i))
+        {
+            continue;
+        }
+
+        sample_agent[sample_count] = i;
+        sample_negative[sample_count] = agents[i].species == SPECIES_GRAM_NEGATIVE;
+        sample_name[sample_count] = agents[i].name;
+        sample_count = sample_count + 1;
+
+        if (sample_count == ANTIBIOGRAM_SAMPLES)
+        {
+            show_feedback("amostras colhidas: leve-as à estação");
+        }
+    }
+}
+
+// embaralha (Fisher-Yates) com o rand do jogo
+static void shuffle_ints(int* values, int count)
+{
+    int i;
+
+    for (i = count - 1; i > 0; i--)
+    {
+        int j = rand() % (i + 1);
+        int keep = values[i];
+
+        values[i] = values[j];
+        values[j] = keep;
+    }
+}
+
+// nova ordem dos reagentes a cada abertura; a tela nunca mostra a ordem certa,
+// para a sequencia vir do fichario e nao das teclas 1 a 4
+static void shuffle_reagents(void)
+{
+    int i;
+    bool in_order = true;
+
+    for (i = 0; i < 4; i++)
+    {
+        station_order[i] = i;
+    }
+
+    if (active_kind != PUZZLE_GRAM)
+    {
+        return;
+    }
+
+    shuffle_ints(station_order, 4);
+
+    for (i = 0; i < 4; i++)
+    {
+        in_order = in_order && station_order[i] == i;
+    }
+
+    if (in_order)
+    {
+        for (i = 0; i < 4; i++)
+        {
+            station_order[i] = (i + 1) % 4;
+        }
+    }
+}
+
+// placa da amostra da vez: os 3 discos em ordem nova
+static void plate_setup(void)
+{
+    plate_discs[0] = (int)LASER_GRAM_POSITIVE;
+    plate_discs[1] = (int)LASER_GRAM_NEGATIVE;
+    plate_discs[2] = (int)LASER_NEUTRALIZE;
+    shuffle_ints(plate_discs, ANTIBIOGRAM_DISCS);
+}
+
+int puzzle_samples(void)
+{
+    if (active_kind != PUZZLE_GRAM || solved)
+    {
+        return -1;
+    }
+
+    return sample_count;
+}
+
+int station_slot_reagent(int slot)
+{
+    if (slot < 0 || slot > 3)
+    {
+        return -1;
+    }
+
+    return station_order[slot];
+}
+
+bool station_plate_stage(void)
+{
+    return plate_stage && !solved;
+}
+
+int station_plate_index(void)
+{
+    return station_plate_stage() ? plate_index : -1;
+}
+
+int station_plate_disc(int slot)
+{
+    if (!station_plate_stage() || slot < 0 || slot >= ANTIBIOGRAM_DISCS)
+    {
+        return -1;
+    }
+
+    return plate_discs[slot];
+}
+
+// o disco que age na amostra tem o halo grande: Ruptura na Gram+, Dissolucao
+// na Gram-, pelo Gram verdadeiro (o alcool demais so engana a leitura da sala)
+float station_plate_halo(int slot)
+{
+    int right;
+
+    if (station_plate_disc(slot) < 0 || plate_index >= ANTIBIOGRAM_SAMPLES)
+    {
+        return 0.0f;
+    }
+
+    right = sample_negative[plate_index] ? (int)LASER_GRAM_NEGATIVE : (int)LASER_GRAM_POSITIVE;
+    return plate_discs[slot] == right ? ANTIBIOGRAM_HALO_BIG : ANTIBIOGRAM_HALO_SMALL;
+}
+
+const char* station_plate_sample_name(void)
+{
+    if (!station_plate_stage() || plate_index >= ANTIBIOGRAM_SAMPLES)
+    {
+        return NULL;
+    }
+
+    return sample_name[plate_index];
+}
+
 bool station_active(void)
 {
     return station_open_flag;
@@ -301,16 +603,35 @@ bool station_active(void)
 
 void station_open(void)
 {
-    if (station_available())
+    if (!station_available())
     {
-        station_open_flag = true;
-
-        // a sobreposicao segura o nanobo no lugar enquanto o jogador pipeta
-        key_up = false;
-        key_down = false;
-        key_left = false;
-        key_right = false;
+        return;
     }
+
+    if (active_kind == PUZZLE_GRAM)
+    {
+        collect_samples();
+
+        if (sample_count < ANTIBIOGRAM_SAMPLES)
+        {
+            show_feedback("faltam amostras: leia 2 bactérias da sala");
+            return;
+        }
+
+        // a placa ja aberta volta como estava; a coloracao recomeca embaralhada
+        if (!station_open_flag && !plate_stage)
+        {
+            shuffle_reagents();
+        }
+    }
+
+    station_open_flag = true;
+
+    // a sobreposicao segura o nanobo no lugar enquanto o jogador pipeta
+    key_up = false;
+    key_down = false;
+    key_left = false;
+    key_right = false;
 }
 
 void station_close(void)
@@ -318,6 +639,12 @@ void station_close(void)
     station_open_flag = false;
     station_holding = false;
     station_hold_time = 0.0f;
+
+    // na placa a lamina ja esta corada: reabrir volta a placa da vez
+    if (plate_stage)
+    {
+        return;
+    }
 
     // fechar cancela a sequencia: reabrir a estacao recomeca do reagente 1
     station_step_value = 0;
@@ -358,17 +685,14 @@ static void station_wrong(void)
     show_feedback("coloração errada: a sequência recomeça");
 }
 
-static void station_solve(void)
+// as duas placas lidas: a sala recebe a leitura de Gram da coloracao, com o
+// alcool demais marcando a Gram+ como Gram- como antes
+static void plate_finish(void)
 {
     station_open_flag = false;
     station_holding = false;
 
-    if (active_kind == PUZZLE_ZN)
-    {
-        puzzle_apply_zn();
-        solve_room("Ziehl-Neelsen pronto: os BAAR da sala estão revelados");
-    }
-    else if (station_overdone_value)
+    if (station_overdone_value)
     {
         puzzle_apply_gram(true);
         solve_room("álcool demais: as Gram+ da sala vão parecer Gram-");
@@ -380,9 +704,28 @@ static void station_solve(void)
     }
 }
 
+static void station_solve(void)
+{
+    station_holding = false;
+
+    // no Gram a coloracao abre a etapa da placa, com a estacao ainda aberta
+    if (active_kind == PUZZLE_GRAM)
+    {
+        plate_stage = true;
+        plate_index = 0;
+        plate_setup();
+        show_feedback("coloração pronta: escolha o disco de halo grande");
+        return;
+    }
+
+    station_open_flag = false;
+    puzzle_apply_zn();
+    solve_room("Ziehl-Neelsen pronto: os BAAR da sala estão revelados");
+}
+
 void station_press(int reagent)
 {
-    if (!station_open_flag || solved || reagent < 0 || reagent > 3)
+    if (!station_open_flag || solved || plate_stage || reagent < 0 || reagent > 3)
     {
         return;
     }
@@ -431,7 +774,7 @@ void station_press(int reagent)
 
 void station_hold_decolor(bool held)
 {
-    if (!station_open_flag || solved)
+    if (!station_open_flag || solved || plate_stage)
     {
         return;
     }
@@ -461,9 +804,15 @@ void station_hold_decolor(bool held)
 
     station_holding = false;
 
+    // toque curto (02/12): mantem o passo do alcool e ensina a segurar, em vez
+    // de recomecar a sequencia inteira
     if (station_hold_time < STATION_HOLD_MIN)
     {
-        station_wrong();
+        station_hold_time = 0.0f;
+
+        // no Gram a tecla do alcool muda a cada abertura
+        show_feedback(active_kind == PUZZLE_GRAM ? "segure o álcool por meio segundo"
+            : "segure o 3 por meio segundo (álcool)");
         return;
     }
 
@@ -473,6 +822,76 @@ void station_hold_decolor(bool held)
     }
 
     station_step_value = 3;
+}
+
+// tecla 1..4 com a estacao aberta: na coloracao, o reagente da posicao (o do
+// alcool segura); na placa, o disco da posicao
+void station_key_down(int slot)
+{
+    int reagent;
+
+    if (!station_open_flag || solved || slot < 0 || slot > 3)
+    {
+        return;
+    }
+
+    if (plate_stage)
+    {
+        station_pick_disc(slot);
+        return;
+    }
+
+    reagent = station_order[slot];
+
+    if (reagent == 2)
+    {
+        station_hold_decolor(true);
+    }
+    else
+    {
+        station_press(reagent);
+    }
+}
+
+void station_key_up(int slot)
+{
+    if (!station_open_flag || plate_stage || slot < 0 || slot > 3)
+    {
+        return;
+    }
+
+    if (station_order[slot] == 2)
+    {
+        station_hold_decolor(false);
+    }
+}
+
+// o halo grande e o remedio que age; o disco errado custa vitais e a placa fica
+void station_pick_disc(int slot)
+{
+    if (!station_open_flag || solved || !plate_stage || slot < 0 || slot >= ANTIBIOGRAM_DISCS)
+    {
+        return;
+    }
+
+    if (station_plate_halo(slot) != ANTIBIOGRAM_HALO_BIG)
+    {
+        patient_vitals = fmaxf(patient_vitals - ANTIBIOGRAM_WRONG_VITALS, 0.0f);
+        gameplay_sfx(SFX_EVENT_WRONG);
+        show_feedback("halo pequeno: esse remédio não age nessa bactéria");
+        return;
+    }
+
+    plate_index = plate_index + 1;
+
+    if (plate_index >= ANTIBIOGRAM_SAMPLES)
+    {
+        plate_finish();
+        return;
+    }
+
+    plate_setup();
+    show_feedback("halo grande: esse remédio age; agora a placa 2");
 }
 
 // ---------------------------------------------------------------
@@ -569,27 +988,13 @@ static void plasmid_setup(void)
 
     plasmid_donor = -1;
 
-    // a doadora e a bacteria resistente da sala; sem nenhuma pronta, a primeira
-    // bacteria assume o papel, para a sala nao ficar sem puzzle
+    // a doadora e a primeira bacteria da sala: ela carrega o plasmidio
     for (i = 0; i < agents_total(); i++)
     {
-        if (agents[i].active && species_is_bacterium(agents[i].species) && agents[i].resistant)
+        if (agents[i].active && species_is_bacterium(agents[i].species))
         {
             plasmid_donor = i;
             break;
-        }
-    }
-
-    if (plasmid_donor == -1)
-    {
-        for (i = 0; i < agents_total(); i++)
-        {
-            if (agents[i].active && species_is_bacterium(agents[i].species))
-            {
-                plasmid_donor = i;
-                agents[i].resistant = true;
-                break;
-            }
         }
     }
 
@@ -1151,6 +1556,19 @@ void puzzle_start(int room, PuzzleKind kind)
     {
         hypha_setup();
     }
+    else if (kind == PUZZLE_GRAM)
+    {
+        // a ordem da coloracao fica no fichario, nao na tela da estacao
+        codex_note("Coloração de Gram", 4);
+
+        // sala sem 2 bacterias ao nascer nao recomeca sozinha (vai para o QA)
+        sample_restartable = sample_candidates() >= ANTIBIOGRAM_SAMPLES;
+
+        if (!sample_restartable)
+        {
+            printf("puzzle: gram room %d has fewer than 2 bacteria\n", room);
+        }
+    }
 }
 
 bool puzzle_is(PuzzleKind kind)
@@ -1185,6 +1603,19 @@ bool puzzle_controls_agent(int index)
 
 static void update_station(float dt)
 {
+    if (active_kind == PUZZLE_GRAM && sample_count < ANTIBIOGRAM_SAMPLES)
+    {
+        collect_samples();
+
+        // as bacterias cairam antes da leitura: sem amostra possivel a sala
+        // recomeca, em vez de trancar para sempre
+        if (sample_restartable && sample_count + sample_candidates() < ANTIBIOGRAM_SAMPLES)
+        {
+            restart_room("sem bactérias para colher: a sala recomeçou", 0.0f);
+            return;
+        }
+    }
+
     if (station_holding && station_step_value == 2)
     {
         station_hold_time = station_hold_time + dt;
@@ -1249,11 +1680,11 @@ static void update_plasmid(float dt)
                 if (n >= 0 && n < agents_total() && agents[n].active
                     && species_is_bacterium(agents[n].species))
                 {
-                    agents[n].resistant = true;
+                    agents[n].resistance = agents[n].resistance + PLASMID_EXTRA_DOSES;
                 }
             }
 
-            show_feedback("o pilus passou a resistência para as vizinhas");
+            show_feedback("o pilus passou a resistência: as vizinhas pedem 2 doses a mais");
             gameplay_sfx(SFX_EVENT_WARNING);
         }
     }
@@ -1261,10 +1692,6 @@ static void update_plasmid(float dt)
     if (threats_alive() == 0)
     {
         solve_room("a sala está contida: sem resistentes");
-    }
-    else if (only_resistant() && reserve_charges_left() == 0)
-    {
-        solve_room("a equipe isolou as resistentes");
     }
 }
 

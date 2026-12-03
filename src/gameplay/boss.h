@@ -43,6 +43,7 @@ int boss_threats_spawned(void);
 // a area do jato na frente da valvula doente
 bool boss_cycle_covered(void);
 float boss_cycle_jet(void);
+float boss_embolus_windup(void);   // aviso do embolo em curso, 0 fora dele (02/12)
 bool boss_cycle_strip(float* x0, float* y0, float* x1, float* y1);
 bool boss_cycle_strip_lit(void);
 

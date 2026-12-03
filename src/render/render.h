@@ -53,7 +53,6 @@ extern bool game_over_patient;
 extern ALLEGRO_BITMAP* scanner_icon;
 extern ALLEGRO_BITMAP* rupture_icon;
 extern ALLEGRO_BITMAP* dissolution_icon;
-extern ALLEGRO_BITMAP* reserve_icon;
 extern ALLEGRO_BITMAP* antibody_icon;
 extern ALLEGRO_BITMAP* lyse_icon;
 extern ALLEGRO_BITMAP* perforate_icon;
@@ -64,8 +63,18 @@ extern ALLEGRO_BITMAP* radical_icon;
 extern ALLEGRO_BITMAP* trypanocide_icon;
 extern ALLEGRO_BITMAP* combined_icon;
 extern ALLEGRO_BITMAP* pulse_icon;
+// coletaveis e itens do F (03/12): reparo, soro, sonda e barreira de muco
+extern ALLEGRO_BITMAP* repair_icon;
+extern ALLEGRO_BITMAP* serum_icon;
+extern ALLEGRO_BITMAP* probe_icon;
+extern ALLEGRO_BITMAP* barrier_icon;
 extern ALLEGRO_BITMAP* nanobo_icon;
-// folha 96x24 do mapa (02/12): 16x16 na linha de cima e 8x8 na de baixo
+// dispositivos de sala (02/12): 48x16, o kit do G6PD e o posto de exame
+// desligado e com o resultado normal
+#define DEVICE_FRAME 16
+extern ALLEGRO_BITMAP* dispositivos_sprite;
+// folha 112x24 do mapa (02/12; 03/12 com a recompensa): 16x16 na linha de
+// cima e 8x8 na de baixo
 extern ALLEGRO_BITMAP* map_icons;
 extern ALLEGRO_BITMAP* heart_pulse;
 extern ALLEGRO_BITMAP* battery_bar;
@@ -156,6 +165,8 @@ float view_offset(float camera_coord);
 ALLEGRO_COLOR laser_color(Laser laser);
 void draw_phase_map(float x, float y, float h);
 void draw_game();
+// world.c: aviso "[E] verbo" do interagivel mais proximo (02/12)
+void draw_interact_prompt(void);
 
 // boss_draw.c (Task 7): o chefe da sala, por cima dos agentes
 void draw_boss(void);

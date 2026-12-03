@@ -142,20 +142,26 @@ static const DialogueLine item_leo_intestino_lines[] =
     { SPEAKER_DOCTOR, "Na vida real, o espectro é do remédio, não uma regra fixa." }
 };
 
-static const DialogueLine item_malaria_lines[] =
+static const DialogueLine item_malaria_figado_lines[] =
 {
     { SPEAKER_NANOBO, "Cura radical! Regra do jogo: atinge o hipnozoíto no fígado." },
     { SPEAKER_DOCTOR, "Inspirada no tratamento da fase hepática da malária." },
     { SPEAKER_DOCTOR, "Sem ela, o hipnozoíto dorme e a doença pode voltar." }
 };
 
-static const DialogueLine item_chagas_lines[] =
+// resultado do exame de G6PD no figado da malaria (02/12)
+static const DialogueLine g6pd_malaria_lines[] =
+{
+    { SPEAKER_DOCTOR, "G6PD normal: a primaquina é segura para a Ana." }
+};
+
+static const DialogueLine item_chagas_entrada_lines[] =
 {
     { SPEAKER_NANOBO, "Regra do jogo: o Ataque T destrói a célula com amastigotas." },
     { SPEAKER_DOCTOR, "Custa vitais: o ninho fica no músculo do coração." }
 };
 
-static const DialogueLine item_tb_lines[] =
+static const DialogueLine item_tb_linfonodo_lines[] =
 {
     { SPEAKER_NANOBO, "A coloração de Ziehl-Neelsen! Ela libera o Tratamento combinado." },
     { SPEAKER_DOCTOR, "Calor e carbolfucsina: as BAAR ficam vermelhas, o resto azul." },
@@ -361,10 +367,8 @@ static const DialogueLine anotacao_1_lines[] =
 
 static const DialogueLine anotacao_2_lines[] =
 {
-    { SPEAKER_NANOBO, "Errei... anotado! Dei uma dose e demorei para dar a outra." },
-    { SPEAKER_NANOBO, "A bactéria resistiu: o mesmo antibiótico não age mais nela." },
-    { SPEAKER_NANOBO, "Na vida real, o tratamento mal feito seleciona as resistentes." },
-    { SPEAKER_NANOBO, "A Reserva age na resistente, mas tem só 2 cargas por fase." }
+    { SPEAKER_NANOBO, "Anotado: uma bactéria pode resistir ao antibiótico." },
+    { SPEAKER_NANOBO, "Na vida real, o tratamento mal feito seleciona as resistentes." }
 };
 
 static const DialogueLine anotacao_3_lines[] =
@@ -501,9 +505,10 @@ static const Conversation conversations[] =
     CONVERSATION_ROW(item_leo_vias)
     CONVERSATION_ROW(item_leo_pulmao)
     CONVERSATION_ROW(item_leo_intestino)
-    CONVERSATION_ROW(item_malaria)
-    CONVERSATION_ROW(item_chagas)
-    CONVERSATION_ROW(item_tb)
+    CONVERSATION_ROW(item_malaria_figado)
+    CONVERSATION_ROW(item_chagas_entrada)
+    CONVERSATION_ROW(item_tb_linfonodo)
+    CONVERSATION_ROW(g6pd_malaria)
     CONVERSATION_ROW(chefe_leo_sangue_inicio)
     CONVERSATION_ROW(chefe_leo_sangue_fim)
     CONVERSATION_ROW(chefe_leo_vias_inicio)
@@ -565,8 +570,6 @@ static const char* const bark_texts[BARK_COUNT][BARK_VARIANTS] =
                            "portas travadas: elimine as ameaças" },
     [BARK_ROOM_CLEARED] = { "sala contida: a passagem abriu",
                             "limpo! As portas abriram" },
-    [BARK_RESISTANT] = { "resistente: use a Reserva",
-                         "ela resistiu: só a Reserva agora" },
     [BARK_BIOFILM] = { "biofilme: a bactéria pede uma dose a mais",
                        "a gosma protege: mais uma dose" },
     [BARK_NO_EFFECT] = { "sem efeito: esse alvo não é bactéria",
@@ -581,8 +584,8 @@ static const char* const bark_texts[BARK_COUNT][BARK_VARIANTS] =
                                "deixei um hipnozoíto dormindo no fígado" },
     [BARK_CHRONIC] = { "fase crônica: o remédio vale menos",
                        "no jogo, a fase virou crônica" },
-    [BARK_TB_STOPPED] = { "parei o tratamento: bacilos resistentes!",
-                          "dose atrasada: a TB resistiu" },
+    [BARK_TB_STOPPED] = { "parei o tratamento: o bacilo se recupera!",
+                          "dose atrasada: a TB ganhou tempo" },
     [BARK_COMBO] = { "combo: leitura certa!",
                      "sequência certa: combo subindo" },
     [BARK_CARD] = { "anotação nova: leio quando a sala acalmar",
@@ -756,7 +759,7 @@ static const char* note_title(const char* number)
 
     if (strcmp(number, "2") == 0)
     {
-        return "Resistência e Reserva";
+        return "Resistência";
     }
 
     if (strcmp(number, "3") == 0)
@@ -819,6 +822,10 @@ const char* conversation_title(const char* id)
     else if (strncmp(id, "item_", 5) == 0)
     {
         snprintf(title, sizeof(title), "Item · %s", organ_title(id + 5));
+    }
+    else if (strncmp(id, "g6pd_", 5) == 0)
+    {
+        return "Exame · G6PD";
     }
     else if (strncmp(id, "hospital_", 9) == 0)
     {

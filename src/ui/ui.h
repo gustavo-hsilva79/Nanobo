@@ -51,6 +51,8 @@ float to_logical_x(float window_x);
 float to_logical_y(float window_y);
 void draw_panel(float x, float y, float w, float h, ALLEGRO_COLOR fill, ALLEGRO_COLOR border);
 void draw_rule(float center_x, float y, float w, ALLEGRO_COLOR color);
+// tampa de tecla desenhada no texto marcado ([tecla]); devolve o x depois dela
+float ui_key_cap(float x, float y, const char* name, float alpha);
 // mapa do orgao (02/12): miniatura real das salas, em cache por escala
 int organ_map_width(int scale);
 int organ_map_height(int scale);
@@ -98,6 +100,14 @@ void draw_hud();
 bool station_overlay_click(int button, float lx, float ly);
 void station_overlay_release(void);
 
+// roda de armas (02/12): anel de 145 px no meio da tela, com a zona morta a
+// 22% do raio (o vetor do mouse so escolhe uma fatia depois dela)
+#define WHEEL_RADIUS 145.0f
+#define WHEEL_DEADZONE 0.22f
+// desenho da roda: as fatias por tecla, a tecla destacada (0 sem destaque) e a
+// linha do mecanismo quando ela entra nesta abertura
+void draw_wheel(const Laser slots[WHEEL_SLOTS], int highlight);
+
 // dialogue.c (3.0): zera a fala corrente ao trocar de orgao ou sair da fase
 void barks_reset(void);
 
@@ -111,6 +121,14 @@ void draw_pause();
 void howto_return();
 void howto_advance();
 void draw_howto();
+
+// screens.c: inventario (02/12), tela que pausa a fase e escolhe o item do F
+void inventory_enter(void);
+void draw_inventory(void);
+void inventory_move(int drow, int dcol);
+void inventory_hover(float lx, float ly);
+void inventory_choose(void);
+bool inventory_click(float lx, float ly);
 void draw_results();
 void draw_route();
 void draw_victory();

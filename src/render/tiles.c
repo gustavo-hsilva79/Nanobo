@@ -144,6 +144,19 @@ static void tile_bitmap_tinted(int row, int col, float x, float y, ALLEGRO_COLOR
         (float)ATLAS_TILE, (float)ATLAS_TILE, x, y, 0);
 }
 
+// quadro da folha de dispositivos de sala (48x16, 02/12): 0 o kit de teste de
+// G6PD, 1 o posto de exame desligado e 2 o posto com o resultado normal
+static void device_bitmap(int frame, float x, float y)
+{
+    if (dispositivos_sprite == NULL)
+    {
+        return;
+    }
+
+    al_draw_bitmap_region(dispositivos_sprite, (float)(frame * DEVICE_FRAME), 0.0f,
+        (float)DEVICE_FRAME, (float)DEVICE_FRAME, x, y, 0);
+}
+
 void tiles_draw_room(int room, float ox, float oy)
 {
     const RoomDef* def = level_room(room);
@@ -246,7 +259,16 @@ void tiles_draw_room(int room, float ox, float oy)
                     // pedestal vazio depois que o item do orgao sai dele
                     // (QA de 01/12): so o chao fica; num orgao sem item o
                     // pedestal da lugar ao Pulso (spec de conteudo, §1.2)
-                    if (organ_item_absent())
+                    // 02/12: no figado da malaria o pedestal entrega o kit do
+                    // teste de G6PD e some quando o kit sai
+                    if (g6pd_organ())
+                    {
+                        if (g6pd_kit_present())
+                        {
+                            device_bitmap(0, x, y);
+                        }
+                    }
+                    else if (organ_item_absent())
                     {
                         if (pedestal_pickup_active() && pulse_icon != NULL)
                         {
@@ -258,6 +280,11 @@ void tiles_draw_room(int room, float ox, float oy)
                         tile_bitmap(2, 7, x, y);
                     }
 
+                    break;
+                case 'G':
+                    // posto de exame: desligado ate o kit, com o resultado
+                    // normal depois (02/12)
+                    device_bitmap(g6pd_test_done() ? 2 : 1, x, y);
                     break;
                 case 'H':
                     tile_bitmap(2, 8, x, y);

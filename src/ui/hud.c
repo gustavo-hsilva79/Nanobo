@@ -326,8 +326,6 @@ static ALLEGRO_BITMAP* weapon_icon(Laser laser)
     {
     case LASER_GRAM_POSITIVE:
         return rupture_icon;
-    case LASER_RESERVE:
-        return reserve_icon;
     case LASER_NEUTRALIZE:
         return antibody_icon;
     case LASER_LYSE:
@@ -380,7 +378,6 @@ static const char* weapon_title(Laser laser)
     case LASER_COMBINED:
         return "<wS:Tratamento combinado>";
     case LASER_GRAM_NEGATIVE:
-    case LASER_RESERVE:
     default:
         return "<wD:Dissolução>";
     }
@@ -398,8 +395,7 @@ static const char* boss_weapon_label(Laser laser)
     return label;
 }
 
-// nome da arma e o que ela atinge, na cor dela (<wX:...>); a Reserva monta o
-// proprio texto com as cargas no draw_hud
+// nome da arma e o que ela atinge, na cor dela (<wX:...>)
 static const char* weapon_label(Laser laser)
 {
     switch (laser)
@@ -426,7 +422,6 @@ static const char* weapon_label(Laser laser)
     case LASER_COMBINED:
         return "<wS:Tratamento combinado> · bacilo de Koch";
     case LASER_GRAM_NEGATIVE:
-    case LASER_RESERVE:
     default:
         return "<wD:Dissolução> · membrana";
     }
@@ -485,21 +480,34 @@ static void draw_minimap(void)
 #define STATION_BTN_Y 200.0f
 #define STATION_BTN_GAP 10.0f
 
-static const char* station_labels[2][4] =
+// reagentes do Gram por indice: a tela os mostra embaralhados (03/12), com o
+// numero da posicao na frente
+static const char* gram_reagent_names[4] =
 {
-    {
-        "1 Cristal violeta",
-        "2 Iodo",
-        "3 Álcool (segure)",
-        "4 Safranina"
-    },
-    {
-        "1 Carbolfucsina",
-        "2 Calor",
-        "3 Álcool-ácido (segure)",
-        "4 Azul de metileno"
-    }
+    "Cristal violeta",
+    "Iodo",
+    "Álcool (segure)",
+    "Safranina"
 };
+
+static const char* zn_station_labels[4] =
+{
+    "1 Carbolfucsina",
+    "2 Calor",
+    "3 Álcool-ácido (segure)",
+    "4 Azul de metileno"
+};
+
+// placa de agar do antibiograma (03/12): o tapete de bacteria cobre a placa e
+// o halo em volta do disco e o agar limpo, onde o remedio impediu o crescimento
+#define PLATE_CX (STATION_PANEL_X + 134.0f)
+#define PLATE_CY (STATION_PANEL_Y + 190.0f)
+#define PLATE_R 110.0f
+#define PLATE_DISC_R 16.0f
+#define PLATE_DISC_DIST 60.0f
+#define PLATE_BTN_X (STATION_PANEL_X + 296.0f)
+#define PLATE_BTN_Y (STATION_PANEL_Y + 130.0f)
+#define PLATE_BTN_W 320.0f
 
 static void station_button(int i, float* x, float* y, float* w, float* h)
 {
@@ -509,18 +517,35 @@ static void station_button(int i, float* x, float* y, float* w, float* h)
     *h = STATION_BTN_H;
 }
 
+// botao do disco na legenda da placa: a tecla e o remedio de cada posicao
+static void plate_button(int i, float* x, float* y, float* w, float* h)
+{
+    *x = PLATE_BTN_X;
+    *y = PLATE_BTN_Y + (float)i * (STATION_BTN_H + STATION_BTN_GAP);
+    *w = PLATE_BTN_W;
+    *h = STATION_BTN_H;
+}
+
 static int station_overlay_hit(float lx, float ly)
 {
     int i;
+    bool plate = station_plate_stage();
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < (plate ? ANTIBIOGRAM_DISCS : 4); i++)
     {
         float x;
         float y;
         float w;
         float h;
 
-        station_button(i, &x, &y, &w, &h);
+        if (plate)
+        {
+            plate_button(i, &x, &y, &w, &h);
+        }
+        else
+        {
+            station_button(i, &x, &y, &w, &h);
+        }
 
         if (lx >= x && lx < x + w && ly >= y && ly < y + h)
         {
@@ -548,15 +573,10 @@ bool station_overlay_click(int button, float lx, float ly)
 
     hit = station_overlay_hit(lx, ly);
 
-    if (hit == 2)
-    {
-        station_hold_decolor(true);
-        return true;
-    }
-
+    // o botao segue a posicao, como a tecla: o do alcool segura (03/12)
     if (hit >= 0)
     {
-        station_press(hit);
+        station_key_down(hit);
         return true;
     }
 
@@ -577,6 +597,72 @@ void station_overlay_release(void)
     }
 }
 
+// etapa 3 do antibiograma: a placa da amostra com os 3 discos e a legenda
+static void draw_plate_overlay(void)
+{
+    int plate = station_plate_index();
+    const char* name = station_plate_sample_name();
+    char line[48];
+    int i;
+    float x;
+    float y;
+    float w;
+    float h;
+
+    draw_panel(STATION_PANEL_X, STATION_PANEL_Y, STATION_PANEL_W, STATION_PANEL_H,
+        UI_PANEL, UI_FRAME);
+    ui_text(UI_WARM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 16.0f, 0, "Antibiograma");
+    ui_text(UI_DIM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 42.0f, 0,
+        name != NULL ? name : "");
+
+    // marcador das 2 placas, no canto do titulo
+    for (i = 0; i < ANTIBIOGRAM_SAMPLES; i++)
+    {
+        float dx = STATION_PANEL_X + STATION_PANEL_W - 24.0f
+            - (float)(ANTIBIOGRAM_SAMPLES - i) * 24.0f;
+        ALLEGRO_COLOR color = i < plate ? UI_GREEN : (i == plate ? UI_AMBER : UI_SLOT);
+
+        al_draw_filled_rectangle(dx, STATION_PANEL_Y + 18.0f, dx + 16.0f,
+            STATION_PANEL_Y + 34.0f, color);
+    }
+
+    al_draw_filled_circle(PLATE_CX, PLATE_CY, PLATE_R + 6.0f, UI_FRAME);
+    al_draw_filled_circle(PLATE_CX, PLATE_CY, PLATE_R, al_map_rgb(196, 172, 104));
+
+    for (i = 0; i < ANTIBIOGRAM_DISCS; i++)
+    {
+        float angle = -1.5707963f + (float)i * 2.0943951f;
+        float dx = PLATE_CX + cosf(angle) * PLATE_DISC_DIST;
+        float dy = PLATE_CY + sinf(angle) * PLATE_DISC_DIST;
+        float halo = station_plate_halo(i) * (float)UI_SCALE;
+
+        snprintf(line, sizeof(line), "%d", i + 1);
+        al_draw_filled_circle(dx, dy, PLATE_DISC_R + halo, al_map_rgb(96, 84, 58));
+        al_draw_filled_circle(dx, dy, PLATE_DISC_R, al_map_rgb(236, 232, 220));
+        al_draw_circle(dx, dy, PLATE_DISC_R, UI_FRAME, 1.0f);
+        ui_text(UI_INK, dx, dy - 8.0f, ALLEGRO_ALIGN_CENTRE, line);
+    }
+
+    snprintf(line, sizeof(line), "placa %d de %d", plate + 1, ANTIBIOGRAM_SAMPLES);
+    ui_text(UI_TEXT, PLATE_BTN_X, STATION_PANEL_Y + 96.0f, 0, line);
+
+    for (i = 0; i < ANTIBIOGRAM_DISCS; i++)
+    {
+        int disc = station_plate_disc(i);
+
+        plate_button(i, &x, &y, &w, &h);
+        draw_panel(x, y, w, h, UI_PANEL, UI_FRAME);
+        snprintf(line, sizeof(line), "%d %s", i + 1,
+            disc >= 0 ? laser_name((Laser)disc) : "");
+        ui_text(UI_TEXT, x + 12.0f, y + 13.0f, 0, line);
+    }
+
+    ui_text(UI_DIM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 316.0f, 0,
+        "halo grande: o remédio age");
+    ui_text(UI_DIM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 360.0f, 0,
+        "1 a 3 escolhem o disco · E fecha");
+}
+
 static void draw_station_overlay(void)
 {
     bool zn;
@@ -589,6 +675,12 @@ static void draw_station_overlay(void)
 
     if (!station_active())
     {
+        return;
+    }
+
+    if (station_plate_stage())
+    {
+        draw_plate_overlay();
         return;
     }
 
@@ -614,15 +706,31 @@ static void draw_station_overlay(void)
 
     for (i = 0; i < 4; i++)
     {
+        int reagent = station_slot_reagent(i);
+        char label[48];
+
         station_button(i, &x, &y, &w, &h);
 
-        draw_panel(x, y, w, h, i == step ? UI_SLOT : UI_PANEL,
-            i == step ? UI_AMBER : UI_FRAME);
-        ui_text(i <= step ? UI_TEXT : UI_DIM, x + 12.0f, y + 13.0f, 0,
-            station_labels[zn ? 1 : 0][i]);
+        if (zn)
+        {
+            draw_panel(x, y, w, h, i == step ? UI_SLOT : UI_PANEL,
+                i == step ? UI_AMBER : UI_FRAME);
+            ui_text(i <= step ? UI_TEXT : UI_DIM, x + 12.0f, y + 13.0f, 0,
+                zn_station_labels[i]);
+        }
+        else
+        {
+            // no Gram a tela nao aponta o proximo: so marca o que ja foi
+            bool done = reagent >= 0 && reagent < step;
+
+            snprintf(label, sizeof(label), "%d %s", i + 1,
+                reagent >= 0 ? gram_reagent_names[reagent] : "");
+            draw_panel(x, y, w, h, done ? UI_SLOT : UI_PANEL, done ? UI_GREEN : UI_FRAME);
+            ui_text(done ? UI_GREEN : UI_TEXT, x + 12.0f, y + 13.0f, 0, label);
+        }
 
         // barra do alcool segurado dentro do botao do passo
-        if (i == 2 && step == 2)
+        if (reagent == 2 && step == 2 && (zn || station_hold_progress() > 0.0f))
         {
             float fill = station_hold_progress();
             float bx = x + w - 128.0f;
@@ -635,7 +743,7 @@ static void draw_station_overlay(void)
     }
 
     ui_text(UI_DIM, STATION_PANEL_X + 24.0f, STATION_PANEL_Y + 292.0f, 0,
-        "siga a ordem dos reagentes");
+        zn ? "siga a ordem dos reagentes" : "a ordem da coloração está no fichário");
 
     if (station_overdone())
     {
@@ -757,7 +865,7 @@ static void draw_ecg_trace(float x, float y, float phase)
 static void draw_pulse_hint(void)
 {
     static const char* text =
-        "Q: o pulso destrói os tiros inimigos e afasta os invasores";
+        "F: o pulso destrói os tiros inimigos e afasta os invasores";
     int width;
     float x;
     float y = (float)PLAY_H - 150.0f;
@@ -802,9 +910,8 @@ void draw_hud()
     char timer_text[16];
     const char* state_text;
     const char* module_name;
-    char reserve_text[40];
     char combo_text[24];
-    char pulse_text[24];
+    char pulse_text[64];
     ALLEGRO_BITMAP* laser_icon;
     int card_target;
     bool card_from_cursor;
@@ -912,39 +1019,59 @@ void draw_hud()
 
     right_x = SCREEN_W - HUD_MARGIN - ui_text_width(line);
 
-    // o Pulso magnetico do 3.0: 1 carga por orgao, tecla [Q] para soltar
-    // (task 6); o conjunto fica apagado quando nao ha carga (raia ui1, 02/12)
+    // o item selecionado do 3.0: o F usa e o Q troca (02/12); o Pulso comeca
+    // com 1 carga por orgao, como antes (#Q13, Q16)
+    if (inventory_count() > 0)
     {
-        ALLEGRO_COLOR pulse_color = pulse_charges() > 0 ? UI_CYAN : UI_SLOT;
-        float pulse_alpha = pulse_charges() > 0 ? 1.0f : 0.55f;
-        // o disco do pulso tem 16 px de arte, 32 na tela: a tampa da tecla vem
+        int slot = inventory_selected();
+        int left = inventory_charges(slot);
+        ALLEGRO_COLOR item_color = left > 0 ? UI_CYAN : UI_SLOT;
+        float item_alpha = left > 0 ? 1.0f : 0.55f;
+        // o disco do item tem 16 px de arte, 32 na tela: a tampa da tecla vem
         // depois dele, com 8 px de folga, e o texto depois da tampa
         int icon_w = ui_bitmap_w(pulse_icon);
-        int cap_w = ui_text_width("Q") + 2 * KEY_CAP_PAD;
+        int cap_w = ui_text_width("F") + 2 * KEY_CAP_PAD;
         int text_x;
-        int pulse_w;
+        int item_w;
 
-        snprintf(pulse_text, sizeof(pulse_text), "pulso %d", pulse_charges());
-        pulse_w = icon_w + 8 + cap_w + 8 + ui_text_width(pulse_text);
+        snprintf(pulse_text, sizeof(pulse_text), "%s %d",
+            inventory_name(slot), left);
+        item_w = icon_w + 8 + cap_w + 8 + ui_text_width(pulse_text);
 
-        // sem espaco para a palavra, fica o disco, a tecla e o numero; sem
+        // sem espaco para o nome, fica o disco, a tecla e o numero; sem
         // espaco nem para isso, o contador sai da linha 1
-        if (x + pulse_w > right_x - 8)
+        if (x + item_w > right_x - 8)
         {
-            snprintf(pulse_text, sizeof(pulse_text), "%d", pulse_charges());
-            pulse_w = icon_w + 8 + cap_w + 8 + ui_text_width(pulse_text);
+            snprintf(pulse_text, sizeof(pulse_text), "%d", left);
+            item_w = icon_w + 8 + cap_w + 8 + ui_text_width(pulse_text);
         }
 
-        if (x + pulse_w <= right_x - 8)
+        if (x + item_w <= right_x - 8)
         {
             float cap_x = (float)x + (float)icon_w + 8.0f;
 
-            ui_tinted_bitmap(pulse_icon,
-                pulse_charges() > 0 ? al_map_rgb(255, 255, 255) : UI_SLOT,
-                (float)x, (float)(hud_y(1) - 1), 0);
-            cap_x = cap_x + ui_key_cap(cap_x, (float)hud_y(1), "Q", pulse_alpha);
+            // a Sonda e a Barreira de muco tem icone proprio (03/12)
+            ALLEGRO_BITMAP* item_icon = inventory_icon(slot) == INV_ICON_PULSE ? pulse_icon
+                : inventory_icon(slot) == INV_ICON_PROBE ? probe_icon
+                : inventory_icon(slot) == INV_ICON_BARRIER ? barrier_icon : NULL;
+
+            if (item_icon != NULL)
+            {
+                ui_tinted_bitmap(item_icon,
+                    left > 0 ? al_map_rgb(255, 255, 255) : UI_SLOT,
+                    (float)x, (float)(hud_y(1) - 1), 0);
+            }
+            else
+            {
+                al_draw_filled_rectangle((float)x, (float)(hud_y(1) - 1),
+                    (float)(x + icon_w), (float)(hud_y(1) - 1 + icon_w), UI_SLOT);
+                al_draw_rectangle((float)x, (float)(hud_y(1) - 1),
+                    (float)(x + icon_w), (float)(hud_y(1) - 1 + icon_w), UI_LINE, 2.0f);
+            }
+
+            cap_x = cap_x + ui_key_cap(cap_x, (float)hud_y(1), "F", item_alpha);
             text_x = (int)(cap_x + 8.0f);
-            ui_text(pulse_color, (float)text_x, (float)hud_y(1), 0, pulse_text);
+            ui_text(item_color, (float)text_x, (float)hud_y(1), 0, pulse_text);
         }
     }
 
@@ -968,23 +1095,10 @@ void draw_hud()
     }
 
     // o HUD diz a arma pelo nome e o que ela atinge (#199, #243); com um chefe
-    // em luta o alvo e o chefe, e a Reserva (que nao mira chefe) fica de fora
+    // em luta o alvo e o chefe
     laser_icon = weapon_icon(player.laser);
-    module_name = boss_active() && player.laser != LASER_RESERVE
+    module_name = boss_active()
         ? boss_weapon_label(player.laser) : weapon_label(player.laser);
-
-    // Reserva: nome com as cargas e a palavra de estado quando acabam (#216)
-    if (player.laser == LASER_RESERVE)
-    {
-        snprintf(reserve_text, sizeof(reserve_text), "<wS:Reserva> %d/%d · resistente",
-            reserve_charges_left(), RESERVE_CHARGES);
-        module_name = reserve_text;
-
-        if (reserve_charges_left() <= 0 && defense_state() != 1)
-        {
-            state_text = "esgotada";
-        }
-    }
 
     x_word = SCREEN_W - HUD_MARGIN - ui_text_width(state_text);
     x_bar = x_word - 12 - UI_BAR_W;
@@ -1040,4 +1154,146 @@ void draw_hud()
     // o cartao de entrada e a ultima camada: por cima da barra, dos avisos e
     // das falas (Task 7)
     draw_boss_card();
+}
+
+// ---------------------------------------------------------------
+// roda de armas (02/12): anel com as armas do orgao nas teclas 1 a 4 e a
+// linha do mecanismo da destacada logo abaixo. O alvo nunca aparece.
+// ---------------------------------------------------------------
+
+// centro do anel acima do meio da faixa, para a ficha do scanner (em cima ou
+// embaixo) continuar visivel; o painel do mecanismo cai antes da ficha de baixo
+#define WHEEL_CX ((float)SCREEN_W / 2.0f)
+#define WHEEL_CY 288.0f
+#define WHEEL_INFO_X 300.0f
+#define WHEEL_INFO_Y 470.0f
+#define WHEEL_INFO_W 680.0f
+#define WHEEL_INFO_H 52.0f
+
+// largura livre do nome na fatia: o nome fica fora do anel, no lado da fatia
+// (wheel_name_at); a lateral livre vai do anel (mais 8 px) ate a borda, com 8 px
+// de folga, e e a mesma para as teclas 2 e 4 por a roda ser centrada
+#define WHEEL_NAME_MAX_W ((int)(WHEEL_CX - WHEEL_RADIUS - 16.0f))
+
+// nome longo; passa ao curto so se nao couber na lateral
+static const char* wheel_name(Laser laser)
+{
+    const char* name = laser_name(laser);
+
+    if (ui_text_width(name) > WHEEL_NAME_MAX_W)
+    {
+        return laser_short_name(laser);
+    }
+
+    return name;
+}
+
+// posicao do nome da fatia: fora do anel, no lado da direcao dela
+static void wheel_name_at(int key, float* x, float* y, int* flags)
+{
+    *flags = ALLEGRO_ALIGN_CENTRE;
+    *x = WHEEL_CX;
+    *y = WHEEL_CY - 8.0f;
+
+    if (key == 1)
+    {
+        *y = WHEEL_CY - WHEEL_RADIUS - 20.0f;
+    }
+    else if (key == 2)
+    {
+        *flags = 0;
+        *x = WHEEL_CX + WHEEL_RADIUS + 8.0f;
+    }
+    else if (key == 3)
+    {
+        *y = WHEEL_CY + WHEEL_RADIUS + 18.0f;
+    }
+    else if (key == 4)
+    {
+        *flags = ALLEGRO_ALIGN_RIGHT;
+        *x = WHEEL_CX - WHEEL_RADIUS - 8.0f;
+    }
+}
+
+void draw_wheel(const Laser slots[WHEEL_SLOTS], int highlight)
+{
+    const float quarter = (float)(M_PI / 4.0);
+    ALLEGRO_COLOR slice_fill = faded_color(UI_SLOT, 0.55f);
+    ALLEGRO_COLOR hover_fill = faded_color(UI_HOVER, 0.85f);
+    Laser picked = LASER_NONE;
+    int k;
+
+    if (slots == NULL)
+    {
+        return;
+    }
+
+    // veu leve: o mundo e a ficha do scanner continuam legiveis por baixo
+    al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, (float)SCREEN_H, UI_VEIL(0.35f));
+    al_draw_filled_circle(WHEEL_CX, WHEEL_CY, WHEEL_RADIUS, faded_color(UI_INK, 0.86f));
+
+    for (k = 0; k < WHEEL_SLOTS; k++)
+    {
+        Laser laser = slots[k];
+        bool on = highlight == k + 1;
+        float angle = (float)(-M_PI / 2.0 + (double)k * M_PI / 2.0);
+        float dir_x = cosf(angle);
+        float dir_y = sinf(angle);
+        float nx;
+        float ny;
+        int nflags;
+        ALLEGRO_BITMAP* icon;
+        char key_text[4];
+
+        // fatia vazia e ausente, nunca cinza: nem fundo, nem icone, nem nome
+        if (laser == LASER_NONE)
+        {
+            continue;
+        }
+
+        if (on)
+        {
+            picked = laser;
+        }
+
+        // destaque e borda grossa mais preenchimento, sem pulsar nem girar
+        al_draw_filled_pieslice(WHEEL_CX, WHEEL_CY, WHEEL_RADIUS,
+            angle - quarter, quarter * 2.0f, on ? hover_fill : slice_fill);
+        al_draw_pieslice(WHEEL_CX, WHEEL_CY, WHEEL_RADIUS, angle - quarter,
+            quarter * 2.0f, on ? UI_AMBER : UI_FRAME, on ? 4.0f : 2.0f);
+
+        icon = weapon_icon(laser);
+        ui_bitmap(icon, WHEEL_CX + dir_x * 86.0f - (float)ui_bitmap_w(icon) / 2.0f,
+            WHEEL_CY + dir_y * 86.0f - (float)ui_bitmap_h(icon) / 2.0f, 0);
+
+        // a tecla sempre aparece: icone, nome e numero, nunca so a cor
+        snprintf(key_text, sizeof(key_text), "%d", k + 1);
+        ui_key_cap(WHEEL_CX + dir_x * 52.0f - 14.0f, WHEEL_CY + dir_y * 52.0f - 8.0f,
+            key_text, on ? 1.0f : 0.72f);
+
+        wheel_name_at(k + 1, &nx, &ny, &nflags);
+        ui_text(on ? UI_TEXT : UI_DIM, nx, ny, nflags, wheel_name(laser));
+    }
+
+    // abaixo do anel: o mecanismo da arma destacada e o estado da recarga
+    draw_panel(WHEEL_INFO_X, WHEEL_INFO_Y, WHEEL_INFO_W, WHEEL_INFO_H,
+        faded_color(UI_INK, 0.92f), UI_FRAME);
+
+    if (picked != LASER_NONE)
+    {
+        const char* line = wheel_mechanism_text(picked);
+        char state[32];
+
+        snprintf(state, sizeof(state), "%s", attack_ready() ? "pronto" : "recarga");
+
+        if (line != NULL && wheel_hint_visible(picked))
+        {
+            ui_text(UI_TEXT, WHEEL_CX, WHEEL_INFO_Y + 6.0f, ALLEGRO_ALIGN_CENTRE, line);
+            ui_text(UI_DIM, WHEEL_CX, WHEEL_INFO_Y + 30.0f, ALLEGRO_ALIGN_CENTRE, state);
+        }
+        else
+        {
+            ui_text(UI_DIM, WHEEL_CX, WHEEL_INFO_Y + 18.0f, ALLEGRO_ALIGN_CENTRE, state);
+        }
+    }
 }

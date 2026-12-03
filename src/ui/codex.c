@@ -179,8 +179,8 @@ static const CodexEntry codex_entries[] =
     {
       { "Bacilo de Koch multirresistente no pulmão e no linfonodo. É o mesmo bacilo, em tom mais escuro no jogo.",
         "BAAR; a resistência veio de tratamento irregular. As drogas comuns da TB não o eliminam no jogo.",
-        "Pede 6 doses seguidas: pausa longa o torna resistente. Só a Reserva o elimina, e ela é limitada.",
-        "Tratamento irregular gera MDR. Adesão até o fim é a melhor prevenção, e só a Reserva o elimina." } },
+        "Pede 6 doses do tratamento combinado, em vez das 4 do bacilo comum.",
+        "Tratamento irregular gera MDR. Adesão até o fim é a melhor prevenção." } },
     // fichas de conceito da TB e do Chagas (spec de conteudo, §4)
     {
       { "No Ziehl-Neelsen fica vermelha; o resto fica azul. BAAR quer dizer álcool-ácido-resistente.",
@@ -190,8 +190,8 @@ static const CodexEntry codex_entries[] =
     {
       { "Multirresistente: sobrevive aos remédios comuns da TB. Adesão é tomar as doses no ritmo prescrito até o fim.",
         "Nasce de tratamento irregular, com doses atrasadas ou paradas. O esquema dura no mínimo 6 meses e é gratuito no SUS.",
-        "Pede 6 doses seguidas; a pausa longa o torna resistente. É a mesma lição de qualquer antibiótico.",
-        "Adesão até o fim evita a MDR. Só a Reserva o elimina no jogo; na vida real, o caso pede avaliação médica." } },
+        "Pede 6 doses seguidas do combinado. A adesão é a mesma lição de qualquer antibiótico.",
+        "Adesão até o fim evita a MDR. Na vida real, o caso pede avaliação médica." } },
     {
       { "Inchaço de uma pálpebra, na porta de entrada do Chagas. É unilateral e marca a fase aguda.",
         "Não é o parasita: é a inflamação da mucosa invadida. O edema palpebral aparece onde o T. cruzi entrou.",
@@ -261,7 +261,14 @@ static const CodexEntry codex_entries[] =
       { "Coágulo que se solta da vegetação e viaja na corrente. Um trombo solto recebe o nome de êmbolo.",
         "Plaquetas, fibrina e bactérias presas umas nas outras. A fibrina vem do fibrinogênio pela trombina.",
         "Leva a infecção a outro ponto do corpo; a corrente o carrega. Pode atingir rins, baço e cérebro.",
-        "Na endocardite, o êmbolo é uma complicação grave. Chegar à saída custa vitais no jogo da válvula." } }
+        "Na endocardite, o êmbolo é uma complicação grave. Chegar à saída custa vitais no jogo da válvula." } },
+    // ficha de conceito do antibiograma (03/12): a estacao do sangue nao mostra
+    // mais a ordem dos reagentes, ela fica aqui
+    {
+      { "Ordem da coloração: cristal violeta, iodo, álcool e safranina. A estação do sangue pede essa sequência.",
+        "A parede grossa da Gram+ prende o roxo do cristal violeta com o iodo. Na Gram-, o álcool tira o roxo e a safranina deixa rosa.",
+        "O passo delicado é o álcool: segure de 0,5 a 1,5 s. Com álcool demais, a Gram+ perde o roxo e parece Gram-.",
+        "No antibiograma, a bactéria cresce na placa com discos de remédio. O halo grande mostra o que age; a escolha real é do médico." } }
 
 };
 
@@ -303,8 +310,6 @@ const char* codex_weapon_text(Laser laser)
         return "Regra do jogo: quebra a parede Gram+. Inspirada na penicilina.";
     case LASER_GRAM_NEGATIVE:
         return "Regra do jogo: age na membrana Gram-. Inspirada nas polimixinas.";
-    case LASER_RESERVE:
-        return "Regra do jogo: mata a resistente. Como os antibióticos de reserva.";
     case LASER_NEUTRALIZE:
         return "Regra do jogo: prende o vírus livre. Inspirada nos anticorpos.";
     case LASER_LYSE:
@@ -318,7 +323,7 @@ const char* codex_weapon_text(Laser laser)
     case LASER_SCHIZONTICIDE:
         return "Regra do jogo: age no esquizonte. Inspirada nos antimaláricos.";
     case LASER_RADICAL:
-        return "Regra do jogo: atinge o hipnozoíto. Inspirada na fase hepática.";
+        return "Regra do jogo: atinge o hipnozoíto. Inspirada na fase hepática. Antes da primaquina, o teste de G6PD: sem a enzima, o remédio rompe as hemácias.";
     case LASER_TRYPANOCIDE:
         return "Regra do jogo: age no tripomastigota. Inspirada no benznidazol.";
     case LASER_COMBINED:

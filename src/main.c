@@ -44,8 +44,7 @@ ALLEGRO_BITMAP* scanner_icon = NULL;
 ALLEGRO_BITMAP* rupture_icon = NULL;
 ALLEGRO_BITMAP* dissolution_icon = NULL;
 
-// icones da Reserva, da Neutralizacao e da Lise, no traco das armas (#242)
-ALLEGRO_BITMAP* reserve_icon = NULL;
+// icones da Neutralizacao e da Lise, no traco das armas (#242)
 ALLEGRO_BITMAP* antibody_icon = NULL;
 ALLEGRO_BITMAP* lyse_icon = NULL;
 
@@ -58,6 +57,10 @@ ALLEGRO_BITMAP* radical_icon = NULL;
 ALLEGRO_BITMAP* trypanocide_icon = NULL;
 ALLEGRO_BITMAP* combined_icon = NULL;
 ALLEGRO_BITMAP* pulse_icon = NULL;
+ALLEGRO_BITMAP* repair_icon = NULL;
+ALLEGRO_BITMAP* serum_icon = NULL;
+ALLEGRO_BITMAP* probe_icon = NULL;
+ALLEGRO_BITMAP* barrier_icon = NULL;
 
 // arte nova da interface (redesenho): hud, mira, menu, como jogar e telas do hospital
 ALLEGRO_BITMAP* nanobo_icon = NULL;
@@ -89,6 +92,10 @@ ALLEGRO_BITMAP* portrait_paciente4 = NULL;
 // impactos: 3 linhas (dose certa, sem efeito, eliminado) x 4 quadros de 24x24 (#242)
 ALLEGRO_BITMAP* shots_sheet = NULL;
 ALLEGRO_BITMAP* impacts_sheet = NULL;
+
+// dispositivos de sala (02/12): 48x16, quadro 0 o kit de teste de G6PD e os
+// quadros 1 e 2 o posto de exame desligado e com o resultado normal
+ALLEGRO_BITMAP* dispositivos_sprite = NULL;
 
 // titulo do menu montado a partir da fonte, desenhado ampliado
 ALLEGRO_BITMAP* title_bitmap = NULL;
@@ -587,11 +594,10 @@ bool load_resources()
         return false;
     }
 
-    reserve_icon = al_load_bitmap("assets/sprites/icone_reserva.png");
     antibody_icon = al_load_bitmap("assets/sprites/icone_neutralizacao.png");
     lyse_icon = al_load_bitmap("assets/sprites/icone_lise.png");
     perforate_icon = al_load_bitmap("assets/sprites/icone_perfuracao.png");
-    if (!reserve_icon || !antibody_icon || !lyse_icon || !perforate_icon)
+    if (!antibody_icon || !lyse_icon || !perforate_icon)
     {
         printf("couldn't load tool icons\n");
         return false;
@@ -611,6 +617,17 @@ bool load_resources()
         return false;
     }
 
+    // coletaveis no chao e itens do F (03/12)
+    repair_icon = al_load_bitmap("assets/sprites/icone_reparo.png");
+    serum_icon = al_load_bitmap("assets/sprites/icone_soro.png");
+    probe_icon = al_load_bitmap("assets/sprites/icone_sonda.png");
+    barrier_icon = al_load_bitmap("assets/sprites/icone_barreira.png");
+    if (!repair_icon || !serum_icon || !probe_icon || !barrier_icon)
+    {
+        printf("couldn't load item icons\n");
+        return false;
+    }
+
     shots_sheet = al_load_bitmap("assets/sprites/tiros.png");
     impacts_sheet = al_load_bitmap("assets/sprites/impactos.png");
     if (!shots_sheet || !impacts_sheet)
@@ -625,6 +642,15 @@ bool load_resources()
         || al_get_bitmap_height(impacts_sheet) < IMPACT_FRAME * 3)
     {
         printf("couldn't load shots or impacts: sheet has too few rows\n");
+        return false;
+    }
+
+    // os tres quadros de 16x16 dos dispositivos de sala (02/12)
+    dispositivos_sprite = al_load_bitmap("assets/sprites/dispositivos.png");
+    if (!dispositivos_sprite || al_get_bitmap_width(dispositivos_sprite) < DEVICE_FRAME * 3
+        || al_get_bitmap_height(dispositivos_sprite) < DEVICE_FRAME)
+    {
+        printf("couldn't load room devices\n");
         return false;
     }
 
@@ -913,12 +939,6 @@ void free_resources()
         }
     }
 
-    if (reserve_icon)
-    {
-        al_destroy_bitmap(reserve_icon);
-        reserve_icon = NULL;
-    }
-
     if (antibody_icon)
     {
         al_destroy_bitmap(antibody_icon);
@@ -977,6 +997,36 @@ void free_resources()
     {
         al_destroy_bitmap(pulse_icon);
         pulse_icon = NULL;
+    }
+
+    if (repair_icon)
+    {
+        al_destroy_bitmap(repair_icon);
+        repair_icon = NULL;
+    }
+
+    if (serum_icon)
+    {
+        al_destroy_bitmap(serum_icon);
+        serum_icon = NULL;
+    }
+
+    if (probe_icon)
+    {
+        al_destroy_bitmap(probe_icon);
+        probe_icon = NULL;
+    }
+
+    if (barrier_icon)
+    {
+        al_destroy_bitmap(barrier_icon);
+        barrier_icon = NULL;
+    }
+
+    if (dispositivos_sprite)
+    {
+        al_destroy_bitmap(dispositivos_sprite);
+        dispositivos_sprite = NULL;
     }
 
     if (shots_sheet)
@@ -1396,6 +1446,277 @@ void draw_perf_readout()
     font = game_font;
 }
 
+// ---------------------------------------------------------------
+// roda de armas (02/12): segurar o Tab abre a roda do orgao atual; um toque
+// em Tab volta a arma anterior. A opcao "alternar" troca o segurar pelo toque,
+// e a roda fica aberta ate confirmar.
+// ---------------------------------------------------------------
+
+// segurar o Tab por este tempo abre a roda; menos que isso e um toque
+#define WHEEL_HOLD_TIME 0.18
+
+static bool wheel_open = false;             // a roda esta escolhendo agora
+static bool wheel_down = false;             // Tab apertado (filtra a repeticao)
+static double wheel_down_at = 0.0;          // quando o Tab desceu
+static int wheel_highlight = 0;             // tecla 1 a 4 destacada; 0 sem nenhuma
+static Laser wheel_slots[WHEEL_SLOTS];
+static Laser wheel_before = LASER_NONE;     // arma de antes de abrir, para cancelar
+static float wheel_dx = 0.0f;               // vetor do mouse desde o centro
+static float wheel_dy = 0.0f;
+static bool wheel_mouse_hidden = false;
+static float wheel_mouse_x = 0.0f;          // mira guardada para devolver ao fechar
+static float wheel_mouse_y = 0.0f;
+
+// a roda pode abrir? so na fase, sem card ou conversa, estacao de coloracao,
+// inventario ou transicao de sala pela frente (02/12)
+static bool wheel_can_open(void)
+{
+    return game_get_scene() == GAME_SCENE_GAME
+        && pending_card() == CARD_NONE
+        && !conversation_open_now()
+        && !station_active()
+        && !level_transition_active();
+}
+
+static void wheel_close(void)
+{
+    wheel_open = false;
+    wheel_highlight = 0;
+    wheel_dx = 0.0f;
+    wheel_dy = 0.0f;
+}
+
+// a roda esta na tela de fato: no segurar, so depois do tempo; no alternar, do
+// toque em diante. Fora da fase, ou com card, conversa, estacao ou transicao
+// entrando, ela se fecha e deixa a caixa mandar no quadro seguinte
+static bool wheel_active(void)
+{
+    if (!wheel_open)
+    {
+        return false;
+    }
+
+    if (!wheel_can_open())
+    {
+        wheel_close();
+        return false;
+    }
+
+    if (options.wheel_toggle)
+    {
+        return true;
+    }
+
+    return wheel_down && al_get_time() - wheel_down_at >= WHEEL_HOLD_TIME;
+}
+
+// a fatia escolhida vira a arma atual na hora, para o HUD e o mundo seguirem;
+// cancelar devolve a de antes
+static void wheel_apply(void)
+{
+    if (wheel_highlight >= 1 && wheel_highlight <= WHEEL_SLOTS
+        && wheel_slots[wheel_highlight - 1] != LASER_NONE)
+    {
+        player.laser = wheel_slots[wheel_highlight - 1];
+    }
+}
+
+// esconde a mira enquanto a roda esta na tela: o movimento do mouse e dela
+static void wheel_hide_mouse(void)
+{
+    if (wheel_mouse_hidden)
+    {
+        return;
+    }
+
+    wheel_mouse_x = mouse_x;
+    wheel_mouse_y = mouse_y;
+    wheel_mouse_hidden = true;
+    mouse_x = -10000.0f;
+    mouse_y = -10000.0f;
+}
+
+static void wheel_restore_mouse(void)
+{
+    if (!wheel_mouse_hidden)
+    {
+        return;
+    }
+
+    mouse_x = wheel_mouse_x;
+    mouse_y = wheel_mouse_y;
+    wheel_mouse_hidden = false;
+}
+
+// tecla 1 a 4 da arma que esta na mao, para a roda abrir apontando para ela
+static int wheel_key_of(Laser laser)
+{
+    int i;
+
+    for (i = 0; i < WHEEL_SLOTS; i++)
+    {
+        if (wheel_slots[i] == laser)
+        {
+            return i + 1;
+        }
+    }
+
+    for (i = 0; i < WHEEL_SLOTS; i++)
+    {
+        if (wheel_slots[i] != LASER_NONE)
+        {
+            return i + 1;
+        }
+    }
+
+    return 0;
+}
+
+static void wheel_begin(void)
+{
+    if (!wheel_can_open() || wheel_slots_now(wheel_slots) <= 0)
+    {
+        return;
+    }
+
+    wheel_open = true;
+    wheel_before = player.laser;
+    wheel_highlight = wheel_key_of(player.laser);
+    wheel_dx = 0.0f;
+    wheel_dy = 0.0f;
+}
+
+static void wheel_confirm(void)
+{
+    if (!wheel_open)
+    {
+        return;
+    }
+
+    wheel_apply();
+    wheel_close();
+}
+
+static void wheel_cancel(void)
+{
+    if (!wheel_open)
+    {
+        return;
+    }
+
+    if (wheel_before != LASER_NONE)
+    {
+        player.laser = wheel_before;
+    }
+
+    wheel_close();
+}
+
+// Tab desceu: no alternar ele abre e confirma; no segurar so marca a hora
+static void wheel_key_down(void)
+{
+    if (wheel_down)
+    {
+        return;   // repeticao do teclado
+    }
+
+    wheel_down = true;
+    wheel_down_at = al_get_time();
+
+    if (options.wheel_toggle)
+    {
+        if (wheel_open)
+        {
+            wheel_confirm();
+        }
+        else
+        {
+            wheel_begin();
+        }
+
+        return;
+    }
+
+    if (!wheel_open)
+    {
+        wheel_begin();
+    }
+}
+
+// Tab subiu: no segurar, um toque antes do tempo volta a arma anterior e o
+// segurar confirma a fatia destacada; no alternar, quem fecha e o segundo Tab
+static void wheel_key_up(void)
+{
+    if (!wheel_down)
+    {
+        return;
+    }
+
+    wheel_down = false;
+
+    if (!wheel_open)
+    {
+        return;
+    }
+
+    if (options.wheel_toggle)
+    {
+        return;
+    }
+
+    if (game_get_scene() != GAME_SCENE_GAME)
+    {
+        wheel_cancel();
+        return;
+    }
+
+    if (al_get_time() - wheel_down_at < WHEEL_HOLD_TIME)
+    {
+        Laser back;
+
+        // toque: fecha sem escolher e alterna para a arma anterior
+        wheel_cancel();
+        back = wheel_quick_swap(player.laser);
+        player.laser = back;
+        return;
+    }
+
+    wheel_confirm();
+}
+
+// movimento e roda do mouse com a roda aberta: a direcao escolhe a fatia
+static void wheel_mouse_axes(float dx, float dy, int dz)
+{
+    int slot;
+
+    if (dz != 0)
+    {
+        wheel_highlight = wheel_next_slot(wheel_slots, wheel_highlight, dz > 0 ? 1 : -1);
+        wheel_apply();
+    }
+
+    if (dx == 0.0f && dy == 0.0f)
+    {
+        return;
+    }
+
+    if (screen_scale <= 0.0f)
+    {
+        return;
+    }
+
+    wheel_dx = wheel_dx + dx / screen_scale;
+    wheel_dy = wheel_dy + dy / screen_scale;
+
+    slot = wheel_slot_for_vector(wheel_dx, wheel_dy, WHEEL_RADIUS * WHEEL_DEADZONE);
+
+    if (slot != WHEEL_NONE && wheel_slots[slot - 1] != LASER_NONE)
+    {
+        wheel_highlight = slot;
+        wheel_apply();
+    }
+}
+
 void render()
 {
     GameScene scene = game_get_scene();
@@ -1448,6 +1769,10 @@ void render()
         {
             results_enter();
         }
+        else if (scene == GAME_SCENE_INVENTORY)
+        {
+            inventory_enter();
+        }
 
         ui_last_scene = scene;
 
@@ -1458,7 +1783,8 @@ void render()
             barks_reset();
         }
         else if (scene == GAME_SCENE_GAME
-            && previous_scene != GAME_SCENE_PAUSE && previous_scene != GAME_SCENE_HOWTO)
+            && previous_scene != GAME_SCENE_PAUSE && previous_scene != GAME_SCENE_HOWTO
+            && previous_scene != GAME_SCENE_INVENTORY)
         {
             // entrou na fase por briefing, resultados ou rota: orgao novo
             organ_started = true;
@@ -1468,7 +1794,8 @@ void render()
         // dos resultados, da rota ou do game over (QA de 01/12); a pausa e o
         // como jogar congelam o jogo e mantem o que estava na tela
         if (previous_scene == GAME_SCENE_GAME && scene != GAME_SCENE_GAME
-            && scene != GAME_SCENE_PAUSE && scene != GAME_SCENE_HOWTO)
+            && scene != GAME_SCENE_PAUSE && scene != GAME_SCENE_HOWTO
+            && scene != GAME_SCENE_INVENTORY)
         {
             barks_reset();
             feedback_clear();
@@ -1523,6 +1850,15 @@ void render()
     {
         draw_game();
 
+        // o aviso da tecla E fica sobre o mundo, abaixo do card e da caixa
+        draw_interact_prompt();
+
+        // roda de armas (02/12): por cima do mundo e do HUD
+        if (wheel_active())
+        {
+            draw_wheel(wheel_slots, wheel_highlight);
+        }
+
         // o card de conceito e a caixa modal da fase: por cima do HUD e do
         // mundo, e o gameplay fica parado enquanto ele espera (contrato §1.7)
         draw_concept_card();
@@ -1533,6 +1869,12 @@ void render()
         // o jogo congelado continua visivel atras do painel
         draw_game();
         draw_pause();
+    }
+    else if (scene == GAME_SCENE_INVENTORY)
+    {
+        // o inventario tambem deixa o mundo congelado atras do painel
+        draw_game();
+        draw_inventory();
     }
     else if (scene == GAME_SCENE_RESULTS)
     {
@@ -1639,6 +1981,40 @@ void handle_key_down(int key)
         else if (key == ALLEGRO_KEY_ESCAPE)
         {
             conversation_skip();
+        }
+
+        return;
+    }
+
+    // inventario aberto (02/12): setas andam a grade 4x2, enter, F ou clique
+    // escolhem o item e voltam ao jogo, I ou ESC fecham
+    if (scene == GAME_SCENE_INVENTORY)
+    {
+        if (key == ALLEGRO_KEY_UP || key == ALLEGRO_KEY_W)
+        {
+            inventory_move(-1, 0);
+        }
+        else if (key == ALLEGRO_KEY_DOWN || key == ALLEGRO_KEY_S)
+        {
+            inventory_move(1, 0);
+        }
+        else if (key == ALLEGRO_KEY_LEFT || key == ALLEGRO_KEY_A)
+        {
+            inventory_move(0, -1);
+        }
+        else if (key == ALLEGRO_KEY_RIGHT || key == ALLEGRO_KEY_D)
+        {
+            inventory_move(0, 1);
+        }
+        else if (key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_PAD_ENTER
+            || key == ALLEGRO_KEY_SPACE || key == ALLEGRO_KEY_F)
+        {
+            inventory_choose();
+            game_set_scene(GAME_SCENE_GAME);
+        }
+        else if (key == ALLEGRO_KEY_I || key == ALLEGRO_KEY_ESCAPE)
+        {
+            game_set_scene(GAME_SCENE_GAME);
         }
 
         return;
@@ -1880,6 +2256,24 @@ void handle_key_down(int key)
         return;
     }
 
+    // roda de armas (02/12): Tab abre ou confirma; com ela aberta o esc cancela
+    // em vez de pausar e as outras teclas nao atravessam a roda
+    if (key == ALLEGRO_KEY_TAB)
+    {
+        wheel_key_down();
+        return;
+    }
+
+    if (wheel_active())
+    {
+        if (key == ALLEGRO_KEY_ESCAPE)
+        {
+            wheel_cancel();
+        }
+
+        return;
+    }
+
     // caixa do diario na tela: enter ou espaco avancam, esc fecha a entrada;
     // as setas e o WASD continuam registrados, para o movimento nao se perder (#222)
     if (pending_card() != CARD_NONE)
@@ -1907,23 +2301,14 @@ void handle_key_down(int key)
         }
     }
 
-    // estacao de coloracao aberta (Task 9): 1 a 4 escolhem o reagente, o 3
-    // segura o alcool, e E ou ESC fecham sem sair da fase
+    // estacao de coloracao aberta (Task 9): 1 a 4 escolhem o reagente da
+    // posicao mostrada (o do alcool segura) ou o disco da placa do antibiograma
+    // (03/12), e E ou ESC fecham sem sair da fase
     if (station_active())
     {
         if (key >= ALLEGRO_KEY_1 && key <= ALLEGRO_KEY_4)
         {
-            int reagent = key - ALLEGRO_KEY_1;
-
-            if (reagent == 2)
-            {
-                station_hold_decolor(true);
-            }
-            else
-            {
-                station_press(reagent);
-            }
-
+            station_key_down(key - ALLEGRO_KEY_1);
             return;
         }
 
@@ -1935,7 +2320,8 @@ void handle_key_down(int key)
 
         // com a estacao aberta o nanobo nao anda e as acoes de combate nao
         // atravessam a bancada: o jogador fica na coloracao (Task 9)
-        if (key == ALLEGRO_KEY_X || key == ALLEGRO_KEY_Q
+        if (key == ALLEGRO_KEY_X || key == ALLEGRO_KEY_Q || key == ALLEGRO_KEY_F
+            || key == ALLEGRO_KEY_I
             || key == ALLEGRO_KEY_UP || key == ALLEGRO_KEY_W
             || key == ALLEGRO_KEY_DOWN || key == ALLEGRO_KEY_S
             || key == ALLEGRO_KEY_LEFT || key == ALLEGRO_KEY_A
@@ -1969,13 +2355,11 @@ void handle_key_down(int key)
     {
         activate_defense();
     }
-    // E no tile S abre a estacao de coloracao da sala (Task 9)
+    // E e a tecla de interacao (02/12): estacao, item de sala e dispositivo
+    // perto; fora de alcance, a estacao lembra como chegar
     else if (key == ALLEGRO_KEY_E)
     {
-        if (station_available() && level_tile_at(player.x, player.y) == TILE_STATION)
-        {
-            station_open();
-        }
+        interact_press();
     }
     // 1, 2 e 3 escolhem a ferramenta da posicao na fase atual (#216, #88)
     else if (key == ALLEGRO_KEY_1)
@@ -1990,20 +2374,34 @@ void handle_key_down(int key)
     {
         select_tool(2);
     }
-    // 4 escolhe o item do orgao, quando o caso ja o carrega (task 6)
+    // 4 escolhe a arma do orgao; no figado da malaria ela espera o teste de
+    // G6PD e avisa (02/12)
     else if (key == ALLEGRO_KEY_4)
     {
-        select_tool(3);
+        select_organ_tool();
     }
-    // Q solta o Pulso magnetico: destroi os tiros inimigos e empurra os agentes
+    // Q troca o item selecionado (02/12): o Pulso agora usa o F
     else if (key == ALLEGRO_KEY_Q)
     {
-        use_pulse();
+        if (inventory_cycle_next())
+        {
+            show_feedback("o Pulso agora fica no F");
+        }
+    }
+    // F usa o item selecionado: o Pulso solta o pulso magnetico
+    else if (key == ALLEGRO_KEY_F)
+    {
+        use_selected_item();
+    }
+    // I abre o inventario, que pausa a fase (02/12)
+    else if (key == ALLEGRO_KEY_I)
+    {
+        game_set_scene(GAME_SCENE_INVENTORY);
     }
 #ifdef _DEBUG
     // teclas de QA: so existem no Debug, nunca no Release (#76)
-    // F forca a condicao real de conclusao para testar a transicao da #70
-    else if (key == ALLEGRO_KEY_F)
+    // F9 forca a condicao real de conclusao para testar a transicao da #70
+    else if (key == ALLEGRO_KEY_F9)
     {
         debug_complete_phase(false);
     }
@@ -2061,6 +2459,14 @@ void handle_key_down(int key)
 // solta ali deixaria o nanobo andando sozinho ao voltar pro jogo
 void handle_key_up(int key)
 {
+    // roda de armas (02/12): o soltar do Tab fecha ou troca; vale em qualquer
+    // cena, para a roda nao ficar presa depois de uma pausa
+    if (key == ALLEGRO_KEY_TAB)
+    {
+        wheel_key_up();
+        return;
+    }
+
     if (key == ALLEGRO_KEY_UP || key == ALLEGRO_KEY_W)
     {
         key_up = false;
@@ -2081,10 +2487,17 @@ void handle_key_up(int key)
         key_right = false;
     }
 
-    // soltou o 3 com a estacao aberta: fecha a contagem do alcool (Task 9)
-    if (key == ALLEGRO_KEY_3 && station_active())
+    // soltou a tecla do alcool com a estacao aberta: fecha a contagem (Task 9);
+    // no Gram o alcool muda de posicao a cada abertura (03/12)
+    if (key >= ALLEGRO_KEY_1 && key <= ALLEGRO_KEY_4 && station_active())
     {
-        station_hold_decolor(false);
+        station_key_up(key - ALLEGRO_KEY_1);
+    }
+
+    // soltou o E na fase: a barra do interagivel irreversivel fecha (02/12)
+    if (key == ALLEGRO_KEY_E && game_get_scene() == GAME_SCENE_GAME)
+    {
+        interact_hold_release();
     }
 }
 
@@ -2157,6 +2570,17 @@ void handle_mouse_click(int button, float x, float y)
         if (button == 1)
         {
             results_boss_sheet_dismiss();
+        }
+
+        return;
+    }
+
+    // inventario aberto: o clique escolhe o espaco e volta ao jogo (02/12)
+    if (game_get_scene() == GAME_SCENE_INVENTORY)
+    {
+        if (button == 1 && inventory_click(lx, ly))
+        {
+            game_set_scene(GAME_SCENE_GAME);
         }
 
         return;
@@ -2269,9 +2693,9 @@ int wanted_music_track()
     int room;
     int track;
 
-    // como jogar, resultados e rota mantem a faixa que ja toca
-    if ((scene == GAME_SCENE_HOWTO || scene == GAME_SCENE_RESULTS || scene == GAME_SCENE_ROUTE)
-        && music_track >= 0)
+    // como jogar, resultados, rota e o inventario mantem a faixa que ja toca
+    if ((scene == GAME_SCENE_HOWTO || scene == GAME_SCENE_RESULTS || scene == GAME_SCENE_ROUTE
+        || scene == GAME_SCENE_INVENTORY) && music_track >= 0)
     {
         return music_track;
     }
@@ -2662,7 +3086,34 @@ int main()
                     }
                     else
                     {
-                        update_match(deltaTime);
+                        // roda de armas (02/12): esconde a mira e desacelera o
+                        // mundo; em "pausar" a escala e zero e o scanner nao
+                        // avanca, porque os cliques sao da roda
+                        if (wheel_active())
+                        {
+                            wheel_hide_mouse();
+                        }
+                        else
+                        {
+                            wheel_restore_mouse();
+                        }
+
+                        update_match(deltaTime
+                            * (double)wheel_time_scale(wheel_active(), options.wheel_pause));
+
+                        // a troca de arma feita fora da roda alimenta a memoria
+                        // do toque em Tab (02/12)
+                        if (!wheel_active())
+                        {
+                            wheel_observe(player.laser);
+                        }
+
+                        // o aviso do Pulso no F sai sozinho, uma vez por partida,
+                        // sem card na tela (02/12)
+                        if (pending_card() == CARD_NONE && inventory_pulse_tip_take())
+                        {
+                            show_feedback("o Pulso agora fica no F");
+                        }
 
                         if (player.health <= 0.0f || patient_vitals <= 0.0f)
                         {
@@ -2744,9 +3195,11 @@ int main()
 
                 feel_trigger();
 
-                // na pausa (e no como jogar/fichario) os efeitos ficam parados junto com o jogo
+                // na pausa (e no como jogar/fichario/inventario) os efeitos
+                // ficam parados junto com o jogo
                 if (game_get_scene() != GAME_SCENE_PAUSE && game_get_scene() != GAME_SCENE_HOWTO
-                    && game_get_scene() != GAME_SCENE_CODEX)
+                    && game_get_scene() != GAME_SCENE_CODEX
+                    && game_get_scene() != GAME_SCENE_INVENTORY)
                 {
                     feel_update((float)deltaTime);
                 }
@@ -2781,6 +3234,21 @@ int main()
                 break;
 
             case ALLEGRO_EVENT_MOUSE_BUTTON_DOWN:
+                // roda de armas aberta: o clique e dela, nao do mundo (02/12)
+                if (wheel_active())
+                {
+                    if (event.mouse.button == 1)
+                    {
+                        wheel_confirm();
+                    }
+                    else if (event.mouse.button == 2)
+                    {
+                        wheel_cancel();
+                    }
+
+                    break;
+                }
+
                 handle_mouse_click(event.mouse.button, event.mouse.x, event.mouse.y);
                 break;
 
@@ -2789,9 +3257,23 @@ int main()
                 break;
 
             case ALLEGRO_EVENT_MOUSE_AXES:
+                // roda de armas aberta: o movimento vira o vetor dela e a
+                // roda do mouse gira o destaque (02/12)
+                if (wheel_active())
+                {
+                    wheel_mouse_axes((float)event.mouse.dx, (float)event.mouse.dy, event.mouse.dz);
+                    break;
+                }
+
                 // hover: guarda o pixel da janela, quem desenha converte
                 mouse_x = event.mouse.x;
                 mouse_y = event.mouse.y;
+
+                // inventario: passar o mouse pela grade move o destaque (02/12)
+                if (game_get_scene() == GAME_SCENE_INVENTORY)
+                {
+                    inventory_hover(to_logical_x(mouse_x), to_logical_y(mouse_y));
+                }
 
                 // roda do mouse troca o modulo dentro da fase (#198); com a
                 // conversa aberta ela nao atravessa a caixa (F2c)

@@ -19,6 +19,11 @@ Este arquivo registra decisões já tomadas pela dupla. Quando uma decisão impo
 - **Sai**: Desafio do Dia, Protocolos opcionais, tempo de leitura do scanner (volta a ser instantâneo) e a divisão mais lenta em sala não visitada. **Fica**: scanner em duas camadas, duas barras, duas doses/6 s/resistência, trava de 2 s, orçamento de divisões, selos e o harness como portão de regras.
 - **Precisão biológica**: antibiótico não age em vírus, protozoário nem verme; a TB é BAAR e cora mal pelo Gram; o VSR não fica latente (o tempo dentro da célula é multiplicação antes da ruptura); Chagas se transmite pelas fezes do barbeiro; malária no Brasil é sobretudo *P. vivax*. Toda afirmação nova tem fonte em [`conteudo-biologico.md`](conteudo-biologico.md).
 
+### Extras de 02/12: balanceamento e decisões da revisão (02–03/12/2026)
+
+- Entraram além da spec e ficam, por decisão do dono: dano de contato ×0,75 no primeiro órgão e ×1,2 nos demais, aviso fixo de 0,6 s (`TELEGRAPH_TIME`) nos ataques novos, dica de perigo do Pulso, faixa do jato acesa durante todo o `veg_jet_timer` e o caminho de segurar com barra (sem uso até o primeiro dispositivo irreversível). No primeiro órgão do caso também valem `INVULNERABILITY_FIRST_ORGAN` 1,5 (× o respiro depois do dano) e `DIVISION_FIRST_ORGAN` 1,25 (× o tempo de divisão da bactéria), mantidos; a confirmar com o dono (achados na revisão final de 03/12). `ENEMY_SPEED_FIRST_ORGAN` 0,8 é a constante da Q22.
+- Da revisão: a linha do mecanismo da roda vale por arma (some em 3 acertos; 2 erros seguidos com a arma zeram os acertos dela e a linha volta até 3 acertos novos) e o resultado do G6PD é conversa. Os valores e o detalhe estão em [`2026-12-02-extras-design.md`](../superpowers/specs/2026-12-02-extras-design.md), seção "Decisões de 02/12 durante a construção".
+
 ### Nanobô 2.0 (13/11/2026, visão anterior)
 
 > Decisões do dono em 13/11, tomadas depois da auditoria (`docs/auditoria/auditoria-2026-11-13.md`) e em duas rodadas de arguição. Valem acima das decisões mais antigas deste arquivo onde conflitarem. A visão vigente está no [`gdd.md`](gdd.md) (§"Nanobô 2.0").
@@ -706,3 +711,26 @@ Decisão do dono, depois de uma sessão de perguntas sobre refatorar, otimizar e
 - **Fases 2 e 3** (não têm bactéria; números finais da branch, 1000 partidas): Fase 2 (77) 100 % / 10 %, (60) 100 % / 0 %; Fase 3 (70) 95 % / 6 %, (50) 87 % / 2 %.
 - **Testes novos** (harness 744): sala de partida visitada e as outras não, relógio mais lento na sala não visitada e normal na visitada, nenhuma divisão no intervalo normal e divisão no intervalo esticado, entrar na sala marca a visita e devolve o ritmo normal, fase nova zera as visitas, orçamento de 15 divisões inalterado na sala não visitada. O caso antigo "em 26 s cada bactéria se dividiu uma vez" virou dois: a sala visitada divide no tempo normal e as outras no tempo esticado.
 
+
+
+## Teste jogando de 03/12: alcance do E e salas que travavam
+
+- **Alcance do E** (decisão do dono, 03/12): o E vale com o centro do Nanobô no tile do alvo, com o alvo no tile da frente (regra de 02/12) ou com o alvo a até 1,5 tile (`INTERACT_REACH`, 24 px) do centro, olhando para qualquer lado. Vale para a estação de coloração, o kit e o exame do G6PD e os dispositivos. O aviso [E] segue a mesma regra. Motivo: no teste jogando, achar o tile exato da estação de Gram sem o aviso [E] levou várias tentativas, provável causa da trava do amigo no puzzle de Gram.
+- **Âncoras fora dos bolsões** (decisão do dono, 03/12): o bot do 3.0 (`../Nanobo-testes/t3/bot3.c`) mostrou que, nestas salas, a célula do paciente do encontro caía na boca de um bolsão de 4 tiles e prendia a ameaça atrás dela. Empurrar não abria a passagem, e o tiro pela célula zerava os vitais.
+  - `leo_intestino_3`: âncora 1 de (2,9) para (9,9).
+  - `leo_intestino_5`: âncora 1 de (4,9) para (9,9) e âncora 2 de (14,33) para (9,27).
+  - `malaria_3`: âncora 3 de (4,30) para (7,31).
+  - O bot fecha as três salas em todas as sementes medidas.
+
+## Sem Reserva e sem resistência por tratamento incompleto (03/12)
+
+Decisões 4 e 5 do dono (03/12), Tarefa 1 do ajuste pós-teste.
+
+- **A Reserva sai do jogo:** nenhum órgão a oferece (teclas 1 a 4, roda, troca com a roda do mouse), não há mais cargas, recarga no posto, coletável `PICKUP_RESERVE` nem o ícone carregado. `LASER_RESERVE` fica no enum e na linha da `effect_table` só pelos ids e pelos `_Static_assert`; a aba Armas do fichário pula a vaga (11 linhas). O Sangue, a TB e o linfonodo ficam com Ruptura e Dissolução (2 teclas), o intestino com a Ruptura (1 tecla).
+- **A resistência por tratamento incompleto sai:** a bactéria continua pedindo `BACTERIA_RESISTANCE` (2) acertos, mas a 1ª dose nunca vence nem gera resistência; saem `Agent.resistant`, `dose_timer`, `INCOMPLETE_TIME`, `RESISTANCE_PENALTY`, o isolamento das resistentes pela equipe (D1, `RESISTANT_ISOLATION_VITALS`), o card que abria na 1ª resistente (CC-02 fica sem gatilho; o texto virou só biologia, para quem já o tinha no diário) e a fala `BARK_RESISTANT`. `laser_effect()` perdeu o parâmetro `resistant`.
+- **Fica o MDR da TB:** o bacilo `mdr` segue pedindo a série de 6 doses do Combinado. A espera mínima de 1,5 s entre as doses passou para o campo `dose_wait`; a pausa longa não torna mais o bacilo resistente. Nos chefes, a vegetação não fica resistente depois da 2ª dose e o núcleo do granuloma não fica resistente na pausa; a regeneração da cápsula do linfonodo na pausa continua (a fala `BARK_TB_STOPPED` mudou de texto).
+- **Plasmídio (intestino 4):** sem resistência para passar, a vizinha que recebe o plasmídio passa a pedir 2 doses a mais (`PLASMID_EXTRA_DOSES`); cortar o pilus com o Bisturi continua evitando isso.
+- **Esporos e microbiota:** `spore_load(vitais)` e `microbiota_start(tiros errados)` perderam a parte das cargas gastas (`run_progress.reserve_spent` saiu).
+- **Selos dos órgãos de bactéria** (k0, k1, k2): `nenhum erro de arma` (`wrong_decisions == 0`), `nenhuma célula perdida` (`cells_lost == 0`) e `tudo lido antes do tiro` (contador novo `progress.unread_hits`: tiro do jogador que acerta uma ameaça alcançável pelo scanner com menos de 2 camadas lidas; célula, aliado, macrófago, dormente e escondido não contam). Os selos de vírus e fungos não mudam.
+- **Relatório:** a linha 2 das bactérias virou `tratei %d bactérias até o fim` e a linha 4 `li cada ameaça antes do tiro` / `%d tiros sem leitura completa`; na TB, `tratei %d bacilos até o fim` e `MDR: %d tratados`.
+- **Marcas no mundo:** saem o arco do prazo da 2ª dose e o anel com R da resistente.

@@ -9,19 +9,19 @@
 | ID | Situação | Texto | Caracteres | Origem |
 |---|---|---|---|---|
 | FB-01 | primeira dose do antibiótico certo (Gram+ ou Gram-) | `primeira dose: complete o tratamento` | 36 | #215 (FB2-05) |
-| FB-01b | prazo da 2ª dose venceu, Gram+ | `tratamento incompleto: <x:resistente> à <wR:Ruptura>` | 43 | #215 (FB2-06) |
-| FB-01c | prazo da 2ª dose venceu, Gram- | `tratamento incompleto: <x:resistente> à <wD:Dissolução>` | 46 | #215 (FB2-06) |
-| FB-02 | antibiótico do tratamento numa resistente, Gram+ | `<x:resistente> à <wR:Ruptura>: use a <wS:Reserva>` | 35 | #215 |
-| FB-02b | antibiótico do tratamento numa resistente, Gram- | `<x:resistente> à <wD:Dissolução>: use a <wS:Reserva>` | 38 | #215 |
+| FB-01b | prazo da 2ª dose venceu, Gram+ | `tratamento incompleto: <x:resistente> à <wR:Ruptura>` | 43 | #215 (FB2-06); saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
+| FB-01c | prazo da 2ª dose venceu, Gram- | `tratamento incompleto: <x:resistente> à <wD:Dissolução>` | 46 | #215 (FB2-06); saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
+| FB-02 | antibiótico do tratamento numa resistente, Gram+ | `<x:resistente> à <wR:Ruptura>: use a <wS:Reserva>` | 35 | #215; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
+| FB-02b | antibiótico do tratamento numa resistente, Gram- | `<x:resistente> à <wD:Dissolução>: use a <wS:Reserva>` | 38 | #215; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
 | FB-03 | acerto que elimina, agente identificado | `ameaça <g:eliminada>: <g:+10 pontos>` | 28 | já existia (#66); "eliminada" no lugar de "neutralizada" no redesenho de 28/11 (verbo único, dono em 26/11) |
 | FB-04 | acerto que elimina sem identificação | `<g:eliminada> sem identificar: o bônus de 9/9 se perdeu` | 51 | já existia (#67); "eliminada" no redesenho de 28/11 |
 | FB-05 | antibiótico errado depois de ler só a forma (camada 1) | `a forma não define o grupo: veja a coloração` | 44 | #215 (FB2-02) |
 | FB-06 | Dissolução em Gram+ | `a <p:Gram+> não tem membrana externa para a <wD:Dissolução>` | 50 | #215 (FB2-04) |
 | FB-07 | Ruptura em Gram- | `a membrana externa barrou a <wR:Ruptura>` | 35 | #215 (FB2-03) |
 | FB-08 | célula do paciente ferida por qualquer arma (-15 vitais); o aviso nomeia o paciente do caso e a ameaça do órgão (02/12) | `você <x:feriu> uma célula d%s %s: é célula do corpo, não é %s` | 61 | casos 1 a 4: `cases[].article` e `cases[].first_name`; o último `%s` vem de `organ_threat_reason()`: bactéria, vírus, fungo, protozoário ou bacilo |
-| FB-11 | Reserva elimina uma resistente | `a <wS:Reserva> eliminou a resistente: <g:+10 pontos>` | 43 | #216 |
-| FB-12 | Reserva gasta numa bactéria comum | `<wS:Reserva> numa bactéria comum: guarde para a resistente` | 53 | #216 (uso racional) |
-| FB-13 | disparo da Reserva sem carga | `<wS:Reserva> esgotada` | 16 | #216 (FB2-07) |
+| FB-11 | Reserva elimina uma resistente | `a <wS:Reserva> eliminou a resistente: <g:+10 pontos>` | 43 | #216; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
+| FB-12 | Reserva gasta numa bactéria comum | `<wS:Reserva> numa bactéria comum: guarde para a resistente` | 53 | #216 (uso racional); saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
+| FB-13 | disparo da Reserva sem carga | `<wS:Reserva> esgotada` | 16 | #216 (FB2-07); saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
 | FB-14 | uma bactéria se dividiu | `uma bactéria se dividiu em duas` | 31 | #217 (FB2-13) |
 | FB-10 | contato com invasor (bactéria ou vírus) | `contato com invasor: <x:perdi integridade>` | 39 | #11; #218; #234 (duas barras) |
 | FB-15 | célula do paciente perdida (colonizada ou rompida) | `uma célula do paciente foi <x:destruída>: <x:-20 vitais>` | 48 | #234; "do Léo" no redesenho de 28/11; texto geral em 30/11 (casos 2 a 4) |
@@ -53,13 +53,13 @@
 | FB-40 | Perfuração elimina uma colônia que germinou de esporo: ameaça a menos, sem pontos (decisão do dono, 25/11) | `colônia germinada destruída: sem pontos` | 39 | revisão final de 25/11 |
 | FB-41 | Eliminar a filha de uma divisão: ameaça a menos, sem pontos | `filha eliminada: sem pontos` | 27 | decisão do dono de 27/11 (contenção) |
 | FB-42 | Eliminar um broto de levedura: ameaça a menos, sem pontos | `broto eliminado: sem pontos` | 27 | decisão do dono de 27/11 (contenção) |
-| FB-43 | chegar ao destino só com resistentes e sem Reserva: a equipe as isola | `a equipe isolou as resistentes: <x:-15 vitais cada>` | 47 | decisão de 27/11 (contenção), D1 |
-| FB-44 | Reserva elimina uma resistente nascida da divisão (filha): sem pontos | `a <wS:Reserva> eliminou a resistente: sem pontos` | 43 | revisão final de 27/11 (contenção); variante da FB-11 |
+| FB-43 | chegar ao destino só com resistentes e sem Reserva: a equipe as isola | `a equipe isolou as resistentes: <x:-15 vitais cada>` | 47 | decisão de 27/11 (contenção), D1; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
+| FB-44 | Reserva elimina uma resistente nascida da divisão (filha): sem pontos | `a <wS:Reserva> eliminou a resistente: sem pontos` | 43 | revisão final de 27/11 (contenção); variante da FB-11; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
 | FB-45 | o Nanobô entra numa sala com ameaça: as portas dela fecham (`src/gameplay/level.c`; com outra mensagem na tela, espera ela sair) | `a sala se fechou: contenha a infecção` | 37 | D8a, 28/11 |
-| FB-46 | a sala travada fica sem ameaça (ou só com resistentes e sem Reserva): as portas abrem (espera a mensagem da vez, como a FB-45; `src/gameplay/level.c`) | `sala contida: a passagem abriu` | 30 | D8a, 28/11 |
+| FB-46 | a sala travada fica sem ameaça: as portas abrem (espera a mensagem da vez, como a FB-45; `src/gameplay/level.c`) | `sala contida: a passagem abriu` | 30 | D8a, 28/11 |
 | FB-47 | sala de combate contida que não é a sala da saída: o caminho segue para a próxima | `sala contida: siga para a próxima` | 33 | Task 2, 30/11 |
 | FB-48 | sala de puzzle trancada até o desafio ser resolvido (aviso genérico, sem puzzle identificado) | `resolva o desafio da sala para seguir` | 37 | Task 2, 30/11 |
-| FB-48b | sala de puzzle da coloração de Gram | `na estação: [E]; 1, 2, segure o 3 no álcool e o 4 conclui` | 58 | Task 9; 02/12: instrução de uma linha ao entrar |
+| FB-48b | sala de puzzle do antibiograma (sangue) | `colha 2 amostras: leia duas bactérias da sala até o fim` | 55 | 03/12: o antibiograma substitui a coloração de Gram com a ordem na tela |
 | FB-48c | sala de puzzle do Ziehl-Neelsen | `na estação: [E]; 1, 2, segure o 3 e o 4 revela o BAAR` | 51 | Task 9; 02/12: instrução de uma linha ao entrar |
 | FB-48d | sala das células escondidas | `use o <wT:Ataque T> nas células infectadas desta sala` | 49 | Task 9; 02/12: instrução de uma linha ao entrar |
 | FB-48e | sala da ponte de plasmídeo | `corte o pilus com o <wR:Bisturi> antes da passagem` | 47 | Task 9; 02/12: instrução de uma linha ao entrar |
@@ -67,8 +67,8 @@
 | FB-48g | sala da hifa rumo ao vaso | `destrua a colônia com a <wF:Perfuração> antes da hifa` | 51 | Task 9; 02/12: instrução de uma linha ao entrar |
 | FB-48h | sala de interceptação dos tripomastigotas | `intercepte os tripomastigotas antes das células marcadas` | 54 | Task 9; 02/12: instrução de uma linha ao entrar |
 | FB-48i | prefixo do toast da sala de puzzle (raia ui1, 02/12) | `desafio: %s` | 9 | o primeiro aviso da sala ganha o tipo e fica 5 s; o texto base é a FB-48b a FB-48h |
-| FB-49 | posto da sala 2: o aviso lista só o que o posto repôs (integridade, Reserva onde existe e Pulso coletado) | `posto: recarreguei a integridade, a Reserva e o Pulso` · `posto: recarreguei a integridade e a Reserva` · `posto: recarreguei a integridade e o Pulso` · `posto: recarreguei a Reserva e o Pulso` · `posto: recarreguei a integridade` · `posto: recarreguei a Reserva` · `posto: recarreguei o Pulso` · `posto: nada a recarregar` | 47 / 38 / 37 / 35 / 29 / 26 / 25 / 23 | Task 10, 30/11; 02/12: sem citar a Reserva nos órgãos que não a têm |
-| FB-50 | dica do Pulso, uma vez por partida, no HUD da fase (4 s) | `Q: o pulso destrói os tiros inimigos e afasta os invasores` | 58 | raia ui1, 02/12: com carga e 3 tiros inimigos a menos de 160 px ou integridade abaixo de 40 |
+| FB-49 | posto da sala 2: o aviso lista só o que o posto repôs (integridade e Pulso coletado) | `posto: recarreguei a integridade e o Pulso` · `posto: recarreguei a integridade` · `posto: recarreguei o Pulso` · `posto: nada a recarregar` | 37 / 29 / 25 / 23 | Task 10, 30/11; 02/12: sem citar a Reserva nos órgãos que não a têm; 03/12: as variantes da Reserva saíram com ela |
+| FB-50 | dica do Pulso, uma vez por partida, no HUD da fase (4 s) | `F: o pulso destrói os tiros inimigos e afasta os invasores` | 58 | raia ui1, 02/12: com carga e 3 tiros inimigos a menos de 160 px ou integridade abaixo de 40; 02/12: a tecla virou F |
 | FB-51 | broto cuspido pela levedura acerta o Nanobô (02/12) | `broto da levedura: <x:-6 de integridade>` | 36 | raia ia, 02/12 (ataque assinatura da levedura) |
 | FB-52 | tiro teleguiado do bacilo de Koch acerta o Nanobô (02/12) | `tiro do bacilo: <x:-6 de integridade>` | 33 | raia ia, 02/12 (ataque assinatura da micobactéria) |
 | FB-53 | virion do pulso do aglomerado de vírus acerta o Nanobô (02/12) | `vírus do aglomerado: <x:-6 de integridade>` | 38 | raia ia, 02/12 (ataque assinatura do vírus livre) |
@@ -100,7 +100,7 @@ Desenhada **em toda partida**: `MENU → BRIEFING → GAME`, e também depois de
 | AB-08b |  | `Anoto aqui tudo o que aprender, até os meus erros.` | 50 | #244 |
 | NR-15 | — | `sinais vitais: %s (%d) · a seguir: %s` | — | #244; saiu em 28/11: substituída pela RS-01 |
 | NR-16 | — | o `%s` do NR-15 depois da Fase 2 era `fungos no pulmão` | — | #227; saiu em 28/11: substituída pela RS-01 |
-| RS-01 | interlúdio: Resultados entre as fases, subtítulo (y 46) | `vitais do Léo: %s (%d) · a seguir: %s`, com `escolha a rota` depois da Fase 1 (D8c) e, depois da segunda fase jogada, a que sobrou: `vírus nas vias aéreas` ou `fungos no pulmão` (`estável` ≥ 70, `em observação` 40–69, `grave` < 40, já com o piso de 60) | até 67 | redesenho de 28/11; substitui a NR-15 e a NR-16; `escolha a rota` desde a rota pelo corpo (28/11) |
+| RS-01 | interlúdio: Resultados entre as fases, subtítulo (y 46) | `vitais do Léo: %s (%d) · a seguir: %s`, com `escolha a rota` depois da Fase 1 (D8c) e, depois da segunda fase jogada, a que sobrou: `vírus nas vias aéreas` ou `fungos no pulmão` (`estável` ≥ 70% do máximo de 130, `em observação` 40% a 70%, `grave` < 40%, já com o piso de 60) | até 67 | redesenho de 28/11; substitui a NR-15 e a NR-16; `escolha a rota` desde a rota pelo corpo (28/11) |
 | RS-02 | Resultados da última fase, subtítulo (y 46) | `vitais do Léo: %s (%d)` (mesmos estados da RS-01, com os vitais reais, sem o piso de 60) | até 34 | redesenho de 28/11; substitui a CT-30; a alta aparece na Vitória |
 
 Os textos do briefing de 04/11 (BR-07 a BR-19, sobre a coloração de Gram e as armas) saíram do jogo em 15/11 e ficam no histórico do git.
@@ -228,14 +228,14 @@ Caixa de 1180×200 no rodapé, retrato à esquerda e texto com máquina de escre
 | IT-04a | `item_leo_intestino` · fala 1 | `Espectro estreito! Regra do jogo: poupa a microbiota aliada.` | 60 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
 | IT-04b | `item_leo_intestino` · fala 2 | `Inspirado nos antibióticos de espectro estreito.` | 48 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
 | IT-04c | `item_leo_intestino` · fala 3 | `Na vida real, o espectro é do remédio, não uma regra fixa.` | 58 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
-| IT-05a | `item_malaria` · fala 1 | `Cura radical! Regra do jogo: atinge o hipnozoíto no fígado.` | 59 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
-| IT-05b | `item_malaria` · fala 2 | `Inspirada no tratamento da fase hepática da malária.` | 52 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
-| IT-05c | `item_malaria` · fala 3 | `Sem ela, o hipnozoíto dorme e a doença pode voltar.` | 51 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
-| IT-06a | `item_chagas` · fala 1 | `Regra do jogo: o Ataque T destrói a célula com amastigotas.` | 59 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
-| IT-06b | `item_chagas` · fala 2 | `Custa vitais: o ninho fica no músculo do coração.` | 49 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
-| IT-07a | `item_tb` · fala 1 | `A coloração de Ziehl-Neelsen! Ela libera o Tratamento combinado.` | 64 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
-| IT-07b | `item_tb` · fala 2 | `Calor e carbolfucsina: as BAAR ficam vermelhas, o resto azul.` | 61 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
-| IT-07c | `item_tb` · fala 3 | `Na parede cerosa, use a coloração de Ziehl-Neelsen.` | 51 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-05a | `item_malaria_figado` · fala 1 | `Cura radical! Regra do jogo: atinge o hipnozoíto no fígado.` | 59 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-05b | `item_malaria_figado` · fala 2 | `Inspirada no tratamento da fase hepática da malária.` | 52 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-05c | `item_malaria_figado` · fala 3 | `Sem ela, o hipnozoíto dorme e a doença pode voltar.` | 51 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-06a | `item_chagas_entrada` · fala 1 | `Regra do jogo: o Ataque T destrói a célula com amastigotas.` | 59 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-06b | `item_chagas_entrada` · fala 2 | `Custa vitais: o ninho fica no músculo do coração.` | 49 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-07a | `item_tb_linfonodo` · fala 1 | `A coloração de Ziehl-Neelsen! Ela libera o Tratamento combinado.` | 64 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-07b | `item_tb_linfonodo` · fala 2 | `Calor e carbolfucsina: as BAAR ficam vermelhas, o resto azul.` | 61 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-07c | `item_tb_linfonodo` · fala 3 | `Na parede cerosa, use a coloração de Ziehl-Neelsen.` | 51 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
 
 ### Chefes (`chefe_<orgao>_inicio` e `chefe_<orgao>_fim`)
 
@@ -302,10 +302,10 @@ A barra fica no alto da faixa do mundo (`src/ui/hud.c`); o cartão de entrada, o
 | CH-16a | vegetação, tiro fora do Bisturi na casca | `a armadura de fibrina resiste: corte com o <wR:Bisturi>` | 50 | Task 7 |
 | CH-16b | vegetação, a casca cai e abre o núcleo | `a casca caiu: agora o núcleo em biofilme` | 40 | Task 7 |
 | CH-16c | vegetação, o êmbolo chega à saída | `um êmbolo chegou à saída: <x:-8 vitais>` | 35 | Task 7 |
-| CH-16d | vegetação, o prazo da 2a dose venceu | `o núcleo ficou <x:resistente>: use a <wS:Reserva>` | 40 | Task 7 |
-| CH-16e | vegetação, a Reserva tira a resistência | `a <wS:Reserva> tirou a resistência do núcleo` | 39 | Task 7 |
-| CH-16f | vegetação, Reserva no núcleo sem resistência | `<wS:Reserva> no núcleo: guarde para a resistente` | 43 | Task 7 |
-| CH-16g | vegetação, antibiótico no núcleo resistente | `o núcleo está <x:resistente>: use a <wS:Reserva>` | 39 | Task 7 |
+| CH-16d | vegetação, o prazo da 2a dose venceu | `o núcleo ficou <x:resistente>: use a <wS:Reserva>` | 40 | Task 7; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
+| CH-16e | vegetação, a Reserva tira a resistência | `a <wS:Reserva> tirou a resistência do núcleo` | 39 | Task 7; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
+| CH-16f | vegetação, Reserva no núcleo sem resistência | `<wS:Reserva> no núcleo: guarde para a resistente` | 43 | Task 7; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
+| CH-16g | vegetação, antibiótico no núcleo resistente | `o núcleo está <x:resistente>: use a <wS:Reserva>` | 39 | Task 7; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
 | CH-16h | vegetação, arma errada no núcleo em biofilme | `o núcleo em biofilme pede <wR:Ruptura>` | 33 | Task 7 |
 | CH-17b | sincício, arma errada nos núcleos | `os núcleos pedem o <wT:Ataque T>` | 27 | Task 7 |
 | CH-17c | sincício, Ataque T num núcleo sem leitura | `leia o núcleo antes do <wT:Ataque T>` | 31 | Task 7 |
@@ -328,9 +328,9 @@ A barra fica no alto da faixa do mundo (`src/ui/hud.c`); o cartão de entrada, o
 | CH-21h | granuloma, tiro no corpo durante o aviso do centro | `espere o centro caseoso abrir` | 29 | Task 8 |
 | CH-21i | granuloma, leitura antes de atirar nos macrófagos | `leia a muralha antes de atirar nos macrófagos` | 45 | Task 8 |
 | CH-21j | granuloma, um macrófago com bacilo caiu | `um macrófago com bacilo caiu` | 28 | Task 8 |
-| CH-21k | granuloma, núcleo resistente | `o núcleo ficou <x:resistente>: só a <wS:Reserva>` | 39 | Task 8 |
-| CH-21l | granuloma, a Reserva elimina o núcleo resistente | `a <wS:Reserva> eliminou o núcleo resistente` | 38 | Task 8 |
-| CH-21m | granuloma, Reserva no núcleo ainda sem resistência | `guarde a <wS:Reserva> para a resistência` | 35 | Task 8 |
+| CH-21k | granuloma, núcleo resistente | `o núcleo ficou <x:resistente>: só a <wS:Reserva>` | 39 | Task 8; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
+| CH-21l | granuloma, a Reserva elimina o núcleo resistente | `a <wS:Reserva> eliminou o núcleo resistente` | 38 | Task 8; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
+| CH-21m | granuloma, Reserva no núcleo ainda sem resistência | `guarde a <wS:Reserva> para a resistência` | 35 | Task 8; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
 | CH-21n | granuloma, arma errada no núcleo | `o núcleo do granuloma pede o <wS:Tratamento combinado>` | 49 | Task 8 |
 | CH-21o | granuloma, dose antes do espaço mínimo | `espace as doses: pelo menos 1,5 s` | 33 | Task 8 |
 | CH-21p | sutura do scanner, macrófago com bacilo | `aliado · carrega bacilo da TB` | 30 | Task 8; a linha 2 do macrófago na muralha |
@@ -366,10 +366,10 @@ A barra fica no alto da faixa do mundo (`src/ui/hud.c`); o cartão de entrada, o
 | AN-01b | `anotacao_1` · fala 2 | `existe coco Gram+ e coco Gram-. Quem mostra o grupo` | 51 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-01c | `anotacao_1` · fala 3 | `é a coloração de Gram, um corante de laboratório.` | 49 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-01d | `anotacao_1` · fala 4 | `Parede grossa segura o roxo; parede fina perde e fica rosa.` | 59 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
-| AN-02a | `anotacao_2` · fala 1 | `Errei... anotado! Dei uma dose e demorei para dar a outra.` | 58 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
-| AN-02b | `anotacao_2` · fala 2 | `A bactéria resistiu: o mesmo antibiótico não age mais nela.` | 59 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-02a | `anotacao_2` · fala 1 | `Anotado: uma bactéria pode resistir ao antibiótico.` | 51 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente; 03/12: sem Reserva e sem resistência por tratamento incompleto |
+| AN-02b | `anotacao_2` · fala 2 | `A bactéria resistiu: o mesmo antibiótico não age mais nela.` | 59 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
 | AN-02c | `anotacao_2` · fala 3 | `Na vida real, o tratamento mal feito seleciona as resistentes.` | 62 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
-| AN-02d | `anotacao_2` · fala 4 | `A Reserva age na resistente, mas tem só 2 cargas por fase.` | 58 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
+| AN-02d | `anotacao_2` · fala 4 | `A Reserva age na resistente, mas tem só 2 cargas por fase.` | 58 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
 | AN-03a | `anotacao_3` · fala 1 | `Aquele bacilo veio atrás de mim. Ele tem flagelo:` | 49 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-03b | `anotacao_3` · fala 2 | `um chicote que gira e o faz nadar.` | 34 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
 | AN-03c | `anotacao_3` · fala 3 | `No jogo, o coco não nada: gruda no tecido.` | 42 | Anotação do Nanobô; conceitos CC-01 a CC-09 sem citar o paciente |
@@ -446,8 +446,8 @@ A barra fica no alto da faixa do mundo (`src/ui/hud.c`); o cartão de entrada, o
 | BK-04b | `BARK_ROOM_LOCKED` · variante 2 | `portas travadas: elimine as ameaças` | 35 | Spec §9.2; fala de uma linha, sem pausar |
 | BK-05a | `BARK_ROOM_CLEARED` · variante 1 | `sala contida: a passagem abriu` | 30 | Spec §9.2; fala de uma linha, sem pausar |
 | BK-05b | `BARK_ROOM_CLEARED` · variante 2 | `limpo! As portas abriram` | 24 | Spec §9.2; fala de uma linha, sem pausar |
-| BK-06a | `BARK_RESISTANT` · variante 1 | `resistente: use a Reserva` | 25 | Spec §9.2; fala de uma linha, sem pausar |
-| BK-06b | `BARK_RESISTANT` · variante 2 | `ela resistiu: só a Reserva agora` | 32 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-06a | `BARK_RESISTANT` · variante 1 | `resistente: use a Reserva` | 25 | Spec §9.2; fala de uma linha, sem pausar; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
+| BK-06b | `BARK_RESISTANT` · variante 2 | `ela resistiu: só a Reserva agora` | 32 | Spec §9.2; fala de uma linha, sem pausar; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
 | BK-07a | `BARK_BIOFILM` · variante 1 | `biofilme: a bactéria pede uma dose a mais` | 41 | Spec §9.2; fala de uma linha, sem pausar |
 | BK-07b | `BARK_BIOFILM` · variante 2 | `a gosma protege: mais uma dose` | 30 | Spec §9.2; fala de uma linha, sem pausar |
 | BK-08a | `BARK_NO_EFFECT` · variante 1 | `sem efeito: esse alvo não é bactéria` | 36 | Spec §9.2; fala de uma linha, sem pausar |
@@ -462,8 +462,8 @@ A barra fica no alto da faixa do mundo (`src/ui/hud.c`); o cartão de entrada, o
 | BK-12b | `BARK_HYPNOZOITE_LEFT` · variante 2 | `deixei um hipnozoíto dormindo no fígado` | 39 | Spec §9.2; fala de uma linha, sem pausar |
 | BK-13a | `BARK_CHRONIC` · variante 1 | `fase crônica: o remédio vale menos` | 34 | Spec §9.2; fala de uma linha, sem pausar |
 | BK-13b | `BARK_CHRONIC` · variante 2 | `no jogo, a fase virou crônica` | 29 | Spec §9.2; fala de uma linha, sem pausar |
-| BK-14a | `BARK_TB_STOPPED` · variante 1 | `parei o tratamento: bacilos resistentes!` | 40 | Spec §9.2; fala de uma linha, sem pausar |
-| BK-14b | `BARK_TB_STOPPED` · variante 2 | `dose atrasada: a TB resistiu` | 28 | Spec §9.2; fala de uma linha, sem pausar |
+| BK-14a | `BARK_TB_STOPPED` · variante 1 | `parei o tratamento: o bacilo se recupera!` | 41 | Spec §9.2; fala de uma linha, sem pausar; 03/12: a pausa só regenera a cápsula do linfonodo |
+| BK-14b | `BARK_TB_STOPPED` · variante 2 | `dose atrasada: a TB ganhou tempo` | 32 | Spec §9.2; fala de uma linha, sem pausar; 03/12: a pausa só regenera a cápsula do linfonodo |
 | BK-15a | `BARK_COMBO` · variante 1 | `combo: leitura certa!` | 21 | Spec §9.2; fala de uma linha, sem pausar |
 | BK-15b | `BARK_COMBO` · variante 2 | `sequência certa: combo subindo` | 30 | Spec §9.2; fala de uma linha, sem pausar |
 | BK-16a | `BARK_CARD` · variante 1 | `anotação nova: leio quando a sala acalmar` | 41 | Spec §9.2; fala de uma linha, sem pausar; 02/12: o card abre depois da luta |
@@ -634,8 +634,8 @@ Tier 1: nome e forma. Tier 2: grupo e estrutura. Tier 3: comportamento. Tier 4: 
 | FX-32a | `Bacilo MDR` · nome | `Bacilo MDR` | 10 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
 | FX-32b | `Bacilo MDR` · tier 1 | `Bacilo de Koch multirresistente no pulmão e no linfonodo. É o mesmo bacilo, em tom mais escuro no jogo.` | 103 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-32c | `Bacilo MDR` · tier 2 | `BAAR; a resistência veio de tratamento irregular. As drogas comuns da TB não o eliminam no jogo.` | 96 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
-| FX-32d | `Bacilo MDR` · tier 3 | `Pede 6 doses seguidas: pausa longa o torna resistente. Só a Reserva o elimina, e ela é limitada.` | 96 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
-| FX-32e | `Bacilo MDR` · tier 4 | `Tratamento irregular gera MDR. Adesão até o fim é a melhor prevenção, e só a Reserva o elimina.` | 95 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-32d | `Bacilo MDR` · tier 3 | `Pede 6 doses do tratamento combinado, em vez das 4 do bacilo comum.` | 67 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado; 03/12: sem Reserva e sem resistência por tratamento incompleto |
+| FX-32e | `Bacilo MDR` · tier 4 | `Tratamento irregular gera MDR. Adesão até o fim é a melhor prevenção.` | 69 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado; 03/12: sem Reserva e sem resistência por tratamento incompleto |
 | FX-33a | `BAAR` · nome | `BAAR` | 4 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
 | FX-33b | `BAAR` · tier 1 | `No Ziehl-Neelsen fica vermelha; o resto fica azul. BAAR quer dizer álcool-ácido-resistente.` | 91 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-33c | `BAAR` · tier 2 | `A parede cerosa de ácidos micólicos retém o corante. Por isso o calor e a carbolfucsina são necessários.` | 104 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
@@ -644,8 +644,8 @@ Tier 1: nome e forma. Tier 2: grupo e estrutura. Tier 3: comportamento. Tier 4: 
 | FX-34a | `MDR e adesão` · nome | `MDR e adesão` | 12 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
 | FX-34b | `MDR e adesão` · tier 1 | `Multirresistente: sobrevive aos remédios comuns da TB. Adesão é tomar as doses no ritmo prescrito até o fim.` | 108 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-34c | `MDR e adesão` · tier 2 | `Nasce de tratamento irregular, com doses atrasadas ou paradas. O esquema dura no mínimo 6 meses e é gratuito no SUS.` | 116 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
-| FX-34d | `MDR e adesão` · tier 3 | `Pede 6 doses seguidas; a pausa longa o torna resistente. É a mesma lição de qualquer antibiótico.` | 97 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
-| FX-34e | `MDR e adesão` · tier 4 | `Adesão até o fim evita a MDR. Só a Reserva o elimina no jogo; na vida real, o caso pede avaliação médica.` | 105 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
+| FX-34d | `MDR e adesão` · tier 3 | `Pede 6 doses seguidas do combinado. A adesão é a mesma lição de qualquer antibiótico.` | 85 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado; 03/12: sem Reserva e sem resistência por tratamento incompleto |
+| FX-34e | `MDR e adesão` · tier 4 | `Adesão até o fim evita a MDR. Na vida real, o caso pede avaliação médica.` | 73 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado; 03/12: sem Reserva e sem resistência por tratamento incompleto |
 | FX-35a | `Sinal de Romaña` · nome | `Sinal de Romaña` | 15 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12" |
 | FX-35b | `Sinal de Romaña` · tier 1 | `Inchaço de uma pálpebra, na porta de entrada do Chagas. É unilateral e marca a fase aguda.` | 90 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
 | FX-35c | `Sinal de Romaña` · tier 2 | `Não é o parasita: é a inflamação da mucosa invadida. O edema palpebral aparece onde o T. cruzi entrou.` | 102 | 01/12; fonte em `conteudo-biologico.md` §"Fichário do 01/12"; 02/12: texto ampliado |
@@ -718,14 +718,14 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 |---|---|---|---|---|
 | FW-01 | `LASER_GRAM_POSITIVE` | `Regra do jogo: quebra a parede Gram+. Inspirada na penicilina.` | 62 | Task 14; regra do jogo inspirada em remédio real |
 | FW-02 | `LASER_GRAM_NEGATIVE` | `Regra do jogo: age na membrana Gram-. Inspirada nas polimixinas.` | 64 | Task 14; regra do jogo inspirada em remédio real |
-| FW-03 | `LASER_RESERVE` | `Regra do jogo: mata a resistente. Como os antibióticos de reserva.` | 66 | Task 14; regra do jogo inspirada em remédio real |
+| FW-03 | `LASER_RESERVE` | `Regra do jogo: mata a resistente. Como os antibióticos de reserva.` | 66 | Task 14; regra do jogo inspirada em remédio real; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
 | FW-04 | `LASER_NEUTRALIZE` | `Regra do jogo: prende o vírus livre. Inspirada nos anticorpos.` | 62 | Task 14; regra do jogo inspirada em remédio real |
 | FW-05 | `LASER_LYSE` | `Regra do jogo: destrói a célula infectada, como o linfócito T.` | 62 | Task 14; regra do jogo inspirada em remédio real |
 | FW-06 | `LASER_PERFORATE` | `Regra do jogo: abre poros no fungo. Inspirada na anfotericina B.` | 64 | Task 14; regra do jogo inspirada em remédio real |
 | FW-07 | `LASER_SCALPEL` | `Regra do jogo: corta fibrina e hifas. Inspirado na cirurgia.` | 60 | Task 14; regra do jogo inspirada em remédio real |
 | FW-08 | `LASER_NARROW` | `Regra do jogo: poupa a microbiota. Como os de espectro estreito.` | 64 | Task 14; regra do jogo inspirada em remédio real |
 | FW-09 | `LASER_SCHIZONTICIDE` | `Regra do jogo: age no esquizonte. Inspirada nos antimaláricos.` | 62 | Task 14; regra do jogo inspirada em remédio real |
-| FW-10 | `LASER_RADICAL` | `Regra do jogo: atinge o hipnozoíto. Inspirada na fase hepática.` | 63 | Task 14; regra do jogo inspirada em remédio real |
+| FW-10 | `LASER_RADICAL` | `Regra do jogo: atinge o hipnozoíto. Inspirada na fase hepática. Antes da primaquina, o teste de G6PD: sem a enzima, o remédio rompe as hemácias.` | 144 | Task 14; regra do jogo inspirada em remédio real; 02/12: nota do teste de G6PD (Q20) |
 | FW-11 | `LASER_TRYPANOCIDE` | `Regra do jogo: age no tripomastigota. Inspirada no benznidazol.` | 63 | Task 14; regra do jogo inspirada em remédio real |
 | FW-12 | `LASER_COMBINED` | `Regra do jogo: 4 doses. Inspirado na isoniazida e na rifampicina.` | 65 | Task 14; regra do jogo inspirada em remédio real |
 
@@ -762,7 +762,7 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | CT-11c | HUD, coluna de vida (x 8 a 92) | duas barras de 10 segmentos sem número nem rótulo: linha 0, ícone do Nanobô + bateria da integridade (ciano); linha 1, coração pulsando + ECG dos vitais do paciente (verde ≥ 60, âmbar ≥ 30, vermelho abaixo) | — | #218; #234; redesenho de 28/11 (HD-01) |
 | CT-11d | mundo, acima do agente da dica | `[botão direito]: escanear` (some no primeiro scan; volta no tiro num invasor sem leitura) | 23 | #219 |
 | CT-11e | — | `conceito` / `enter ou clique para continuar` | — | #222; saíram em 25/11: a caixa do diário (§3.1) tem cabeçalho, contador `n/N` e triângulo |
-| CT-11f | caixa do diário, título no cabeçalho (DG-01, DG-02) | `Coloração de Gram` (CC-01) / `Resistência e Reserva` (CC-02) | 17 / 21 | #222; linhas em §3.1 |
+| CT-11f | caixa do diário, título no cabeçalho (DG-01, DG-02) | `Coloração de Gram` (CC-01) / `Resistência` (CC-02) | 17 / 11 | #222; linhas em §3.1; 03/12: sem Reserva e sem resistência por tratamento incompleto |
 | CT-12 | — | `enter ou clique para começar` | — | #201; saiu em 28/11: substituída pela MN-04 |
 | MN-04 | menu, rodapé dos botões | `[setas] escolhem · [enter] confirma` | 31 | redesenho de 28/11 (MN-01); substitui a CT-12 |
 | CT-13 | menu, rodapé | `[F11] tela cheia` | 14 | #201 |
@@ -770,7 +770,7 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | CT-14 | HUD, linha 1, à direita | `ameaças %d/%d · identificados %d/%d` (`ameaças 0/6 · identificados 0/9`); na sala que não conta ameaça (entrada, item, posto, recompensa) fica só `identificados %d/%d` | 31 (até 35) | #199; juntas na mesma linha em 15/11 (#243); o contador de identificados conta só ameaças desde o QA de 01/12 |
 | CT-15 | — | `identificados %d/%d` | — | entrou na CT-14 em 15/11 (#243) |
 | CT-16 | HUD, linha 1, a partir de x 100 | `pontos %d` + `·` + tempo mm:ss (`pontos 9999 · 99:59`) | 9 (até 19 com o tempo) | #199; #243; desceu para a linha 1 em 28/11 (HD-01) |
-| CT-17 | HUD, linha 0 | `pronto` / `recarga` / `travado` / `defesa` / `esgotada` | 6 / 7 / 7 / 6 / 8 | #199; #215 (trava); #216 (Reserva sem carga) |
+| CT-17 | HUD, linha 0 | `pronto` / `recarga` / `travado` / `defesa` | 6 / 7 / 7 / 6 | #199; #215 (trava); #216 (Reserva sem carga); 03/12: `esgotada` saiu com a Reserva |
 | CT-18 a CT-21 | — | `Nenhum alvo`, `Aproxime-se de um agente para escanear.`, `botão direito sobre o agente`, `Alvo neutralizado`, `Chegue perto de outro agente.` | — | saíram em 15/11 (#243): sem alvo, a ficha do scanner some; a dica do tutorial no mundo ensina o botão direito |
 | CT-22 | scanner, alvo no alcance | `Alvo detectado` | 14 | #199 |
 | SC-03 | scanner, alvo no alcance, linha 1 | `[botão direito]: escanear` | 23 | redesenho de 28/11; substitui a CT-23 |
@@ -787,7 +787,7 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | CT-33 | resultados | `não obtido` | 10 | #202 |
 | CT-34 | resultados | `[enter] também continua` | 21 | #202 |
 | CT-35 | vitória | `Vitória` | 7 | #202 |
-| CT-36 | HUD, linha 0, à direita | `<wR:Ruptura> · parede` / `<wD:Dissolução> · membrana` / `<wS:Reserva> %d/%d · resistente` (`Reserva 2/2 · resistente`) | 16 / 21 / 24 | decisão 03/11 (noite); #216; a arma com o alvo dela em 15/11 (#243) |
+| CT-36 | HUD, linha 0, à direita | `<wR:Ruptura> · parede` / `<wD:Dissolução> · membrana` | 16 / 21 | decisão 03/11 (noite); #216; a arma com o alvo dela em 15/11 (#243); 03/12: a variante da Reserva saiu |
 | CT-36b | HUD, linha 0, Fase 2 | `<wN:Neutralização> · vírus livre` / `<wT:Ataque T> · célula infectada` | 27 / 27 | #88; #243 |
 | CT-36c | HUD, linha 0, Fase 3 | `<wF:Perfuração> · antifúngico` | 24 | #230 |
 | CT-37 | resultados, título do painel do relatório | `O que anotei` | 12 | #202, build de 04/11; voz do Nanobô desde 26/11; encurtado em 30/11 com o painel novo |
@@ -797,7 +797,7 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | CT-36g | HUD, linha 0, item do órgão (malária) | `<wS:Cura radical> · hipnozoíto` | 25 | task 6; spec 6.1 |
 | CT-36h | HUD, linha 0, arma do caso 3 | `<wS:Tripanocida> · tripomastigota` | 29 | task 6; spec 6.1 |
 | CT-36i | HUD, linha 0, item do órgão (tuberculose) | `<wS:Tratamento combinado> · bacilo de Koch` | 37 | task 6; spec 6.1 |
-| CT-36j | HUD, linha 0, à direita, na luta do chefe (a Reserva fica de fora) | `%s · %s`: a arma da CT-36 a CT-36i com o nome do chefe (`Tripanocida` + `Chagoma de inoculação`) | 7 | fim do card, 02/12; sem o texto da fase, vale o nome do chefe |
+| CT-36j | HUD, linha 0, à direita, na luta do chefe | `%s · %s`: a arma da CT-36 a CT-36i com o nome do chefe (`Tripanocida` + `Chagoma de inoculação`) | 7 | fim do card, 02/12; sem o texto da fase, vale o nome do chefe |
 | CT-47 | HUD, linha 0, a partir de x 200, com combo acima de 1 | `combo x%d` (`combo x4`) | 8 | task 6; spec 4.4 |
 | CT-48 | HUD, linha 1, depois do tempo; tampa `[Q]` em ciano apagada sem carga, seguida do disco e de `pulso %d` | `pulso %d` (`pulso 1`) | 7 | task 6; spec 6.2; raia ui1, 02/12: a tecla do Pulso virou tampa do kit |
 | CT-38 a CT-41 | — | contadores e frase de revisão do painel de 04/11 | — | saíram com o relatório por objetivo (#210, #223); os textos atuais são as RR-01 a RR-10 da §2.2 |
@@ -821,7 +821,7 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | OB-02 | aviso de objetivo, topo do mundo (Fase 2) | `Objetivo: elimine os vírus e derrote o {chefe}` | 44 | redesenho de 28/11; substitui a CT-42; `{chefe}` em âmbar; 3.0 (01/12): o órgão termina no chefe |
 | OB-03 | aviso de objetivo, topo do mundo (Fase 3) | `Objetivo: elimine os fungos e derrote o {chefe}` | 45 | redesenho de 28/11; substitui a CT-42b; `{chefe}` em âmbar; 3.0 (01/12): o órgão termina no chefe |
 | OB-04 | aviso de objetivo, ameaças zeradas e a sala ainda aberta | `Ameaças eliminadas! Siga para a próxima sala` | 44 | 3.0 (01/12): troca o `destino` do 2.x pelo fluxo de salas; também é o texto das fases sem meta própria |
-| OB-05 | aviso de objetivo, só sobram resistentes e a Reserva acabou | `Sem {Reserva}: a equipe isola as resistentes (-15 vitais cada)` | 60 | decisão de 27/11 (contenção), D1; 3.0 (01/12): sem `destino`, a isolação é da equipe ao conter a sala; `Reserva` em âmbar; no lugar da OB-04 |
+| OB-05 | aviso de objetivo, só sobram resistentes e a Reserva acabou | `Sem {Reserva}: a equipe isola as resistentes (-15 vitais cada)` | 60 | decisão de 27/11 (contenção), D1; 3.0 (01/12): sem `destino`, a isolação é da equipe ao conter a sala; `Reserva` em âmbar; no lugar da OB-04; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
 | CT-53 | — | `PAUSE` | — | varredura de 05/11; saiu em 28/11: substituída pela PA-01 |
 | CT-54 | — | `esc para voltar` | — | varredura de 05/11; saiu em 28/11: substituída pela PA-06 |
 | PA-01 | pausa, título (y 62) | `PAUSA` | 5 | redesenho de 28/11; substitui a CT-53. 02/12: painel de 1120x640 (x 80 a 1200, y 40 a 680) |
@@ -830,7 +830,7 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | PA-02b | o `%s` da PA-02 na fase das vias aéreas | `vírus nas vias aéreas` | 21 | redesenho de 28/11 |
 | PA-02c | o `%s` da PA-02 na fase do pulmão | `fungos no pulmão` | 16 | redesenho de 28/11 |
 | PA-03a | pausa, objetivo da Fase 1, linha 1 (y 400) | `Elimine as bactérias do sangue do Léo e derrote o chefe.` | 56 | redesenho de 28/11; 3.0 (01/12): o órgão termina no chefe |
-| PA-03b | pausa, objetivo da Fase 1, linha 2 (y 140) | `<p:Gram+>: <wR:Ruptura>. <r:Gram->: <wD:Dissolução>. Resistente: <wS:Reserva>.` | 55 | redesenho de 28/11; mapeamento de arma do glossário (regra do jogo) |
+| PA-03b | pausa, objetivo da Fase 1, linha 2 (y 140) | `<p:Gram+>: <wR:Ruptura>. <r:Gram->: <wD:Dissolução>.` | 34 | redesenho de 28/11; mapeamento de arma do glossário (regra do jogo); 03/12: sem Reserva e sem resistência por tratamento incompleto |
 | PA-03c | pausa, objetivo da Fase 1, linha 3 (y 156) | `Leia antes de disparar. Ler todos vale <g:+15 pontos>.` | 50 | redesenho de 28/11; o 15 é o `IDENTIFICATION_BONUS` |
 | PA-03d | pausa, objetivo da Fase 2, linha 1 | `Elimine os vírus nas vias aéreas do Léo e derrote o chefe.` | 58 | redesenho de 28/11; 3.0 (01/12): o órgão termina no chefe |
 | PA-03e | pausa, objetivo da Fase 2, linha 2 | `Vírus livre: <wN:Neutralização>. Célula infectada: <wT:Ataque T>.` | 55 | redesenho de 28/11 |
@@ -838,10 +838,11 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | PA-03g | pausa, objetivo da Fase 3, linha 1 | `Elimine os fungos no pulmão do Léo e derrote o chefe.` | 53 | redesenho de 28/11; 3.0 (01/12): o órgão termina no chefe |
 | PA-03h | pausa, objetivo da Fase 3, linha 2 | `Antibiótico não tem alvo no fungo: use a <wF:Perfuração>.` | 52 | redesenho de 28/11 |
 | PA-03i | pausa, objetivo da Fase 3, linha 3 | `No bolor, mire na base da colônia, não na hifa.` | 47 | redesenho de 28/11; RT-18 |
-| PA-04a | pausa, lembrete de teclas, linha 1 (`UI_DIM`, y 624) | `[WASD] mover · [clique] dispara · [botão direito] lê` | 46 | redesenho de 28/11 |
+| PA-04a | pausa, lembrete de teclas, linha 1 (`UI_DIM`, y 624) | `[WASD] mover · [clique] dispara · [botão direito] lê · [Tab] roda` | 65 | redesenho de 28/11; 02/12: a roda de armas entra no Tab |
+| PA-04b | pausa, lembrete de teclas, linha 2 (`UI_DIM`, y 652) | `[X] defesa · [F] item · [Q] troca · [I] inventário · [E] usar` | 61 | 02/12: o item vai para o F, o Q troca, o I abre o inventário e o E interage |
 | PA-05 | pausa, segundo botão (x 656, y 492, ao lado do CONTINUAR em x 304; a segunda fileira fica em y 556) | `COMO JOGAR` | 10 | redesenho de 28/11; o mesmo literal da MN-01; de volta do como jogar, o foco cai nele |
 | PA-06 | pausa, canto superior direito do painel (y 62, alinhado à direita; QA de 02/12) | `[esc] continua` | 12 | redesenho de 28/11; substitui a CT-54 |
-| PA-07 | pausa, legenda do mapa (abaixo do mapa, y 366) | `entrada` · `desafio` · `descanso` · `item` · `chefe` · `você` | 7 / 7 / 8 / 4 / 5 / 4 | 02/12: os seis ícones 16x16 da folha `icones_mapa.png` (`draw_pause_legend`) |
+| PA-07 | pausa, legenda do mapa (abaixo do mapa, y 366) | `entrada` · `desafio` · `descanso` · `item` · `recompensa` · `chefe` · `você` | 7 / 7 / 8 / 4 / 10 / 5 / 4 | 02/12: os seis ícones 16x16 da folha `icones_mapa.png` (`draw_pause_legend`); 03/12: a `recompensa` (coluna 5) entra entre o item e o chefe, e os sete se espalham por igual até a borda do painel |
 | PA-08 | pausa, título acima da miniatura do mapa (x 112, y 120); o órgão vem de `phase_short_name` | `mapa do órgão · %s` | até 40 | 02/12: substitui o `mapa do órgão` da UI2-10; a linha do mapa usa a miniatura real das salas |
 | CT-55 | — | `INICIAR` | — | varredura de 05/11; saiu em 30/11: o botão virou `JOGAR` e abre CASOS |
 | CT-56 | pausa/resultados, botão | `CONTINUAR` | 9 | varredura de 05/11 |
@@ -897,12 +898,12 @@ Cena própria, aberta pelo botão COMO JOGAR (MN-01) do menu e da pausa; volta p
 | HW-00c | rodapé, última página | `[enter], [espaço] ou [clique] volta · [setas] trocam · [esc] volta` | 56 | redesenho de 28/11; a última página passou a ser a 5 em 30/11 |
 | HW-01 | página 1, título | `Controles` | 9 | redesenho de 28/11; título novo em 30/11 |
 | HW-01a | página 1, linha 1 | `[Setas] ou [WASD]: mover o Nanobô.` | 30 | redesenho de 28/11 |
-| HW-01b | página 1, linha 2 | `[Mouse]: mirar. [Botão esquerdo]: disparar a arma.` | 46 | redesenho de 28/11 |
-| HW-01c | página 1, linha 3 | `[Botão direito]: escanear o alvo sob o cursor.` | 44 | redesenho de 28/11 |
-| HW-01d | página 1, linha 4 | `[X]: defesa por 2 s. Contato não fere; toxinas, vírus e` | 53 | redesenho de 28/11 |
-| HW-01e | página 1, linha 5 | `esporos em voo se desfazem. A hifa passa. Recarga: 3 s.` | 55 | redesenho de 28/11 |
-| HW-01f | página 1, linha 6 | `[Esc]: pausa. [F11]: tela cheia.` | 28 | redesenho de 28/11 |
-| HW-01g | página 1, linha 7 | `[Q] pulso: destrói tiros e afasta invasores · 1 carga/órgão` | 57 | raia ui1, 02/12; a página passou a ter 7 linhas; `PULSE_CHARGES` 1 por órgão |
+| HW-01b | página 1, linha 2 | `[Mouse]: mirar. [Clique]: disparar a arma.` | 43 | redesenho de 28/11; 02/12: a página lista E, F, Q, I e Tab |
+| HW-01c | página 1, linha 3 | `[Botão direito]: ler o alvo. [X]: defesa.` | 44 | redesenho de 28/11; 02/12: defesa resumida para caber o E |
+| HW-01d | página 1, linha 4 | `[E]: pegar item e usar a estação à frente.` | 43 | 02/12: a tecla de interação |
+| HW-01e | página 1, linha 5 | `[F]: usar o item. [Q]: trocar o item.` | 39 | 02/12: item no F, troca no Q |
+| HW-01f | página 1, linha 6 | `[I]: inventário. [Tab]: roda de armas (1 a 4).` | 50 | 02/12: inventário no I e a roda no Tab |
+| HW-01g | página 1, linha 7 | `[Esc]: pausa. [F11]: tela cheia.` | 32 | redesenho de 28/11 |
 | HW-02 | página 2, título | `Scanner` | 7 | redesenho de 28/11; título novo em 30/11 |
 | HW-02a | página 2, linha 1 | `[Botão direito] num agente: eu leio uma camada por vez.` | 53 | redesenho de 28/11 |
 | HW-02b | página 2, linha 2 | `Camada 1: a {forma}. Coco, bacilo, levedura, bolor...` | 51 | redesenho de 28/11; `forma` em âmbar |
@@ -972,9 +973,9 @@ Três selos por fase, na ordem `k = 0, 1, 2` do `seal_achieved(k)` (`src/gamepla
 
 | ID | Local | Texto | Caracteres | Origem |
 |---|---|---|---|---|
-| PR-01 | selo 0, fase com bactéria | `sem resistência` | 15 | decisão de 27/11 (contenção), D3 |
+| PR-01 | selo 0, fase com bactéria (`wrong_decisions == 0`) | `nenhum erro de arma` | 19 | decisão de 27/11 (contenção), D3; selos novos de 03/12 (decisão do dono 5) |
 | PR-02 | selo 1, fase com bactéria | `nenhuma célula perdida` | 22 | decisão de 27/11 (contenção), D3 |
-| PR-03 | selo 2, fase com bactéria | `<wS:Reserva> intacta` | 15 | decisão de 27/11 (contenção), D3; `Reserva` na cor da arma |
+| PR-03 | selo 2, fase com bactéria (`unread_hits == 0`) | `tudo lido antes do tiro` | 23 | decisão de 27/11 (contenção), D3; selos novos de 03/12 (decisão do dono 5): o tiro do jogador numa ameaça com menos de 2 camadas lidas quebra o selo |
 | PR-04 | selo 0, fase de vírus | `nenhuma célula rompida` | 22 | decisão de 27/11 (contenção), D3 |
 | PR-05 | selo 1, fase de vírus | `anticorpo só em vírus` | 21 | decisão de 27/11 (contenção), D3 |
 | PR-06 | selo 2, fase de vírus | `sem nova infecção` | 17 | decisão de 27/11 (contenção), D3; trocado em 28/11: era `vitais 70+`, que já nascia perdido para quem chegava à Fase 2 com menos de 70 |
@@ -1006,10 +1007,10 @@ Regras que valem para todo texto novo:
   | `r` | `Gram-` | `UI_PINK` (rosa da safranina) |
   | `g` | ganho: `+N pontos`, `eliminada` como resultado da ação | `UI_GREEN` |
   | `x` | perda: `-N vitais`, `-N de integridade`, `resistente`/`resistiram` como consequência, `errei`, `feriu`, `destruída` | `UI_RED` |
-  | `wR` `wD` `wS` | Ruptura, Dissolução, Reserva | `laser_color()`: `UI_PURPLE`, `UI_PINK`, `UI_AMBER` |
+  | `wR` `wD` `wS` | Ruptura, Dissolução e as armas âmbar (Esquizonticida, Cura radical, Tripanocida, Tratamento combinado; a Reserva saiu em 03/12) | `laser_color()`: `UI_PURPLE`, `UI_PINK`, `UI_AMBER` |
   | `wN` `wT` `wF` | Neutralização, Ataque T, Perfuração | `laser_color()`: `UI_CYAN`, `UI_GREEN`, `UI_WARM` |
 
-  A arma sai na mesma cor da mira e do tiro. `Reserva` só leva `wS` quando é a arma; `resistente` que nomeia o alvo (`Reserva %d/%d · resistente`, `Resistente: Reserva.`) fica sem cor. Ex.: `<p:Gram+>: <wR:Ruptura>.`, `anticorpos prenderam o vírus: <g:+10 pontos>`.
+  A arma sai na mesma cor da mira e do tiro. Ex.: `<p:Gram+>: <wR:Ruptura>.`, `anticorpos prenderam o vírus: <g:+10 pontos>`.
 - Antes de commitar texto novo, rodar `python -c "print([c for c in 'TEXTO' if ord(c) > 0xFF])"` (codepoint fora de Latin-1 vira `^` na tela).
 
 ## 2.2 Relatório da fase (resultados, #210 e #223)
@@ -1019,9 +1020,9 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | ID | Linha | Texto | Caracteres | Contador |
 |---|---|---|---:|---|
 | RR-01 | 1, fase com bactéria | `li %d <p:Gram+> e %d <r:Gram-> até a coloração` | 37 | `scans_gram_positive`, `scans_gram_negative` |
-| RR-02 | 2, fase com bactéria | `tratei %d até o fim; <x:%d resistiram>` / sem resistência `tratei %d até o fim; %d resistiram` | 33 / 33 | `treatments_completed`, `resistances`; o zero fica sem o coral (não é perda) |
+| RR-02 | 2, fase com bactéria | `tratei %d bactérias até o fim` | 28 | `treatments_completed`; 03/12: a parte das resistentes saiu |
 | RR-03 | 3, fase com bactéria | `não errei nenhum antibiótico` / `<x:errei %d antibióticos> (%d pela forma)` | 28 / 37 | `wrong_decisions`, `shape_guesses` |
-| RR-04 | 4, fase com bactéria | `guardei a <wS:Reserva>: nenhuma carga gasta` / `<wS:Reserva>: %d na resistente, %d na comum` / com isolamento `<wS:Reserva> acabou: <x:isolei %d (-15 vitais cada)>` | 38 / 36 / 42 | `reserve_on_resistant`, `reserve_on_common`, `resistants_isolated`; a variante de isolamento (revisão final de 27/11) ocupa a linha 4 quando `resistants_isolated > 0` e cabe nos cerca de 43 caracteres do painel |
+| RR-04 | 4, fase com bactéria | `li cada ameaça antes do tiro` / `<x:%d tiros sem leitura completa>` | 28 / 28 | `unread_hits` (selo PR-03); 03/12: no lugar da linha da Reserva e do isolamento |
 | RR-05 | 5, fase com bactéria | `acertei %d células do paciente por engano` | 40 | `cell_attacks`; em 30/11 deixou de citar o Léo |
 | RR-06 | 1, fase de vírus | `prendi %d vírus livres com anticorpos` | 36 | `viruses_neutralized` (#88) |
 | RR-07 | 2, fase de vírus | `<wT:Ataque T>: contive %d células a tempo` | 35 | `cells_lysed` (#88) |
@@ -1040,10 +1041,10 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | RR-20 | 5, malária (sangue e fígado) | `gametócitos escaparam: %d` | 25 | `gametocytes_escaped`; 02/12 |
 | RR-21 | 4, Chagas (porta de entrada e sangue) | `ninhos estouraram no músculo: %d` | 32 | `cells_burst`; 02/12 |
 | RR-22 | 5, Chagas (porta de entrada e sangue) | `acertei %d células do paciente por engano` | 40 | `cell_attacks`; mesma RR-05; 02/12 |
-| RR-23 | 4, TB (pulmão e linfonodo) | `<wS:Reserva>: %d cargas gastas` | 27 | `reserve_on_resistant` + `reserve_on_common`; 02/12 |
-| RR-24 | 5, TB (pulmão e linfonodo) | `MDR: %d tratados, %d resistentes` | 30 | `mdr_treated`, `mdr_resistant`; 02/12 |
+| RR-23 | 4, TB (pulmão e linfonodo) | `tratei %d bacilos até o fim` | 26 | `treatments_completed`; 03/12: no lugar das cargas da Reserva |
+| RR-24 | 5, TB (pulmão e linfonodo) | `MDR: %d tratados` | 15 | `mdr_treated`; 03/12: o MDR não fica mais resistente no meio da série |
 
-**Leitura dos contadores:** um tratamento completo é uma bactéria eliminada com as duas doses do antibiótico certo. A Reserva não conta como tratamento, e o relatório a separa entre a gasta numa resistente e a gasta numa bactéria comum. `shape_guesses` conta o antibiótico errado dado depois de ler só a forma (FB-05).
+**Leitura dos contadores:** um tratamento completo é uma bactéria eliminada com as duas doses do antibiótico certo; a dose dada não vence (03/12). `unread_hits` conta o tiro do jogador que acertou uma ameaça com menos de 2 camadas lidas (03/12). `shape_guesses` conta o antibiótico errado dado depois de ler só a forma (FB-05).
 
 **Regra de tipografia:** seguir a seção 2.1. Utilizar hífen ASCII em `Gram-`; maiúsculas acentuadas são permitidas desde 30/11.
 
@@ -1057,7 +1058,7 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 
 > **Caixa de diálogo desde 25/11 (diário):** cada card é uma entrada do Diário do Nanobô (ou um interlúdio), desenhada na caixa da faixa de baixo (x = 16 a 624, y = 264 a 352) com retrato 48×48, cabeçalho e até 3 linhas por página, de 1 a 4 páginas. As linhas começam em x = 80 e vão até x = 616: **67 caracteres** (536 px), com a mesma largura nas entradas sem retrato. O termo-chave de cada página vem entre chaves (`{termo}`), sai em âmbar e **não conta** nos caracteres; o `conferir_textos.py` tira as chaves antes de comparar. O texto aparece a 40 caracteres/s; o rodapé mostra `n/N`, um triângulo piscando com a página completa e `fechar` na última. Os títulos de antes viraram parte do cabeçalho (DG-01 a DG-09); textos provisórios até a aprovação do dono.
 >
-> **No código desde 14/11 (#222):** CC-01 abre na primeira leitura completa de bactéria e CC-02 na primeira bactéria resistente. Cada card aparece uma vez por partida, sobre a fase parada, com as linhas desenhadas a partir de x = 56 num painel de 576 px; a maior (CC-02a, 66 caracteres) ocupa 528 px. CC-05 e CC-06 estão no código desde 25/11 (#232): CC-05 abre ao entrar na Fase 3 e CC-06 na 1ª leitura completa de fungo ou no 1º antibiótico num fungo, o que vier primeiro.
+> **No código desde 14/11 (#222):** CC-01 abre na primeira leitura completa de bactéria e CC-02 abria na primeira bactéria resistente (sem gatilho desde 03/12, quando a resistência por tratamento incompleto saiu). Cada card aparece uma vez por partida, sobre a fase parada, com as linhas desenhadas a partir de x = 56 num painel de 576 px; a maior (CC-02a, 66 caracteres) ocupa 528 px. CC-05 e CC-06 estão no código desde 25/11 (#232): CC-05 abre ao entrar na Fase 3 e CC-06 na 1ª leitura completa de fungo ou no 1º antibiótico num fungo, o que vier primeiro.
 >
 > **Rota pelo corpo (28/11, D8c):** a IL-02 e a IL-03 valem para a ordem de hoje (vias aéreas em 2º, pulmão em 3º). Com o pulmão escolhido em 2º, a fase de fungos abre com a IL-05 (`CARD_INTERLUDE_3_EARLY`) e a de vírus, em 3º, com a IL-04 (`CARD_INTERLUDE_2_LATE`). Os dois cards novos ficam no fim do enum (11 e 12), para os números do diário não mudarem; na fila, todo interlúdio passa na frente das anotações e nenhum leva número.
 >
@@ -1081,18 +1082,15 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | CC-01j | página 4 de 4 | Minhas armas são {regra do jogo}, inspiradas em antibióticos | 58 |
 | CC-01k |  | reais, como a penicilina. Na vida real há exceções: | 51 |
 | CC-01l |  | muitas cepas de S. aureus resistem à penicilina. | 48 |
-| CC-02a | Nanobô · Anotação 2 · Resistência e Reserva · 1ª bactéria resistente · página 1 de 4 | Errei... anotado! Dei uma dose e demorei para dar a outra. | 58 |
-| CC-02b |  | Esta bactéria {resistiu}: o mesmo antibiótico não age | 51 |
-| CC-02c |  | mais nela nem nas filhas dela. | 30 |
-| CC-02d | página 2 de 4 | Regra do jogo: duas doses, a segunda em até 6 segundos. | 55 |
+| CC-02a | Nanobô · Anotação 2 · Resistência · sem gatilho desde 03/12 (só aparece no diário de quem já a tinha) · página 1 de 3 | Anotado! Uma bactéria pode {resistir} ao antibiótico: | 51 |
+| CC-02b |  | o mesmo remédio não age mais nela | 33 |
+| CC-02c |  | nem nas filhas dela. | 20 |
+| CC-02d | página 2 de 3 | Regra do jogo: duas doses do antibiótico certo. | 47 |
 | CC-02e |  | Na vida real, um tratamento mal feito faz {seleção}: | 50 |
 | CC-02f |  | morrem as sensíveis e sobram as que já resistiam. | 49 |
-| CC-02g | página 3 de 4 | As sobreviventes se multiplicam e passam a resistência | 54 |
+| CC-02g | página 3 de 3 | As sobreviventes se multiplicam e passam a resistência | 54 |
 | CC-02h |  | para as filhas. Com antibiótico de verdade, a regra é: | 54 |
 | CC-02i |  | {siga a prescrição até o fim}. | 28 |
-| CC-02j | página 4 de 4 | A {Reserva} age na resistente, mas tem 2 cargas por fase. | 55 |
-| CC-02k |  | Até ela pode deixar de funcionar se for usada à toa. | 52 |
-| CC-02l |  | Vou guardar para quando precisar. | 33 |
 | CC-03a | Nanobô · Anotação 6 · Vírus não é célula · 1ª leitura de vírus ou 1º antibiótico em vírus · página 1 de 4 | Um {vírus}. Ele não é célula: não tem parede, | 43 |
 | CC-03b |  | nem metabolismo, nem ribossomos próprios. | 41 |
 | CC-03c | página 2 de 4 | Ele só se multiplica {dentro de uma célula}, | 42 |
@@ -1171,7 +1169,7 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | ID | Onde | Texto | Car. | Nota |
 |---|---|---|---:|---|
 | DG-01 | tema da anotação, depois de `Nanobô · Anotação N · ` (DG-13) | `Coloração de Gram` | 17 | |
-| DG-02 | tema da anotação, depois de `Nanobô · Anotação N · ` (DG-13) | `Resistência e Reserva` | 21 | |
+| DG-02 | tema da anotação, depois de `Nanobô · Anotação N · ` (DG-13) | `Resistência` | 11 | 03/12: era `Resistência e Reserva` |
 | DG-03 | tema da anotação, depois de `Nanobô · Anotação N · ` (DG-13) | `Flagelo` | 7 | |
 | DG-04 | tema da anotação, depois de `Nanobô · Anotação N · ` (DG-13) | `Biofilme` | 8 | |
 | DG-05 | tema da anotação, depois de `Nanobô · Anotação N · ` (DG-13) | `Endotoxina` | 10 | |
@@ -1190,7 +1188,7 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 |---|---|---|
 | FE-01 | Ruptura · antibiótico de parede: impede a bactéria de montar a parede | 1 |
 | FE-02 | Dissolução · antibiótico de membrana: desfaz a membrana externa das Gram- | 1 |
-| FE-03 | Reserva · antibiótico de reserva: age na resistente, poucas cargas | 1 |
+| FE-03 | Reserva · antibiótico de reserva: age na resistente, poucas cargas | 1 (saiu em 03/12) |
 | FE-04 | Neutralização · anticorpos: prendem o vírus livre | 2 |
 | FE-05 | Ataque T · destrói a célula infectada já lida, como o linfócito T | 2 |
 | FE-06 | Perfuração · antifúngico: abre poros na membrana do fungo | 3 |
@@ -1204,8 +1202,8 @@ Desde 26/11 o painel se chama `O que anotei nesta fase` (23 caracteres) e as lin
 | FB2-03 | Ruptura numa Gram− | a membrana externa barrou a Ruptura |
 | FB2-04 | Dissolução numa Gram+ | a Gram+ não tem membrana externa para a Dissolução |
 | FB2-05 | 1ª dose certa | primeira dose: complete o tratamento (no código: FB-01; o "ª" não foi testado na fonte embutida) |
-| FB2-06 | Resistência surgiu | tratamento incompleto: resistente à Ruptura (ou à Dissolução) |
-| FB2-07 | Reserva sem carga | Reserva esgotada |
+| FB2-06 | Resistência surgiu | tratamento incompleto: resistente à Ruptura (ou à Dissolução) (saiu em 03/12) |
+| FB2-07 | Reserva sem carga | Reserva esgotada (saiu em 03/12) |
 | FB2-08 | Antibiótico em vírus | antibiótico não age em vírus |
 | FB2-09 | Neutralização num lisogênico | o vírus está dentro da célula: use o Ataque T |
 | FB2-10 | Eclosão | a célula se rompeu: 3 vírus livres (ciclo lítico) |
@@ -1248,18 +1246,19 @@ Registro das telas de casos, opções, fichário, continuar e dos textos que pas
 | ID | Local | Texto | Caracteres | Origem |
 |---|---|---|---|---|
 | UI2-01 | cartão de CASOS e ficha, órgãos de cada caso | `sangue · vias aéreas · pulmão · intestino` · `malária` · `doença de Chagas` · `tuberculose` | 43 / 7 / 16 / 11 | 3.0, 30/11; `cases[]` e `case_organ_text` |
-| UI2-02 | fichário, aba Armas: nomes das armas novas | `Bisturi` · `Espectro estreito` · `Esquizonticida` · `Cura radical` · `Tripanocida` · `Combinado` | 7 / 17 / 15 / 12 / 11 / 9 | 3.0, 30/11; `laser_name` |
+| UI2-02 | fichário, aba Armas: nomes das armas novas | `Bisturi` · `Espectro estreito` · `Esquizonticida` · `Cura radical` · `Tripanocida` · `Tratamento combinado` | 7 / 17 / 15 / 12 / 11 / 20 | 3.0, 30/11; 02/12: o Combinado passa ao nome longo; `laser_name` (gameplay.c), o curto `Combinado` (9) só na roda se o longo não couber (`laser_short_name`) |
 | UI2-03 | menu, rodapé | `uma partida é um caso, do começo ao fim` · `[setas] trocam o caso · [enter] ou [esc] fecha` | 39 / 51 | 3.0, 30/11 |
 | UI2-04 | CASOS, cartões e rodapé | `CASOS` · `escolha o paciente` · `%d anos` · `melhor: %d` · `sem recorde ainda` · `vença os 3 casos` · `[setas] escolhem · [enter] abre a ficha · [esc] volta` · `os casos 1 a 3 estão abertos; o 4 abre com os três vencidos` · `abertura_%s` | 5 / 18 / 8 / 11 / 18 / 16 / 55 / 63 / 11 | 3.0, 30/11; `draw_cases` |
 | UI2-05 | OPÇÕES | `OPÇÕES` · `Música` · `Efeitos` · `Tela cheia` · `Tremor de tela` · `Velocidade do texto` · `%d%%` · `ligada` · `desligada` · `reduzido` · `lenta` · `normal` · `rápida` · `setas esquerda e direita ajustam · cima e baixo escolhem · [esc] volta e salva` | 6 / 6 / 7 / 10 / 14 / 19 / 4 / 6 / 9 / 8 / 5 / 6 / 6 / 75 | 3.0, 30/11; `draw_options` |
 | UI2-06 | FICHÁRIO | `FICHÁRIO` · `Agentes` · `Conversas` · `???` · `fichário vazio: leia e elimine ameaças` · `espécie ainda não observada` · `leia mais uma camada com o scanner` · `forma` · `grupo e estrutura` · `comportamento` · `clínica e prevenção` · `arma ainda não catalogada: a nota entra com o caso` · `nenhuma conversa ouvida ainda` · `setas: lista · pgup/pgdn: texto · esc volta` · `[setas] trocam aba e lista · [esc] volta` | 8 / 7 / 9 / 3 / 38 / 27 / 34 / 5 / 17 / 13 / 19 / 50 / 29 / 43 / 40 | 3.0, 30/11; `draw_codex`; 02/12: a ficha mostra todas as camadas e a conversa inteira, com rolagem |
-| UI2-07 | CONTINUAR? | `CONTINUAR?` · `continues restantes: %d` · `continuar recomeça o órgão atual com a pontuação pela metade` · `os vitais do paciente voltam ao piso de 60` · `[enter] continua · [esc] recusa` | 10 / 22 / 62 / 42 / 28 | 3.0, 30/11; `draw_continue` |
+| UI2-07 | CONTINUAR? | `TENTE NOVAMENTE?` · `tentativas restantes: %d` · `tentar de novo recomeça o órgão atual do começo` · `pontos e vitais voltam aos do início do órgão` · `[enter] tenta de novo · [esc] recusa` | 10 / 22 / 62 / 42 / 28 | 3.0, 30/11; `draw_continue` |
 | UI2-08 | abertura dos casos 2 a 4 e conversa do hospital | `hospital_%s` · `Paciente: %s, %d anos.` · `Cidade: %s.` · `não informada` · `Órgão em foco: %s.` · `A equipe prepara o {Nanobô} para examinar o foco da infecção.` · `A conversa de abertura apresenta o caso; [enter] segue para o órgão.` | 11 / 21 / 11 / 13 / 17 / 59 / 61 | 3.0, 30/11; `start_opening` e `results_enter` |
 | UI2-09 | pausa, nome curto do órgão nos casos novos | `bactérias no intestino` · `malária no sangue` · `tuberculose no pulmão` | 21 / 17 / 22 | 3.0, 30/11; `phase_short_name` |
-| UI2-10 | pausa, objetivos genéricos e minimapa | `Elimine as ameaças do órgão e derrote o chefe.` · `Leia antes de disparar e use a arma certa.` · `A sala trava ao entrar com ameaça; contenha a infecção.` · `mapa do órgão` · `[X] defesa · [1] [2] [3]: arma · [4]: item · [Q] pulso` · `[X] defesa · [1] [2] [3]: arma · [Q] pulso` · `[X] defesa · [1] [2]: arma · [4]: item · [Q] pulso` · `[X] defesa · [1] [2]: arma · [Q] pulso` · `[X] defesa · [1]: arma · [4]: item · [Q] pulso` · `[X] defesa · [1]: arma · [Q] pulso` | 46 / 43 / 52 / 13 / 55 / 43 / 50 / 40 / 45 / 34 | 3.0, 30/11; `draw_pause`; 02/12: só as teclas de arma que o órgão tem (`phase_tool_keys()`, `organ_item_key_available()`) |
+| UI2-10 | pausa, objetivos genéricos e minimapa | `Elimine as ameaças do órgão e derrote o chefe.` · `Leia antes de disparar e use a arma certa.` · `A sala trava ao entrar com ameaça; contenha a infecção.` · `mapa do órgão` | 46 / 43 / 52 / 13 | 3.0, 30/11; `draw_pause`; 02/12: as linhas de teclas saíram para PA-04a e PA-04b |
 | UI2-11 | resultados do órgão | `Órgão %d concluído · %s` · `vitais do paciente: %s (%d) · a seguir: %s` · `vitais do paciente: %s (%d)` · `Pontos do órgão` · `pontos do órgão` · `ameaças eliminadas` · `bônus de sala` · `combo` · `bônus de chefe` · `vitais do paciente` · `bônus pelos vitais` · `bônus de identificação` · `não obtido` · `erros de arma` · `Selos da fase: %d/%d` · `NOTA DO ÓRGÃO` · `tempo do órgão: %02d:%02d` · `tempo, vitais e erros` · `LÉO` · `MALÁRIA` · `CHAGAS` · `TB` · `vença um caso para entrar aqui` · `esporos pela defesa fraca do paciente: %d` · `acertei %d células do paciente por engano` | 25 / 39 / 27 / 16 / 16 / 18 / 13 / 5 / 14 / 18 / 18 / 22 / 10 / 13 / 21 / 13 / 26 / 23 / 3 / 7 / 6 / 2 / 30 / 41 / 40 | 3.0, 30/11; `draw_results` |
 | UI2-12 | vitória e game over dos casos | `O %s recebeu alta e vai para casa.` · `[enter] volta ao menu` · `Os vitais do paciente caíram demais: a equipe retirou o Nanobô.` · `O paciente segue no tratamento convencional do hospital.` · `[enter] também escolhe o caso` | 34 / 20 / 62 / 55 / 29 | 3.0, 30/11; `draw_victory` e `draw_game_over` |
 | UI2-13 | botões das telas novas | `JOGAR` · `FICHÁRIO` · `OPÇÕES` · `SAIR` · `VOLTAR AO MENU` · `ESCOLHER CASO` · `VOLTAR` · `RECUSAR` | 5 / 8 / 6 / 4 / 14 / 13 / 6 / 7 | 3.0, 30/11; `screen_buttons` |
+| UI2-14 | tela de tentar de novo, botão | `TENTE NOVAMENTE` | 15 | 03/12: troca o CONTINUAR quando o Nanobô cai sem completar o órgão |
 | UI2-14 | arquivos de opções, progresso e fichário | `NANOBO-OPCOES 1` · `musica` · `efeitos` · `tela_cheia` · `tremor_reduzido` · `texto` · `NANOBO-PROGRESSO 1` · `anotacao_%d` | 15 / 6 / 7 / 10 / 15 / 5 / 18 / 12 | 3.0, 30/11; formato dos arquivos, não desenhado |
 
 ## 6. Puzzles da Task 9 (F7a, 30/11/2026)
@@ -1281,7 +1280,7 @@ Registro das falas dos puzzles, do HUD novo e da sobreposição da estação de 
 | PZ-11 | feedback | `um ninho se formou na célula do músculo` | 39 | Task 9; sala do interceptar, tripomastigota toca a célula |
 | PZ-12 | feedback | `as células infectadas saíram: a passagem abriu` | 46 | Task 9; sala das células escondidas resolvida |
 | PZ-13 | feedback | `acabaram as cargas: a sala recomeçou` | 36 | Task 9; sala das células escondidas sem cargas |
-| PZ-14 | feedback | `o pilus passou a resistência para as vizinhas` | 45 | Task 9; sala do plasmídeo depois de 6 s |
+| PZ-14 | feedback | `o pilus passou a resistência: as vizinhas pedem 2 doses a mais` | 62 | Task 9; sala do plasmídeo depois de 6 s; 03/12: a vizinha que recebe o plasmídio pede 2 doses a mais (sem a Reserva) |
 | PZ-15 | feedback | `a sala está contida: sem resistentes` | 36 | Task 9; sala do plasmídeo resolvida |
 | PZ-16 | feedback | `nenhuma célula infectada: o ciclo parou` | 39 | Task 9; ciclo sincronizado resolvido |
 | PZ-17 | feedback | `o ciclo rompeu as células juntas` | 32 | Task 9; ciclo sincronizado a cada 8 s |
@@ -1291,10 +1290,10 @@ Registro das falas dos puzzles, do HUD novo e da sobreposição da estação de 
 | PZ-21 | HUD da fase | `CICLO` | 5 | Task 9; rótulo do termômetro do ciclo sincronizado |
 | PZ-22 | HUD da fase | `Ataque T: %d cargas` | 19 | Task 9; cargas restantes na sala das células escondidas |
 | PZ-23 | HUD da fase | `pilus: %d s` | 11 | Task 9; contagem até a resistência passar no plasmídeo |
-| PZ-24 | estação, botão | `1 Cristal violeta` | 17 | Task 9; reagente 1 da coloração de Gram |
-| PZ-25 | estação, botão | `2 Iodo` | 6 | Task 9; reagente 2 da coloração de Gram |
-| PZ-26 | estação, botão | `3 Álcool (segure)` | 17 | Task 9; reagente 3 da coloração de Gram, segurado |
-| PZ-27 | estação, botão | `4 Safranina` | 11 | Task 9; reagente 4 da coloração de Gram |
+| PZ-24 | estação, botão | `Cristal violeta` | 15 | 03/12: o número vem da posição embaralhada (`%d %s`) |
+| PZ-25 | estação, botão | `Iodo` | 4 | 03/12: o número vem da posição embaralhada (`%d %s`) |
+| PZ-26 | estação, botão | `Álcool (segure)` | 15 | 03/12: o número vem da posição embaralhada (`%d %s`) |
+| PZ-27 | estação, botão | `Safranina` | 9 | 03/12: o número vem da posição embaralhada (`%d %s`) |
 | PZ-28 | estação, botão | `1 Carbolfucsina` | 15 | Task 9; reagente 1 da coloração de Ziehl-Neelsen |
 | PZ-29 | estação, botão | `2 Calor` | 7 | Task 9; reagente 2 da coloração de Ziehl-Neelsen |
 | PZ-30 | estação, botão | `3 Álcool-ácido (segure)` | 23 | Task 9; reagente 3 da coloração de Ziehl-Neelsen, segurado |
@@ -1308,6 +1307,25 @@ Registro das falas dos puzzles, do HUD novo e da sobreposição da estação de 
 | PZ-38 | feedback | `o Ataque T está sem cargas nesta sala` | 38 | Task 9, fix round 1; tiro recusado sem gastar a recarga |
 | PZ-39 | feedback | `um ninho rompeu: um tripomastigota escapou de novo` | 50 | Task 9, fix round 1; revisado em 02/12: ninho sem tripomastigota livre nao recomeca a sala, o mais antigo rompe e custa 10 vitais |
 | PZ-40 | nome do agente no scanner | `Merozoíto` | 9 | Task 9, fix round 1; ameaça solta pelo estouro do ciclo |
+| PZ-41 | feedback | `segure o 3 por meio segundo (álcool)` | 37 | raia mapa1, 02/12; toque curto no 3 no Gram: mantém o passo do álcool e ensina a segurar |
+| PZ-42 | feedback | `amostras colhidas: leve-as à estação` | 36 | 03/12, antibiograma |
+| PZ-43 | feedback | `faltam amostras: leia 2 bactérias da sala` | 41 | 03/12, antibiograma |
+| PZ-44 | feedback | `coloração pronta: escolha o disco de halo grande` | 48 | 03/12, antibiograma |
+| PZ-45 | feedback | `segure o álcool por meio segundo` | 32 | 03/12, antibiograma |
+| PZ-46 | feedback | `halo pequeno: esse remédio não age nessa bactéria` | 49 | 03/12, antibiograma |
+| PZ-47 | feedback | `halo grande: esse remédio age; agora a placa 2` | 46 | 03/12, antibiograma |
+| PZ-48 | feedback | `sem bactérias para colher: a sala recomeçou` | 43 | 03/12, antibiograma |
+| PZ-49 | mundo, contador | `amostras: %d de %d` | 18 | 03/12, antibiograma |
+| PZ-50 | estação, título | `Antibiograma` | 12 | 03/12, antibiograma |
+| PZ-51 | estação, placa | `placa %d de %d` | 14 | 03/12, antibiograma |
+| PZ-52 | estação, botão | `%d %s` | 5 | 03/12, antibiograma |
+| PZ-53 | estação, legenda | `halo grande: o remédio age` | 26 | 03/12, antibiograma |
+| PZ-54 | estação, rodapé | `1 a 3 escolhem o disco · E fecha` | 32 | 03/12, antibiograma |
+| PZ-55 | estação, dica | `a ordem da coloração está no fichário` | 37 | 03/12, antibiograma |
+| PZ-56 | fichário, conceito | `Ordem da coloração: cristal violeta, iodo, álcool e safranina. A estação do sangue pede essa sequência.` | 103 | 03/12, antibiograma |
+| PZ-57 | fichário, conceito | `A parede grossa da Gram+ prende o roxo do cristal violeta com o iodo. Na Gram-, o álcool tira o roxo e a safranina deixa rosa.` | 126 | 03/12, antibiograma |
+| PZ-58 | fichário, conceito | `O passo delicado é o álcool: segure de 0,5 a 1,5 s. Com álcool demais, a Gram+ perde o roxo e parece Gram-.` | 107 | 03/12, antibiograma |
+| PZ-59 | fichário, conceito | `No antibiograma, a bactéria cresce na placa com discos de remédio. O halo grande mostra o que age; a escolha real é do médico.` | 126 | 03/12, antibiograma |
 
 O termômetro do ciclo (`CICLO`) e a contagem do pilus (`pilus: %d s`) dividem o canto superior com o contador de cargas; a sobreposição da estação ocupa a faixa do mundo e fecha com [E].
 
@@ -1341,7 +1359,7 @@ O termômetro do ciclo (`CICLO`) e a contagem do pilus (`pilus: %d s`) dividem o
 | AR-24 | scanner, motivo da camada 2, tripomastigota | `eucarionte · flagelado no sangue, não é bactéria` | 48 | Task 11; casos 2 a 4; protozoário |
 | AR-25 | scanner, motivo da camada 2, hemácia infectada | `no ciclo a hemácia se rompe e solta merozoítos` | 46 | Task 11; casos 2 a 4; ciclo da malária |
 | AR-26 | scanner, motivo da camada 2, célula com ninho | `o ninho se rompe e solta tripomastigotas` | 40 | Task 11; casos 2 a 4; ciclo de Chagas |
-| AR-27 | feedback, TB resistente | `bacilo resistente: o combinado não age mais; use a <wS:Reserva>` | 58 | Task 11; casos 2 a 4; tratamento interrompido |
+| AR-27 | feedback, TB resistente | `bacilo resistente: o combinado não age mais; use a <wS:Reserva>` | 58 | Task 11; casos 2 a 4; tratamento interrompido; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
 | AR-28 | feedback, dose cedo demais | `espere 1,5 s entre as doses do tratamento combinado` | 51 | Task 11; casos 2 a 4; série de 4 doses |
 | AR-29 | feedback, TB eliminada | `tratamento combinado completo: o bacilo de Koch caiu` | 52 | Task 11; casos 2 a 4; fim da série |
 | AR-30 | feedback, série da TB | `dose %d de %d do tratamento combinado` | 37 | Task 11; casos 2 a 4; progresso das doses |
@@ -1352,7 +1370,7 @@ O termômetro do ciclo (`CICLO`) e a contagem do pilus (`pilus: %d s`) dividem o
 | AR-35 | feedback, Ruptura/Dissolução na micobacteria | `Gram inconclusivo: o bacilo de Koch cora mal pelo Gram` | 54 | Task 11; casos 2 a 4; precisão de TB |
 | AR-36 | feedback, estouro do esquizonte | `o esquizonte estourou a hemácia: saíram 2 merozoítos` | 52 | Task 11; casos 2 a 4; ciclo da malária |
 | AR-37 | feedback, estouro do ninho | `o ninho estourou: 3 tripomastigotas no músculo` | 46 | Task 11; casos 2 a 4; ciclo de Chagas |
-| AR-38 | feedback, TB resistente | `tratamento interrompido: o bacilo ficou <x:resistente>; só a <wS:Reserva>` | 64 | Task 11; casos 2 a 4; lição do tratamento longo |
+| AR-38 | feedback, TB resistente | `tratamento interrompido: o bacilo ficou <x:resistente>; só a <wS:Reserva>` | 64 | Task 11; casos 2 a 4; lição do tratamento longo; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
 | AR-39 | scanner, camada 1, gametócito | `gametócito · forma sexual, arredondada` | 38 | spec 01/12 §3; inimigo novo da malária |
 | AR-40 | scanner, camada 2, gametócito | `gametócito · a forma que o mosquito ingere` | 42 | spec 01/12 §3; a forma sexual no sangue |
 | AR-41 | scanner, motivo da camada 2, gametócito | `forma sexual: só a <wR:Cura radical> elimina` | 45 | 02/12: a camada 2 diz o que a forma sexual significa, sem repetir o texto da AR-40 |
@@ -1427,7 +1445,7 @@ Spec de conteúdo de 01/12, §1 e §2. O segundo órgão entra na frente do órg
 |---|---|---|---|---|
 | FXA2-01 | chave da arma no fichário | `arma_ruptura` | 12 | 02/12; aba Armas (laser_codex_id) |
 | FXA2-02 | chave da arma no fichário | `arma_dissolucao` | 15 | 02/12; aba Armas (laser_codex_id) |
-| FXA2-03 | chave da arma no fichário | `arma_reserva` | 12 | 02/12; aba Armas (laser_codex_id) |
+| FXA2-03 | chave da arma no fichário | `arma_reserva` | 12 | 02/12; aba Armas (laser_codex_id); saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
 | FXA2-04 | chave da arma no fichário | `arma_neutralizacao` | 18 | 02/12; aba Armas (laser_codex_id) |
 | FXA2-05 | chave da arma no fichário | `arma_ataque_t` | 13 | 02/12; aba Armas (laser_codex_id) |
 | FXA2-06 | chave da arma no fichário | `arma_perfuracao` | 15 | 02/12; aba Armas (laser_codex_id) |
@@ -1472,3 +1490,76 @@ Spec de conteúdo de 01/12, §1 e §2. O segundo órgão entra na frente do órg
 | CIC-02 | primeira vez que a valva aórtica (S) fecha na cara do Nanobô, na partida | `valva aórtica: abre quando o ventrículo contrai. entre na sístole` | 65 | 02/12; design §"Textos", `valve_consolidation` (gameplay.c) |
 | CIC-03 | tiro na vegetação coberta pela cúspide, uma vez por luta | `na sístole a cúspide cobre a vegetação: atire na diástole` | 57 | 02/12; design §"Chefe (vegetação)", `vegetation_hit` (boss.c) |
 | CIC-04 | aviso ao entrar na sala antes do chefe (cabeçalho `aviso:` de `sangue_5.txt`) | `a valva com vegetação está adiante: ela não fecha direito` | 57 | 02/12; design §"Progressão nas salas de sangue do Léo" |
+
+## Roda de armas (02/12)
+
+A roda complementa as teclas 1–4 e mostra, por fatia, o ícone, o nome e a tecla da **Arma** do órgão; o painel abaixo da roda mostra o mecanismo da Arma destacada e o estado da recarga. Nenhuma linha nomeia o alvo (`Gram+`, espécie, "funciona em") e nenhuma fatia é ordenada por probabilidade. As linhas têm no máximo 34 caracteres e são escritas só para a roda, apenas com o mecanismo, em `wheel_mechanism_text()` (`src/gameplay/gameplay.c`).
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| RD-01 | roda, mecanismo da Ruptura | `rompe a parede` | 14 | 02/12; `wheel_mechanism_text` |
+| RD-02 | roda, mecanismo da Dissolução | `dissolve a membrana externa` | 28 | 02/12; `wheel_mechanism_text` |
+| RD-03 | roda, mecanismo da Reserva | `antibiótico de última linha` | 27 | 02/12; `wheel_mechanism_text`; saiu em 03/12 (sem Reserva e sem resistência por tratamento incompleto) |
+| RD-04 | roda, mecanismo da Neutralização | `anticorpos grudam e bloqueiam` | 29 | 02/12; `wheel_mechanism_text` |
+| RD-05 | roda, mecanismo do Ataque T | `rompe a membrana por dentro` | 27 | 02/12; `wheel_mechanism_text` |
+| RD-06 | roda, mecanismo da Perfuração | `abre poros na membrana` | 22 | 02/12; `wheel_mechanism_text` |
+| RD-07 | roda, mecanismo do Bisturi | `lâmina: corte físico` | 20 | 02/12; `wheel_mechanism_text` |
+| RD-08 | roda, mecanismo do Espectro estreito | `poupa a microbiota` | 18 | 02/12; `wheel_mechanism_text` |
+| RD-09 | roda, mecanismo do Esquizonticida | `bloqueia a digestão do heme` | 27 | 02/12; `wheel_mechanism_text` |
+| RD-10 | roda, mecanismo da Cura radical | `estresse oxidativo no parasita` | 30 | 02/12; `wheel_mechanism_text` |
+| RD-11 | roda, mecanismo do Tripanocida | `gera radicais livres` | 20 | 02/12; `wheel_mechanism_text` |
+| RD-12 | roda, mecanismo do Combinado | `4 doses combinadas` | 18 | 02/12; `wheel_mechanism_text` |
+| RD-13 | OPÇÕES, linha da roda e o custo do alternar | `Roda de armas` · `segurar: toque volta` · `alternar: sem volta-rápida` | 13 / 20 / 25 | 02/12; `draw_options` |
+| RD-14 | OPÇÕES, tempo na roda | `Tempo na roda` · `desacelerar` · `pausar` | 13 / 12 / 7 | 02/12; `draw_options` |
+| RD-15 | roda, estado da recarga abaixo do mecanismo | `reserva %d de %d` · `pronto` · `recarga` | 16 / 6 / 7 | 02/12; `draw_wheel` |
+| RD-16 | arquivo de opções (não desenhado) | `roda` · `roda_tempo` | 4 / 10 | 02/12; formato do arquivo em `options.c` |
+| RD-17 | roda, nome da fatia do Combinado (curto só se o longo passar de `WHEEL_NAME_MAX_W`) | `Tratamento combinado` · `Combinado` | 20 / 9 | 02/12; `wheel_name`, `laser_name`, `laser_short_name` |
+| RD-18 | aviso da tecla 4 ao pegar o item do órgão (tuberculose) | `[4] %s` | 4 | 02/12; `announce_organ_weapon`; na tuberculose sai `[4] Tratamento combinado` |
+
+## Inventário e tecla E (02/12)
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| INV-01 | inventário (`draw_inventory`), título do painel | `Inventário` | 10 | 02/12; tela que pausa a fase (Q5, Q12, Q15) |
+| INV-02 | inventário, descrição do Pulso no painel da direita | `destrói os tiros inimigos e afasta os invasores da sala` | 55 | 02/12; `items_start_organ` |
+| INV-03 | inventário, cargas do item destacado | `cargas %d` | 9 | 02/12 |
+| INV-04 | inventário, espaço ainda vazio destacado | `espaço vazio` | 12 | 02/12 |
+| INV-05 | inventário, rodapé, moldura do item selecionado | `moldura âmbar: o item que o [F] usa` | 35 | 02/12 |
+| INV-06 | inventário, rodapé, teclas | `[setas] mover · [enter] ou [clique] escolher · [I] fechar` | 57 | 02/12 |
+| INV-07 | HUD, linha 1, item selecionado depois do disco e da tampa `[F]` | `%s %d` (`Pulso 1`) | 5 | 02/12; substitui `pulso %d` (CT-48) e a tecla Q |
+| INV-08 | aviso do Pulso no F, uma vez por partida: sai sozinho com o Pulso no inventário, sem conversa nem cartão aberto, ou no primeiro Q se ele vier antes | `o Pulso agora fica no F` | 23 | 02/12; 03/12 sai sozinho; `inventory_pulse_tip_take` (chamada em `main.c` na partida) e `inventory_cycle_next`, que dividem `pulse_tip_shown` |
+| INV-09 | aviso ao pegar a arma do órgão no pedestal | `[4] %s` (`[4] Bisturi`) | 6 | 02/12; fix 8 da revisão do mapa 1; mesmo texto da RD-18, que o registra (`announce_organ_weapon`, chamada por `collect` e `g6pd_exam_press`) |
+| INV-10 | conversa pedida ao pegar a arma do órgão | `item_%s` | 7 | 02/12; fix 8; ids `item_leo_sangue` e os demais de `dialogue_texts.c` |
+| INV-11 | E longe da estação, numa sala de puzzle | `chegue perto da estação e aperte E` | 34 | 02/12; fix 1 da revisão do mapa 1 (`interact_press`) |
+| INV-12 | verbo do aviso do E na estação | `estação` | 7 | 02/12; o aviso desenha `[E] estação` (`draw_interact_prompt`) |
+| INV-13 | verbo do aviso do E num item de sala | `pegar` | 5 | 02/12; o aviso desenha `[E] pegar` |
+
+## Itens do F de 03/12: Sonda e Barreira de muco
+
+Caem no chão (drop da sala de combate contida e sala de recompensa `_d`) e a coleta põe o item no inventário; o **F** usa o selecionado e o **Q** troca.
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| ITM-01 | nome da Sonda no inventário e no HUD (linha 1, `%s %d`) | `Sonda` | 5 | 03/12; `collect` em `items.c`, id `INVENTORY_PROBE_ID` 2 |
+| ITM-02 | descrição da Sonda no painel do inventário | `lê a 1ª camada de tudo na sala` | 30 | 03/12; `scan_room_first_layer` |
+| ITM-03 | nome da Barreira de muco no inventário e no HUD (`%s %d`; sem espaço, o HUD fica só com o número) | `Barreira de muco` | 16 | 03/12; id `INVENTORY_BARRIER_ID` 3 |
+| ITM-04 | descrição da Barreira de muco no painel do inventário | `3 s sem dano` | 12 | 03/12; `grant_invulnerability(BARRIER_TIME)` |
+| ITM-05 | aviso do F com a Sonda numa sala sem ameaça por ler (a carga fica) | `nada para a sonda ler nesta sala` | 32 | 03/12; `use_selected_item` |
+| ITM-06 | aviso do anel do chagoma com a Barreira de muco ativa | `a barreira de muco segurou o anel` | 33 | 03/12; `chagoma_swell` em `boss.c`, irmão da OR-12/OR-13 |
+
+## Teste de G6PD no fígado da malária (02/12)
+
+O pedestal da sala de item do fígado entrega o kit do teste com o **E**; o posto de exame gasta o kit e libera a **Cura radical** (tecla 4). Antes do teste, a tecla 4 avisa e não troca a arma (Q17, Q20).
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| GPD-01 | aviso da tecla 4 antes do teste de G6PD (`select_organ_tool`) | `faça o teste de G6PD antes da primaquina` | 40 | Q17/Q20, 02/12 |
+| GPD-02 | aviso do E no posto de exame sem o kit (`g6pd_exam_press`) | `pegue o kit de teste no pedestal` | 32 | Q20, 02/12 |
+| GPD-03 | aviso que repete o resultado normal no segundo E do posto de exame (`g6pd_exam_press`) | `G6PD normal: a primaquina é segura para %s %s.` (`para a Ana`) | 46 | Q20, 02/12; só na repetição, o primeiro exame abre a conversa GPD-08; `cases[]` dá o artigo e o primeiro nome |
+| GPD-04 | nome do kit no inventário e no pedestal (`place_g6pd`) | `Kit de teste de G6PD` | 20 | Q20, 02/12; item de sala |
+| GPD-05 | descrição do kit no painel do inventário | `mede a enzima que protege as hemácias da primaquina` | 51 | Q20, 02/12 |
+| GPD-06 | verbo do aviso do E no posto de exame | `exame` | 5 | 02/12; o aviso desenha `[E] exame` |
+| GPD-07 | aviso ao entrar no chefe sem o teste (a equipe fez o exame) | `a equipe fez o teste de G6PD: primaquina liberada` | 49 | Q20, 02/12; `grant_organ_item` |
+| GPD-08 | `g6pd_malaria` · fala 1 (primeiro exame, conversa do Doutor) | `G6PD normal: a primaquina é segura para a Ana.` | 46 | 02/12; `g6pd_exam_press`, depois vem a conversa do item e o aviso `[4] Cura radical` |
+| GPD-09 | título da conversa no fichário (`conversation_title`, ramo `g6pd_`) | `Exame · G6PD` | 12 | 02/12 |
+| GPD-10 | id da conversa pedida no primeiro exame | `g6pd_%s` | 7 | 02/12; `%s` é a chave do caso (`g6pd_malaria`) |

@@ -174,7 +174,6 @@ void feel_trigger()
             case PICKUP_SERUM:
                 snprintf(feel_pop_text, sizeof(feel_pop_text), "+%d", (int)SERUM_AMOUNT);
                 break;
-            case PICKUP_RESERVE:
             case PICKUP_PULSE:
                 snprintf(feel_pop_text, sizeof(feel_pop_text), "+1");
                 break;

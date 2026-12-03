@@ -151,27 +151,12 @@ static float shot_row(Laser laser)
     return (float)(row * SHOT_FRAME);
 }
 
-// marcas do tratamento sobre a bacteria: o arco ambar esvazia ate a 2a dose
-// e a resistente ganha anel vermelho e um R (#215)
+// marcas sobre o agente: o aviso do ataque; o prazo da 2a dose e a marca de
+// resistente sairam com a resistencia por tratamento incompleto (03/12)
 static void draw_treatment_marks(int index)
 {
     float x = view_x(agents[index].x);
     float y = view_y(agents[index].y);
-
-    if (agents[index].dose_timer > 0.0f)
-    {
-        float left = agents[index].dose_timer / (float)INCOMPLETE_TIME;
-
-        al_draw_arc(x, y, agent_radius(index) + 7.0f, -ALLEGRO_PI / 2.0f,
-            left * 2.0f * ALLEGRO_PI, UI_AMBER, 2.0f);
-    }
-
-    if (agents[index].resistant)
-    {
-        al_draw_circle(x, y, agent_radius(index) + 7.0f, UI_RED, 2.0f);
-        al_draw_text(font, UI_RED, x, y - agent_radius(index) - 21.0f,
-            ALLEGRO_ALIGN_CENTRE, "R");
-    }
 
     // aviso do ataque: anel claro que pisca enquanto o invasor se prepara (#235)
     if (agents[index].windup > 0.0f && (int)(agents[index].windup * 20.0f) % 2 == 0)
@@ -213,6 +198,7 @@ ALLEGRO_COLOR laser_color(Laser laser)
     case LASER_GRAM_NEGATIVE:
         return UI_PINK;
     case LASER_RESERVE:
+        // a Reserva saiu do jogo, mas a cor ambar segue nas marcas <wS:...>
         return UI_AMBER;
     case LASER_NEUTRALIZE:
         return UI_CYAN;
@@ -281,10 +267,6 @@ static void draw_objective_notice(int card_target, float card_y)
     if (boss_defeated() && level_exit_open())
     {
         text = "saída aberta: siga para a saída";
-    }
-    else if (objective_notice_goal() == GOAL_DESTINATION && resistant_isolation_pending())
-    {
-        text = "Sem {Reserva}: a equipe isola as resistentes (-15 vitais cada)";
     }
     else if (objective_notice_goal() == GOAL_DESTINATION
         && level_room_contained(level_current_room()) && !level_exit_open())
@@ -385,54 +367,47 @@ void draw_phase_map(float x, float y, float h)
     al_draw_filled_rectangle(0.0f, 0.0f, (float)SCREEN_W, h, MAP_VEIL);
 }
 
-// a instrucao do puzzle e o primeiro aviso da sala (level.c): o toast ganha o
-// prefixo "desafio: " e fica 5 s, em vez dos 2,5 s do feedback normal; outro
-// aviso na sala troca o da vez (raia ui1, 02/12)
+// a instrucao do puzzle fica na tela ate a sala ser resolvida (02/12): o toast
+// ganha o prefixo "desafio: ", outro aviso entra no lugar dela enquanto dura e
+// a instrucao volta quando ele sai (raia mapa1)
 static char puzzle_room_toast[256];
-static const char* puzzle_room_source = NULL;
-static double puzzle_room_until = 0.0;
 static int puzzle_room_index = -1;
 
 static const char* room_kind_toast(const char* message)
 {
     int room = level_current_room();
     const RoomDef* def = level_room(room);
+    const char* instruction;
 
-    if (def == NULL || def->type != ROOM_PUZZLE)
+    if (def == NULL || def->type != ROOM_PUZZLE || level_room_solved(room))
     {
-        puzzle_room_source = NULL;
         puzzle_room_index = -1;
         return message;
     }
 
-    // entrada na sala: so a instrucao do desafio ganha o prefixo, nunca um aviso
-    // de dano que chegue antes (QA de 02/12)
-    if (message != NULL && message != puzzle_room_source && room != puzzle_room_index
-        && level_puzzle_instruction(room) != NULL
-        && strcmp(message, level_puzzle_instruction(room)) == 0)
+    instruction = level_puzzle_instruction(room);
+
+    if (instruction == NULL)
     {
-        snprintf(puzzle_room_toast, sizeof(puzzle_room_toast), "desafio: %s", message);
-        puzzle_room_source = message;
-        puzzle_room_until = match_time + 5.0;
+        puzzle_room_index = -1;
+        return message;
+    }
+
+    // entrada na sala (ou troca de sala): so a instrucao do desafio ganha o
+    // prefixo, nunca um aviso de dano que chegue antes (QA de 02/12)
+    if (room != puzzle_room_index)
+    {
+        snprintf(puzzle_room_toast, sizeof(puzzle_room_toast), "desafio: %s", instruction);
         puzzle_room_index = room;
-        return puzzle_room_toast;
     }
 
-    // outro aviso chegou: o desafio sai de cena
-    if (message != NULL && message != puzzle_room_source)
+    // outro aviso na tela: ele vale no lugar da instrucao enquanto dura
+    if (message != NULL && strcmp(message, instruction) != 0)
     {
-        puzzle_room_source = NULL;
-        puzzle_room_index = -1;
         return message;
     }
 
-    // o feedback do gameplay ja venceu, mas a instrucao segue ate os 5 s
-    if (puzzle_room_source != NULL && match_time < puzzle_room_until)
-    {
-        return puzzle_room_toast;
-    }
-
-    return message;
+    return puzzle_room_toast;
 }
 
 // cor do aviso de cada familia de ameaca (02/12)
@@ -605,6 +580,59 @@ static void draw_jet_strip(void)
     }
 }
 
+// icone 16x16 do coletavel no chao (03/12): cada tipo com o seu
+static ALLEGRO_BITMAP* pickup_bitmap(PickupKind kind)
+{
+    switch (kind)
+    {
+        case PICKUP_REPAIR:
+            return repair_icon;
+        case PICKUP_SERUM:
+            return serum_icon;
+        case PICKUP_PULSE:
+            return pulse_icon;
+        case PICKUP_PROBE:
+            return probe_icon;
+        case PICKUP_BARRIER:
+            return barrier_icon;
+        default:
+            return NULL;
+    }
+}
+
+// coletaveis no chao: disco escuro para o tracejo branco ler em qualquer
+// tecido, e o icone por cima; o item do orgao e o Pulso do pedestal ficam
+// com o desenho do pedestal (tiles.c)
+static void draw_pickups(void)
+{
+    int i;
+
+    for (i = 0; i < MAX_PICKUPS; i++)
+    {
+        ALLEGRO_BITMAP* icon;
+        float bob;
+
+        if (!pickups[i].active || pickup_on_pedestal(i))
+        {
+            continue;
+        }
+
+        icon = pickup_bitmap(pickups[i].kind);
+
+        if (icon == NULL)
+        {
+            continue;
+        }
+
+        bob = floorf(1.5f * sinf((float)match_time * 4.0f + (float)i));
+        al_draw_filled_circle(view_x(pickups[i].x), view_y(pickups[i].y), 11.0f,
+            al_map_rgba_f(0.04f, 0.06f, 0.10f, 0.70f));
+        al_draw_circle(view_x(pickups[i].x), view_y(pickups[i].y), 11.0f, UI_CYAN, 1.0f);
+        al_draw_bitmap(icon, view_x(pickups[i].x) - 8.0f,
+            view_y(pickups[i].y) - 8.0f + bob, 0);
+    }
+}
+
 void draw_game()
 {
     int i;
@@ -720,6 +748,7 @@ void draw_game()
     // avisos dos ataques assinatura ficam no chao, abaixo dos agentes (02/12)
     draw_telegraphs();
     draw_jet_strip();
+    draw_pickups();
 
     for (i = 0; i < agents_total(); i++)
     {
@@ -897,6 +926,28 @@ void draw_game()
                 }
             }
 
+            // o nanobo atravessa a celula: com o centro dele sobre ela, ela fica
+            // a 40% e o alfa sobe linear ate 100% a 12 px da borda (03/12)
+            if (agents[i].species == SPECIES_CELL)
+            {
+                float pdx = player.x - agents[i].x;
+                float pdy = player.y - agents[i].y;
+                float inner = agent_radius(i) + (float)PLAYER_RADIUS;
+                float over = sqrtf(pdx * pdx + pdy * pdy) - inner;
+                float alpha = 1.0f;
+
+                if (over <= 0.0f)
+                {
+                    alpha = 0.4f;
+                }
+                else if (over < 12.0f)
+                {
+                    alpha = 0.4f + 0.6f * over / 12.0f;
+                }
+
+                tint = al_map_rgba_f(alpha, alpha, alpha, alpha);
+            }
+
             // o MDR é o mesmo bacilo, em tom mais escuro (spec 01/12 §3)
             if (agents[i].species == SPECIES_MYCOBACTERIUM && agents[i].mdr)
             {
@@ -1048,7 +1099,7 @@ void draw_game()
     }
 
     // projetil de cor neutra, a forma mostra o mecanismo (RF-04, #242): cunha
-    // da Ruptura, gota da Dissolucao, losango da Reserva, Y da Neutralizacao e
+    // da Ruptura, gota da Dissolucao, Y da Neutralizacao e
     // anel da Lise; o anel liso da Perfuracao e a 6a linha da folha; o desenho
     // aponta para a direita e gira na direcao do voo
     for (i = 0; i < MAX_PROJECTILES; i++)
@@ -1183,6 +1234,16 @@ void draw_game()
                 UI_INK, UI_FRAME);
             ui_text(UI_WARM, 28.0f, 23.0f, 0, line);
         }
+        else if (puzzle_samples() >= 0)
+        {
+            // antibiograma (03/12): quantas bacterias ja foram lidas ate o fim
+            int samples = puzzle_samples();
+
+            snprintf(line, sizeof(line), "amostras: %d de %d", samples, ANTIBIOGRAM_SAMPLES);
+            draw_panel(16.0f, 16.0f, (float)ui_text_width(line) + 24.0f, 30.0f,
+                UI_INK, UI_FRAME);
+            ui_text(samples >= ANTIBIOGRAM_SAMPLES ? UI_GREEN : UI_WARM, 28.0f, 23.0f, 0, line);
+        }
     }
 
     // flash vermelho curto na faixa do mundo ao levar dano (#221)
@@ -1277,4 +1338,68 @@ void draw_game()
     al_reset_clipping_rectangle();
 
     draw_hud();
+}
+
+// aviso "[E] verbo" do interagivel mais proximo (02/12): a tampa da tecla e o
+// verbo ficam sobre o objeto, na faixa do mundo; a barra enche enquanto segura
+void draw_interact_prompt(void)
+{
+    const char* verb = interact_prompt_verb();
+    float wx;
+    float wy;
+    float sx;
+    float sy;
+    float width;
+    float x;
+    float fill;
+
+    if (verb == NULL || verb[0] == '\0' || !interact_prompt_position(&wx, &wy))
+    {
+        return;
+    }
+
+    // a bancada aberta e modal: o aviso do E nao fica por cima dela
+    if (station_active())
+    {
+        return;
+    }
+
+    sx = view_x(wx) * (float)WORLD_SCALE;
+    sy = view_y(wy) * (float)WORLD_SCALE - 44.0f;
+    width = 2.0f * (float)KEY_CAP_PAD + (float)ui_text_width("E") + 8.0f
+        + (float)ui_text_width(verb);
+
+    // o aviso nao sai da faixa jogavel nem da tela
+    x = sx - width / 2.0f;
+    if (x < 8.0f)
+    {
+        x = 8.0f;
+    }
+    if (x + width > (float)SCREEN_W - 8.0f)
+    {
+        x = (float)SCREEN_W - 8.0f - width;
+    }
+    if (sy < 8.0f)
+    {
+        sy = 8.0f;
+    }
+    if (sy + 40.0f > (float)PLAY_H)
+    {
+        sy = (float)PLAY_H - 40.0f;
+    }
+
+    draw_panel(x - (float)UI_PAD, sy - 6.0f, width + 2.0f * (float)UI_PAD, 34.0f,
+        UI_VEIL(0.92f), UI_KEY);
+
+    sx = ui_key_cap(x, sy, "E", 1.0f);
+    ui_text(UI_TEXT, sx + 8.0f, sy, 0, verb);
+
+    // barra de segurar: enche de 0 a 1 s, o meio segundo ja conclui
+    fill = interact_hold_progress();
+
+    if (fill > 0.0f)
+    {
+        al_draw_filled_rectangle(x, sy + 24.0f, x + width, sy + 28.0f, UI_SLOT);
+        al_draw_filled_rectangle(x, sy + 24.0f, x + width * fill, sy + 28.0f, UI_AMBER);
+    }
 }

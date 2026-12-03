@@ -22,6 +22,8 @@ bool station_overdone(void);              // resultado errado: Gram+ parece Gram
 bool station_available(void);             // a sala atual pede coloracao e nao foi resolvida
 void station_open(void);                  // abre a sobreposicao (tecla E no tile S)
 void station_close(void);                 // fecha sem resolver
+bool station_tile_center(float* x, float* y); // centro do 'S' da sala atual
+bool station_player_near(void);           // no 'S', no tile a frente ou a 1,5 tile do S
 bool station_is_zn(void);                 // a estacao e Ziehl-Neelsen (nao Gram)
 float station_hold_progress(void);        // 0..1 do alcool segurado, para a barra
 bool puzzle_is(PuzzleKind kind);          // o puzzle ativo e deste tipo
@@ -41,5 +43,24 @@ bool puzzle_scalpel_cut(float x, float y); // o Bisturi cortou o pilus do plasmi
 
 // o ninho do interceptar cobre a celula: o tiro nele tem prioridade (fix round 1)
 int puzzle_intercept_nest_on_cell(int cell);
+
+// antibiograma da sala de Gram (03/12): colher 2 amostras (bacterias lidas ate
+// a camada 2), corar com os reagentes embaralhados e ler a placa de agar de
+// cada amostra; o Ziehl-Neelsen continua so com a coloracao, na ordem 1 a 4
+#define ANTIBIOGRAM_SAMPLES 2
+#define ANTIBIOGRAM_WRONG_VITALS 10.0f    // disco errado na placa
+#define ANTIBIOGRAM_HALO_BIG 14.0f        // halo do disco que age, em px da arte
+#define ANTIBIOGRAM_HALO_SMALL 3.0f       // halo dos outros discos
+#define ANTIBIOGRAM_DISCS 3
+int puzzle_samples(void);                 // amostras colhidas no Gram; -1 fora dele
+int station_slot_reagent(int slot);       // reagente (0..3) mostrado na posicao 0..3
+void station_key_down(int slot);          // tecla 1..4 (posicao 0..3) com a estacao aberta
+void station_key_up(int slot);            // soltou a tecla: fecha o alcool segurado
+bool station_plate_stage(void);           // a coloracao acabou: a estacao mostra a placa
+int station_plate_index(void);            // placa da vez: 0 ou 1
+int station_plate_disc(int slot);         // disco (Laser) na posicao 0..2; -1 fora da placa
+float station_plate_halo(int slot);       // halo do disco: 14 o que age, 3 os outros
+const char* station_plate_sample_name(void); // nome da bacteria da placa da vez
+void station_pick_disc(int slot);         // escolhe o disco; o errado custa 10 vitais
 
 #endif

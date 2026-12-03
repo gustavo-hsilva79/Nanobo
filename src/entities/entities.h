@@ -87,8 +87,8 @@ typedef enum
 // o mesmo numero em todo grupo, senao a variante vira pista do Gram
 #define SPRITE_VARIANTS 2
 
-// ferramenta escolhida pelo jogador: Ruptura (Gram+), Dissolucao (Gram-) e,
-// so na Fase 1, a Reserva, que elimina qualquer bacteria com uma dose (#62, #216);
+// ferramenta escolhida pelo jogador: Ruptura (Gram+), Dissolucao (Gram-);
+// LASER_RESERVE fica so pelos ids e pela tabela: nenhum orgao a oferece (03/12);
 // na Fase 2, a Neutralizacao (anticorpos no virus livre) e a Lise (celula infectada) (#88)
 typedef enum
 {
@@ -160,8 +160,6 @@ typedef struct
     Species species; // SPECIES_*
     int layers; // camadas que o scanner ja revelou
     bool identified;
-    float dose_timer; // prazo da 2a dose; 0 sem tratamento pela metade (#215)
-    bool resistant; // tratamento incompleto: o antibiotico certo nao age mais (#215)
     float direction_timer; // tempo ate a proxima mudanca de direcao
     float impulse_timer; // tempo restante do empurrao da defesa (#17)
     bool active;
@@ -198,6 +196,7 @@ typedef struct
     bool ally; // microbiota e macrofago: nao e alvo, o tiro custa como em celula
     int doses_needed; // doses espacadas que o agente pede (tratamento longo da TB)
     int doses_taken;
+    float dose_wait; // combinado da TB: espera ate a proxima dose contar (1,5 s)
     bool misread; // a estacao de Gram exagerou o alcool: Gram+ lido como Gram- (#F7a)
     bool mdr; // bacilo multirresistente: a serie do combinado pede 6 doses (spec 01/12 §3)
 

@@ -126,10 +126,16 @@ static int phase_step = 0;
 static bool route_chosen = false;
 
 // o primeiro orgao do caso recebe o balanceamento de entrada (02/12): dano de
-// contato pela metade e divisao mais lenta
+// contato pela metade, divisao mais lenta e inimigos a 80% da velocidade
 static bool first_organ_of_case(void)
 {
     return phase_position(phase_index) == 1;
+}
+
+// fator de velocidade dos inimigos no primeiro orgao do caso (02/12)
+static float enemy_speed_factor(void)
+{
+    return first_organ_of_case() ? ENEMY_SPEED_FIRST_ORGAN : 1.0f;
 }
 
 // caso da partida: reset_match repete o ultimo escolhido (o Leo no comeco)
@@ -145,8 +151,14 @@ RunProgress run_progress = { 0 };
 // sem somar de novo o que a tentativa abandonada ja tinha somado (task 6)
 static RunProgress organ_run_snapshot = { 0 };
 
+// vitais no comeco do orgao (03/12): o tente novamente volta a eles
+static float organ_vitals_snapshot = PATIENT_VITALS_MAX;
+
 // cooldown de invulnerabilidade
 static double invulnerability_timer = 0.0;
+
+// Barreira de muco (03/12): segura tambem o dano direto (nuvem, anel do chefe)
+static double barrier_timer = 0.0;
 
 // janela ativa da defesa e a recarga dela (#17)
 static double defense_timer = 0.0;
@@ -157,9 +169,6 @@ static double attack_cooldown_timer = 0.0;
 
 // trava do disparo depois de arma errada (RF-06)
 static double fire_lock_timer = 0.0;
-
-// cargas de Reserva que restam na fase atual (#216)
-static int reserve_left = RESERVE_CHARGES;
 
 // ultimo evento de audio e quantos ja sairam: o main toca um som por id (#31)
 static unsigned int sfx_event_count = 0;
@@ -507,8 +516,7 @@ static bool agent_untouched(int index)
 {
     int full = agents[index].mdr ? MDR_DOSES : species_resistance(agents[index].species);
 
-    return agents[index].dose_timer <= 0.0f && !agents[index].resistant
-        && agents[index].resistance == full;
+    return agents[index].resistance >= full;
 }
 
 // zera as falas e as conversas de uma run nova (F2c)
@@ -658,6 +666,24 @@ void sfx_event_position(float* x, float* y)
 float invulnerability_left(void)
 {
     return (float)invulnerability_timer;
+}
+
+void grant_invulnerability(float seconds)
+{
+    if ((double)seconds > invulnerability_timer)
+    {
+        invulnerability_timer = (double)seconds;
+    }
+
+    if ((double)seconds > barrier_timer)
+    {
+        barrier_timer = (double)seconds;
+    }
+}
+
+float barrier_time_left(void)
+{
+    return (float)barrier_timer;
 }
 
 unsigned int sfx_event_id(void)
@@ -1185,8 +1211,7 @@ bool hit_agent(int index)
         return false;
     }
 
-    // dentro do biofilme a bacteria pede uma dose a mais, uma vez (#237);
-    // a Reserva chega com a resistencia ja em 1 e nao passa por aqui
+    // dentro do biofilme a bacteria pede uma dose a mais, uma vez (#237)
     if (species_is_bacterium(agents[index].species)
         && agents[index].resistance == BACTERIA_RESISTANCE && !agents[index].biofilm_extra
         && inside_hazard(HAZARD_BIOFILM, agents[index].x, agents[index].y))
@@ -1202,7 +1227,7 @@ bool hit_agent(int index)
     if (agents[index].resistance <= 0)
     {
         agents[index].active = false;
-        agents[index].dose_timer = 0.0f;
+        agents[index].dose_wait = 0.0f;
         phase_kills = phase_kills + 1;
 
         // o HUD conta a sala atual, e a sala guarda os abates dela entre visitas
@@ -1250,12 +1275,7 @@ bool hit_agent(int index)
         return true;
     }
 
-    // primeira dose numa bacteria: liga o prazo da segunda (#215)
-    if (species_is_bacterium(agents[index].species))
-    {
-        agents[index].dose_timer = (float)INCOMPLETE_TIME;
-    }
-
+    // a dose dada fica: nao vence nem gera resistencia (03/12)
     return false;
 }
 
@@ -1678,21 +1698,14 @@ static void lyse_cell(int cell, int v, Laser laser)
     }
 }
 
-// tratamento combinado (TB): quatro doses com intervalo minimo de 1,5 s; a
-// pausa de 6 s (update_dose) torna o bacilo resistente e so a Reserva o elimina
+// tratamento combinado (TB): quatro doses (seis no MDR) com intervalo minimo
+// de 1,5 s; a dose dada nao vence (03/12)
 static void tb_combined_hit(int index)
 {
     Agent* a = &agents[index];
 
-    if (a->resistant)
-    {
-        set_feedback("bacilo resistente: o combinado não age mais; use a <wS:Reserva>");
-        emit_sfx_at(SFX_EVENT_WRONG, a->x, a->y);
-        return;
-    }
-
     // ainda dentro dos 1,5 s da dose anterior: a dose nao conta
-    if (a->doses_taken > 0 && TB_DOSE_DEADLINE - a->dose_timer < TB_DOSE_INTERVAL)
+    if (a->doses_taken > 0 && a->dose_wait > 0.0f)
     {
         set_feedback("espere 1,5 s entre as doses do tratamento combinado");
         emit_sfx_at(SFX_EVENT_WRONG, a->x, a->y);
@@ -1701,6 +1714,7 @@ static void tb_combined_hit(int index)
 
     a->doses_needed = a->mdr ? MDR_DOSES : MYCOBACTERIUM_DOSES;
     a->doses_taken = a->doses_taken + 1;
+    a->dose_wait = TB_DOSE_INTERVAL;
     progress.correct_decisions = progress.correct_decisions + 1;
 
     if (agent_untouched(index))
@@ -1971,6 +1985,28 @@ static void alert_kin(int index)
     }
 }
 
+// credita a uma arma os acertos e erros que os contadores ganharam desde o
+// valor guardado (a roda usa isso para a linha do mecanismo)
+static void wheel_hint_credit(Laser laser, int correct_before, int wrong_before)
+{
+    int k;
+
+    if (laser == LASER_NONE)
+    {
+        return;
+    }
+
+    for (k = correct_before; k < progress.correct_decisions; k++)
+    {
+        wheel_hint_record(laser, true);
+    }
+
+    for (k = wrong_before; k < progress.wrong_decisions; k++)
+    {
+        wheel_hint_record(laser, false);
+    }
+}
+
 // um projetil contra os agentes: o primeiro que cruzar leva o acerto e o projetil some (#49)
 static void hit_projectiles()
 {
@@ -1979,9 +2015,19 @@ static void hit_projectiles()
     float reach;
     ShotEffect effect;
     static char cell_hit_text[128];
+    Laser credit_laser = LASER_NONE;
+    int credit_correct = progress.correct_decisions;
+    int credit_wrong = progress.wrong_decisions;
 
     for (i = 0; i < MAX_PROJECTILES; i++)
     {
+        // o que mudou nos contadores desde o projetil anterior e dele: a linha
+        // do mecanismo da roda credita acerto e erro a arma que o causou
+        wheel_hint_credit(credit_laser, credit_correct, credit_wrong);
+        credit_laser = projectiles[i].active ? projectiles[i].laser : LASER_NONE;
+        credit_correct = progress.correct_decisions;
+        credit_wrong = progress.wrong_decisions;
+
         if (!projectiles[i].active)
         {
             continue;
@@ -2045,10 +2091,17 @@ static void hit_projectiles()
             }
 
             // a tabela de items.c decide o efeito da arma nesta especie e estagio
-            // (dose, eliminacao, corte ou nada); a resistencia do tratamento
-            // incompleto ja entra nela (spec 6.1)
-            effect = laser_effect(projectiles[i].laser, agents[j].species, agents[j].stage,
-                agents[j].resistant);
+            // (dose, eliminacao, corte ou nada) (spec 6.1)
+            effect = laser_effect(projectiles[i].laser, agents[j].species, agents[j].stage);
+
+            // selo "tudo lido antes do tiro" (03/12): conta o acerto numa ameaca
+            // que o scanner alcanca e ainda nao tem as duas camadas lidas
+            if (!agents[j].ally && agents[j].stage != STAGE_DORMANT
+                && agents[j].species != SPECIES_CELL && agents[j].species != SPECIES_MACROPHAGE
+                && !virus_inside(j) && agents[j].layers < MAX_LAYERS)
+            {
+                progress.unread_hits = progress.unread_hits + 1;
+            }
 
             // tiro num invasor sem leitura: a dica do scan volta, presa a ele (#219);
             // aliado e esporo dormente nao sao alvo de combate
@@ -2152,79 +2205,11 @@ static void hit_projectiles()
                     agents[j].active = false;
                 }
             }
-            else if (projectiles[i].laser == LASER_RESERVE
-                && species_is_bacterium(agents[j].species))
-            {
-                bool was_resistant = agents[j].resistant;
-
-                // o relatorio separa a Reserva bem usada da gasta numa comum (#223)
-                if (was_resistant)
-                {
-                    progress.reserve_on_resistant = progress.reserve_on_resistant + 1;
-                }
-                else
-                {
-                    progress.reserve_on_common = progress.reserve_on_common + 1;
-                }
-
-                // Reserva: uma dose elimina qualquer bacteria, resistente ou nao;
-                // gasta numa comum, o feedback lembra o uso racional (#216)
-                progress.correct_decisions = progress.correct_decisions + 1;
-
-                // a Reserva bem usada na resistente e decisao certa; na comum e
-                // desperdicio e nao sobe o combo (spec 4.4, task 6 fix 1)
-                if (was_resistant)
-                {
-                    combo_register(true);
-                }
-
-                agents[j].resistance = 1;
-                hit_agent(j);
-                emit_sfx_at(SFX_EVENT_NEUTRALIZED, agents[j].x, agents[j].y);
-
-                if (was_resistant)
-                {
-                    // filha da divisao nao pontua (27/11): o feedback nao promete pontos
-                    if (j >= agents_initial())
-                    {
-                        set_feedback("a <wS:Reserva> eliminou a resistente: sem pontos");
-                    }
-                    else
-                    {
-                        set_feedback("a <wS:Reserva> eliminou a resistente: <g:+10 pontos>");
-                    }
-                }
-                else
-                {
-                    set_feedback("<wS:Reserva> numa bactéria comum: guarde para a resistente");
-                    bark_emit(BARK_NO_EFFECT);
-                }
-            }
             // tratamento combinado da TB: serie de quatro doses espacadas
             else if (projectiles[i].laser == LASER_COMBINED
                 && agents[j].species == SPECIES_MYCOBACTERIUM)
             {
                 tb_combined_hit(j);
-            }
-            else if (agents[j].resistant && species_is_bacterium(agents[j].species)
-                && laser_effect(projectiles[i].laser, agents[j].species, agents[j].stage,
-                    false) == EFFECT_DOSE)
-            {
-                // resistente: o antibiotico do tratamento incompleto nao age mais (#215)
-                combo_register(false);
-                emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
-
-                if (agents[j].species == SPECIES_GRAM_POSITIVE
-                    || agents[j].species == SPECIES_CDIFF)
-                {
-                    set_feedback("<x:resistente> à <wR:Ruptura>: use a <wS:Reserva>");
-                }
-                else
-                {
-                    set_feedback("<x:resistente> à <wD:Dissolução>: use a <wS:Reserva>");
-                }
-
-                bark_emit(BARK_RESISTANT);
             }
             // Bisturi no bolor: corta um segmento da hifa, sem a trava do
             // antibiotico errado e sem subir o combo (spec 6.1, fix 1)
@@ -2316,7 +2301,7 @@ static void hit_projectiles()
                 }
                 else
                 {
-                    // primeira dose: o anel do prazo comeca a esvaziar (#215)
+                    // primeira dose: a segunda pode vir quando o jogador quiser
                     emit_sfx_at(SFX_EVENT_HIT, agents[j].x, agents[j].y);
 
                     // a levedura diz quantas doses faltam: 2 ou 1
@@ -2339,7 +2324,7 @@ static void hit_projectiles()
                 progress.wrong_decisions = progress.wrong_decisions + 1;
                 combo_register(false);
 
-                // antibiotico errado nao muda a bacteria: nem dose, nem resistencia;
+                // antibiotico errado nao muda a bacteria: nao conta dose;
                 // o custo e a trava do disparo (#215)
                 fire_lock_timer = FIRE_LOCK_TIME;
                 emit_sfx_at(SFX_EVENT_WRONG, agents[j].x, agents[j].y);
@@ -2432,6 +2417,8 @@ static void hit_projectiles()
             hit_hypha(i);
         }
     }
+
+    wheel_hint_credit(credit_laser, credit_correct, credit_wrong);
 }
 
 // projetis andam em linha reta e somem ao sair do mundo (#63)
@@ -2476,6 +2463,8 @@ static void count_identified_threat(void)
     }
 }
 
+static void reveal_layer_now(int index);
+
 // revela a proxima camada do alvo e identifica quando as duas apareceram (#60, #61)
 static void reveal_layer(int index)
 {
@@ -2485,6 +2474,13 @@ static void reveal_layer(int index)
         return;
     }
 
+    reveal_layer_now(index);
+}
+
+// a leitura em si; a Sonda le a sala toda por aqui sem esperar o card que a
+// primeira leitura abrir (03/12)
+static void reveal_layer_now(int index)
+{
     // o painel do HUD relembra o ultimo alvo, mesmo depois de andar
     scan_target = index;
 
@@ -2786,6 +2782,35 @@ void puzzle_counters_restore(void)
     last_kill_pts = puzzle_saved_last_kill;
 }
 
+// Sonda (03/12): a camada 1 de toda ameaca da sala atual que ainda nao tem
+// leitura; o virus de dentro e o merozoito escondido ficam de fora, como no
+// scanner
+int scan_room_first_layer(void)
+{
+    int room = level_current_room();
+    int read = 0;
+    int i;
+
+    for (i = 0; i < agents_count; i++)
+    {
+        if (!agents[i].active || agents[i].layers != 0 || !agent_is_threat(i)
+            || virus_inside(i) || agents[i].hidden_timer > 0.0f)
+        {
+            continue;
+        }
+
+        if (level_room_count() > 0 && level_room_at(agents[i].x, agents[i].y) != room)
+        {
+            continue;
+        }
+
+        reveal_layer_now(i);
+        read = read + 1;
+    }
+
+    return read;
+}
+
 // um pulso do scanner a partir do nanobo, revela a proxima camada do alvo
 void use_scanner()
 {
@@ -3005,14 +3030,6 @@ static void fire(float dx, float dy)
         return;
     }
 
-    // Reserva sem carga nao dispara: avisa e nao gasta a recarga (#216)
-    if (player.laser == LASER_RESERVE && reserve_left <= 0)
-    {
-        set_feedback("<wS:Reserva> esgotada");
-        emit_sfx(SFX_EVENT_WRONG);
-        return;
-    }
-
     // a Lise so dispara contra a celula infectada ja lida, a primeira coisa no
     // caminho do tiro; numa celula saudavel ela nao dispara (#88). na sala das
     // celulas escondidas o tiro sai em qualquer celula: errar custa vitais (Task 9).
@@ -3080,13 +3097,6 @@ static void fire(float dx, float dy)
 
     attack_cooldown_timer = ATTACK_COOLDOWN;
     emit_sfx(SFX_EVENT_SHOT);
-
-    // a carga e a dose: sai no disparo, acerte ou nao (#216)
-    if (player.laser == LASER_RESERVE)
-    {
-        reserve_left = reserve_left - 1;
-        run_progress.reserve_spent = run_progress.reserve_spent + 1;
-    }
 }
 
 // dispara na direcao do facing, o caminho que o teclado usava (#63, #64)
@@ -3271,8 +3281,6 @@ const char* laser_codex_id(Laser laser)
             return "arma_ruptura";
         case LASER_GRAM_NEGATIVE:
             return "arma_dissolucao";
-        case LASER_RESERVE:
-            return "arma_reserva";
         case LASER_NEUTRALIZE:
             return "arma_neutralizacao";
         case LASER_LYSE:
@@ -3382,17 +3390,6 @@ void toggle_module()
     player.laser = reachable[(current + 1) % count];
 }
 
-// a Reserva e ferramenta da Fase 1: so aparece onde ha bacteria (#216)
-bool reserve_available(void)
-{
-    return phase_has_bacteria();
-}
-
-int reserve_charges_left(void)
-{
-    return reserve_left;
-}
-
 // selos do protocolo: so leem contadores que ja alimentam o relatorio
 bool seal_achieved(int k)
 {
@@ -3415,9 +3412,11 @@ bool seal_achieved(int k)
             : progress.new_infections == 0;
     }
 
-    return k == 0 ? progress.resistances == 0
+    // orgaos de bacteria (03/12): nenhum erro de arma, nenhuma celula perdida
+    // e tudo lido antes do tiro
+    return k == 0 ? progress.wrong_decisions == 0
         : k == 1 ? progress.cells_lost == 0
-        : reserve_charges_left() == RESERVE_CHARGES;
+        : progress.unread_hits == 0;
 }
 
 // sorteio inteiro de -range a +range px
@@ -3835,6 +3834,8 @@ static float reach_entry_y;
 static int reach_target_count;
 static float reach_target_x[REACH_MAX_TARGETS];
 static float reach_target_y[REACH_MAX_TARGETS];
+// ancora de encontro: o proprio bicho do encontro pode nascer em cima dela
+static bool reach_target_anchor[REACH_MAX_TARGETS];
 static bool reach_base_ok[REACH_MAX_TARGETS];
 static bool reach_now_ok[REACH_MAX_TARGETS];
 static int reach_solid_count;
@@ -3964,6 +3965,71 @@ static void reach_flood(int start_row, int start_col)
     }
 }
 
+// a ancora coberta pelo corpo do proprio encontro vale pelo corpo: chega quem
+// consegue encostar nele, de fora (02/12)
+static bool reach_anchor_body_seen(int target)
+{
+    int i;
+
+    for (i = 0; i < agents_total(); i++)
+    {
+        float gap;
+        float reach;
+        int row0;
+        int row1;
+        int col0;
+        int col1;
+        int row;
+        int col;
+
+        if (!agents[i].active || !reach_is_solid_species(agents[i].species))
+        {
+            continue;
+        }
+
+        gap = (float)PLAYER_RADIUS + agent_radius(i);
+
+        if (squared_distance(agents[i].x, agents[i].y, reach_target_x[target],
+            reach_target_y[target]) > gap * gap)
+        {
+            continue;
+        }
+
+        reach = gap + 24.0f;
+        col0 = (int)floorf((agents[i].x - reach - reach_ox) / (float)REACH_STEP);
+        col1 = (int)floorf((agents[i].x + reach - reach_ox) / (float)REACH_STEP);
+        row0 = (int)floorf((agents[i].y - reach - reach_oy) / (float)REACH_STEP);
+        row1 = (int)floorf((agents[i].y + reach - reach_oy) / (float)REACH_STEP);
+
+        for (row = row0; row <= row1; row++)
+        {
+            for (col = col0; col <= col1; col++)
+            {
+                float dx;
+                float dy;
+                float d2;
+
+                if (row < 0 || row >= REACH_ROWS || col < 0 || col >= REACH_COLS
+                    || !reach_seen[row][col])
+                {
+                    continue;
+                }
+
+                dx = reach_sample_x(col) - agents[i].x;
+                dy = reach_sample_y(row) - agents[i].y;
+                d2 = dx * dx + dy * dy;
+
+                if (d2 >= gap * gap && d2 <= reach * reach)
+                {
+                    return true;
+                }
+            }
+        }
+    }
+
+    return false;
+}
+
 // calcula reach_now_ok com os agentes parados atuais; false se o nanobo nem
 // tem onde ficar na porta de entrada
 static bool reach_eval(void)
@@ -3991,6 +4057,13 @@ static bool reach_eval(void)
 
         reach_now_ok[i] = reach_nearest(reach_target_x[i], reach_target_y[i],
             REACH_GOAL_WINDOW, &row, &col) && reach_seen[row][col] != 0;
+
+        // a ancora com o bicho do proprio encontro em cima vale pelo corpo:
+        // chega quem chega ao lado dele (02/12)
+        if (!reach_now_ok[i] && reach_target_anchor[i])
+        {
+            reach_now_ok[i] = reach_anchor_body_seen(i);
+        }
     }
 
     return true;
@@ -4016,6 +4089,7 @@ static bool reach_holds(void)
 
     return true;
 }
+
 
 // o circulo do nanobo encosta numa porta: conta como fechada (conservador)
 static bool reach_touches_door(const RoomDef* def, float x, float y, float r)
@@ -4058,8 +4132,10 @@ static bool reach_touches_door(const RoomDef* def, float x, float y, float r)
 }
 
 // prepara a checagem da sala (uma vez por entrada, so se ha agente parado):
-// chao, pontos de alcance e o que ja era alcancavel sem agente nenhum
-static void reach_begin(const RoomDef* def, float ox, float oy)
+// chao, pontos de alcance e o que ja era alcancavel sem agente nenhum. as
+// ancoras de encontro entram so no passe de reparo, depois de a sala estar
+// montada, para a colocacao normal nao mudar de comportamento (02/12)
+static void reach_begin(const RoomDef* def, float ox, float oy, bool with_anchors)
 {
     bool has_entry = false;
     int row;
@@ -4076,7 +4152,8 @@ static void reach_begin(const RoomDef* def, float ox, float oy)
         return;
     }
 
-    // alvos como o harness: a porta vira o ponto de dentro; P, H, S e B ficam
+    // alvos como o harness: a porta vira o ponto de dentro; P, H, S e B, as
+    // ancoras de encontro (1-9) e as de celula/aliado (c, a) ficam (02/12)
     for (row = 0; row < ROOM_ROWS && reach_target_count < REACH_MAX_TARGETS; row++)
     {
         for (col = 0; col < ROOM_COLS && reach_target_count < REACH_MAX_TARGETS; col++)
@@ -4084,6 +4161,7 @@ static void reach_begin(const RoomDef* def, float ox, float oy)
             char tile = def->grid[row][col];
             int tr = row;
             int tc = col;
+            bool anchor = tile == 'a' || tile == 'c' || (tile >= '1' && tile <= '9');
 
             if (tile == 'D')
             {
@@ -4111,13 +4189,16 @@ static void reach_begin(const RoomDef* def, float ox, float oy)
                     reach_entry_y = oy + (float)tr * (float)TILE + (float)TILE / 2.0f;
                 }
             }
-            else if (tile != 'P' && tile != 'H' && tile != 'S' && tile != 'B')
+            else if (tile != 'P' && tile != 'H' && tile != 'S' && tile != 'B'
+                && (!with_anchors || (tile != 'a' && tile != 'c'
+                    && (tile < '1' || tile > '9'))))
             {
                 continue;
             }
 
             reach_target_x[reach_target_count] = ox + (float)tc * (float)TILE + (float)TILE / 2.0f;
             reach_target_y[reach_target_count] = oy + (float)tr * (float)TILE + (float)TILE / 2.0f;
+            reach_target_anchor[reach_target_count] = anchor;
             reach_target_count = reach_target_count + 1;
         }
     }
@@ -4290,7 +4371,7 @@ bool room_stays_reachable(const float* xs, const float* ys, int count, float rad
     int room = level_current_room();
     int i;
 
-    reach_begin(level_room(room), level_room_origin_x(room), level_room_origin_y(room));
+    reach_begin(level_room(room), level_room_origin_x(room), level_room_origin_y(room), false);
 
     if (!reach_active)
     {
@@ -4412,7 +4493,7 @@ void place_room_agents(int room)
                 {
                     if (!reach_begun)
                     {
-                        reach_begin(def, ox, oy);
+                        reach_begin(def, ox, oy, false);
                         reach_begun = true;
                     }
 
@@ -4544,7 +4625,7 @@ void place_room_agents(int room)
             {
                 if (!reach_begun)
                 {
-                    reach_begin(def, ox, oy);
+                    reach_begin(def, ox, oy, false);
                     reach_begun = true;
                 }
 
@@ -4565,7 +4646,7 @@ void place_room_agents(int room)
         // a sala 1 do intestino nasce com a microbiota que sobrou do caso
         if (def->type == ROOM_ENTRY && phase_index == PHASE_INTESTINE)
         {
-            ally_limit = microbiota_start(run_progress.reserve_spent, case_wrong_before);
+            ally_limit = microbiota_start(case_wrong_before);
         }
 
         for (row = 0; row < ROOM_ROWS && count < MAX_AGENTS; row++)
@@ -4885,6 +4966,12 @@ static int species_speed(Species species)
 // com o orgao que as apresenta, para nenhuma ficha ficar sem caminho (02/12)
 static void unlock_case_concepts(CaseId c)
 {
+    // a estacao do sangue manda ler a ordem da coloracao no fichario (03/12)
+    if (c == CASE_LEO)
+    {
+        codex_note("Coloração de Gram", 4);
+    }
+
     if (c == CASE_MALARIA)
     {
         codex_note("Esporozoíto", 1);
@@ -4961,8 +5048,7 @@ static void reset_agent(int index)
     agents[index].layers = 0;
     agents[index].identified = false;
     agents[index].impulse_timer = 0.0f;
-    agents[index].dose_timer = 0.0f;
-    agents[index].resistant = false;
+    agents[index].dose_wait = 0.0f;
     agents[index].division_timer = random_division_time();
 
     // a levedura brota em 20 +- 3 s, nao em 12 (#228)
@@ -5658,64 +5744,14 @@ static void update_parasites(int index, double dt)
     }
 }
 
-// prazo da segunda dose: ao zerar, a bacteria fica resistente ao antibiotico
-// que recebeu, e a dose dada se perde (#215); so a Reserva age nela (#216)
+// espera minima entre as doses do combinado da TB; a dose dada nunca vence
+// nem gera resistencia (03/12)
 static void update_dose(int index, double dt)
 {
-    if (agents[index].dose_timer <= 0.0f)
+    if (agents[index].dose_wait > 0.0f)
     {
-        return;
+        agents[index].dose_wait = fmaxf(agents[index].dose_wait - (float)dt, 0.0f);
     }
-
-    agents[index].dose_timer -= (float)dt;
-
-    if (agents[index].dose_timer > 0.0f)
-    {
-        return;
-    }
-
-    agents[index].dose_timer = 0.0f;
-    agents[index].resistant = true;
-    agents[index].resistance = species_resistance(agents[index].species);
-
-    // a primeira resistente abre o card da resistencia e da Reserva (#222)
-    queue_card(CARD_RESISTANCE);
-    progress.resistances = progress.resistances + 1;
-
-    // relatorio da TB: o MDR que parou no meio do tratamento (02/12)
-    if (agents[index].mdr)
-    {
-        progress.mdr_resistant = progress.mdr_resistant + 1;
-    }
-
-    combo_register(false);
-
-    // resistencia criada custa pontos, sem deixar a pontuacao negativa (#215)
-    score = score - RESISTANCE_PENALTY;
-
-    if (score < 0)
-    {
-        score = 0;
-    }
-
-    emit_sfx_at(SFX_EVENT_WRONG, agents[index].x, agents[index].y);
-
-    if (agents[index].species == SPECIES_MYCOBACTERIUM)
-    {
-        // a licao do tratamento longo: parar no meio cria TB resistente (§8.5)
-        bark_emit(BARK_TB_STOPPED);
-        set_feedback("tratamento interrompido: o bacilo ficou <x:resistente>; só a <wS:Reserva>");
-    }
-    else if (agents[index].species == SPECIES_GRAM_POSITIVE)
-    {
-        set_feedback("tratamento incompleto: <x:resistente> à <wR:Ruptura>");
-    }
-    else
-    {
-        set_feedback("tratamento incompleto: <x:resistente> à <wD:Dissolução>");
-    }
-
-    bark_emit(BARK_RESISTANT);
 }
 
 // virus da rajada e esporos do bolor ainda no ar: ja sao ameacas, e caem no
@@ -6117,8 +6153,7 @@ void valve_consolidation(bool semilunar)
 // mira: travada quando o disparo nao vai sair, em recarga, ou pronta
 AimFrame aim_frame(void)
 {
-    if (defense_state() == 1 || fire_locked()
-        || (player.laser == LASER_RESERVE && reserve_charges_left() <= 0))
+    if (defense_state() == 1 || fire_locked())
     {
         return AIM_LOCKED;
     }
@@ -6135,36 +6170,6 @@ AimFrame aim_frame(void)
 static ObjectiveGoal objective_last = GOAL_PHASE;
 static ObjectiveGoal objective_shown = GOAL_PHASE;
 
-// so sobram bacterias resistentes, sem Reserva e sem ameaca no ar: a equipe as
-// isola ao conter a sala, senao a fase ficaria sem fim (D1)
-bool resistant_isolation_pending(void)
-{
-    int i;
-    int found = 0;
-
-    if (!phase_has_bacteria() || reserve_charges_left() != 0 || threats_in_flight() != 0)
-    {
-        return false;
-    }
-
-    for (i = 0; i < agents_count; i++)
-    {
-        if (!agents[i].active || agents[i].species == SPECIES_CELL)
-        {
-            continue;
-        }
-
-        if (!species_is_bacterium(agents[i].species) || !agents[i].resistant)
-        {
-            return false;
-        }
-
-        found = found + 1;
-    }
-
-    return found > 0;
-}
-
 ObjectiveGoal objective_goal(void)
 {
     // sala do chefe: enquanto ele vive, a meta e derrubá-lo; a saida so vale
@@ -6179,7 +6184,7 @@ ObjectiveGoal objective_goal(void)
         return GOAL_DESTINATION;
     }
 
-    return (threats_left() == 0 || resistant_isolation_pending()) ? GOAL_DESTINATION : GOAL_PHASE;
+    return threats_left() == 0 ? GOAL_DESTINATION : GOAL_PHASE;
 }
 
 float objective_notice_left(void)
@@ -6252,8 +6257,8 @@ static void conclude_phase_if_ready()
     phase_finished = true;
     emit_sfx(SFX_EVENT_PHASE_DONE);
 
-    // o paciente mais estavel rende mais: vitais x 0,5 no fim da fase (#218)
-    vitals_bonus = (int)(patient_vitals * VITALS_BONUS_RATE);
+    // o paciente mais estavel rende mais: vitais relativos ao maximo, +50 com vitais cheios (#218)
+    vitals_bonus = (int)(patient_vitals / PATIENT_VITALS_MAX * (100.0f * VITALS_BONUS_RATE));
     score = score + vitals_bonus;
 
     // bonus de identificacao completa, so na conclusao e so uma vez (#67); o
@@ -6279,15 +6284,10 @@ static int spore_load_applied = 0;
 static int spore_wait_applied = 0;
 
 // esporos extras da Fase 3 (D4): 1 se os vitais fecharam a fase anterior abaixo de 80,
-// +1 se abaixo de 60, +1 por carga da Reserva gasta na run; teto 4
-int spore_load(float vitals, int reserve_spent)
+// +1 se abaixo de 60; teto 4
+int spore_load(float vitals)
 {
-    int extras = (vitals < 80.0f ? 1 : 0) + (vitals < 60.0f ? 1 : 0) + reserve_spent;
-
-    if (extras < 0)
-    {
-        extras = 0;
-    }
+    int extras = (vitals < 80.0f ? 1 : 0) + (vitals < 60.0f ? 1 : 0);
 
     return extras > SPORE_LOAD_MAX ? SPORE_LOAD_MAX : extras;
 }
@@ -6302,23 +6302,18 @@ int spore_wait_current(void)
     return spore_wait_applied;
 }
 
-// microbiota inicial do intestino (spec §8.2.5): seis aliados menos uma carga
-// de Reserva gasta no caso e um a cada tres tiros errados, com piso de 2
-int microbiota_start(int reserve_spent, int wrong_shots)
+// microbiota inicial do intestino (spec §8.2.5): seis aliados menos um a cada
+// tres tiros errados no caso, com piso de 2
+int microbiota_start(int wrong_shots)
 {
     int count;
-
-    if (reserve_spent < 0)
-    {
-        reserve_spent = 0;
-    }
 
     if (wrong_shots < 0)
     {
         wrong_shots = 0;
     }
 
-    count = MICROBIOTA_START_MAX - (reserve_spent + wrong_shots / 3);
+    count = MICROBIOTA_START_MAX - wrong_shots / 3;
 
     if (count < MICROBIOTA_START_MIN)
     {
@@ -6439,6 +6434,13 @@ static void start_phase(int index)
     // orgao sem contar duas vezes o que a tentativa abandonada somou (task 6)
     organ_run_snapshot = run_progress;
 
+    // o tente novamente recomeca o mesmo orgao: a foto dos vitais fica a do
+    // comeco dele
+    if (!same_organ)
+    {
+        organ_vitals_snapshot = patient_vitals;
+    }
+
     phase_index = index;
     agents_count = 0;
     room_agents_restore(NULL, 0, 0);
@@ -6538,7 +6540,7 @@ static void start_phase(int index)
     if (phase_has_fungi())
     {
         // o pulmao deixado por ultimo numa rota escolhida ganha esporo, no teto (D8c)
-        int defense = spore_load(vitals_before_fungi, run_progress.reserve_spent);
+        int defense = spore_load(vitals_before_fungi);
         int load = defense;
 
         if (route_chosen && phase_position(index) == 3)
@@ -6583,9 +6585,7 @@ static void start_phase(int index)
     progress.wrong_decisions = 0;
     progress.cell_attacks = 0;
     progress.treatments_completed = 0;
-    progress.resistances = 0;
-    progress.reserve_on_resistant = 0;
-    progress.reserve_on_common = 0;
+    progress.unread_hits = 0;
     progress.shape_guesses = 0;
     progress.viruses_neutralized = 0;
     progress.cells_lysed = 0;
@@ -6593,14 +6593,12 @@ static void start_phase(int index)
     progress.yeasts_eliminated = 0;
     progress.molds_eliminated = 0;
     progress.antibiotic_on_fungus = 0;
-    progress.resistants_isolated = 0;
     progress.cells_lost = 0;
     progress.antibody_on_cell = 0;
     progress.spore_bursts = 0;
     progress.new_infections = 0;
     progress.gametocytes_escaped = 0;
     progress.mdr_treated = 0;
-    progress.mdr_resistant = 0;
 
     phase_finished = false;
     bonus_awarded = false;
@@ -6610,13 +6608,11 @@ static void start_phase(int index)
     feedback_timer = 0.0;
     match_time = 0;
     invulnerability_timer = 0.0;
+    barrier_timer = 0.0;
     defense_timer = 0.0;
     defense_cooldown_timer = 0.0;
     attack_cooldown_timer = 0.0;
     fire_lock_timer = 0.0;
-
-    // as cargas da Reserva voltam a cada fase; fora da Fase 1 ela nao existe (#216)
-    reserve_left = RESERVE_CHARGES;
 
     // cada fase mostra so as suas ferramentas: a fonte e phases[index].tools
     // (task 6); a Fase 2 comeca nos anticorpos, a Fase 3 na Ruptura
@@ -6661,7 +6657,7 @@ static void start_phase(int index)
     objective_last = GOAL_PHASE;
     objective_shown = GOAL_PHASE;
 
-    // 3.0: o orgao comeca com os coletaveis limpos, a Reserva e o Pulso cheios
+    // 3.0: o orgao comeca com os coletaveis limpos, o Pulso cheio
     // e o combo zerado; o continue reaproveita este mesmo caminho
     items_start_organ(index);
     score_start_organ();
@@ -6670,7 +6666,7 @@ static void start_phase(int index)
     // salas do 3.0, o alvo de tempo cai num valor de seguranca de 5 min
     {
         int max_points = phase_threats * SCORE_PER_THREAT + IDENTIFICATION_BONUS
-            + (int)(PATIENT_VITALS_MAX * VITALS_BONUS_RATE);
+            + (int)(100.0f * VITALS_BONUS_RATE);
         float target_time = 0.0f;
         int r;
 
@@ -6716,7 +6712,6 @@ void reset_match()
     run_progress.neutralized = 0;
     run_progress.agents = 0;
     run_progress.identified = 0;
-    run_progress.reserve_spent = 0;
     vitals_before_fungi = 0.0f;
     spore_load_applied = 0;
     spore_wait_applied = 0;
@@ -7099,8 +7094,8 @@ static void collide_boss_body(void)
 #define CELL_YIELD_STEP 2.0f
 #define MOLD_TOUCH_MARGIN 0.5f
 #define CELL_DRIFT_SPEED 10.0f
-#define CELL_FLEE_SPEED 30.0f
-#define CELL_FLEE_RANGE 90.0f
+#define CELL_FLEE_SPEED 45.0f
+#define CELL_FLEE_RANGE 130.0f
 #define CELL_HOME_RADIUS 48.0f
 #define CELL_MIN_GAP (2 * CELL_RADIUS + 2 * PLAYER_RADIUS + 8)
 #define CELL_TURN_MIN 2.0f
@@ -7113,11 +7108,8 @@ static void collide_boss_body(void)
 
 // nanobo preso contra a celula: depois de meio segundo empurrando ele desliza a
 // celula de lado, ate 32 px da casa; a celula fixa volta a 10 px/s (02/12)
-#define CELL_NUDGE_HOLD 0.5f
 #define CELL_NUDGE_SPEED 20.0f
 #define CELL_NUDGE_RADIUS 32.0f
-#define CELL_NUDGE_MIN_SPEED 10.0f
-#define CELL_NUDGE_DOT 0.35f
 #define CELL_RETURN_SPEED 10.0f
 
 // sobreposicao do nanobo com um corpo fixo (celula ou colonia de bolor); a
@@ -7136,7 +7128,8 @@ static bool player_hits_fixed_body(int index, float margin, float* nx, float* ny
         return false;
     }
 
-    if (agents[index].species != SPECIES_CELL && agents[index].species != SPECIES_MOLD)
+    // so a colonia de bolor e corpo fixo: o nanobo atravessa a celula (03/12)
+    if (agents[index].species != SPECIES_MOLD)
     {
         return false;
     }
@@ -7509,11 +7502,10 @@ static bool cell_can_slide(int index)
     return true;
 }
 
-// celula que deriva e foge: a Fase 1 e o endotelio que forra o vaso e as
-// celulas de 64 px sao os alvos da colonizacao do coco (#235)
+// celula que deriva e foge em todo orgao, o endotelio do sangue incluso (03/12)
 static bool cell_is_movable(int index)
 {
-    return phase_index != 0 && cell_can_slide(index);
+    return cell_can_slide(index);
 }
 
 // distancia do centro ao retangulo de solido mais perto, ate o teto da folga;
@@ -7978,82 +7970,6 @@ static void cell_return_home(int index, float dt)
     push_out_of_solids(&agents[index].x, &agents[index].y, agent_radius(index));
 }
 
-// o nanobo preso contra uma celula saudavel por mais de CELL_NUDGE_HOLD a
-// empurra para o lado; enquanto ele continua encostado e apertando a celula
-// segue deslizando, e quando ele solta a celula fixa volta para casa (02/12)
-static void update_cell_nudge_state(float dir_x, float dir_y, float step_speed, float dt)
-{
-    float input_len = sqrtf(dir_x * dir_x + dir_y * dir_y);
-    int i;
-
-    for (i = 0; i < agents_count; i++)
-    {
-        float dx;
-        float dy;
-        float dist;
-        float reach;
-        float dot;
-        bool pressing;
-
-        if (!agents[i].active || agents[i].species != SPECIES_CELL
-            || !cell_can_slide(i))
-        {
-            agents[i].nudging = false;
-            agents[i].press_timer = 0.0f;
-            continue;
-        }
-
-        reach = (float)PLAYER_RADIUS + agent_radius(i);
-        dx = agents[i].x - player.x;
-        dy = agents[i].y - player.y;
-        dist = sqrtf(dx * dx + dy * dy);
-
-        if (dist < 0.001f)
-        {
-            dx = 1.0f;
-            dy = 0.0f;
-            dist = 1.0f;
-        }
-
-        if (input_len < 0.001f)
-        {
-            dot = 0.0f;
-        }
-        else
-        {
-            dot = (dir_x * dx + dir_y * dy) / (input_len * dist);
-        }
-
-        pressing = dist <= reach + 2.0f && dot > CELL_NUDGE_DOT;
-
-        if (!pressing)
-        {
-            agents[i].nudging = false;
-            agents[i].press_timer = 0.0f;
-            continue;
-        }
-
-        if (agents[i].nudging)
-        {
-            continue;
-        }
-
-        if (step_speed < CELL_NUDGE_MIN_SPEED)
-        {
-            agents[i].press_timer = agents[i].press_timer + dt;
-
-            if (agents[i].press_timer > CELL_NUDGE_HOLD)
-            {
-                agents[i].nudging = true;
-            }
-        }
-        else
-        {
-            agents[i].press_timer = 0.0f;
-        }
-    }
-}
-
 // a partida so anda no estado GAME; o mundo vem das constantes
 // celula do paciente perdida (colonizada ate o fim, ou rompida pelo virus):
 // ela some e os vitais do paciente caem (#234)
@@ -8093,7 +8009,7 @@ static void keep_beside_mother(int slot, int index)
 }
 
 // divisao binaria: a filha nasce ao lado da mae, numa vaga nova do array, com a
-// resistencia e as camadas lidas dela, mas sem a dose que a mae recebeu (#217);
+// especie e as camadas lidas dela, mas sem a dose que a mae recebeu (#217);
 // a vaga de filha morta nao volta: sao 15 divisoes por fase, e a calibracao
 // da #238 conta com esse orcamento (dono, 27/11)
 static void divide_bacteria(int index)
@@ -8134,7 +8050,7 @@ static void divide_bacteria(int index)
 
     agents[slot] = agents[index];
     agents[slot].resistance = species_resistance(agents[slot].species);
-    agents[slot].dose_timer = 0.0f;
+    agents[slot].dose_wait = 0.0f;
     agents[slot].impulse_timer = 0.0f;
     agents[slot].division_timer = random_division_time();
     agents[slot].host_cell = -1;
@@ -8358,8 +8274,9 @@ static void update_hazards(double dt)
         queue_card(CARD_BIOFILM);
     }
 
-    // a nuvem fere direto, sem invulnerabilidade; o aviso sai a cada meio segundo
-    if (in_cloud && player.health > 0.0f)
+    // a nuvem fere direto, sem invulnerabilidade; o aviso sai a cada meio
+    // segundo. so a Barreira de muco segura a nuvem (03/12)
+    if (in_cloud && player.health > 0.0f && barrier_timer <= 0.0)
     {
         queue_card(CARD_ENDOTOXIN);
         player.health = fmaxf(player.health - ENDOTOXIN_DPS * (float)dt, 0.0f);
@@ -8632,10 +8549,11 @@ static int nearest_cell(int index)
 }
 
 // alerta: o nanobo a ALERT_RANGE acorda o invasor; longe de LOSE_RANGE por
-// LOSE_TIME, ele volta a vagar (#235)
+// LOSE_TIME, ele volta a vagar (#235). ninguem acorda nos 2 s da entrada da
+// sala (02/12), que e o tempo de ler o mapa e o aviso
 static void update_alert(int index, float dist, float dt)
 {
-    if (match_time < AI_GRACE_TIME)
+    if (match_time < AI_GRACE_TIME || level_room_calm())
     {
         return;
     }
@@ -8736,9 +8654,10 @@ static float bacillus_ai(int index, float dx, float dy, float dist, float dt)
     if (a->attack_timer <= 0.0f)
     {
         // a primeira investida abre o card do flagelo (#235); a pista no chao
-        // mostra a direcao travada enquanto o aviso dura (02/12)
-        a->windup = WINDUP_TIME;
-        a->windup_total = WINDUP_TIME;
+        // mostra a direcao travada enquanto o aviso dura (02/12). o primeiro
+        // orgao do caso avisa por mais tempo (02/12)
+        a->windup = first_organ_of_case() ? WINDUP_FIRST_ORGAN : WINDUP_TIME;
+        a->windup_total = a->windup;
         if (a->species == SPECIES_GRAM_POSITIVE || a->species == SPECIES_GRAM_NEGATIVE)
         {
             queue_card(CARD_FLAGELLUM);
@@ -8838,7 +8757,9 @@ static int fire_enemy_shot(EnemyShotKind kind, float x, float y, float dx, float
             enemy_shots[i].y = y;
             enemy_shots[i].dx = dx;
             enemy_shots[i].dy = dy;
-            enemy_shots[i].speed = speed;
+
+            // tiro de inimigo tambem corre a 80% no primeiro orgao do caso (02/12)
+            enemy_shots[i].speed = speed * enemy_speed_factor();
             enemy_shots[i].damage = damage;
             enemy_shots[i].life = ENEMY_SHOT_LIFE;
             return i;
@@ -9409,8 +9330,8 @@ static float mold_ai(int index, float dt)
     return 0.0f;
 }
 
-// posto da sala 2: tocar no H uma vez por visita enche a Reserva, o Pulso e
-// repara 30 de integridade (spec §5.1); a visita acaba ao trocar de sala
+// posto da sala 2: tocar no H uma vez por visita enche o Pulso e repara 30 de
+// integridade (spec §5.1); a visita acaba ao trocar de sala
 static void update_rest_station(void)
 {
     int room = level_current_room();
@@ -9429,21 +9350,14 @@ static void update_rest_station(void)
 
     rest_station_used = true;
 
-    // o aviso lista so o que o posto repoe de verdade (02/12): sem Reserva no
-    // orgao ela nao entra, e o Pulso so aparece quando nasce a coleta
+    // o aviso lista so o que o posto repoe de verdade (02/12): o Pulso so
+    // aparece quando nasce a coleta
     {
         static char rest_text[96];
         bool health = player.health < PLAYER_MAX_HEALTH;
-        bool refill_reserve = reserve_charges_left() < RESERVE_CHARGES;
-        bool reserve = reserve_available() && refill_reserve;
         bool pulse = pulse_charges() < PULSE_CHARGES;
 
         player.health = fminf(player.health + REPAIR_AMOUNT, PLAYER_MAX_HEALTH);
-
-        if (refill_reserve)
-        {
-            reserve_set(RESERVE_CHARGES);
-        }
 
         // o Pulso volta por um coletavel no chao: a coleta ja toca o som e o feel
         if (pulse)
@@ -9451,33 +9365,14 @@ static void update_rest_station(void)
             spawn_pickup(PICKUP_PULSE, player.x, player.y);
         }
 
-        if (health && reserve && pulse)
-        {
-            snprintf(rest_text, sizeof(rest_text),
-                "posto: recarreguei a integridade, a Reserva e o Pulso");
-        }
-        else if (health && reserve)
-        {
-            snprintf(rest_text, sizeof(rest_text),
-                "posto: recarreguei a integridade e a Reserva");
-        }
-        else if (health && pulse)
+        if (health && pulse)
         {
             snprintf(rest_text, sizeof(rest_text),
                 "posto: recarreguei a integridade e o Pulso");
         }
-        else if (reserve && pulse)
-        {
-            snprintf(rest_text, sizeof(rest_text),
-                "posto: recarreguei a Reserva e o Pulso");
-        }
         else if (health)
         {
             snprintf(rest_text, sizeof(rest_text), "posto: recarreguei a integridade");
-        }
-        else if (reserve)
-        {
-            snprintf(rest_text, sizeof(rest_text), "posto: recarreguei a Reserva");
         }
         else if (pulse)
         {
@@ -10167,6 +10062,10 @@ void update_match(double dt)
             float step_x = (float)(agents[i].dx * move_speed * speed_factor * dt);
             float step_y = (float)(agents[i].dy * move_speed * speed_factor * dt);
 
+            // o primeiro orgao do caso corre a 80% (02/12)
+            step_x = step_x * enemy_speed_factor();
+            step_y = step_y * enemy_speed_factor();
+
             agents[i].x += step_x;
             agents[i].y += step_y;
 
@@ -10191,6 +10090,16 @@ void update_match(double dt)
         if (invulnerability_timer < 0.0)
         {
             invulnerability_timer = 0.0;
+        }
+    }
+
+    if (barrier_timer > 0.0)
+    {
+        barrier_timer -= dt;
+
+        if (barrier_timer < 0.0)
+        {
+            barrier_timer = 0.0;
         }
     }
 
@@ -10291,9 +10200,6 @@ void update_match(double dt)
         (dir_y != 0.0f ? PLAYER_ACCEL : PLAYER_DECEL) * (float)dt);
 
     // no biofilme o nanobo anda pela metade (#237)
-    float step_start_x = player.x;
-    float step_start_y = player.y;
-
     player.x = player.x + player.vx * player_slow_factor() * (float)dt;
     player.y = player.y + player.vy * player_slow_factor() * (float)dt;
 
@@ -10354,16 +10260,6 @@ void update_match(double dt)
     // rede de seguranca roda antes do level_update para um empurrao lateral nao
     // virar transicao de sala atraves da parede (QA de 01/12)
     push_out_of_solids(&player.x, &player.y, (float)PLAYER_RADIUS);
-
-    // preso contra uma celula saudavel: meio segundo apertando faz a celula
-    // deslizar de lado e abrir a passagem (spec de 02/12)
-    {
-        float moved_x = player.x - step_start_x;
-        float moved_y = player.y - step_start_y;
-        float moved = sqrtf(moved_x * moved_x + moved_y * moved_y);
-
-        update_cell_nudge_state(dir_x, dir_y, moved / (float)dt, (float)dt);
-    }
 
     level_keep_player_in_room();
     level_update((float)dt);
@@ -11013,12 +10909,6 @@ static void reset_announcements(void)
     bark_reset_organ();
 }
 
-// cargas da Reserva postas direto: o items.c enche o orgao e soma no coletavel
-void reserve_set(int charges)
-{
-    reserve_left = charges < 0 ? 0 : charges;
-}
-
 // continue (task 6): recomeca o orgao atual da primeira sala, sem sobra de
 // agente, tiro, chefe, coletavel ou puzzle; os pontos e os vitais ficam
 void restart_organ(void)
@@ -11048,8 +10938,14 @@ void restart_organ(void)
     start_phase(phase_index);
 }
 
-// a tela CONTINUAR (task 4) chama isto; use_continue corta os pontos pela
-// metade, poe os vitais no piso de 60 e recomeca o orgao pelo restart_organ
+// vitais do paciente no comeco do orgao atual (03/12)
+float organ_start_vitals(void)
+{
+    return organ_vitals_snapshot;
+}
+
+// a tela TENTE NOVAMENTE chama isto; use_continue volta os pontos e os vitais
+// do comeco do orgao, sem penalidade, e recomeca o orgao pelo restart_organ
 void continue_organ(void)
 {
     use_continue();
@@ -11106,4 +11002,286 @@ bool pulse_hint_due(void)
     shown = true;
 
     return true;
+}
+
+// ---------------------------------------------------------------------------
+// roda de armas (02/12): fatia pela direcao do mouse, lista das armas do orgao,
+// linha do mecanismo que some com o uso e memoria da arma anterior. Puro: sem
+// Allegro, sem desenho e sem estado de tela.
+// ---------------------------------------------------------------------------
+
+// fatia da tecla 1 a 4 na direcao do vetor (0,0 no centro da roda); 0 quando o
+// vetor ainda esta dentro da zona morta, para o toque no centro nao escolher
+int wheel_slot_for_vector(float dx, float dy, float deadzone_px)
+{
+    if (dx * dx + dy * dy < deadzone_px * deadzone_px)
+    {
+        return WHEEL_NONE;
+    }
+
+    // o eixo maior decide; a tela tem o y para baixo, entao embaixo e a tecla 3
+    if (fabsf(dx) > fabsf(dy))
+    {
+        return dx > 0.0f ? 2 : 4;
+    }
+
+    return dy > 0.0f ? 3 : 1;
+}
+
+// monta as fatias a partir da lista do build_tools: as teclas 1 a 3 pegam as
+// armas da fase e a tecla 4 a arma do orgao, quando o caso ja a carrega
+int wheel_build_slots(const Laser* tools, int tool_count, bool organ_present,
+    Laser out[WHEEL_SLOTS])
+{
+    int count = 0;
+    int i;
+
+    for (i = 0; i < WHEEL_SLOTS; i++)
+    {
+        out[i] = LASER_NONE;
+    }
+
+    for (i = 0; i < WHEEL_PHASE_KEYS && tools != NULL && i < tool_count; i++)
+    {
+        out[i] = tools[i];
+    }
+
+    if (organ_present && tools != NULL && tool_count > WHEEL_PHASE_KEYS)
+    {
+        out[WHEEL_PHASE_KEYS] = tools[WHEEL_PHASE_KEYS];
+    }
+
+    for (i = 0; i < WHEEL_SLOTS; i++)
+    {
+        if (out[i] != LASER_NONE)
+        {
+            count = count + 1;
+        }
+    }
+
+    return count;
+}
+
+// a roda do orgao de agora: as mesmas armas que as teclas alcancam
+int wheel_slots_now(Laser out[WHEEL_SLOTS])
+{
+    Laser list[TOOL_SLOTS];
+    int n = build_tools(list);
+
+    return wheel_build_slots(list, n, organ_item_key_available(), out);
+}
+
+// proxima fatia presente na direcao step (+1 adianta, -1 volta), circulando;
+// devolve a tecla 1 a 4 ou current quando nao ha nenhuma
+int wheel_next_slot(const Laser slots[WHEEL_SLOTS], int current, int step)
+{
+    int i;
+
+    if (step == 0)
+    {
+        return current;
+    }
+
+    for (i = 1; i <= WHEEL_SLOTS; i++)
+    {
+        int key = (current - 1) + (step > 0 ? i : -i);
+        int slot;
+
+        key = ((key % WHEEL_SLOTS) + WHEEL_SLOTS) % WHEEL_SLOTS;
+        slot = slots == NULL ? LASER_NONE : slots[key];
+
+        if (slot != LASER_NONE)
+        {
+            return key + 1;
+        }
+    }
+
+    return current;
+}
+
+// nome da arma, uma fonte so para a roda, o fichario e o aviso da tecla 4 (02/12)
+const char* laser_name(Laser laser)
+{
+    switch (laser)
+    {
+    case LASER_GRAM_POSITIVE:
+        return "Ruptura";
+    case LASER_GRAM_NEGATIVE:
+        return "Dissolução";
+    case LASER_NEUTRALIZE:
+        return "Neutralização";
+    case LASER_LYSE:
+        return "Ataque T";
+    case LASER_PERFORATE:
+        return "Perfuração";
+    case LASER_SCALPEL:
+        return "Bisturi";
+    case LASER_NARROW:
+        return "Espectro estreito";
+    case LASER_SCHIZONTICIDE:
+        return "Esquizonticida";
+    case LASER_RADICAL:
+        return "Cura radical";
+    case LASER_TRYPANOCIDE:
+        return "Tripanocida";
+    case LASER_COMBINED:
+        return "Tratamento combinado";
+    default:
+        return "";
+    }
+}
+
+// nome curto para quando o longo nao cabe: so o Combinado muda
+const char* laser_short_name(Laser laser)
+{
+    if (laser == LASER_COMBINED)
+    {
+        return "Combinado";
+    }
+
+    return laser_name(laser);
+}
+
+// uma linha do mecanismo por arma, ate 34 caracteres e sem alvo nenhum: nada de
+// Gram+, de especie, de celula ou de "funciona em"; so como a arma age (02/12)
+const char* wheel_mechanism_text(Laser laser)
+{
+    switch (laser)
+    {
+        case LASER_GRAM_POSITIVE:
+            return "rompe a parede";
+        case LASER_GRAM_NEGATIVE:
+            return "dissolve a membrana externa";
+        case LASER_NEUTRALIZE:
+            return "anticorpos grudam e bloqueiam";
+        case LASER_LYSE:
+            return "rompe a membrana por dentro";
+        case LASER_PERFORATE:
+            return "abre poros na membrana";
+        case LASER_SCALPEL:
+            return "lâmina: corte físico";
+        case LASER_NARROW:
+            return "poupa a microbiota";
+        case LASER_SCHIZONTICIDE:
+            return "bloqueia a digestão do heme";
+        case LASER_RADICAL:
+            return "estresse oxidativo no parasita";
+        case LASER_TRYPANOCIDE:
+            return "gera radicais livres";
+        case LASER_COMBINED:
+            return "4 doses combinadas";
+        default:
+            return NULL;
+    }
+}
+
+// estado da linha do mecanismo, por orgao e por arma: some depois de
+// WHEEL_HINT_HITS acertos com aquela arma e volta depois de WHEEL_HINT_MISSES
+// erros seguidos com ela (02/12); LASER_COMBINED e a ultima arma do enum
+#define WHEEL_HINT_SLOTS ((int)LASER_COMBINED + 1)
+
+static struct
+{
+    int organ;
+    int hits[WHEEL_HINT_SLOTS];
+    int miss_streak[WHEEL_HINT_SLOTS];
+} wheel_hint = { -1, { 0 }, { 0 } };
+
+// trocar de orgao zera tudo
+static void wheel_hint_sync(void)
+{
+    if (phase_index != wheel_hint.organ)
+    {
+        int k;
+
+        wheel_hint.organ = phase_index;
+
+        for (k = 0; k < WHEEL_HINT_SLOTS; k++)
+        {
+            wheel_hint.hits[k] = 0;
+            wheel_hint.miss_streak[k] = 0;
+        }
+    }
+}
+
+void wheel_hint_record(Laser laser, bool correct)
+{
+    if ((int)laser < 0 || (int)laser >= WHEEL_HINT_SLOTS)
+    {
+        return;
+    }
+
+    wheel_hint_sync();
+
+    if (correct)
+    {
+        wheel_hint.hits[laser] = wheel_hint.hits[laser] + 1;
+        wheel_hint.miss_streak[laser] = 0;
+        return;
+    }
+
+    wheel_hint.miss_streak[laser] = wheel_hint.miss_streak[laser] + 1;
+
+    if (wheel_hint.miss_streak[laser] >= WHEEL_HINT_MISSES)
+    {
+        wheel_hint.hits[laser] = 0;
+        wheel_hint.miss_streak[laser] = 0;
+    }
+}
+
+bool wheel_hint_visible(Laser laser)
+{
+    if ((int)laser < 0 || (int)laser >= WHEEL_HINT_SLOTS)
+    {
+        return false;
+    }
+
+    wheel_hint_sync();
+    return wheel_hint.hits[laser] < WHEEL_HINT_HITS;
+}
+
+// memoria da arma anterior: cada troca de arma avisa a roda, que guarda a que
+// saiu de cena para o toque em Tab
+static Laser wheel_seen = LASER_NONE;
+static Laser wheel_previous = LASER_NONE;
+
+void wheel_observe(Laser current)
+{
+    if (current != wheel_seen)
+    {
+        wheel_previous = wheel_seen;
+        wheel_seen = current;
+    }
+}
+
+Laser wheel_quick_swap(Laser current)
+{
+    Laser back = wheel_previous;
+
+    if (back == LASER_NONE || back == current)
+    {
+        return current;
+    }
+
+    wheel_previous = current;
+    wheel_seen = back;
+    return back;
+}
+
+void wheel_memory_reset(void)
+{
+    wheel_seen = LASER_NONE;
+    wheel_previous = LASER_NONE;
+}
+
+// tempo do mundo com a roda aberta: 30% (desacelerar), parado (pausar) ou
+// inteiro com a roda fechada
+float wheel_time_scale(bool open, bool pause_mode)
+{
+    if (!open)
+    {
+        return 1.0f;
+    }
+
+    return pause_mode ? 0.0f : 0.3f;
 }
