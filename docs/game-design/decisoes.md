@@ -19,6 +19,11 @@ Este arquivo registra decisões já tomadas pela dupla. Quando uma decisão impo
 - **Sai**: Desafio do Dia, Protocolos opcionais, tempo de leitura do scanner (volta a ser instantâneo) e a divisão mais lenta em sala não visitada. **Fica**: scanner em duas camadas, duas barras, duas doses/6 s/resistência, trava de 2 s, orçamento de divisões, selos e o harness como portão de regras.
 - **Precisão biológica**: antibiótico não age em vírus, protozoário nem verme; a TB é BAAR e cora mal pelo Gram; o VSR não fica latente (o tempo dentro da célula é multiplicação antes da ruptura); Chagas se transmite pelas fezes do barbeiro; malária no Brasil é sobretudo *P. vivax*. Toda afirmação nova tem fonte em [`conteudo-biologico.md`](conteudo-biologico.md).
 
+### Extras de 02/12: balanceamento e decisões da revisão (02–03/12/2026)
+
+- Entraram além da spec e ficam, por decisão do dono: dano de contato ×0,75 no primeiro órgão e ×1,2 nos demais, aviso fixo de 0,6 s (`TELEGRAPH_TIME`) nos ataques novos, dica de perigo do Pulso, faixa do jato acesa durante todo o `veg_jet_timer` e o caminho de segurar com barra (sem uso até o primeiro dispositivo irreversível).
+- Da revisão: a linha do mecanismo da roda vale por arma (some em 3 acertos, volta em 2 erros seguidos) e o resultado do G6PD é conversa. Os valores e o detalhe estão em [`2026-12-02-extras-design.md`](../superpowers/specs/2026-12-02-extras-design.md), seção "Decisões de 02/12 durante a construção".
+
 ### Nanobô 2.0 (13/11/2026, visão anterior)
 
 > Decisões do dono em 13/11, tomadas depois da auditoria (`docs/auditoria/auditoria-2026-11-13.md`) e em duas rodadas de arguição. Valem acima das decisões mais antigas deste arquivo onde conflitarem. A visão vigente está no [`gdd.md`](gdd.md) (§"Nanobô 2.0").

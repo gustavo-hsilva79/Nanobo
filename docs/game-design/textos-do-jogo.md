@@ -1477,7 +1477,7 @@ Spec de conteúdo de 01/12, §1 e §2. O segundo órgão entra na frente do órg
 
 ## Roda de armas (02/12)
 
-A roda complementa as teclas 1–4 e mostra, por fatia, o ícone, o nome e a tecla da **Arma** do órgão; o painel abaixo da roda mostra o mecanismo da Arma destacada e o estado da recarga. Nenhuma linha nomeia o alvo (`Gram+`, espécie, "funciona em") e nenhuma fatia é ordenada por probabilidade. As linhas têm no máximo 34 caracteres e saem de `codex_weapon_text()` (`src/ui/codex.c`), encurtadas em `wheel_mechanism_text()` (`src/gameplay/gameplay.c`).
+A roda complementa as teclas 1–4 e mostra, por fatia, o ícone, o nome e a tecla da **Arma** do órgão; o painel abaixo da roda mostra o mecanismo da Arma destacada e o estado da recarga. Nenhuma linha nomeia o alvo (`Gram+`, espécie, "funciona em") e nenhuma fatia é ordenada por probabilidade. As linhas têm no máximo 34 caracteres e são escritas só para a roda, apenas com o mecanismo, em `wheel_mechanism_text()` (`src/gameplay/gameplay.c`).
 
 | ID | Local | Texto | Caracteres | Origem |
 |---|---|---|---|---|

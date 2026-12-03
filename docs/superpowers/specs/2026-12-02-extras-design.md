@@ -72,3 +72,16 @@ Os termos seguem o `GLOSSARY.md`: Arma, Item, Inventário, Roda de armas, Dispos
 - Os outros 22 dispositivos do relatório.
 - O teste de G6PD com resultado deficiente.
 - Os repair drops: `pickups[]` não é desenhado e `items_room_cleared` não é chamado. Fica registrado como dívida.
+
+## Decisões de 02/12 durante a construção
+Registro do que entrou além da spec (o dono decidiu manter) e das decisões tomadas na correção da revisão (02–03/12).
+
+- **Dano de contato por órgão:** `CONTACT_FIRST_ORGAN` ×0,75 no primeiro órgão do caso e `CONTACT_LATER_ORGAN` ×1,2 nos demais (`gameplay.h`), sobre o `CONTACT_DAMAGE` de 10.
+- **Aviso fixo de 0,6 s (`TELEGRAPH_TIME`):** vale para o cuspe da levedura, o merozoíto e o tiro do micobactério, e é o piso de qualquer ataque novo. A recuperação do bacilo depois da investida é separada: `BACILLUS_RECOVERY`, 0,8 s.
+- **Dica de perigo do Pulso:** `pulse_hint_due` decide e `draw_pulse_hint` (`hud.c`) desenha, uma vez por partida, quando há carga e o perigo aperta (3 tiros inimigos perto ou integridade abaixo de 40). Quem desenha consome a dica.
+- **Faixa do jato do chefe da vegetação:** fica acesa durante todo o `veg_jet_timer`, não só no começo da sístole (Q24 dizia só o começo). Isso é aceito.
+- **Segurar com barra:** o caminho existe em `items.c` (`interact_add` com `hold`, `INTERACT_HOLD_MIN` 0,5 s e `INTERACT_HOLD_MAX` 1 s), mas o posto de exame é toque. O primeiro dispositivo irreversível vai usá-lo.
+- **Linha do mecanismo por arma:** some depois de 3 acertos com aquela arma e volta depois de 2 erros seguidos com ela. Zera ao trocar de órgão; o `reset_match` não a zera (como antes).
+- **Resultado do G6PD é conversa:** o posto abre `g6pd_malaria`, depois `item_malaria_figado` e o aviso "[4] Cura radical". As conversas de item usam a chave do órgão (`item_malaria_figado`, `item_chagas_entrada`, `item_tb_linfonodo`).
+- **Aviso "o Pulso agora fica no F":** sai uma vez por partida, sem depender de o jogador apertar Q.
+- **Nome da arma:** vem de `laser_name` (longo, no aviso e na roda) e `laser_short_name` (curto, na roda só se o longo não couber). O aviso "[4]" da tuberculose diz "Tratamento combinado".
