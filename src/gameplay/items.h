@@ -7,7 +7,9 @@
 
 #include "../entities/entities.h"
 
-typedef enum { PICKUP_REPAIR, PICKUP_SERUM, PICKUP_PULSE, PICKUP_ORGAN_ITEM } PickupKind;
+// a Sonda e a Barreira de muco entram no fim (03/12): os ids antigos ficam
+typedef enum { PICKUP_REPAIR, PICKUP_SERUM, PICKUP_PULSE, PICKUP_ORGAN_ITEM,
+               PICKUP_PROBE, PICKUP_BARRIER } PickupKind;
 #define MAX_PICKUPS 8
 #define REPAIR_AMOUNT 30.0f
 #define SERUM_AMOUNT 10.0f
@@ -34,6 +36,12 @@ void items_room_cleared(int room);        // drop com piedade: 15% + 15% por sal
 // Task 6: o sorteio puro do drop e a chance de agora (testes e HUD)
 int drop_chance(void);                    // em %: 15 + 15 por sala sem drop, teto 80
 bool items_drop_roll(int roll);           // roll de 0 a 99 ja sorteado; true se caiu
+// tipo do drop (03/12), roll de 0 a 99: Reparo 35, Soro 25, Pulso 20, Sonda 10,
+// Barreira 10. o items_room_cleared sorteia os dois rolls; aqui eles entram
+// prontos (testes). devolve a vaga do coletavel ou -1 sem drop
+PickupKind items_drop_kind(int roll);
+int items_room_cleared_rolls(int drop_roll, int kind_roll);
+bool pickup_on_pedestal(int slot);       // o Pulso do pedestal: o tiles.c ja o desenha
 
 // evento da ultima coleta, para o feel.c (pulo da escala) sem Allegro aqui
 unsigned int pickup_event_id(void);
@@ -45,7 +53,14 @@ void pickup_event_info(float* x, float* y, PickupKind* kind);
 #define INVENTORY_SLOTS 8
 #define INVENTORY_PULSE_ID 0
 
-typedef enum { INV_ICON_PULSE, INV_ICON_GENERIC, INV_ICON_KIT } InventoryIcon;
+// itens do F de 03/12: a Sonda le a 1a camada da sala, a Barreira de muco da
+// 3 s sem dano; os dois caem no chao (drop e sala de recompensa)
+#define INVENTORY_PROBE_ID 2
+#define INVENTORY_BARRIER_ID 3
+#define BARRIER_TIME 3.0f
+
+typedef enum { INV_ICON_PULSE, INV_ICON_GENERIC, INV_ICON_KIT, INV_ICON_PROBE,
+               INV_ICON_BARRIER } InventoryIcon;
 
 void inventory_clear(void);
 int inventory_add_item(int id, const char* name, const char* description,
@@ -61,7 +76,7 @@ int inventory_charges(int slot);
 InventoryIcon inventory_icon(int slot);
 bool inventory_has(int id);
 bool inventory_consume(int id);                 // gasta 1 carga; remove no zero
-bool use_selected_item(void);                   // F: o Pulso solta o pulso magnetico
+bool use_selected_item(void);                   // F: Pulso, Sonda ou Barreira de muco
 bool inventory_cycle_next(void);                // Q: true quando mostra o aviso do Pulso
 bool inventory_pulse_tip_take(void);            // true uma vez por partida: aviso do Pulso no F
 

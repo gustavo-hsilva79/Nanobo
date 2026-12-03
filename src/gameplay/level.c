@@ -7,6 +7,7 @@
 
 #include "boss.h"
 #include "gameplay.h"
+#include "items.h"
 #include "puzzle.h"
 
 // salas de texto do 3.0 (spec §5): grade de 40x20 tiles de 16 px, uma tela por
@@ -1638,6 +1639,33 @@ static void contain_room(int room)
     else if (was_locked)
     {
         show_feedback("sala contida: siga para a próxima");
+    }
+
+    // sala de combate contida: o drop com piedade e tipo sorteado (03/12)
+    if (was_locked && rooms[room].type == ROOM_COMBAT)
+    {
+        items_room_cleared(room);
+    }
+}
+
+int map_icon_column(RoomType type)
+{
+    switch (type)
+    {
+        case ROOM_ENTRY:
+            return 0;
+        case ROOM_PUZZLE:
+            return 1;
+        case ROOM_REST:
+            return 2;
+        case ROOM_ITEM:
+            return 3;
+        case ROOM_BOSS:
+            return 4;
+        case ROOM_REWARD:
+            return 5;
+        default:
+            return -1;
     }
 }
 

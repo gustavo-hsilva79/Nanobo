@@ -63,12 +63,18 @@ extern ALLEGRO_BITMAP* radical_icon;
 extern ALLEGRO_BITMAP* trypanocide_icon;
 extern ALLEGRO_BITMAP* combined_icon;
 extern ALLEGRO_BITMAP* pulse_icon;
+// coletaveis e itens do F (03/12): reparo, soro, sonda e barreira de muco
+extern ALLEGRO_BITMAP* repair_icon;
+extern ALLEGRO_BITMAP* serum_icon;
+extern ALLEGRO_BITMAP* probe_icon;
+extern ALLEGRO_BITMAP* barrier_icon;
 extern ALLEGRO_BITMAP* nanobo_icon;
 // dispositivos de sala (02/12): 48x16, o kit do G6PD e o posto de exame
 // desligado e com o resultado normal
 #define DEVICE_FRAME 16
 extern ALLEGRO_BITMAP* dispositivos_sprite;
-// folha 96x24 do mapa (02/12): 16x16 na linha de cima e 8x8 na de baixo
+// folha 112x24 do mapa (02/12; 03/12 com a recompensa): 16x16 na linha de
+// cima e 8x8 na de baixo
 extern ALLEGRO_BITMAP* map_icons;
 extern ALLEGRO_BITMAP* heart_pulse;
 extern ALLEGRO_BITMAP* battery_bar;

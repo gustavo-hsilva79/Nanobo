@@ -57,6 +57,10 @@ ALLEGRO_BITMAP* radical_icon = NULL;
 ALLEGRO_BITMAP* trypanocide_icon = NULL;
 ALLEGRO_BITMAP* combined_icon = NULL;
 ALLEGRO_BITMAP* pulse_icon = NULL;
+ALLEGRO_BITMAP* repair_icon = NULL;
+ALLEGRO_BITMAP* serum_icon = NULL;
+ALLEGRO_BITMAP* probe_icon = NULL;
+ALLEGRO_BITMAP* barrier_icon = NULL;
 
 // arte nova da interface (redesenho): hud, mira, menu, como jogar e telas do hospital
 ALLEGRO_BITMAP* nanobo_icon = NULL;
@@ -613,6 +617,17 @@ bool load_resources()
         return false;
     }
 
+    // coletaveis no chao e itens do F (03/12)
+    repair_icon = al_load_bitmap("assets/sprites/icone_reparo.png");
+    serum_icon = al_load_bitmap("assets/sprites/icone_soro.png");
+    probe_icon = al_load_bitmap("assets/sprites/icone_sonda.png");
+    barrier_icon = al_load_bitmap("assets/sprites/icone_barreira.png");
+    if (!repair_icon || !serum_icon || !probe_icon || !barrier_icon)
+    {
+        printf("couldn't load item icons\n");
+        return false;
+    }
+
     shots_sheet = al_load_bitmap("assets/sprites/tiros.png");
     impacts_sheet = al_load_bitmap("assets/sprites/impactos.png");
     if (!shots_sheet || !impacts_sheet)
@@ -982,6 +997,30 @@ void free_resources()
     {
         al_destroy_bitmap(pulse_icon);
         pulse_icon = NULL;
+    }
+
+    if (repair_icon)
+    {
+        al_destroy_bitmap(repair_icon);
+        repair_icon = NULL;
+    }
+
+    if (serum_icon)
+    {
+        al_destroy_bitmap(serum_icon);
+        serum_icon = NULL;
+    }
+
+    if (probe_icon)
+    {
+        al_destroy_bitmap(probe_icon);
+        probe_icon = NULL;
+    }
+
+    if (barrier_icon)
+    {
+        al_destroy_bitmap(barrier_icon);
+        barrier_icon = NULL;
     }
 
     if (dispositivos_sprite)

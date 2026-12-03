@@ -842,7 +842,7 @@ Depois da derrota do chefe do órgão, o painel de 3 linhas ocupa o lugar da cai
 | PA-04b | pausa, lembrete de teclas, linha 2 (`UI_DIM`, y 652) | `[X] defesa · [F] item · [Q] troca · [I] inventário · [E] usar` | 61 | 02/12: o item vai para o F, o Q troca, o I abre o inventário e o E interage |
 | PA-05 | pausa, segundo botão (x 656, y 492, ao lado do CONTINUAR em x 304; a segunda fileira fica em y 556) | `COMO JOGAR` | 10 | redesenho de 28/11; o mesmo literal da MN-01; de volta do como jogar, o foco cai nele |
 | PA-06 | pausa, canto superior direito do painel (y 62, alinhado à direita; QA de 02/12) | `[esc] continua` | 12 | redesenho de 28/11; substitui a CT-54 |
-| PA-07 | pausa, legenda do mapa (abaixo do mapa, y 366) | `entrada` · `desafio` · `descanso` · `item` · `chefe` · `você` | 7 / 7 / 8 / 4 / 5 / 4 | 02/12: os seis ícones 16x16 da folha `icones_mapa.png` (`draw_pause_legend`) |
+| PA-07 | pausa, legenda do mapa (abaixo do mapa, y 366) | `entrada` · `desafio` · `descanso` · `item` · `recompensa` · `chefe` · `você` | 7 / 7 / 8 / 4 / 10 / 5 / 4 | 02/12: os seis ícones 16x16 da folha `icones_mapa.png` (`draw_pause_legend`); 03/12: a `recompensa` (coluna 5) entra entre o item e o chefe, e os sete se espalham por igual até a borda do painel |
 | PA-08 | pausa, título acima da miniatura do mapa (x 112, y 120); o órgão vem de `phase_short_name` | `mapa do órgão · %s` | até 40 | 02/12: substitui o `mapa do órgão` da UI2-10; a linha do mapa usa a miniatura real das salas |
 | CT-55 | — | `INICIAR` | — | varredura de 05/11; saiu em 30/11: o botão virou `JOGAR` e abre CASOS |
 | CT-56 | pausa/resultados, botão | `CONTINUAR` | 9 | varredura de 05/11 |
@@ -1514,6 +1514,19 @@ A roda complementa as teclas 1–4 e mostra, por fatia, o ícone, o nome e a tec
 | INV-11 | E longe da estação, numa sala de puzzle | `chegue perto da estação e aperte E` | 34 | 02/12; fix 1 da revisão do mapa 1 (`interact_press`) |
 | INV-12 | verbo do aviso do E na estação | `estação` | 7 | 02/12; o aviso desenha `[E] estação` (`draw_interact_prompt`) |
 | INV-13 | verbo do aviso do E num item de sala | `pegar` | 5 | 02/12; o aviso desenha `[E] pegar` |
+
+## Itens do F de 03/12: Sonda e Barreira de muco
+
+Caem no chão (drop da sala de combate contida e sala de recompensa `_d`) e a coleta põe o item no inventário; o **F** usa o selecionado e o **Q** troca.
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| ITM-01 | nome da Sonda no inventário e no HUD (linha 1, `%s %d`) | `Sonda` | 5 | 03/12; `collect` em `items.c`, id `INVENTORY_PROBE_ID` 2 |
+| ITM-02 | descrição da Sonda no painel do inventário | `lê a 1ª camada de tudo na sala` | 30 | 03/12; `scan_room_first_layer` |
+| ITM-03 | nome da Barreira de muco no inventário e no HUD (`%s %d`; sem espaço, o HUD fica só com o número) | `Barreira de muco` | 16 | 03/12; id `INVENTORY_BARRIER_ID` 3 |
+| ITM-04 | descrição da Barreira de muco no painel do inventário | `3 s sem dano` | 12 | 03/12; `grant_invulnerability(BARRIER_TIME)` |
+| ITM-05 | aviso do F com a Sonda numa sala sem ameaça por ler (a carga fica) | `nada para a sonda ler nesta sala` | 32 | 03/12; `use_selected_item` |
+| ITM-06 | aviso do anel do chagoma com a Barreira de muco ativa | `a barreira de muco segurou o anel` | 33 | 03/12; `chagoma_swell` em `boss.c`, irmão da OR-12/OR-13 |
 
 ## Teste de G6PD no fígado da malária (02/12)
 

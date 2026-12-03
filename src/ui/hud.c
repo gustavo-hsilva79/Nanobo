@@ -937,9 +937,14 @@ void draw_hud()
         {
             float cap_x = (float)x + (float)icon_w + 8.0f;
 
-            if (inventory_icon(slot) == INV_ICON_PULSE)
+            // a Sonda e a Barreira de muco tem icone proprio (03/12)
+            ALLEGRO_BITMAP* item_icon = inventory_icon(slot) == INV_ICON_PULSE ? pulse_icon
+                : inventory_icon(slot) == INV_ICON_PROBE ? probe_icon
+                : inventory_icon(slot) == INV_ICON_BARRIER ? barrier_icon : NULL;
+
+            if (item_icon != NULL)
             {
-                ui_tinted_bitmap(pulse_icon,
+                ui_tinted_bitmap(item_icon,
                     left > 0 ? al_map_rgb(255, 255, 255) : UI_SLOT,
                     (float)x, (float)(hud_y(1) - 1), 0);
             }

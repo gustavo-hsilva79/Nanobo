@@ -1638,28 +1638,8 @@ static bool map_room_known(int room)
     return false;
 }
 
-// coluna do tipo da sala na folha icones_mapa.png; -1 sem icone
-static int map_icon_column(RoomType type)
-{
-    switch (type)
-    {
-    case ROOM_ENTRY:
-        return 0;
-    case ROOM_PUZZLE:
-        return 1;
-    case ROOM_REST:
-        return 2;
-    case ROOM_ITEM:
-    case ROOM_REWARD:
-        return 3;
-    case ROOM_BOSS:
-        return 4;
-    default:
-        return -1;
-    }
-}
-
-// icone do tipo centrado em (cx, cy); 8 px vem da linha de baixo da folha
+// icone do tipo (a coluna vem do map_icon_column do level.c; a recompensa tem
+// a dela desde 03/12) centrado em (cx, cy); 8 px vem da linha de baixo da folha
 void draw_room_icon(RoomType type, float cx, float cy, int size)
 {
     int column = map_icon_column(type);

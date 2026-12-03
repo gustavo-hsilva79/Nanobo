@@ -154,6 +154,9 @@ static RunProgress organ_run_snapshot = { 0 };
 // cooldown de invulnerabilidade
 static double invulnerability_timer = 0.0;
 
+// Barreira de muco (03/12): segura tambem o dano direto (nuvem, anel do chefe)
+static double barrier_timer = 0.0;
+
 // janela ativa da defesa e a recarga dela (#17)
 static double defense_timer = 0.0;
 static double defense_cooldown_timer = 0.0;
@@ -660,6 +663,24 @@ void sfx_event_position(float* x, float* y)
 float invulnerability_left(void)
 {
     return (float)invulnerability_timer;
+}
+
+void grant_invulnerability(float seconds)
+{
+    if ((double)seconds > invulnerability_timer)
+    {
+        invulnerability_timer = (double)seconds;
+    }
+
+    if ((double)seconds > barrier_timer)
+    {
+        barrier_timer = (double)seconds;
+    }
+}
+
+float barrier_time_left(void)
+{
+    return (float)barrier_timer;
 }
 
 unsigned int sfx_event_id(void)
@@ -2439,6 +2460,8 @@ static void count_identified_threat(void)
     }
 }
 
+static void reveal_layer_now(int index);
+
 // revela a proxima camada do alvo e identifica quando as duas apareceram (#60, #61)
 static void reveal_layer(int index)
 {
@@ -2448,6 +2471,13 @@ static void reveal_layer(int index)
         return;
     }
 
+    reveal_layer_now(index);
+}
+
+// a leitura em si; a Sonda le a sala toda por aqui sem esperar o card que a
+// primeira leitura abrir (03/12)
+static void reveal_layer_now(int index)
+{
     // o painel do HUD relembra o ultimo alvo, mesmo depois de andar
     scan_target = index;
 
@@ -2747,6 +2777,35 @@ void puzzle_counters_restore(void)
     score = puzzle_saved_total;
     phase_kills = puzzle_saved_kills;
     last_kill_pts = puzzle_saved_last_kill;
+}
+
+// Sonda (03/12): a camada 1 de toda ameaca da sala atual que ainda nao tem
+// leitura; o virus de dentro e o merozoito escondido ficam de fora, como no
+// scanner
+int scan_room_first_layer(void)
+{
+    int room = level_current_room();
+    int read = 0;
+    int i;
+
+    for (i = 0; i < agents_count; i++)
+    {
+        if (!agents[i].active || agents[i].layers != 0 || !agent_is_threat(i)
+            || virus_inside(i) || agents[i].hidden_timer > 0.0f)
+        {
+            continue;
+        }
+
+        if (level_room_count() > 0 && level_room_at(agents[i].x, agents[i].y) != room)
+        {
+            continue;
+        }
+
+        reveal_layer_now(i);
+        read = read + 1;
+    }
+
+    return read;
 }
 
 // um pulso do scanner a partir do nanobo, revela a proxima camada do alvo
@@ -6533,6 +6592,7 @@ static void start_phase(int index)
     feedback_timer = 0.0;
     match_time = 0;
     invulnerability_timer = 0.0;
+    barrier_timer = 0.0;
     defense_timer = 0.0;
     defense_cooldown_timer = 0.0;
     attack_cooldown_timer = 0.0;
@@ -8198,8 +8258,9 @@ static void update_hazards(double dt)
         queue_card(CARD_BIOFILM);
     }
 
-    // a nuvem fere direto, sem invulnerabilidade; o aviso sai a cada meio segundo
-    if (in_cloud && player.health > 0.0f)
+    // a nuvem fere direto, sem invulnerabilidade; o aviso sai a cada meio
+    // segundo. so a Barreira de muco segura a nuvem (03/12)
+    if (in_cloud && player.health > 0.0f && barrier_timer <= 0.0)
     {
         queue_card(CARD_ENDOTOXIN);
         player.health = fmaxf(player.health - ENDOTOXIN_DPS * (float)dt, 0.0f);
@@ -10013,6 +10074,16 @@ void update_match(double dt)
         if (invulnerability_timer < 0.0)
         {
             invulnerability_timer = 0.0;
+        }
+    }
+
+    if (barrier_timer > 0.0)
+    {
+        barrier_timer -= dt;
+
+        if (barrier_timer < 0.0)
+        {
+            barrier_timer = 0.0;
         }
     }
 

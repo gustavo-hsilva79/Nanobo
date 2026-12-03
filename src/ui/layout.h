@@ -99,7 +99,7 @@ _Static_assert(CODEX_TEXT_TOP < CODEX_TEXT_BOTTOM, "texto do fichario sem altura
 #define PAUSE_MAP_PAD 8
 #define PAUSE_MAP_TITLE_Y (PAUSE_MAP_Y - 28)
 #define PAUSE_LEGEND_Y 366
-#define PAUSE_LEGEND_STEP 172
+#define PAUSE_LEGEND_RIGHT (PAUSE_PANEL_X + PAUSE_PANEL_W - 16) // fim da legenda (03/12)
 #define PAUSE_GOAL_X 676
 #define PAUSE_GOAL_Y 148
 #define PAUSE_GOAL_W 500
