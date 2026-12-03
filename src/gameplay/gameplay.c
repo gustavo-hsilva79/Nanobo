@@ -11300,7 +11300,7 @@ int wheel_next_slot(const Laser slots[WHEEL_SLOTS], int current, int step)
 }
 
 // uma linha do mecanismo por arma, ate 34 caracteres e sem alvo nenhum: nada de
-// Gram+, de especie ou de "funciona em"; a fonte e o codex_weapon_text (02/12)
+// Gram+, de especie, de celula ou de "funciona em"; so como a arma age (02/12)
 const char* wheel_mechanism_text(Laser laser)
 {
     switch (laser)
@@ -11310,23 +11310,23 @@ const char* wheel_mechanism_text(Laser laser)
         case LASER_GRAM_NEGATIVE:
             return "dissolve a membrana externa";
         case LASER_RESERVE:
-            return "mata a resistente";
+            return "antibiótico de última linha";
         case LASER_NEUTRALIZE:
-            return "anticorpo: prende o vírus livre";
+            return "anticorpos grudam e bloqueiam";
         case LASER_LYSE:
-            return "destrói a célula infectada lida";
+            return "rompe a membrana por dentro";
         case LASER_PERFORATE:
-            return "abre poros no fungo";
+            return "abre poros na membrana";
         case LASER_SCALPEL:
-            return "corta fibrina e hifas";
+            return "lâmina: corte físico";
         case LASER_NARROW:
             return "poupa a microbiota";
         case LASER_SCHIZONTICIDE:
-            return "age no esquizonte";
+            return "bloqueia a digestão do heme";
         case LASER_RADICAL:
-            return "atinge o hipnozoíto";
+            return "estresse oxidativo no parasita";
         case LASER_TRYPANOCIDE:
-            return "age no tripomastigota";
+            return "gera radicais livres";
         case LASER_COMBINED:
             return "4 doses combinadas";
         default:
