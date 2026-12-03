@@ -122,6 +122,9 @@ static int pulse_left = PULSE_CHARGES;
 // salas contidas seguidas sem drop: a chance sobe 15% por sala (piedade)
 static int rooms_without_drop = 0;
 
+// a sala de recompensa do orgao ja entregou o Soro e o item (03/12)
+static bool reward_given = false;
+
 // evento da ultima coleta, para o feel.c (pulo da escala) sem tocar no Allegro
 static unsigned int pickup_events = 0;
 static float pickup_event_x = 0.0f;
@@ -222,6 +225,7 @@ void items_reset_case(void)
     organ_item_taken = false;
     pulse_left = PULSE_CHARGES;
     rooms_without_drop = 0;
+    reward_given = false;
     items_organ = 0;
     pedestal_pickup = -1;
     pedestal_pickup_taken = false;
@@ -284,6 +288,7 @@ void items_start_organ(int organ)
     pulse_left = PULSE_CHARGES;
     pedestal_pickup = -1;
     pedestal_pickup_taken = false;
+    reward_given = false;
     clear_pickups();
 
     // Q16: o inventario vale so neste orgao; o Pulso volta com as cargas cheias
@@ -332,6 +337,21 @@ static void announce_organ_weapon(void)
 // o que cada coletavel faz ao ser pego
 static void collect(int i)
 {
+    // a Sonda e a Barreira vao para o inventario; sem espaco ficam no chao
+    if (pickups[i].kind == PICKUP_PROBE
+        && inventory_add_item(INVENTORY_PROBE_ID, "Sonda",
+            "lê a 1ª camada de tudo na sala", 1, INV_ICON_PROBE) < 0)
+    {
+        return;
+    }
+
+    if (pickups[i].kind == PICKUP_BARRIER
+        && inventory_add_item(INVENTORY_BARRIER_ID, "Barreira de muco",
+            "3 s sem dano", 1, INV_ICON_BARRIER) < 0)
+    {
+        return;
+    }
+
     switch (pickups[i].kind)
     {
         case PICKUP_REPAIR:
@@ -353,6 +373,10 @@ static void collect(int i)
 
             announce_organ_weapon();
             bark_emit(BARK_ITEM);
+            break;
+        case PICKUP_PROBE:
+        case PICKUP_BARRIER:
+            // ja entraram no inventario, acima
             break;
     }
 
@@ -498,6 +522,61 @@ static void place_organ_item(void)
     }
 }
 
+// sala de recompensa (03/12): uma vez por orgao, o Soro e mais a Sonda no
+// orgao de indice par ou a Barreira de muco no impar, dos dois lados do posto
+static void place_reward_items(void)
+{
+    const RoomDef* room;
+    float cx;
+    float cy;
+    float sx;
+    float sy;
+    float ix;
+    float iy;
+    int r;
+    int row;
+    int col;
+
+    if (reward_given || level_room_count() == 0)
+    {
+        return;
+    }
+
+    r = level_current_room();
+    room = level_room(r);
+
+    if (room == NULL || room->type != ROOM_REWARD)
+    {
+        return;
+    }
+
+    // sem posto H, o meio da sala
+    cx = level_room_origin_x(r) + (float)ROOM_PX_W / 2.0f;
+    cy = level_room_origin_y(r) + (float)ROOM_PX_H / 2.0f;
+
+    for (row = 0; row < ROOM_ROWS; row++)
+    {
+        for (col = 0; col < ROOM_COLS; col++)
+        {
+            if (level_tile_kind(room->grid[row][col]) == TILE_REST)
+            {
+                cx = level_room_origin_x(r) + (float)(col * TILE) + (float)TILE / 2.0f;
+                cy = level_room_origin_y(r) + (float)(row * TILE) + (float)TILE / 2.0f;
+            }
+        }
+    }
+
+    reward_given = true;
+    sx = cx - 2.0f * (float)TILE;
+    sy = cy;
+    ix = cx + 2.0f * (float)TILE;
+    iy = cy;
+    push_out_of_solids(&sx, &sy, 8.0f);
+    push_out_of_solids(&ix, &iy, 8.0f);
+    spawn_pickup(PICKUP_SERUM, sx, sy);
+    spawn_pickup(items_organ % 2 == 0 ? PICKUP_PROBE : PICKUP_BARRIER, ix, iy);
+}
+
 void items_update(float dt)
 {
     float reach = (float)PLAYER_RADIUS + 10.0f;
@@ -505,6 +584,7 @@ void items_update(float dt)
 
     place_organ_item();
     place_g6pd();
+    place_reward_items();
 
     // a barra de segurar do E anda com o mundo (pausa congela)
     interact_tick(dt);
@@ -544,6 +624,12 @@ bool has_organ_item(void)
 bool organ_item_absent(void)
 {
     return phases[items_organ].item == ITEM_NONE;
+}
+
+// a vaga e a do Pulso do pedestal (o tiles.c desenha esse no lugar do P)
+bool pickup_on_pedestal(int slot)
+{
+    return slot >= 0 && slot == pedestal_pickup && !pedestal_pickup_taken;
 }
 
 // o Pulso do pedestal ainda esta no chao (o desenho troca o pedestal por ele)
@@ -713,29 +799,68 @@ bool items_drop_roll(int roll)
     return false;
 }
 
-// sala contida: o Reparo cai com piedade crescente, ao lado do nanobo e fora
-// das paredes, para ficar a mao
-void items_room_cleared(int room)
+// tipo do drop pelos pesos de 03/12: Reparo 35, Soro 25, Pulso 20, Sonda 10
+// e Barreira de muco 10, em faixas do roll de 0 a 99
+PickupKind items_drop_kind(int roll)
+{
+    if (roll < 35)
+    {
+        return PICKUP_REPAIR;
+    }
+
+    if (roll < 60)
+    {
+        return PICKUP_SERUM;
+    }
+
+    if (roll < 80)
+    {
+        return PICKUP_PULSE;
+    }
+
+    if (roll < 90)
+    {
+        return PICKUP_PROBE;
+    }
+
+    return PICKUP_BARRIER;
+}
+
+// sala contida com os rolls prontos: o drop cai com piedade crescente, ao
+// lado do nanobo e fora das paredes, para ficar a mao
+int items_room_cleared_rolls(int drop_roll, int kind_roll)
 {
     float x = player.x + 48.0f;
     float y = player.y;
     int pity_before = rooms_without_drop;
+    int slot;
 
-    (void)room;
-
-    if (!items_drop_roll(rand() % 100))
+    if (!items_drop_roll(drop_roll))
     {
-        return;
+        return -1;
     }
 
     push_out_of_solids(&x, &y, 8.0f);
 
     // sem vaga para o coletavel o drop nao existe: a piedade continua subindo
     // em vez de zerar a contagem (task 6, fix 1)
-    if (spawn_pickup(PICKUP_REPAIR, x, y) < 0)
+    slot = spawn_pickup(items_drop_kind(kind_roll), x, y);
+
+    if (slot < 0)
     {
         rooms_without_drop = pity_before;
     }
+
+    return slot;
+}
+
+void items_room_cleared(int room)
+{
+    int drop_roll = rand() % 100;
+    int kind_roll = rand() % 100;
+
+    (void)room;
+    items_room_cleared_rolls(drop_roll, kind_roll);
 }
 
 unsigned int pickup_event_id(void)
@@ -956,6 +1081,35 @@ bool use_selected_item(void)
     if (inventory[inventory_current].id == INVENTORY_PULSE_ID)
     {
         return use_pulse();
+    }
+
+    // Sonda: sem ameaca por ler na sala, a carga fica (03/12)
+    if (inventory[inventory_current].id == INVENTORY_PROBE_ID)
+    {
+        if (player.health <= 0.0f)
+        {
+            return false;
+        }
+
+        if (scan_room_first_layer() == 0)
+        {
+            show_feedback("nada para a sonda ler nesta sala");
+            return false;
+        }
+
+        return inventory_consume(INVENTORY_PROBE_ID);
+    }
+
+    // Barreira de muco: 3 s sem dano
+    if (inventory[inventory_current].id == INVENTORY_BARRIER_ID)
+    {
+        if (player.health <= 0.0f)
+        {
+            return false;
+        }
+
+        grant_invulnerability(BARRIER_TIME);
+        return inventory_consume(INVENTORY_BARRIER_ID);
     }
 
     // item de sala nao dispara: ele e usado pelo dispositivo com o E

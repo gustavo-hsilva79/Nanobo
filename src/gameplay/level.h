@@ -93,6 +93,11 @@ bool level_room_calm(void);
 // QA: a calma da entrada termina agora (teste que precisa do alerta imediato)
 void level_clear_room_calm(void);
 
+// coluna do tipo de sala na folha icones_mapa.png (03/12): entrada 0, desafio
+// 1, descanso 2, item 3, chefe 4, recompensa 5; -1 sem icone. pura, para o
+// minimapa e o mapa da pausa
+int map_icon_column(RoomType type);
+
 // ganchos de teste (contrato): instala n salas a partir do texto, como o orgao
 // atual, sem ler arquivo; false se alguma nao passa no parse. e troca a sala
 // atual sem transicao

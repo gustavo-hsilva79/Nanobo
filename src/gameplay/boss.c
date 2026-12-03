@@ -2615,7 +2615,13 @@ static void chagoma_swell(void)
     float dx = player.x - boss.x;
     float dy = player.y - boss.y;
 
-    if (dx * dx + dy * dy <= CHAGOMA_SWELL_RADIUS * CHAGOMA_SWELL_RADIUS)
+    // a Barreira de muco segura o anel tambem (03/12)
+    if (dx * dx + dy * dy <= CHAGOMA_SWELL_RADIUS * CHAGOMA_SWELL_RADIUS
+        && barrier_time_left() > 0.0f)
+    {
+        show_feedback("a barreira de muco segurou o anel");
+    }
+    else if (dx * dx + dy * dy <= CHAGOMA_SWELL_RADIUS * CHAGOMA_SWELL_RADIUS)
     {
         player.health = fmaxf(player.health - CHAGOMA_SWELL_VITALS, 0.0f);
         gameplay_sfx(SFX_EVENT_DAMAGE);

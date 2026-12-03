@@ -691,6 +691,15 @@ void sfx_event_position(float* x, float* y);
 // segundos que faltam da invulnerabilidade, para o nanobo piscar (#221)
 float invulnerability_left(void);
 
+// Barreira de muco (03/12): pelo menos `seconds` sem dano de nenhuma fonte,
+// a nuvem de endotoxina e o anel do chefe incluidos; nao encurta uma maior
+void grant_invulnerability(float seconds);
+float barrier_time_left(void);
+
+// Sonda (03/12): toda ameaca da sala atual sem leitura ganha a camada 1, pelo
+// caminho do scanner (ficha no fichario incluida); devolve quantas leu
+int scan_room_first_layer(void);
+
 // partida: o tamanho do mundo vem das constantes, nao do main
 void reset_match();
 void update_match(double dt);
