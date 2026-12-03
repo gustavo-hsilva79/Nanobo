@@ -83,11 +83,11 @@ void game_set_scene(GameScene scene)
             break;
 
         case GAME_SCENE_GAME:
-            // dano com continue vai ao CONTINUAR?; sem continue, direto ao Game Over
+            // o dano vai sempre ao TENTE NOVAMENTE? (sem limite desde 03/12);
+            // o Game Over vem de la, quando o jogador recusa
             allowed = scene == GAME_SCENE_PAUSE || scene == GAME_SCENE_RESULTS
                 || scene == GAME_SCENE_INVENTORY
-                || scene == GAME_SCENE_CONTINUE
-                || (scene == GAME_SCENE_GAME_OVER && continues_left() <= 0);
+                || scene == GAME_SCENE_CONTINUE;
             break;
 
         case GAME_SCENE_INVENTORY:

@@ -9,9 +9,6 @@
 // decisoes certas seguidas (arma certa no primeiro tiro); o erro zera
 static int combo_streak = 0;
 
-// continues gastos na partida (no caso)
-static int continues_used = 0;
-
 // pontuacao quando o orgao comecou: a nota olha so o que o orgao rendeu
 static int organ_start_score = 0;
 
@@ -32,7 +29,6 @@ static int last_multiplier = 1;
 void score_reset_case(void)
 {
     combo_streak = 0;
-    continues_used = 0;
     organ_start_score = 0;
     organ_room_points = 0;
     organ_combo_points = 0;
@@ -173,17 +169,10 @@ Rank organ_rank(int organ_score, float organ_time, float vitals, int errors)
     return RANK_C;
 }
 
-// tente novamente sem limite (03/12): sempre ha uma tentativa
-int continues_left(void)
-{
-    return CONTINUES_MAX;
-}
-
 // tente novamente (03/12): os pontos e os vitais do comeco do orgao, sem
 // penalidade, e o orgao de novo da primeira sala
 bool use_continue(void)
 {
-    continues_used = continues_used + 1;
     score = organ_start_score;
     patient_vitals = organ_start_vitals();
     restart_organ();

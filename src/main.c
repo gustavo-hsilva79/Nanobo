@@ -2405,18 +2405,11 @@ void handle_key_down(int key)
     {
         debug_complete_phase(false);
     }
-    // G forca a tela CONTINUAR?; sem continue sobrando, cai no Game Over
+    // G forca a tela TENTE NOVAMENTE?
     else if (key == ALLEGRO_KEY_G)
     {
-        if (continues_left() > 0)
-        {
-            continue_enter();
-            game_set_scene(GAME_SCENE_CONTINUE);
-        }
-        else
-        {
-            game_set_scene(GAME_SCENE_GAME_OVER);
-        }
+        continue_enter();
+        game_set_scene(GAME_SCENE_CONTINUE);
     }
     // L encurta o lisogenico de todo virus para 1 s, para testar o fim (#84)
     else if (key == ALLEGRO_KEY_L)
@@ -3120,20 +3113,9 @@ int main()
                             // a tela diz qual barra zerou (#234)
                             game_over_patient = patient_vitals <= 0.0f;
 
-                            // com continue sobrando, a tela CONTINUAR decide (task 4);
-                            // sem continue, a transicao direta ao Game Over e aceita
-                            if (continues_left() > 0)
-                            {
-                                continue_enter();
-                                game_set_scene(GAME_SCENE_CONTINUE);
-                            }
-
-                            if (game_get_scene() == GAME_SCENE_GAME)
-                            {
-                                // game over nao grava recorde: so a vitoria entra (#34/#82)
-                                game_set_scene(GAME_SCENE_GAME_OVER);
-                                save_diary();
-                            }
+                            // a tela TENTE NOVAMENTE? decide (task 4; sem limite desde 03/12)
+                            continue_enter();
+                            game_set_scene(GAME_SCENE_CONTINUE);
                         }
                         // fase cumprida entra em Resultados sozinha (#70)
                         else if (phase_completed())

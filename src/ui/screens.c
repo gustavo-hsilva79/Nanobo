@@ -1834,14 +1834,8 @@ void continue_tick(float dt)
 
 void continue_press(void)
 {
-    if (continues_left() > 0)
-    {
-        continue_organ();
-        game_set_scene(GAME_SCENE_GAME);
-        return;
-    }
-
-    game_set_scene(GAME_SCENE_GAME_OVER);
+    continue_organ();
+    game_set_scene(GAME_SCENE_GAME);
 }
 
 void continue_decline(void)

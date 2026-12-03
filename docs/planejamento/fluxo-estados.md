@@ -11,7 +11,7 @@ Este documento define o fluxo geral da máquina de estados previsto em #7/#98. A
 | `BRIEFING` | Cartão de `CASES` | Terminar a ficha da abertura → `GAME`; `ESC` pula → `GAME` |
 | `GAME` | Fim do briefing, retomada de `PAUSE`, `CONTINUE` aceito, fase seguinte de `RESULTS` ou `ROUTE` | `ESC` ou perda de foco → `PAUSE`; `I` → `INVENTORY`; órgão concluído → `RESULTS`; integridade ou vitais zerados → `CONTINUE` |
 | `INVENTORY` | `I` em `GAME` (pausa a fase; o mundo fica congelado atrás do painel) | `I` ou `ESC` → `GAME`; `ENTER`, `ESPAÇO`, `F` ou clique escolhem o espaço e voltam → `GAME` |
-| `CONTINUE` | Fim de `GAME` por dano | `ENTER` com continue disponível → `GAME` (recomeça o órgão); `ESC`, `ENTER` sem continue ou contador em 0 → `GAME OVER` |
+| `CONTINUE` | Fim de `GAME` por dano | `ENTER` → `GAME` (recomeça o órgão; sem limite desde 03/12); `ESC` ou contador em 0 → `GAME OVER` |
 | `PAUSE` | `ESC` ou perda de foco em `GAME`, volta do `HOWTO`/`CODEX` abertos por ela | Retomar → `GAME`; COMO JOGAR → `HOWTO`; FICHÁRIO → `CODEX`; VOLTAR AO MENU → `MENU` |
 | `HOWTO` | COMO JOGAR no `MENU` ou na `PAUSE`; a cena grava a origem ao entrar | Voltar (`ESC`, ou avançar na última página) → a origem: `MENU` ou `PAUSE`, nunca a outra |
 | `CODEX` | FICHÁRIO no `MENU` ou na `PAUSE`; a cena grava a origem ao entrar | Voltar (`ESC` ou VOLTAR) → a origem: `MENU` ou `PAUSE` |
@@ -30,9 +30,9 @@ Este documento define o fluxo geral da máquina de estados previsto em #7/#98. A
 - A pausa só pode ser solicitada durante `GAME`; retomar restaura `GAME` sem reiniciar o órgão. VOLTAR AO MENU abandona a partida.
 - A conclusão de um órgão leva a `RESULTS`, que mostra a nota em carimbo, o detalhamento dos pontos, "O que anotei", os selos e a conversa do hospital. Depois do 1º órgão do Léo, `RESULTS` passa antes pela `ROUTE`, onde o jogador escolhe a ordem dos órgãos 2 e 3; o intestino é sempre o 4º. Os outros casos têm um órgão só.
 - Quando a integridade do Nanobô ou os vitais do paciente zeram, `GAME` vai para `CONTINUE`, nunca direto para `GAME OVER`. A tela mostra CONTINUAR? 9…0, um número por segundo.
-  - `ENTER` chama `use_continue()`; com continue disponível, `restart_organ()` recomeça o órgão atual, a pontuação cai pela metade e os vitais ficam no piso de 60 (regra da Task 6 em `score.c`).
-  - `ESC`, `ENTER` sem continue ou o contador em zero levam a `GAME OVER`.
-  - O jogo dá até 3 continues por partida.
+  - `ENTER` chama `use_continue()`: `restart_organ()` recomeça o órgão atual e a pontuação e os vitais voltam aos do começo do órgão, sem penalidade (TENTE NOVAMENTE, 03/12).
+  - `ESC` ou o contador em zero levam a `GAME OVER`.
+  - Desde 03/12 não há limite de tentativas: `continues_left()` e `CONTINUES_MAX` saíram do código.
 - `GAME OVER` não grava recorde; só a `VICTORY` grava, depois da entrada de nome no Top 10 do caso, e marca `case_mark_won()` + `progress_save()`.
 - Estados fora de `GAME` não atualizam a lógica da partida; `CONTINUE` e `GAME OVER` também não. O `CONTINUE` só corre o contador no `main.c`.
 - Fechar a janela encerra o processo, sem exigir uma transição para outro estado; SAIR usa `EXIT` e faz o mesmo.
@@ -44,7 +44,7 @@ Este documento define o fluxo geral da máquina de estados previsto em #7/#98. A
 - `MENU → CASES → BRIEFING → GAME` é o caminho de toda partida. `BRIEFING` monta a ficha do caso escolhido (o Léo mantém a abertura aprovada de 26/11; os casos 2 a 4 usam `cases[]`) e `press_opening()` entra no órgão.
 - `start_case(c)` zera a run, troca o Top 10 para o arquivo do caso e chama `reset_match()`, que entra no `organ_first`. O Léo joga quatro órgãos (`phase_count()` 4: sangue, vias aéreas ou pulmão, o outro, intestino); malária, Chagas e TB jogam um órgão.
 - `GAME → CONTINUE` é automático quando `player.health <= 0` ou `patient_vitals <= 0`; o `main.c` guarda qual barra zerou para a tela de Game Over. A tecla G de QA (Debug) força `CONTINUE` para testar a tela.
-- `restart_organ()` está em `gameplay.c`; ele repõe o órgão com `start_phase()` e restaura os totais da run, para a tentativa nova não contar duas vezes em `run_progress`. Ele depende de `use_continue()` (Task 6) para cortar a pontuação e fixar os vitais.
+- `restart_organ()` está em `gameplay.c`; ele repõe o órgão com `start_phase()` e restaura os totais da run, para a tentativa nova não contar duas vezes em `run_progress`. Ele depende de `use_continue()` para devolver a pontuação e os vitais do começo do órgão.
 - O `HOWTO` tem 5 páginas ilustradas (controles, scanner, armas e itens, salas e puzzles, chefes). O `CODEX` tem as abas Agentes, Armas e Conversas; os agentes começam como silhueta até a camada 1 e a aba Conversas relê o que foi ouvido. `game_codex_origin()` grava a origem, como `game_howto_origin()`.
 - `PAUSE` mostra o minimapa ampliado das três faixas do mundo e quatro botões (CONTINUAR, COMO JOGAR, FICHÁRIO, VOLTAR AO MENU). `RESULTS` usa a cena do hospital, o carimbo de `organ_rank()`, o detalhamento de pontos, "O que anotei" e os selos; a conversa `hospital_<orgao>` é pedida com `conversation_open()` (Task 5 desenha).
 - `VICTORY` mostra a alta do paciente do caso, a entrada de nome e o Top 10 do caso. `GAME OVER` oferece ESCOLHER CASO ou MENU; ninguém morre: a equipe retira o Nanobô.

@@ -734,3 +734,13 @@ Decisões 4 e 5 do dono (03/12), Tarefa 1 do ajuste pós-teste.
 - **Selos dos órgãos de bactéria** (k0, k1, k2): `nenhum erro de arma` (`wrong_decisions == 0`), `nenhuma célula perdida` (`cells_lost == 0`) e `tudo lido antes do tiro` (contador novo `progress.unread_hits`: tiro do jogador que acerta uma ameaça alcançável pelo scanner com menos de 2 camadas lidas; célula, aliado, macrófago, dormente e escondido não contam). Os selos de vírus e fungos não mudam.
 - **Relatório:** a linha 2 das bactérias virou `tratei %d bactérias até o fim` e a linha 4 `li cada ameaça antes do tiro` / `%d tiros sem leitura completa`; na TB, `tratei %d bacilos até o fim` e `MDR: %d tratados`.
 - **Marcas no mundo:** saem o arco do prazo da 2ª dose e o anel com R da resistente.
+
+## Vitais em fração do máximo e tente novamente sem resto (03/12)
+
+Decisão do dono (03/12), depois da revisão do que entrou à tarde.
+
+- **Cor dos vitais no HUD:** verde a partir de 70% do máximo e âmbar a partir de 40% (`VITALS_STABLE_FRACTION` e `VITALS_LOW_FRACTION` em `layout.h`), os mesmos limites do estado nos resultados ("estável", "em observação", "grave"). Antes eram 60 e 30 absolutos, pensados para o máximo de 100: com 80/160 o HUD ficava verde e os resultados diziam "em observação".
+- **Carga de esporos:** `spore_load` dá 1 esporo extra abaixo de 80% do máximo e outro abaixo de 60% (128 e 96 com o máximo em 160); eram 80 e 60 absolutos.
+- **Ficam como estão, por decisão:** o piso de 60 entre órgãos (`VITALS_MIN_BETWEEN`) e o rank S com vitais ≥ 60.
+- **Tente novamente:** sem limite desde a tarde; saíram `continues_left()`, `CONTINUES_MAX` e os ramos que mandavam o `GAME` direto ao Game Over. O `GAME` vai sempre ao `CONTINUE`, e o Game Over vem de lá.
+
