@@ -1195,7 +1195,14 @@ static bool point_near_player(float x, float y, bool* front)
         return true;
     }
 
-    return irow == prow && icol == pcol;
+    if (irow == prow && icol == pcol)
+    {
+        return true;
+    }
+
+    // ate 1,5 tile do centro do Nanobo, olhando para qualquer lado (03/12)
+    return (x - player.x) * (x - player.x) + (y - player.y) * (y - player.y)
+        <= INTERACT_REACH * INTERACT_REACH;
 }
 
 // escolhe o interagivel mais proximo ao alcance; -2 e a estacao, -1 nenhum

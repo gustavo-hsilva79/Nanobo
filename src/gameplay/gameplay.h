@@ -48,6 +48,10 @@ _Static_assert(WORLD_W % 32 == 0 && WORLD_H % 32 == 0, "mundo precisa fechar no 
 // o custo de chutar a arma; a perseguicao da RF-06 saiu no 2.0 (#215)
 #define FIRE_LOCK_TIME 2.0
 
+// alcance do E (03/12): alem do tile do alvo e do tile a frente, vale o alvo a
+// ate 1,5 tile (24 px) do centro do Nanobo, olhando para qualquer lado
+#define INTERACT_REACH 24.0f
+
 // tratamento em duas doses: depois da 1a, o prazo para a 2a; se ele zera,
 // a bacteria fica resistente ao antibiotico que recebeu (#215)
 #define INCOMPLETE_TIME 6.0

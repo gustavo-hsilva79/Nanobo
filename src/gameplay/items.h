@@ -77,8 +77,8 @@ bool g6pd_test_done(void);          // o posto ja deu o resultado normal
 bool select_organ_tool(void);       // tecla 4: trava antes do teste, com aviso
 
 // tecla E do 3.0 (02/12): dispositivo ou item de sala "perto" quando o centro
-// do Nanobo esta no tile dele ou no tile logo a frente (player.facing). um
-// aviso por vez, o do mais proximo; empate fica com o da frente. toque para o
+// do Nanobo esta no tile dele, no tile logo a frente (player.facing) ou a ate
+// INTERACT_REACH (1,5 tile, 03/12) do centro dele. um aviso por vez, o do mais proximo; empate fica com o da frente. toque para o
 // que e instantaneo; segurar de 0,5 a 1 s (barra) para o irreversivel
 #define MAX_INTERACTABLES 8
 #define INTERACT_HOLD_MIN 0.5f

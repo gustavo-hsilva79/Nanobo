@@ -377,7 +377,14 @@ bool station_player_near(void)
     srow = (int)floorf((y - level_room_origin_y(index)) / (float)TILE);
     scol = (int)floorf((x - level_room_origin_x(index)) / (float)TILE);
 
-    return (prow == srow && pcol == scol) || (frow == srow && fcol == scol);
+    if ((prow == srow && pcol == scol) || (frow == srow && fcol == scol))
+    {
+        return true;
+    }
+
+    // ate 1,5 tile do centro do S, olhando para qualquer lado (03/12)
+    return (x - player.x) * (x - player.x) + (y - player.y) * (y - player.y)
+        <= INTERACT_REACH * INTERACT_REACH;
 }
 
 bool station_active(void)
