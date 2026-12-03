@@ -24,7 +24,7 @@ Regras gerais:
 | --- | --- | --- |
 | Nanobô animado (384×192, 4 direções × 8 quadros de 48×48) | Jogador e Nanobô do menu | `assets/sprites/nanobo_spritesheet.png` |
 | Ícone do Nanobô (16×16) | HUD, barra de integridade | `assets/sprites/icone_nanobo.png` |
-| Ícones do mapa (96×24) | Minimapa (linha 1, 8×8) e mapa da pausa (linha 0, 16×16): entrada, desafio, descanso, item, chefe e porta; gerado por `../Nanobo-testes/gerar_icones_mapa.lua` (02/12) | `assets/sprites/icones_mapa.png` |
+| Ícones do mapa (112×24) | Minimapa (linha 1, 8×8) e mapa da pausa (linha 0, 16×16): entrada, desafio, descanso, item, chefe, recompensa (coluna 5, estrela dourada, 03/12) e porta (coluna 6, sem uso no código); gerado por `../Nanobo-testes/gerar_icones_mapa.lua` (02/12; 03/12) | `assets/sprites/icones_mapa.png` |
 | Dispositivos e itens de sala (48×16) | Kit de teste de G6PD (item, quadro 0) e posto de exame desligado/resultado normal (dispositivo, quadros 1 e 2), no fígado da malária; gerado por `../Nanobo-testes/gerar_dispositivos.lua` (02/12) | `assets/sprites/dispositivos.png` |
 | Coração pulsante (48×16, 3 quadros) | HUD, vitais do paciente | `assets/sprites/coracao_pulso.png` |
 | Barra de bateria (64×8) | Moldura da barra de integridade | `assets/sprites/barra_bateria.png` |
@@ -62,6 +62,7 @@ Regras gerais:
 | Ícones Ruptura e Dissolução (16×16) | Ferramenta ativa no HUD | `assets/sprites/icone_ruptura.png`, `icone_dissolucao.png` |
 | Ícones Reserva, Neutralização, Lise e Perfuração (16×16) | Ferramenta ativa no HUD; o da Reserva fica no disco sem uso desde 03/12 (a arma saiu) | `assets/sprites/icone_reserva.png`, `icone_neutralizacao.png`, `icone_lise.png`, `icone_perfuracao.png` |
 | Ícones Bisturi, Espectro, Esquizonticida, Cura radical, Tripanocida, Combinado e Pulso (16×16) | Ferramentas e itens do 3.0 no HUD | `assets/sprites/icone_bisturi.png`, `icone_espectro.png`, `icone_esquizonticida.png`, `icone_cura_radical.png`, `icone_tripanocida.png`, `icone_combinado.png`, `icone_pulso.png` |
+| Ícones Reparo, Soro, Sonda e Barreira de muco (16×16) | Coletáveis no chão (com o do Pulso) e, a Sonda e a Barreira, no inventário e no HUD; Sonda e Barreira gerados em 03/12 por `../Nanobo-testes/gerar_icones3.lua`, Reparo e Soro do mesmo script, carregados desde 03/12 | `assets/sprites/icone_reparo.png`, `icone_soro.png`, `icone_sonda.png`, `icone_barreira.png` |
 | Tiros (24×72) | Uma linha por ferramenta (Ruptura, Dissolução, Reserva, Neutralização, Lise, Perfuração) × 2 quadros de 12×12 | `assets/sprites/tiros.png` |
 | Impactos (96×72) | Três resultados (dose certa, sem efeito, eliminado) × 4 quadros de 24×24 | `assets/sprites/impactos.png` |
 
