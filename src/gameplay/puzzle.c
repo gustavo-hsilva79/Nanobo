@@ -22,7 +22,8 @@
 
 // a ponte de plasmidio passa a resistencia neste tempo; a vizinha que a
 // recebe pede essas doses a mais do antibiotico certo (03/12)
-#define PLASMID_TIME 6.0f
+// 15 s: da tempo de ver o pilus, trocar para o Bisturi e mirar (03/12)
+#define PLASMID_TIME 15.0f
 #define PLASMID_EXTRA_DOSES 2
 
 // ciclo sincronizado das hemacias: 8 s, com o termometro avisando nos ultimos 2

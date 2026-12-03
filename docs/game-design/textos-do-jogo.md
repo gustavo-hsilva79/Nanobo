@@ -1280,7 +1280,7 @@ Registro das falas dos puzzles, do HUD novo e da sobreposição da estação de 
 | PZ-11 | feedback | `um ninho se formou na célula do músculo` | 39 | Task 9; sala do interceptar, tripomastigota toca a célula |
 | PZ-12 | feedback | `as células infectadas saíram: a passagem abriu` | 46 | Task 9; sala das células escondidas resolvida |
 | PZ-13 | feedback | `acabaram as cargas: a sala recomeçou` | 36 | Task 9; sala das células escondidas sem cargas |
-| PZ-14 | feedback | `o pilus passou a resistência: as vizinhas pedem 2 doses a mais` | 62 | Task 9; sala do plasmídeo depois de 6 s; 03/12: a vizinha que recebe o plasmídio pede 2 doses a mais (sem a Reserva) |
+| PZ-14 | feedback | `o pilus passou a resistência: as vizinhas pedem 2 doses a mais` | 62 | Task 9; sala do plasmídeo depois de 15 s (6 s até 03/12); 03/12: a vizinha que recebe o plasmídio pede 2 doses a mais (sem a Reserva) |
 | PZ-15 | feedback | `a sala está contida: sem resistentes` | 36 | Task 9; sala do plasmídeo resolvida |
 | PZ-16 | feedback | `nenhuma célula infectada: o ciclo parou` | 39 | Task 9; ciclo sincronizado resolvido |
 | PZ-17 | feedback | `o ciclo rompeu as células juntas` | 32 | Task 9; ciclo sincronizado a cada 8 s |
