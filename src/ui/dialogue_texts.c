@@ -142,7 +142,7 @@ static const DialogueLine item_leo_intestino_lines[] =
     { SPEAKER_DOCTOR, "Na vida real, o espectro é do remédio, não uma regra fixa." }
 };
 
-static const DialogueLine item_malaria_lines[] =
+static const DialogueLine item_malaria_figado_lines[] =
 {
     { SPEAKER_NANOBO, "Cura radical! Regra do jogo: atinge o hipnozoíto no fígado." },
     { SPEAKER_DOCTOR, "Inspirada no tratamento da fase hepática da malária." },
@@ -155,13 +155,13 @@ static const DialogueLine g6pd_malaria_lines[] =
     { SPEAKER_DOCTOR, "G6PD normal: a primaquina é segura para a Ana." }
 };
 
-static const DialogueLine item_chagas_lines[] =
+static const DialogueLine item_chagas_entrada_lines[] =
 {
     { SPEAKER_NANOBO, "Regra do jogo: o Ataque T destrói a célula com amastigotas." },
     { SPEAKER_DOCTOR, "Custa vitais: o ninho fica no músculo do coração." }
 };
 
-static const DialogueLine item_tb_lines[] =
+static const DialogueLine item_tb_linfonodo_lines[] =
 {
     { SPEAKER_NANOBO, "A coloração de Ziehl-Neelsen! Ela libera o Tratamento combinado." },
     { SPEAKER_DOCTOR, "Calor e carbolfucsina: as BAAR ficam vermelhas, o resto azul." },
@@ -507,9 +507,9 @@ static const Conversation conversations[] =
     CONVERSATION_ROW(item_leo_vias)
     CONVERSATION_ROW(item_leo_pulmao)
     CONVERSATION_ROW(item_leo_intestino)
-    CONVERSATION_ROW(item_malaria)
-    CONVERSATION_ROW(item_chagas)
-    CONVERSATION_ROW(item_tb)
+    CONVERSATION_ROW(item_malaria_figado)
+    CONVERSATION_ROW(item_chagas_entrada)
+    CONVERSATION_ROW(item_tb_linfonodo)
     CONVERSATION_ROW(g6pd_malaria)
     CONVERSATION_ROW(chefe_leo_sangue_inicio)
     CONVERSATION_ROW(chefe_leo_sangue_fim)

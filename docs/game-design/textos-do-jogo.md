@@ -228,14 +228,14 @@ Caixa de 1180×200 no rodapé, retrato à esquerda e texto com máquina de escre
 | IT-04a | `item_leo_intestino` · fala 1 | `Espectro estreito! Regra do jogo: poupa a microbiota aliada.` | 60 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
 | IT-04b | `item_leo_intestino` · fala 2 | `Inspirado nos antibióticos de espectro estreito.` | 48 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
 | IT-04c | `item_leo_intestino` · fala 3 | `Na vida real, o espectro é do remédio, não uma regra fixa.` | 58 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
-| IT-05a | `item_malaria` · fala 1 | `Cura radical! Regra do jogo: atinge o hipnozoíto no fígado.` | 59 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
-| IT-05b | `item_malaria` · fala 2 | `Inspirada no tratamento da fase hepática da malária.` | 52 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
-| IT-05c | `item_malaria` · fala 3 | `Sem ela, o hipnozoíto dorme e a doença pode voltar.` | 51 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
-| IT-06a | `item_chagas` · fala 1 | `Regra do jogo: o Ataque T destrói a célula com amastigotas.` | 59 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
-| IT-06b | `item_chagas` · fala 2 | `Custa vitais: o ninho fica no músculo do coração.` | 49 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
-| IT-07a | `item_tb` · fala 1 | `A coloração de Ziehl-Neelsen! Ela libera o Tratamento combinado.` | 64 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
-| IT-07b | `item_tb` · fala 2 | `Calor e carbolfucsina: as BAAR ficam vermelhas, o resto azul.` | 61 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
-| IT-07c | `item_tb` · fala 3 | `Na parede cerosa, use a coloração de Ziehl-Neelsen.` | 51 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-05a | `item_malaria_figado` · fala 1 | `Cura radical! Regra do jogo: atinge o hipnozoíto no fígado.` | 59 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-05b | `item_malaria_figado` · fala 2 | `Inspirada no tratamento da fase hepática da malária.` | 52 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-05c | `item_malaria_figado` · fala 3 | `Sem ela, o hipnozoíto dorme e a doença pode voltar.` | 51 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-06a | `item_chagas_entrada` · fala 1 | `Regra do jogo: o Ataque T destrói a célula com amastigotas.` | 59 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-06b | `item_chagas_entrada` · fala 2 | `Custa vitais: o ninho fica no músculo do coração.` | 49 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-07a | `item_tb_linfonodo` · fala 1 | `A coloração de Ziehl-Neelsen! Ela libera o Tratamento combinado.` | 64 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-07b | `item_tb_linfonodo` · fala 2 | `Calor e carbolfucsina: as BAAR ficam vermelhas, o resto azul.` | 61 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
+| IT-07c | `item_tb_linfonodo` · fala 3 | `Na parede cerosa, use a coloração de Ziehl-Neelsen.` | 51 | Item do órgão; regra do jogo inspirada em remédio ou cirurgia (spec §6.1) |
 
 ### Chefes (`chefe_<orgao>_inicio` e `chefe_<orgao>_fim`)
 
