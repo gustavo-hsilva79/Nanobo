@@ -744,3 +744,14 @@ Decisão do dono (03/12), depois da revisão do que entrou à tarde.
 - **Ficam como estão, por decisão:** o piso de 60 entre órgãos (`VITALS_MIN_BETWEEN`) e o rank S com vitais ≥ 60.
 - **Tente novamente:** sem limite desde a tarde; saíram `continues_left()`, `CONTINUES_MAX` e os ramos que mandavam o `GAME` direto ao Game Over. O `GAME` vai sempre ao `CONTINUE`, e o Game Over vem de lá.
 
+## Pontas soltas de 03/12, noite
+
+Decisões do dono (03/12, noite), antes do congelamento da entrega.
+
+- **Aviso do E de longe:** sem nada ao alcance do E, o interagível mais próximo a até 3 tiles (`INTERACT_HINT_REACH`, 48 px) mostra `[E] verbo · chegue perto` em `UI_DIM` (`interact_hint_verb`). O alcance do E continua 24 px. Motivo: a trava do amigo no puzzle de Gram; o aviso agora aparece antes de o jogador acertar o tile.
+- **Aviso de objetivo e roda de armas:** com a roda na tela, o aviso de objetivo do topo não é desenhado (`wheel_on_screen`) e volta quando ela fecha. Antes, ele ficava por cima da fatia de cima. O mundo anda a 30% (ou para) com a roda aberta, então o aviso perde pouco tempo de tela.
+- **Salas que prendiam o bot:** com 20 sementes por sala (`testar.py bots 20`), `leo_sangue_3`, `leo_sangue_5`, `leo_vias_3` e `malaria_figado_4` não prendem mais o leitor. Sobram:
+  - `leo_vias_3` e `leo_vias_5`: só o chutador fica sem progresso no VSR (arma sorteada contra vírus). É a política do bot, não a sala.
+  - `leo_pulmao_5`: 1 de 20 jogos do leitor sem ler um bolor a 3 tiles, com a sala aberta em volta. Limite do bot.
+  - `malaria_5`: o encontro C põe um merozoíto na faixa de baixo à esquerda (coluna 1 das linhas 15 a 17, linha 18 e a fenda das colunas 8 e 9), onde o Nanobô não cabe. 1 de 20 jogos do leitor terminou com ele inalcançável. Fechar a faixa tira a trava, mas solta esse merozoíto no aberto: o leitor passou de 16 para 9 salas contidas em 20 (mortes de 3 para 11). **Decisão: o mapa fica como está** e a trava rara fica registrada como não bloqueadora; quem joga atira de cima pela fenda.
+- **Dívida técnica registrada, sem mexer antes da entrega:** a string "Coloração de Gram" repetida em 8 lugares, o tom do MDR definido em 3 arquivos e o ícone dos drops escolhido em 3 lugares.
