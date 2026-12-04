@@ -39,6 +39,9 @@ ALLEGRO_BITMAP* nanobo = NULL;
 // game over pelos vitais do paciente (true) ou pela integridade do nanobo (#234)
 bool game_over_patient = false;
 
+// icone da janela e da barra de tarefas (o do exe vem do recursos.rc)
+ALLEGRO_BITMAP* window_icon = NULL;
+
 // icones da interface: scanner e as duas armas
 ALLEGRO_BITMAP* scanner_icon = NULL;
 ALLEGRO_BITMAP* rupture_icon = NULL;
@@ -496,6 +499,13 @@ bool load_resources()
             printf("couldn't initialize font\n");
             return false;
         }
+    }
+
+    // sem o icone a janela fica com o padrao do windows, o jogo segue
+    window_icon = al_load_bitmap("assets/icone.png");
+    if (window_icon)
+    {
+        al_set_display_icon(display, window_icon);
     }
 
     nanobo = al_load_bitmap("assets/sprites/nanobo_spritesheet.png");
@@ -1179,6 +1189,12 @@ void free_resources()
     {
         al_destroy_bitmap(scanner_icon);
         scanner_icon = NULL;
+    }
+
+    if (window_icon)
+    {
+        al_destroy_bitmap(window_icon);
+        window_icon = NULL;
     }
 
     if (title_bitmap)

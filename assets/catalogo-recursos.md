@@ -24,6 +24,8 @@ Regras gerais:
 | --- | --- | --- |
 | Nanobô animado (384×192, 4 direções × 8 quadros de 48×48) | Jogador e Nanobô do menu | `assets/sprites/nanobo_spritesheet.png` |
 | Ícone do Nanobô (16×16) | HUD, barra de integridade | `assets/sprites/icone_nanobo.png` |
+| Ícone do jogo (32×32, o `icone_nanobo` ampliado 2× sem filtro, 04/12) | Barra de título da janela e barra de tarefas (`al_set_display_icon`); se faltar, a janela usa o ícone padrão | `assets/icone.png` |
+| Ícone do executável (`.ico` com 16, 32, 48 e 256 px, 04/12) | Embutido no `Nanobo.exe` por `src/recursos.rc`; os atalhos e a entrada em Aplicativos do instalador usam a cópia na raiz da instalação | `src/icone.ico` |
 | Ícones do mapa (112×24) | Minimapa (linha 1, 8×8) e mapa da pausa (linha 0, 16×16): entrada, desafio, descanso, item, chefe, recompensa (coluna 5, estrela dourada, 03/12) e porta (coluna 6, sem uso no código); gerado por `../Nanobo-testes/gerar_icones_mapa.lua` (02/12; 03/12) | `assets/sprites/icones_mapa.png` |
 | Dispositivos e itens de sala (48×16) | Kit de teste de G6PD (item, quadro 0) e posto de exame desligado/resultado normal (dispositivo, quadros 1 e 2), no fígado da malária; gerado por `../Nanobo-testes/gerar_dispositivos.lua` (02/12) | `assets/sprites/dispositivos.png` |
 | Coração pulsante (48×16, 3 quadros) | HUD, vitais do paciente | `assets/sprites/coracao_pulso.png` |

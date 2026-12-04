@@ -151,6 +151,14 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <ResourceCompile Include="src\recursos.rc">
+      <Filter>Arquivos de Recurso</Filter>
+    </ResourceCompile>
+    <Image Include="src\icone.ico">
+      <Filter>Arquivos de Recurso</Filter>
+    </Image>
+  </ItemGroup>
+  <ItemGroup>
     <None Include="README.md" />
     <None Include="packages.config" />
   </ItemGroup>

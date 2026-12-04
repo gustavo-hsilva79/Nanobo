@@ -1,0 +1,2 @@
+// icone do executavel: aparece no explorer, nos atalhos e na barra de tarefas
+IDI_ICONE ICON "icone.ico"

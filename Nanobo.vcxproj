@@ -167,6 +167,12 @@
     <ClInclude Include="src\ui\dialogue.h" />
   </ItemGroup>
   <ItemGroup>
+    <ResourceCompile Include="src\recursos.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="src\icone.ico" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="packages.config" />
     <None Include="README.md" />
   </ItemGroup>
