@@ -144,3 +144,23 @@ Build: `master` em `6787f3f` (interface redesenhada, contenção das resistentes
 - Teste em máquina limpa (#162 a #164), adiado pelo dono. Instalar o `dist\Nanobo-1.0.0.msi` e conferir: se o Allegro abre o display sem `d3dx9_43.dll` (nesta máquina ela veio do `System32`, do DirectX End-User Runtime, que pode faltar num Windows limpo; se não abrir, avaliar forçar OpenGL com um `allegro5.cfg` ao lado do exe, `[graphics] driver=opengl`, ou distribuir a DLL); se o `VCRUNTIME140.dll` app-local basta; se o ranking é gravado na pasta de instalação; se o assistente abre sem pedir administrador.
 - O script usa o Visual Studio 18 Community no caminho padrão (como o `AGENTS.md`); em outra máquina o `vswhere` acha o MSBuild, mas o `dumpbin` e o redistribuível usam o mesmo caminho base.
 - O runtime copiado vem do redistribuível instalado com o Visual Studio (`14.52.37025`, `Microsoft.VC145.CRT`), mais novo que o toolset `v143` do projeto, o que é compatível.
+
+## Atualização de 03/12/2026 — instalador do build entregue
+
+- **Lista de arquivos regenerada.** A `instalador/lista-assets.txt` e o `.vdproj` eram de 01/12, e o instalador gerado com eles fechava o jogo na carga (`couldn't load the case 2-4 sprites`). Faltavam dois sprites dos casos 2 a 4, as salas do segundo órgão da malária, do Chagas e da TB e outros arquivos novos. A correção foi `python instalador/gerar_lista_vdproj.py`: 205 recursos, 53 entraram e saiu o `icone_reserva.png`, que o código não carrega mais. **Todo asset novo pede essa etapa antes do `gerar_instalador.ps1`.**
+- **Instalador:** `dist\Nanobo-1.0.0.msi` com **15.390.720 bytes** (14,68 MB) e SHA-256 `24c81d5e943eb630a0d2357902ab35d2cc6aa5f11d024881f4e1b77b3c07b3cf`. O `dist\Nanobo` tem 213 arquivos (26,13 MB), e o Release foi compilado sem avisos. A versão continua 1.0.0.
+- **Verificação nesta máquina:**
+  - `msiexec /i /qn` instalou sem administrador (código 0);
+  - os 213 arquivos conferem com o `manifesto.txt` e as 73 salas estão instaladas;
+  - o jogo instalado abre e fica rodando (77,4 MB no menu);
+  - `msiexec /x /qn` desinstalou (código 0) e a pasta sumiu.
+
+### Teste em outro PC (#162 a #164), pelo dono
+
+Num Windows sem Visual Studio:
+
+1. Copie o `dist\Nanobo-1.0.0.msi` e confira o SHA-256 com `Get-FileHash Nanobo-1.0.0.msi`.
+2. Dê dois cliques e instale na pasta padrão. Anote se o Windows pediu administrador ou mostrou o SmartScreen.
+3. Abra pelo atalho da Área de Trabalho. Se não abrir, anote a mensagem; a suspeita principal é a falta da `d3dx9_43.dll` ou do runtime do VC.
+4. Jogue um caso curto (malária) até a Vitória, grave um nome no Top 10, feche o jogo, abra de novo e confira o nome em RECORDES. Ouça a música e os efeitos.
+5. Desinstale por *Aplicativos instalados* e anote o resultado de cada passo aqui.

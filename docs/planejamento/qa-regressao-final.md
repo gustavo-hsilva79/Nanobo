@@ -170,3 +170,70 @@ Build: `master` em `c70d553`, `Debug|x64` com 0 avisos. No 3.0 a fase viral é o
 - A neutralização de um vírus livre por tiro não foi capturada na tela (coberta pelo harness).
 
 Nenhuma falha encontrada. Evidências em `.hermes/evidencias-2026-12-03/` (fora do git).
+
+## Regressão do Nanobô 3.0 (#37, #127 a #133, #248) — 03/12/2026, noite
+
+Build: ramo `fix/pontas-soltas` em `722fa75`, mais os ajustes desta noite: o "Como jogar" (HW-03e e HW-04f) e o texto do scanner fora de alcance, que passou para `gameplay.c`. Debug e Release x64. As evidências estão em `.hermes/regressao-3.0-2026-12-03/`, fora do git. Os arquivos `nanobo_*` do dono foram copiados antes e restaurados no fim com hashes iguais; os que o roteiro criou foram apagados.
+
+O que exige ouvir, julgar a dificuldade ou jogar até o chefe sem tecla de QA fica em "O que esta rodada não cobre", no fim.
+
+### Portões
+
+| Portão | Resultado |
+|---|---|
+| Rebuild `Release\|x64` e `Debug\|x64` | 0 avisos, 0 erros |
+| `python -I ../Nanobo-testes/testar.py` | **5584 passaram, 0 falharam** |
+| Registro de textos (`conferir_textos.py`) | 0 literais sem linha, 0 linhas sem texto |
+| Memória do Release (`medir_memoria.ps1` antes do jogo) | pico de **81,12 MB** na carga e **72,3 MB** na fase (sangue do Léo); 77,4 MB com o jogo instalado, no menu |
+| Instalador (`gerar_instalador.ps1`) | `.vdproj` e `dist\Nanobo` conferem (**213 arquivos**, 26,13 MB); `Nanobo-1.0.0.msi` com 14,68 MB |
+
+### Roteiro de telas (`qa_jogo.ps1`, subagente; F9 conclui o órgão pela condição real)
+
+| Área | Resultado |
+|---|---|
+| Menu, estados e reinício (#127) | ok. Os seis botões estão lá e `F11` vai e volta. FICHÁRIO, COMO JOGAR (5 páginas) e RECORDES (abas por caso) abrem e voltam ao menu. A opção de efeitos mudou de 80% para 60% e continuou assim depois de fechar e reabrir o jogo. O caso 4 começa bloqueado e abre depois das três vitórias. A pausa leva ao mapa, ao COMO JOGAR (volta à pausa), ao FICHÁRIO e ao VOLTAR AO MENU. `G` abre o TENTE NOVAMENTE?, `ENTER` recomeça o órgão e `ESC` leva ao Game Over, que volta à escolha de caso. |
+| Progressão (#128) | ok nos quatro casos até a Vitória. Léo: sangue, rota, vias aéreas, pulmão e intestino, com os pontos preservados (0, 50, 100 e 150 no início de cada órgão, 200 no fim). Uma segunda partida do Léo pela rota PULMÃO foi direto às vias aéreas, como esperado. Malária, Chagas e TB chegaram à Vitória com 100 pontos. |
+| Scanner e identificação (#129) | ok. A 1ª leitura mostra "Leitura incompleta" com a forma, e a 2ª mostra "Identificação concluída" com Gram e espécie. O fichário vazio mostra "???" e, depois da leitura, a espécie. Com o alvo longe aparece a ficha curta e, no clique, o aviso "longe demais: chegue perto para ler". |
+| Combate (#130), até onde o roteiro chega | ok. A roda (`Tab`) mostra Ruptura e Dissolução com a linha do mecanismo. A arma errada num agente lido dá os avisos "essa arma não age aqui" e "a membrana externa barrou a Ruptura" e põe o HUD em "travado". O inventário (`I`) abre e fecha. |
+| Pontuação e Top 10 (#131) | ok. Os resultados mostram nota e selos. A Vitória pede o nome, grava no Top 10 do caso e o RECORDES mostra a entrada; nome vazio vira "Jogador". O ranking global antigo não aparece, por decisão de 30/11 (não é importado). |
+| Recursos (#132) | ok. Nenhum fechamento inesperado em nenhuma execução, Debug e Release. Nenhuma textura faltando, e as trocas de órgão não travaram. |
+
+### Falhas e observações (#133, #139)
+
+- **Bloqueador achado e corrigido: o instalador não abria o jogo.**
+  - Sintoma: o `.msi` gerado no começo da noite instalava, mas o jogo fechava na carga com `couldn't load the case 2-4 sprites`.
+  - Causa: a `instalador/lista-assets.txt` e o `.vdproj` eram de 01/12. Faltavam `plasmodio_gameta.png`, `macrofago_infectado.png`, as salas do segundo órgão da malária, do Chagas e da TB (`figado_*`, `entrada_*`, `linfonodo_*`) e outros 46 arquivos novos.
+  - Correção: `python instalador/gerar_lista_vdproj.py` regenerou a lista (205 recursos; saiu só o `icone_reserva.png`, que o código não carrega mais) e o instalador foi gerado de novo.
+  - Reteste: o instalador novo instala sem administrador e os 213 arquivos conferem com o `manifesto.txt`. As 73 salas do repositório estão instaladas. O jogo abre e fica rodando (77,4 MB), e a desinstalação apaga a pasta.
+  - **Regra para o futuro:** todo asset novo pede rodar o `gerar_lista_vdproj.py` antes do instalador.
+- **Texto corrigido no "Como jogar":** "a segunda em até 6 segundos" e "O CONTINUAR? recomeça" descreviam regras que saíram em 03/12. Agora as linhas são "Cada bactéria pede 2 doses da arma certa." e "Perdeu? Tente novamente: recomeça o órgão atual.", conferidas na tela.
+- **Não são falhas:**
+  - "ameaças eliminadas 0/0" nos resultados só aparece com o `F9`: `threats_total()` conta as salas percorridas, e o F9 pula todas.
+  - Os diálogos do chefe por cima dos resultados também vêm do `F9`, que vence o chefe junto. O achado de design "ficha do chefe tapa O que anotei" segue aberto em `decisoes.md` §"Estado na entrega".
+  - O fichário só grava ao sair da fase ou ao fechar o jogo normalmente.
+- **Cosméticas, sem correção antes da entrega:**
+  - um retângulo rosa translúcido atrás do Nanobô numa captura, com a anotação aberta logo depois de um tiro errado (não reproduzido);
+  - o mapa da pausa pequeno no canto do painel, por causa da névoa das salas não visitadas;
+  - foco e hover em dois botões do menu ao voltar do COMO JOGAR;
+  - a última linha da página 1 do COMO JOGAR encostada na borda;
+  - a dica "botão direito: escanear" parcialmente coberta pela roda.
+
+### Requisitos obrigatórios no build entregue (#248)
+
+| Requisito | Como foi verificado | Evidência |
+|---|---|---|
+| Menu inicial | menu com JOGAR, FICHÁRIO, COMO JOGAR, RECORDES, OPÇÕES e SAIR | `A1/menu.png` |
+| Game Over | `G` → TENTE NOVAMENTE? → `ESC` → Game Over → escolha de caso | `A8/gameover.png` |
+| Múltiplas fases | quatro casos e dez órgãos (Léo com quatro; malária, Chagas e TB com dois cada) até a Vitória | `B9/`, `B10/`, `C1/` a `C3/` |
+| Teclado e mouse | WASD e setas, `Tab`, `I`, `ESC` e `F11` pelo teclado; mira, tiro e scanner pelo mouse | `C1/`, `D1/`, `D2/`, `E1/`, `E2/` |
+| Animação por spritesheet | `nanobo_spritesheet.png` 384×192, quatro direções × oito quadros (`player_frame`) | código e capturas de fase |
+| Música e efeitos sonoros | carregados sem erro (o jogo sai com código 1 se faltar um `.wav`) | **de ouvido: pendente, ver abaixo** |
+| Hi-score persistente | Top 10 por caso gravado na Vitória e visto no RECORDES | `B10/top10.png`, `B10/recordes_leo.png` |
+| Até 100 MB de RAM | Release: pico de 81,12 MB, 72,3 MB na fase | `mem.csv`, `mem/` |
+| Instalador para Windows | `Nanobo-1.0.0.msi`: instala sem administrador, confere com o manifesto, abre o jogo e desinstala (ver `release.md`, "Atualização de 03/12") | `msi/` |
+
+### O que esta rodada não cobre
+
+- **Áudio de ouvido** e a **dificuldade sentida**: ficam com a dupla.
+- **Hi-score depois de fechar e reabrir o jogo instalado** e a **máquina limpa** (#162 a #164): estão no roteiro do dono para outro PC, em `release.md`.
+- **Jogar um órgão até o chefe sem tecla de QA:** o F9 conclui pela condição real, mas não exercita a luta.
