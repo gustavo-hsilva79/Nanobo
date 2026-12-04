@@ -28,6 +28,7 @@ assets/backgrounds/hospital_abertura.png
 assets/backgrounds/hospital_gameover.png
 assets/backgrounds/hospital_vitoria.png
 assets/fonts/nanobo_fonte.png
+assets/icone.png
 assets/salas/chagas/chagas_1.txt
 assets/salas/chagas/chagas_2.txt
 assets/salas/chagas/chagas_3.txt

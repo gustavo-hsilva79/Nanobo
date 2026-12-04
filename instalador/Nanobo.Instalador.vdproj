@@ -62,6 +62,12 @@
 			}
 			"Entry"
 			{
+			"MsmKey" = "8:_EC3AFBCFFF77F7885A5288B3A713A187"
+			"OwnerKey" = "8:_UNDEFINED"
+			"MsmSig" = "8:_UNDEFINED"
+			}
+			"Entry"
+			{
 			"MsmKey" = "8:_977B2058CE687D6A8E4A3B219F51B093"
 			"OwnerKey" = "8:_UNDEFINED"
 			"MsmSig" = "8:_UNDEFINED"
@@ -237,6 +243,12 @@
 			"Entry"
 			{
 			"MsmKey" = "8:_A592AB72BE21F9F86517DA48BC2E7F14"
+			"OwnerKey" = "8:_UNDEFINED"
+			"MsmSig" = "8:_UNDEFINED"
+			}
+			"Entry"
+			{
+			"MsmKey" = "8:_FFAA8854E0BA27788E74C1D905033BE2"
 			"OwnerKey" = "8:_UNDEFINED"
 			"MsmSig" = "8:_UNDEFINED"
 			}
@@ -1528,6 +1540,26 @@
 			"IsDependency" = "11:FALSE"
 			"IsolateTo" = "8:"
 			}
+			"{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_EC3AFBCFFF77F7885A5288B3A713A187"
+			{
+			"SourcePath" = "8:..\\dist\\Nanobo\\icone.ico"
+			"TargetName" = "8:icone.ico"
+			"Tag" = "8:"
+			"Folder" = "8:_69AD510C554A580FBE2AB52AA2EE7BB0"
+			"Condition" = "8:"
+			"Transitive" = "11:FALSE"
+			"Vital" = "11:TRUE"
+			"ReadOnly" = "11:FALSE"
+			"Hidden" = "11:FALSE"
+			"System" = "11:FALSE"
+			"Permanent" = "11:FALSE"
+			"SharedLegacy" = "11:FALSE"
+			"PackageAs" = "3:1"
+			"Register" = "3:1"
+			"Exclude" = "11:FALSE"
+			"IsDependency" = "11:FALSE"
+			"IsolateTo" = "8:"
+			}
 			"{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_977B2058CE687D6A8E4A3B219F51B093"
 			{
 			"SourcePath" = "8:..\\dist\\Nanobo\\assets\\audio\\music\\chagas.wav"
@@ -2114,6 +2146,26 @@
 			"TargetName" = "8:nanobo_fonte.png"
 			"Tag" = "8:"
 			"Folder" = "8:_424FF5392A8EE964CA9CC6180AE06B43"
+			"Condition" = "8:"
+			"Transitive" = "11:FALSE"
+			"Vital" = "11:TRUE"
+			"ReadOnly" = "11:FALSE"
+			"Hidden" = "11:FALSE"
+			"System" = "11:FALSE"
+			"Permanent" = "11:FALSE"
+			"SharedLegacy" = "11:FALSE"
+			"PackageAs" = "3:1"
+			"Register" = "3:1"
+			"Exclude" = "11:FALSE"
+			"IsDependency" = "11:FALSE"
+			"IsolateTo" = "8:"
+			}
+			"{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_FFAA8854E0BA27788E74C1D905033BE2"
+			{
+			"SourcePath" = "8:..\\dist\\Nanobo\\assets\\icone.png"
+			"TargetName" = "8:icone.png"
+			"Tag" = "8:"
+			"Folder" = "8:_6FC06251B5995CD2B902474763006C66"
 			"Condition" = "8:"
 			"Transitive" = "11:FALSE"
 			"Vital" = "11:TRUE"
@@ -5858,7 +5910,7 @@
 		"Name" = "8:Microsoft Visual Studio"
 		"ProductName" = "8:Nanobô"
 		"ProductCode" = "8:{F91E5166-9927-5AEA-8D40-B63C2748DD3F}"
-		"PackageCode" = "8:{E713DCA2-13CC-518A-9FA6-EDD12FFD8D2B}"
+		"PackageCode" = "8:{0314D12A-4F5F-4058-8ECD-BB0F0331D1A8}"
 		"UpgradeCode" = "8:{31C85FCC-3923-5434-810C-7769FD68E6CA}"
 		"AspNetVersion" = "8:2.0.50727.0"
 		"RestartWWWService" = "11:FALSE"
@@ -5871,11 +5923,11 @@
 		"ARPHELPLINK" = "8:"
 		"Title" = "8:Nanobô"
 		"Subject" = "8:"
-		"ARPCONTACT" = "8:Nanobô"
+		"ARPCONTACT" = "8:Gustavo Herick Silva, Eric Brito Sampaio de Melo"
 		"Keywords" = "8:"
 		"ARPCOMMENTS" = "8:Jogo educativo 2D sobre microbiologia"
-		"ARPURLINFOABOUT" = "8:"
-		"ARPPRODUCTICON" = "8:"
+		"ARPURLINFOABOUT" = "8:https://github.com/gustavo-hsilva79/Nanobo"
+		"ARPPRODUCTICON" = "8:_EC3AFBCFFF77F7885A5288B3A713A187"
 		"ARPIconIndex" = "3:0"
 		"SearchPath" = "8:"
 		"UseSystemSearchPath" = "11:TRUE"
@@ -5933,7 +5985,7 @@
 			"Target" = "8:_974B6DD780715592957250C4A1F383C3"
 			"Folder" = "8:_515F9042EBEB58A280AACB70D5D79063"
 			"WorkingFolder" = "8:_69AD510C554A580FBE2AB52AA2EE7BB0"
-			"Icon" = "8:"
+			"Icon" = "8:_EC3AFBCFFF77F7885A5288B3A713A187"
 			"Feature" = "8:"
 			}
 			"{970C0BB2-C7D0-45D7-ABFA-7EC378858BC0}:_90E1D44A057B5C3586F24DA206EF3790"
@@ -5947,7 +5999,7 @@
 			"Target" = "8:_974B6DD780715592957250C4A1F383C3"
 			"Folder" = "8:_02D526E0DF7F5E319F3D21149C48E6FE"
 			"WorkingFolder" = "8:_69AD510C554A580FBE2AB52AA2EE7BB0"
-			"Icon" = "8:"
+			"Icon" = "8:_EC3AFBCFFF77F7885A5288B3A713A187"
 			"Feature" = "8:"
 			}
 		}

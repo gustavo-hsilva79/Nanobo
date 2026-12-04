@@ -130,6 +130,8 @@ foreach ($a in $citados)
 if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
 New-Item -ItemType Directory -Path $destino | Out-Null
 Copy-Item $exe $destino
+# o icone.ico vai na raiz: os atalhos do instalador apontam para ele
+Copy-Item (Join-Path $raiz 'src\icone.ico') $destino
 foreach ($d in $locais) { Copy-Item (Join-Path $release $d) $destino }
 if ($runtime.Count -gt 0)
 {

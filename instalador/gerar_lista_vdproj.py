@@ -244,6 +244,8 @@ ARQUIVOS_APP = [
     "allegro_image-5.2.dll",
     "allegro_primitives-5.2.dll",
     "VCRUNTIME140.dll",
+    # icone do jogo na raiz da instalacao, usado pelos atalhos (tutorial do instalador, 3.3)
+    "icone.ico",
 ]
 
 
