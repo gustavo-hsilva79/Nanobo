@@ -153,15 +153,44 @@ static float shot_row(Laser laser)
 
 // marcas sobre o agente: o aviso do ataque; o prazo da 2a dose e a marca de
 // resistente sairam com a resistencia por tratamento incompleto (03/12)
+// protozoario lido: desenhado 1,5x e com halo claro, para nao sumir no chao
+// escuro da pele e do figado (review 03/12); a colisao nao muda
+#define PROTOZOA_DRAW_SCALE 1.5f
+
+static bool protozoa_lit(int index)
+{
+    return (agents[index].species == SPECIES_PLASMODIUM
+        || agents[index].species == SPECIES_TRYPANOSOMA) && agents[index].layers > 0;
+}
+
+// disco lavanda translucido e anel fino atras do sprite; size ja na escala.
+// o sprite do tripomastigota tem margem larga: o halo dele e mais justo
+static void draw_protozoa_halo(int index, float size)
+{
+    float x = view_x(agents[index].x);
+    float y = view_y(agents[index].y);
+    float r = size * (agents[index].species == SPECIES_TRYPANOSOMA ? 0.4f : 0.6f);
+
+    al_draw_filled_circle(x, y, r, al_map_rgba_f(0.92f * 0.35f, 0.88f * 0.35f, 0.35f, 0.35f));
+    al_draw_circle(x, y, r, al_map_rgba_f(0.92f * 0.6f, 0.88f * 0.6f, 0.6f, 0.6f), 1.0f);
+}
+
 static void draw_treatment_marks(int index)
 {
     float x = view_x(agents[index].x);
     float y = view_y(agents[index].y);
+    float radius = agent_radius(index);
+
+    // o protozoario lido e maior na tela: o anel fica fora do desenho dele
+    if (protozoa_lit(index))
+    {
+        radius = radius * PROTOZOA_DRAW_SCALE;
+    }
 
     // aviso do ataque: anel claro que pisca enquanto o invasor se prepara (#235)
     if (agents[index].windup > 0.0f && (int)(agents[index].windup * 20.0f) % 2 == 0)
     {
-        al_draw_circle(x, y, agent_radius(index) + 4.0f, UI_TEXT, 2.0f);
+        al_draw_circle(x, y, radius + 4.0f, UI_TEXT, 2.0f);
     }
 }
 
@@ -888,9 +917,13 @@ void draw_game()
             && agents[i].stage == STAGE_GAMETOCYTE && gametocyte_sprite != NULL)
         {
             int frame = (int)(match_time / 0.3) % 2;
+            float gsize = 16.0f * PROTOZOA_DRAW_SCALE;
 
-            al_draw_bitmap_region(gametocyte_sprite, (float)(frame * 16), 0.0f, 16.0f, 16.0f,
-                view_x(agents[i].x) - 8.0f, view_y(agents[i].y) - 8.0f, 0);
+            // lido como os outros protozoarios: halo e 1,5x (review 03/12)
+            draw_protozoa_halo(i, gsize);
+            al_draw_scaled_bitmap(gametocyte_sprite, (float)(frame * 16), 0.0f, 16.0f, 16.0f,
+                view_x(agents[i].x) - gsize / 2.0f, view_y(agents[i].y) - gsize / 2.0f,
+                gsize, gsize, 0);
             draw_treatment_marks(i);
             continue;
         }
@@ -902,6 +935,13 @@ void draw_game()
             float size = 2.0f * agent_radius(i)
                 + (agents[i].species == SPECIES_CELL ? 8.0f : 2.0f);
             ALLEGRO_COLOR tint = al_map_rgb_f(1.0f, 1.0f, 1.0f);
+
+            // protozoario lido: maior e com halo, colisao igual (review 03/12)
+            if (protozoa_lit(i))
+            {
+                size = size * PROTOZOA_DRAW_SCALE;
+                draw_protozoa_halo(i, size);
+            }
 
             // hemacia com esquizonte: a arte propria da celula infectada
             if (agents[i].species == SPECIES_CELL)
