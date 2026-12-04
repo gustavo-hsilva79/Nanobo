@@ -180,6 +180,34 @@ A tabela de marcos — data, tipo e objetivo de cada um — fica em **[milestone
 ### Fora dos marcos
 - #186 Resolução 640x360, escala inteira e câmera de mundo maior `[G]` *(fechada em 22/10; está no M5)*
 
+## Consistência entre documentação e backlog (03/12/2026, #152)
+
+O status vem do GitHub. Em 03/12, à noite, estavam abertas:
+- **M5:** #37, #38, #39, #41, #127 a #133, #136 a #143 e #151 a #153;
+- **M6:** #162 a #170 e #247 a #250.
+
+As listas de milestone abaixo são retratos antigos (05/11 e 28/11) e não valem como status.
+
+**Nomes e regras alinhados nesta data (docs e jogo):**
+- O CONTINUAR? virou TENTE NOVAMENTE? em `fluxo-estados.md`, `gdd.md`, `escopo.md`, `decisoes.md` e no "Como jogar" (HW-04f).
+- A Reserva e o prazo de 6 s da 2ª dose saíram:
+  - nos resumos do 3.0 em `gdd.md` e `decisoes.md`;
+  - no `glossario.md`;
+  - numa nota no `ensino-e-aprendizagem.md`;
+  - no "Como jogar" (HW-03e).
+- O ID UI2-14, que estava duplicado no `textos-do-jogo.md`, virou UI2-14 e UI2-15.
+
+**Divergências registradas, sem mudar a fonte:**
+
+| Onde | O que diverge do build | Encaminhamento |
+|---|---|---|
+| #130 (escopo da issue) | cita a Reserva e o CONTINUAR? com pontuação reduzida; os dois saíram em 03/12 | a regressão do 3.0 testa o tente novamente sem penalidade |
+| #131 (escopo da issue) | cita −5 por resistência; a resistência por dose incompleta saiu (`RESISTANCE_PENALTY` removida) | a regressão confere a pontuação do build |
+| #128 | cita continues | idem #130 |
+| `ensino-e-aprendizagem.md`, OA4 | a regra descrita (Reserva, 6 s) não existe mais; a resistência ficou no MDR e no plasmídeo | pendência da dupla (`decisoes.md` §"Estado na entrega") |
+| decisões sem issue | medir o chute por órgão; rede de segurança da sala travada; confirmar `INVULNERABILITY_FIRST_ORGAN` e `DIVISION_FIRST_ORGAN`; achados médios da design review de 03/12 | listadas em `decisoes.md` §"Estado na entrega"; abrir issues é decisão da dupla |
+| docs do 2.0 e do MVP | falam em Fase 1/2/3, Diário e Desafio do Dia | marcados como visão anterior no topo de cada doc; o 3.0 fala em caso, órgão e Fichário |
+
 ### M5 — Polimento, Estabilização e Release Candidate
 
 > **Retrato de 05/11/2026:** 85 abertas. A lista abaixo é a de 18/10 com as correções desta data; as issues novas estão em #206–#212.
