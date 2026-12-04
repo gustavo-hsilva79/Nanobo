@@ -916,7 +916,7 @@ Cena própria, aberta pelo botão COMO JOGAR (MN-01) do menu e da pausa; volta p
 | HW-03b | página 3, linha 2 | `[roda do mouse]: passa por todas as armas.` | 44 | redesenho de 28/11; 02/12: a roda percorre as armas e os itens |
 | HW-03c | página 3, linha 3 | `O item do órgão vem na sala 2 e vale até o fim do caso.` | 54 | 3.0, 30/11 |
 | HW-03d | página 3, linha 4 | `Bisturi corta coágulo; Perfuração vence a quitina do fungo.` | 59 | 3.0, 30/11 |
-| HW-03e | página 3, linha 5 | `Cada bactéria pede 2 doses, a segunda em até 6 segundos.` | 56 | redesenho de 28/11 |
+| HW-03e | página 3, linha 5 | `Cada bactéria pede 2 doses da arma certa.` | 41 | redesenho de 28/11; 03/12: sai o prazo de 6 s com a resistência por dose incompleta |
 | HW-03f | página 3, linha 6 | `Regra do jogo: as armas se inspiram em remédios reais.` | 54 | redesenho de 28/11 |
 | HW-04 | página 4, título | `Salas e puzzles` | 15 | 3.0, 30/11 |
 | HW-04a | página 4, linha 1 | `Cada sala ocupa uma tela; a porta abre quando a ameaça cai.` | 56 | 3.0, 30/11 |
@@ -924,7 +924,7 @@ Cena própria, aberta pelo botão COMO JOGAR (MN-01) do menu e da pausa; volta p
 | HW-04c | página 4, linha 3 | `A sala de puzzle só abre a passagem depois de resolvida.` | 53 | 3.0, 30/11 |
 | HW-04d | página 4, linha 4 | `O item do órgão fica no pedestal da sala 2.` | 41 | 3.0, 30/11 |
 | HW-04e | página 4, linha 5 | `A pausa mostra o minimapa do órgão e as salas visitadas.` | 54 | 3.0, 30/11 |
-| HW-04f | página 4, linha 6 | `Perdeu? O CONTINUAR? recomeça o órgão atual.` | 45 | 3.0, 30/11 |
+| HW-04f | página 4, linha 6 | `Perdeu? Tente novamente: recomeça o órgão atual.` | 48 | 3.0, 30/11; 03/12: o CONTINUAR? virou TENTE NOVAMENTE? |
 | HW-05 | página 5, título | `Chefes` | 6 | 3.0, 30/11 |
 | HW-05a | página 5, linha 1 | `O chefe avisa antes de atacar: veja o clarão e saia.` | 50 | 3.0, 30/11 |
 | HW-05b | página 5, linha 2 | `Leia o chefe: sem a primeira camada, o dano cai pela metade.` | 61 | 3.0, 30/11 |
@@ -1259,7 +1259,7 @@ Registro das telas de casos, opções, fichário, continuar e dos textos que pas
 | UI2-12 | vitória e game over dos casos | `O %s recebeu alta e vai para casa.` · `[enter] volta ao menu` · `Os vitais do paciente caíram demais: a equipe retirou o Nanobô.` · `O paciente segue no tratamento convencional do hospital.` · `[enter] também escolhe o caso` | 34 / 20 / 62 / 55 / 29 | 3.0, 30/11; `draw_victory` e `draw_game_over` |
 | UI2-13 | botões das telas novas | `JOGAR` · `FICHÁRIO` · `OPÇÕES` · `SAIR` · `VOLTAR AO MENU` · `ESCOLHER CASO` · `VOLTAR` · `RECUSAR` | 5 / 8 / 6 / 4 / 14 / 13 / 6 / 7 | 3.0, 30/11; `screen_buttons` |
 | UI2-14 | tela de tentar de novo, botão | `TENTE NOVAMENTE` | 15 | 03/12: troca o CONTINUAR quando o Nanobô cai sem completar o órgão |
-| UI2-14 | arquivos de opções, progresso e fichário | `NANOBO-OPCOES 1` · `musica` · `efeitos` · `tela_cheia` · `tremor_reduzido` · `texto` · `NANOBO-PROGRESSO 1` · `anotacao_%d` | 15 / 6 / 7 / 10 / 15 / 5 / 18 / 12 | 3.0, 30/11; formato dos arquivos, não desenhado |
+| UI2-15 | arquivos de opções, progresso e fichário | `NANOBO-OPCOES 1` · `musica` · `efeitos` · `tela_cheia` · `tremor_reduzido` · `texto` · `NANOBO-PROGRESSO 1` · `anotacao_%d` | 15 / 6 / 7 / 10 / 15 / 5 / 18 / 12 | 3.0, 30/11; formato dos arquivos, não desenhado |
 
 ## 6. Puzzles da Task 9 (F7a, 30/11/2026)
 

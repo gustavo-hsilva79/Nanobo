@@ -2460,7 +2460,7 @@ void draw_howto()
             "[roda do mouse]: passa por todas as armas.",
             "O item do órgão vem na sala 2 e vale até o fim do caso.",
             "Bisturi corta coágulo; Perfuração vence a quitina do fungo.",
-            "Cada bactéria pede 2 doses, a segunda em até 6 segundos.",
+            "Cada bactéria pede 2 doses da arma certa.",
             "Regra do jogo: as armas se inspiram em remédios reais."
         },
         {
@@ -2469,7 +2469,7 @@ void draw_howto()
             "A sala de puzzle só abre a passagem depois de resolvida.",
             "O item do órgão fica no pedestal da sala 2.",
             "A pausa mostra o minimapa do órgão e as salas visitadas.",
-            "Perdeu? O CONTINUAR? recomeça o órgão atual."
+            "Perdeu? Tente novamente: recomeça o órgão atual."
         },
         {
             "O chefe avisa antes de atacar: veja o clarão e saia.",
