@@ -230,7 +230,7 @@ void draw_far_card(int target, float card_y)
     draw_panel(16.0f, card_y, (float)SCREEN_W - 32.0f, (float)FAR_CARD_H, UI_PANEL, UI_FRAME);
     draw_scan_portrait(target, 28.0f, card_y + 8.0f);
     ui_text(UI_AMBER, (float)CARD_TEXT_X,
-        card_y + ((float)FAR_CARD_H - (float)ui_line_height()) / 2.0f, 0, SCAN_FAR_TEXT);
+        card_y + ((float)FAR_CARD_H - (float)ui_line_height()) / 2.0f, 0, scan_far_text);
 }
 
 // um marcador de camada: quadrado 6x6 e o rotulo; devolve o x depois dele

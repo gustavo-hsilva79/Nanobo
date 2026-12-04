@@ -18,7 +18,7 @@ _Static_assert(__STDC_VERSION__ >= 201112L, "compilar com /std:c11 (ver Nanobo.v
 // tolerancia do scan por clique: distancia do cursor ao centro do agente (#198)
 #define CURSOR_SCAN_TOLERANCE 24.0f
 // aviso e ficha curta do agente fora do alcance do scanner (review 03/12)
-#define SCAN_FAR_TEXT "longe demais: chegue perto para ler"
+extern const char scan_far_text[];
 
 // faixa do mundo: o pedaco do mundo que a camera mostra, em pixels do mundo;
 // nao depende da resolucao da tela, que mora em src/ui/layout.h (27/11).

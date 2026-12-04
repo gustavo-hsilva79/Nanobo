@@ -2890,6 +2890,9 @@ int pick_target_at(float x, float y)
     return target;
 }
 
+// texto do alvo fora de alcance: o aviso do clique e a ficha curta (review 03/12)
+const char scan_far_text[] = "longe demais: chegue perto para ler";
+
 // agente sob o cursor mas fora do alcance do scanner, -1 quando nao ha ou
 // quando um agente ao alcance esta sob o cursor; consulta pura, sem mexer na
 // mira do merozoito: a ficha curta pergunta isso a cada quadro (review 03/12)
@@ -2952,10 +2955,10 @@ void scan_at(float x, float y)
         // clicou num agente longe: o scanner avisa em vez de ficar mudo; o
         // aviso espera a mensagem da vez e nao se repete na fila (review 03/12)
         if (scan_far_target_at(x, y) != -1
-            && (feedback == NULL || strcmp(feedback, SCAN_FAR_TEXT) != 0)
-            && (feedback_next == NULL || strcmp(feedback_next, SCAN_FAR_TEXT) != 0))
+            && (feedback == NULL || strcmp(feedback, scan_far_text) != 0)
+            && (feedback_next == NULL || strcmp(feedback_next, scan_far_text) != 0))
         {
-            show_feedback(SCAN_FAR_TEXT);
+            show_feedback(scan_far_text);
         }
 
         return;

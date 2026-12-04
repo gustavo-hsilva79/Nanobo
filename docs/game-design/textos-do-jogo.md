@@ -1587,7 +1587,7 @@ A primeira entrada na sala 4 do intestino do Léo abre a conversa `sala_plasmide
 
 ## Scanner fora de alcance (03/12)
 
-Achado da design review de 03/12: mirar ou clicar num agente além de `SCAN_RANGE` (130) não dava retorno nenhum. O texto é um só (`SCAN_FAR_TEXT` em `gameplay.h`), usado nos dois lugares.
+Achado da design review de 03/12: mirar ou clicar num agente além de `SCAN_RANGE` (130) não dava retorno nenhum. O texto é um só (`scan_far_text` em `gameplay.c`), usado nos dois lugares.
 
 | ID | Local | Texto | Caracteres | Origem |
 |---|---|---|---|---|
