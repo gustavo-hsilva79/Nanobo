@@ -18,7 +18,7 @@ O ciclo central do jogo é:
 
 > **Status:** em desenvolvimento — a versão 3.0 está no branch `feat/nanobo3`.
 >
-> **Nanobô 3.0 (30/11/2026):** a partida virou um **caso** (um paciente) do começo ao fim. São **quatro casos**: Léo (16 anos, quatro órgãos), malária, Chagas e tuberculose. Cada órgão é uma dungeon de **salas de texto** de 40×20 tiles — cinco salas mais o chefe no Léo, seis mais o chefe nos demais casos —, com portas que travam até a ameaça ser contida, um puzzle por órgão e um desvio opcional de recompensa. O menu leva a **CASOS**, e o progresso fica em `nanobo_progresso.txt`; o caso 4 só abre depois de vencer os três primeiros uma vez. Cada caso tem **Top 10 próprio** (`nanobo_ranking_<caso>.txt`) e **três continues** por partida. A pontuação ganhou **combo** (até ×4), bônus de sala e de chefe, e cada órgão recebe uma **nota S/A/B/C**. O antigo DIÁRIO virou **FICHÁRIO**, com abas de agentes, armas e conversas. A fonte de bitmap própria traz acentos e maiúsculas acentuadas.
+> **Nanobô 3.0 (30/11/2026):** a partida virou um **caso** (um paciente) do começo ao fim. São **quatro casos**: Léo (16 anos, quatro órgãos), malária, Chagas e tuberculose. Cada órgão é uma dungeon de **salas de texto** de 40×20 tiles — cinco salas mais o chefe no Léo, seis mais o chefe nos demais casos —, com portas que travam até a ameaça ser contida, um puzzle por órgão e um desvio opcional de recompensa. O menu leva a **CASOS**, e o progresso fica em `nanobo_progresso.txt`; o caso 4 só abre depois de vencer os três primeiros uma vez. Cada caso tem **Top 10 próprio** (`nanobo_ranking_<caso>.txt`) e o **tente novamente** sem limite. A pontuação ganhou **combo** (até ×4), bônus de sala e de chefe, e cada órgão recebe uma **nota S/A/B/C**. O antigo DIÁRIO virou **FICHÁRIO**, com abas de agentes, armas e conversas. A fonte de bitmap própria traz acentos e maiúsculas acentuadas.
 >
 > O histórico das versões anteriores (M3, M3.5, M4, M5 parcial e a branch `feat/evolucao-relatorio`) está nos documentos de planejamento; o estado corrente do produto é este README.
 
@@ -27,10 +27,11 @@ O ciclo central do jogo é:
 - **Exploração** de uma dungeon microscópica: cada sala ocupa uma tela de 640×320 unidades do mundo (40×20 tiles de 16 px), desenhada em 2× no canvas de 1280×720.
 - **Scanner instantâneo**, em duas camadas: a primeira mostra a forma (e o nome, nos agentes já conhecidos) e a segunda revela grupo, estrutura e a anotação. O alvo é o agente sob o cursor, dentro do alcance.
 - **Identificação única** dos agentes: cada um só rende a anotação do fichário uma vez.
-- **Combate** com arma por caso, projétil, resistência, defesa com recarga, vida em duas barras e invulnerabilidade curta depois do dano.
-- **Regras de tratamento**: duas doses em até 6 s; a dose incompleta gera **resistência** e custa pontos. A arma errada trava o disparo por 2 s.
+- **Combate** com arma por caso, escolhida pelas teclas ou pela **roda de armas** (`Tab`), projétil, defesa com recarga, vida em duas barras e invulnerabilidade curta depois do dano.
+- **Regras de tratamento**: a bactéria pede duas doses da arma certa, e a arma errada trava o disparo por 2 s. A resistência aparece no bacilo **multirresistente** da tuberculose (seis doses do Tratamento combinado) e no **plasmídeo** do intestino.
 - **Salas que travam**: uma sala de combate fecha as portas ao entrar e abre quando a ameaça é contida. Entrada, item, posto e recompensa nunca travam.
-- **Itens e ferramentas**: a Reserva (2 cargas por órgão), o Pulso magnético, o Reparo e o Soro, mais o **item do órgão**, que fica com o jogador até o fim do caso.
+- **Itens e ferramentas**: a sala de combate contida pode soltar um item. Pode sair Reparo, Soro, Pulso magnético, Sonda (lê a 1ª camada de tudo na sala) ou Barreira de muco (3 s sem dano). O item vai para o **inventário** (`I`): `F` usa e `Q` troca. Há ainda o **item do órgão**, que fica com o jogador até o fim do caso.
+- **Células do paciente** fogem do perigo, e o Nanobô as atravessa. Acertar uma célula custa vitais.
 - **Chefes** com fases, barra própria e regras que reutilizam o que o jogador aprendeu no órgão.
 
 ## Os quatro casos
@@ -48,7 +49,7 @@ Os casos 1 a 3 ficam abertos desde o início. O caso 4 abre quando os três prim
 
 | Órgão | Armas | Item do órgão |
 | --- | --- | --- |
-| Léo — sangue → coração | Ruptura, Dissolução e Reserva (2 cargas) | **Bisturi**: corta coágulo e fibrina e tira a armadura do chefe |
+| Léo — sangue → coração | Ruptura e Dissolução | **Bisturi**: corta coágulo e fibrina e tira a armadura do chefe |
 | Léo — vias aéreas | Neutralização (anticorpos) | **Ataque T**: lise da célula infectada |
 | Léo — pulmão | Ruptura (não age em fungo — é a lição) | **Perfuração** (antifúngico) |
 | Léo — intestino | Ruptura (mata o *C. difficile* e também a microbiota que acertar) | **Espectro estreito**: o tiro atravessa os aliados |
@@ -62,14 +63,13 @@ As armas são **regra do jogo, inspiradas em tratamentos reais**; a classificaç
 
 - Cada sala é um arquivo de texto em `assets/salas/<caso>/`, com cabeçalho e uma grade de 20 linhas por 40 colunas. A geometria, a colisão e as âncoras de encontro saem da grade.
 - Os encontros são sorteados por sala a partir dos modelos do caso; uma sala que trava nunca exige uma arma que o jogador ainda não tem.
-- **Puzzles** (um por órgão) usam o item recém-obtido: coloração de Gram, células escondidas, corrida da hifa, ponte de plasmídeo, ciclo sincronizado, interceptação e coloração de Ziehl-Neelsen.
+- **Puzzles** (um por órgão) usam o item recém-obtido: antibiograma (colher amostras, corar e ler o halo), células escondidas, corrida da hifa, ponte de plasmídeo, ciclo sincronizado, interceptação e coloração de Ziehl-Neelsen.
 - No caso do Léo, depois do primeiro órgão o jogador escolhe a **rota** (vias aéreas ou pulmão); o órgão deixado por último fica mais difícil.
-- A partida é **arcade**: ao zerar a integridade ou os vitais, aparece **CONTINUAR? 9…0**. São três continues por caso; continuar recomeça o órgão atual com a **pontuação pela metade** e os vitais com piso de 60. Recusar, ou chegar a zero, leva ao Game Over do caso.
+- A partida é **arcade**: ao zerar a integridade ou os vitais, aparece **TENTE NOVAMENTE? 9…0**. Não há limite de tentativas: tentar de novo recomeça o órgão atual com os pontos e os vitais do início dele. Recusar, ou chegar a zero, leva ao Game Over do caso. Os vitais do paciente vão até 160, com piso de 60 entre órgãos.
 
 ### Pontuação e recordes
 
 - **+10 por ameaça** inicial neutralizada; filhas de divisão, brotos e esporos valem 0.
-- **−5 por resistência** gerada; o placar nunca fica negativo.
 - **Bônus de vitais** no fim do órgão (vitais × 0,5), **bônus de sala** (conter dentro do tempo-alvo e sem dano) e **bônus de chefe**.
 - **Combo** de decisões certas seguidas, até ×4; um erro zera.
 - **Nota do órgão** (S/A/B/C), carimbada nos Resultados, calculada sobre pontos, tempo, vitais e erros.
@@ -87,9 +87,12 @@ As armas são **regra do jogo, inspiradas em tratamentos reais**; a classificaç
 | botão direito sobre o agente | escanear: revela a próxima camada do alvo (instantâneo) |
 | `1` / `2` / `3` | escolher a ferramenta da posição na fase |
 | `4` | escolher o item do órgão, quando o caso já o carrega |
+| `Tab` | abrir a roda de armas (mostra como cada arma age); `Tab` ou clique confirma, `ESC` cancela |
 | `X` | defesa: 2 s de imunidade e 3 s de recarga |
-| `Q` | soltar o Pulso magnético (destrói tiros inimigos e empurra os agentes) |
-| `E` | abrir a estação de coloração quando o Nanobô está sobre o tile `S` |
+| `F` | usar o item selecionado (o Pulso magnético destrói tiros inimigos e empurra os agentes) |
+| `Q` | trocar o item selecionado |
+| `I` | abrir o inventário (pausa a fase) |
+| `E` | interagir de perto: estação de coloração, item no pedestal, kit e exame do G6PD, dispositivos |
 | `1` a `4` na estação | escolher o reagente; o `3` segura o álcool |
 | `ENTER` | confirmar o botão em foco |
 | `ESPAÇO` | avançar a abertura, o diálogo e a anotação; no "como jogar", adiantar |
@@ -102,7 +105,7 @@ As armas são **regra do jogo, inspiradas em tratamentos reais**; a classificaç
 
 > O mouse controla mira, ataque e scanner; o teclado fica com movimento, defesa, ferramentas, pausa e navegação. `ESPAÇO` e `J` não são mais ataque e scanner.
 
-> `F`, `G`, `H`, `J`, `K`, `L`, `B` e `U` são teclas de QA e existem apenas no build Debug (concluir o órgão, forçar o CONTINUAR?/Game Over, identificar tudo, uma camada a mais em todos, criar biofilme e nuvem, encurtar o lisogênico, pular para o chefe e liberar os casos). O Release não permite saltar estados.
+> `F9`, `G`, `H`, `J`, `K`, `L`, `B`, `N` e `U` são teclas de QA e existem apenas no build Debug (concluir o órgão, forçar o TENTE NOVAMENTE?/Game Over, identificar tudo e concluir, uma camada a mais em todos, criar biofilme e nuvem, encurtar o lisogênico, pular para o chefe, conter a sala atual e liberar os casos). O Release não permite saltar estados.
 
 ## Requisitos da disciplina
 
@@ -118,7 +121,7 @@ Os requisitos finais registrados no planejamento do projeto são:
 - Uso máximo de 100 MB de RAM.
 - Instalador para Windows.
 
-Animação por spritesheet, música e efeitos sonoros entraram em 11/11/2026 (#30–#32). O limite de RAM é medido no Release e o roteiro datado está em [Medição de memória](docs/planejamento/qa-memoria.md). O instalador é montado por `instalador/montar_distribuicao.ps1` e empacotado pelo projeto `instalador/Nanobo.Instalador.vdproj`.
+Animação por spritesheet, música e efeitos sonoros entraram em 11/11/2026 (#30–#32). O limite de RAM é medido no Release: em 03/12/2026, o pico foi de **81,12 MB** na carga e o jogo ficou em cerca de **72 MB** na fase. O roteiro datado está em [Medição de memória](docs/planejamento/qa-memoria.md), e a tabela com a evidência de cada requisito está na [regressão final](docs/planejamento/qa-regressao-final.md). O instalador é montado por `instalador/montar_distribuicao.ps1` e empacotado pelo projeto `instalador/Nanobo.Instalador.vdproj`.
 
 ## Tecnologias
 
@@ -128,6 +131,15 @@ Animação por spritesheet, música e efeitos sonoros entraram em 11/11/2026 (#3
 | **Allegro 5** | Biblioteca para desenvolvimento do jogo 2D |
 | **Visual Studio 2022** | Ambiente de desenvolvimento (toolset v143) |
 | **Git / GitHub** | Versionamento e colaboração |
+
+## Instalação
+
+O instalador é o `Nanobo-1.0.0.msi`, anexado à [release 1.0.0](https://github.com/gustavo-hsilva79/Nanobo/releases/tag/v1.0.0) e gerado em `dist\` por `instalador/gerar_instalador.ps1`.
+
+- A instalação é **por usuário** e não pede administrador. A pasta padrão é `%LOCALAPPDATA%\Programs\Nanobo`.
+- O instalador cria atalhos "Nanobô" no menu Iniciar e na Área de Trabalho.
+- Para desinstalar, use a entrada "Nanobô 1.0.0" em *Aplicativos instalados*. Os arquivos que o jogo grava (recordes, fichário, opções e progresso) ficam na pasta e preservam os dados numa reinstalação.
+- Para gerar o instalador, é preciso a extensão **Microsoft Visual Studio Installer Projects 2022**. O passo a passo e a verificação estão em [Release e distribuição](docs/planejamento/release.md).
 
 ## Como compilar e executar
 
@@ -153,6 +165,16 @@ Em outra máquina, localize o MSBuild com `vswhere -latest -requires Microsoft.C
 
 Os testes **não ficam no repositório**: vivem na pasta irmã `../Nanobo-testes/`, compartilhada entre as árvores de trabalho.
 
+O portão de tudo é um comando só, a partir da raiz do repositório. Ele compila os testes de módulo, o harness de regras e o registro de textos e roda as áreas em paralelo:
+
+```bash
+python -I ../Nanobo-testes/testar.py            # tudo; em 03/12/2026: 5584 passaram, 0 falharam
+python -I ../Nanobo-testes/testar.py salas      # bot do 3.0 nas salas com dívida de âncora
+python -I ../Nanobo-testes/testar.py bots 20    # leitor e chutador por órgão
+```
+
+Os comandos abaixo rodam as partes separadas:
+
 - **Testes de módulo (`t3`)** — compilam os módulos puros (sem Allegro) e uma área por vez:
 
   ```bash
@@ -176,7 +198,7 @@ Os testes **não ficam no repositório**: vivem na pasta irmã `../Nanobo-testes
   python -I ../Nanobo-testes/conferir_textos.py .
   ```
 
-  Saída esperada: `0/0`.
+  Saída esperada: `0 literais sem linha no registro, 0 linhas sem texto no codigo`.
 
 ## Estrutura do projeto
 
