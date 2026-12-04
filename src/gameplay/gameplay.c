@@ -2890,6 +2890,50 @@ int pick_target_at(float x, float y)
     return target;
 }
 
+// agente sob o cursor mas fora do alcance do scanner, -1 quando nao ha ou
+// quando um agente ao alcance esta sob o cursor; consulta pura, sem mexer na
+// mira do merozoito: a ficha curta pergunta isso a cada quadro (review 03/12)
+int scan_far_target_at(float x, float y)
+{
+    int target = -1;
+    int i;
+    float best = 0;
+
+    for (i = 0; i < agents_count; i++)
+    {
+        float dist_cursor;
+        float tolerance;
+
+        if (!agents[i].active || virus_inside(i) || agents[i].hidden_timer > 0.0f)
+        {
+            continue;
+        }
+
+        dist_cursor = squared_distance(agents[i].x, agents[i].y, x, y);
+        tolerance = fmaxf(CURSOR_SCAN_TOLERANCE, agent_radius(i) + 8.0f);
+
+        if (dist_cursor > tolerance * tolerance)
+        {
+            continue;
+        }
+
+        // um agente ao alcance sob o cursor ganha: a ficha normal cuida dele
+        if (squared_distance(agents[i].x, agents[i].y, player.x, player.y)
+            <= SCAN_RANGE * SCAN_RANGE)
+        {
+            return -1;
+        }
+
+        if (target == -1 || dist_cursor < best)
+        {
+            best = dist_cursor;
+            target = i;
+        }
+    }
+
+    return target;
+}
+
 // escaneia o agente sob o ponto do mundo, nao o mais perto do nanobo (#198)
 void scan_at(float x, float y)
 {
@@ -2905,6 +2949,15 @@ void scan_at(float x, float y)
 
     if (target == -1)
     {
+        // clicou num agente longe: o scanner avisa em vez de ficar mudo; o
+        // aviso espera a mensagem da vez e nao se repete na fila (review 03/12)
+        if (scan_far_target_at(x, y) != -1
+            && (feedback == NULL || strcmp(feedback, SCAN_FAR_TEXT) != 0)
+            && (feedback_next == NULL || strcmp(feedback_next, SCAN_FAR_TEXT) != 0))
+        {
+            show_feedback(SCAN_FAR_TEXT);
+        }
+
         return;
     }
 

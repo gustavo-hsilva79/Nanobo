@@ -126,6 +126,44 @@ int scan_card_target(bool* from_cursor)
     return target;
 }
 
+// alvo da ficha curta: o agente sob o cursor fora do alcance do scanner, so
+// na fase, sem a ficha normal e sem a roda aberta; -1 sem ele (review 03/12)
+int far_card_target(void)
+{
+    float lx = to_logical_x(mouse_x);
+    float ly = to_logical_y(mouse_y);
+    bool from_cursor;
+
+    if (game_get_scene() != GAME_SCENE_GAME || wheel_on_screen
+        || pending_card() != CARD_NONE)
+    {
+        return -1;
+    }
+
+    if (lx < 0.0f || lx >= (float)SCREEN_W || ly < 0.0f || ly >= (float)PLAY_H)
+    {
+        return -1;
+    }
+
+    if (scan_card_target(&from_cursor) != -1)
+    {
+        return -1;
+    }
+
+    return scan_far_target_at(lx / WORLD_SCALE + camera.x, ly / WORLD_SCALE + camera.y);
+}
+
+// a ficha curta fica no mesmo lado em que a ficha normal ficaria
+float far_card_y(int target)
+{
+    if (scan_card_y(target) < (float)PLAY_H / 2.0f)
+    {
+        return (float)CARD_MARGIN;
+    }
+
+    return (float)(PLAY_H - CARD_MARGIN - FAR_CARD_H);
+}
+
 // a ficha fica embaixo da faixa do mundo e sobe quando o alvo esta na metade
 // de baixo, para nunca cobrir o agente que ela descreve (#243)
 float scan_card_y(int target)
@@ -184,6 +222,15 @@ static void draw_scan_portrait(int target, float x, float y)
     al_draw_tinted_scaled_bitmap(bmp, tint, 0.0f, 0.0f,
         (float)al_get_bitmap_width(bmp), (float)al_get_bitmap_height(bmp),
         x, y, (float)CARD_PORTRAIT, (float)CARD_PORTRAIT, 0);
+}
+
+// ficha curta: o retrato do alvo e o aviso de que ele esta longe (review 03/12)
+void draw_far_card(int target, float card_y)
+{
+    draw_panel(16.0f, card_y, (float)SCREEN_W - 32.0f, (float)FAR_CARD_H, UI_PANEL, UI_FRAME);
+    draw_scan_portrait(target, 28.0f, card_y + 8.0f);
+    ui_text(UI_AMBER, (float)CARD_TEXT_X,
+        card_y + ((float)FAR_CARD_H - (float)ui_line_height()) / 2.0f, 0, SCAN_FAR_TEXT);
 }
 
 // um marcador de camada: quadrado 6x6 e o rotulo; devolve o x depois dele
@@ -936,6 +983,14 @@ void draw_hud()
     // alto (texto no pior caso nao cabe ao lado) ele espera a ficha fechar
     card_target = scan_card_target(&card_from_cursor);
     card_top = card_target != -1 && scan_card_y(card_target) < (float)PLAY_H / 2.0f;
+
+    // a ficha curta do alvo longe tambem ocupa o alto (review 03/12)
+    if (card_target == -1)
+    {
+        int far = far_card_target();
+
+        card_top = far != -1 && far_card_y(far) < (float)PLAY_H / 2.0f;
+    }
 
     if (!card_top)
     {

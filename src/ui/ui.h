@@ -96,6 +96,9 @@ void draw_stat(float x, float y, float right, const char* label, const char* val
 int scan_card_target(bool* from_cursor);
 float scan_card_y(int target);
 void draw_scan_card(int target, bool from_cursor, float card_y);
+int far_card_target(void);
+float far_card_y(int target);
+void draw_far_card(int target, float card_y);
 void draw_hud();
 bool station_overlay_click(int button, float lx, float ly);
 void station_overlay_release(void);

@@ -205,6 +205,8 @@ _Static_assert(MINIMAP_W == 184 && MINIMAP_H == 80, "minimapa fora da medida");
 #define CARD_ROW_H 28
 #define CARD_H (3 * CARD_ROW_H + 16)
 #define CARD_MARGIN 16
+// ficha curta do alvo fora do alcance: so o retrato e uma linha (review 03/12)
+#define FAR_CARD_H (CARD_PORTRAIT + 16)
 
 // retratos dos pacientes e da doutora: arte de 64x64, 2x na conversa e no
 // cartao de CASOS e 1,5x no recanto da ficha da abertura (#F2c)

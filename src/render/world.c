@@ -212,9 +212,10 @@ ALLEGRO_COLOR laser_color(Laser laser)
 
 // com a ficha do scanner no alto o minimapa sai de cena; sem ela, a placa
 // larga do objetivo desce para nao cobrir o minimapa do canto (raia ui1)
-static float notice_y_below_minimap(float y, int card_target, float card_y, int box_w)
+static float notice_y_below_minimap(float y, float top_card_bottom, int box_w)
 {
-    if (card_target != -1 && card_y < (float)PLAY_H / 2.0f)
+    // ficha no alto: o minimapa espera ela fechar e nao ha o que desviar
+    if (top_card_bottom > 0.0f)
     {
         return y;
     }
@@ -234,8 +235,10 @@ static float notice_y_below_minimap(float y, int card_target, float card_y, int 
 }
 
 // aviso de objetivo (OB-01..OB-04): placa no topo do mundo, esmaece no ultimo
-// 0,5 s; com a ficha do scanner em cima, desce para logo abaixo dela
-static void draw_objective_notice(int card_target, float card_y)
+// 0,5 s; com a ficha do scanner em cima, desce para logo abaixo dela.
+// top_card_bottom: borda de baixo da ficha (normal ou curta) que esta no alto,
+// -1 sem ficha no alto
+static void draw_objective_notice(float top_card_bottom)
 {
     static const char* phase_goals[] = {
         "Objetivo: elimine as bactérias e derrote o {chefe}",
@@ -299,9 +302,9 @@ static void draw_objective_notice(int card_target, float card_y)
         alpha = left / NOTICE_FADE_TIME;
     }
 
-    if (card_target != -1 && card_y < (float)PLAY_H / 2.0f)
+    if (top_card_bottom > 0.0f)
     {
-        box_y = card_y + (float)CARD_H + 16.0f;
+        box_y = top_card_bottom + 16.0f;
     }
 
     text_w = marked_text_width(text);
@@ -319,7 +322,7 @@ static void draw_objective_notice(int card_target, float card_y)
             seal_label(0), seal_label(1), seal_label(2));
         seals_w = marked_text_width(seals);
         box_w = text_w > seals_w ? text_w : seals_w;
-        box_y = notice_y_below_minimap(box_y, card_target, card_y, box_w);
+        box_y = notice_y_below_minimap(box_y, top_card_bottom, box_w);
         box_x = floorf(((float)SCREEN_W - (float)box_w) / 2.0f);
 
         draw_panel(box_x - UI_PAD, box_y, (float)box_w + 2.0f * UI_PAD, (float)NOTICE_H + line_step,
@@ -332,7 +335,7 @@ static void draw_objective_notice(int card_target, float card_y)
     }
 
     box_x = floorf(((float)SCREEN_W - (float)text_w) / 2.0f);
-    box_y = notice_y_below_minimap(box_y, card_target, card_y, text_w + 2 * UI_PAD);
+    box_y = notice_y_below_minimap(box_y, top_card_bottom, text_w + 2 * UI_PAD);
 
     draw_panel(box_x - UI_PAD, box_y, (float)text_w + 2.0f * UI_PAD, (float)NOTICE_H,
         faded_color(UI_INK, alpha), faded_color(UI_AMBER, alpha));
@@ -650,6 +653,9 @@ void draw_game()
     int card_target;
     bool card_from_cursor;
     float card_y;
+    int far_target;
+    float far_y;
+    float top_card_bottom = -1.0f;
 
     // o mundo para na faixa jogavel: sprite nenhum entra no painel
     al_set_clipping_rectangle(0, 0, SCREEN_W, PLAY_H);
@@ -1261,6 +1267,19 @@ void draw_game()
     card_target = scan_card_target(&card_from_cursor);
     card_y = card_target != -1 ? scan_card_y(card_target) : -1.0f;
 
+    // sem ficha, o alvo sob o cursor fora do alcance ganha a ficha curta
+    far_target = far_card_target();
+    far_y = far_target != -1 ? far_card_y(far_target) : -1.0f;
+
+    if (card_target != -1 && card_y < (float)PLAY_H / 2.0f)
+    {
+        top_card_bottom = card_y + (float)CARD_H;
+    }
+    else if (far_target != -1 && far_y < (float)PLAY_H / 2.0f)
+    {
+        top_card_bottom = far_y + (float)FAR_CARD_H;
+    }
+
     // feedback educacional curto da ultima decisao (#178), com placa de fundo;
     // so na fase: a pausa e as telas de fim nao herdam a placa (QA de 01/12)
     message = game_get_scene() == GAME_SCENE_GAME ? feedback_text() : NULL;
@@ -1281,18 +1300,26 @@ void draw_game()
         {
             box_y = card_y - 44.0f;
         }
+        else if (far_target != -1 && far_y > (float)PLAY_H / 2.0f)
+        {
+            box_y = far_y - 44.0f;
+        }
 
         draw_panel(box_x - UI_PAD, box_y - 8.0f, (float)text_w + 2.0f * UI_PAD, 32.0f, UI_INK, UI_FRAME);
         draw_marked_text(box_x, box_y, UI_WARM, message);
     }
 
     // o aviso de objetivo fica no topo; o feedback continua embaixo (#246)
-    draw_objective_notice(card_target, card_y);
+    draw_objective_notice(top_card_bottom);
 
     // a ficha fica dentro do recorte do mundo: nada dela vaza para o HUD
     if (card_target != -1)
     {
         draw_scan_card(card_target, card_from_cursor, card_y);
+    }
+    else if (far_target != -1)
+    {
+        draw_far_card(far_target, far_y);
     }
 
     // mira livre: o cursor do sistema some na fase e vira esta marca (#198);

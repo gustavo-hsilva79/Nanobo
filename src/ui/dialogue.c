@@ -590,6 +590,7 @@ void draw_barks(void)
     float alpha = 1.0f;
     bool from_cursor = false;
     int card_target;
+    int far_target;
     ALLEGRO_COLOR fill;
     ALLEGRO_COLOR border;
     ALLEGRO_COLOR color;
@@ -614,6 +615,7 @@ void draw_barks(void)
     // a fala desce para nao cobrir a ficha do scanner nem o aviso de objetivo,
     // que ocupam o alto da faixa do mundo
     card_target = scan_card_target(&from_cursor);
+    far_target = far_card_target();
 
     if (boss_active())
     {
@@ -626,12 +628,20 @@ void draw_barks(void)
         {
             y = scan_card_y(card_target) - 84.0f;
         }
+        else if (far_target != -1)
+        {
+            y = far_card_y(far_target) - 84.0f;
+        }
     }
     else
     {
         if (card_target != -1 && scan_card_y(card_target) < (float)PLAY_H / 2.0f)
         {
             y = scan_card_y(card_target) + (float)CARD_H + 16.0f;
+        }
+        else if (far_target != -1 && far_card_y(far_target) < (float)PLAY_H / 2.0f)
+        {
+            y = far_card_y(far_target) + (float)FAR_CARD_H + 16.0f;
         }
 
         if (objective_notice_left() > 0.0f)

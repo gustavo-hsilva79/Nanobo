@@ -1584,3 +1584,12 @@ A primeira entrada na sala 4 do intestino do Léo abre a conversa `sala_plasmide
 | PLA-11 | `Plasmídeo` · tier 2 | `Na conjugação, a doadora liga um pilus à vizinha e passa por ele uma cópia do plasmídeo.` | 88 | 03/12 |
 | PLA-12 | `Plasmídeo` · tier 3 | `A vizinha passa a resistir sem mutação própria. É assim que a resistência se espalha rápido entre bactérias.` | 108 | 03/12 |
 | PLA-13 | `Plasmídeo` · tier 4 | `No jogo, corte o pilus com o Bisturi ou elimine a doadora antes. Na vida real, antibiótico só com prescrição.` | 109 | 03/12 |
+
+## Scanner fora de alcance (03/12)
+
+Achado da design review de 03/12: mirar ou clicar num agente além de `SCAN_RANGE` (130) não dava retorno nenhum. O texto é um só (`SCAN_FAR_TEXT` em `gameplay.h`), usado nos dois lugares.
+
+| ID | Local | Texto | Caracteres | Origem |
+|---|---|---|---|---|
+| SC-21 | ficha curta do scanner (`draw_far_card`, `hud.c`): cursor sobre um agente fora do alcance, sem a ficha normal; retrato e uma linha em `UI_AMBER`, no lado em que a ficha normal ficaria | `longe demais: chegue perto para ler` | 35 | design review de 03/12; `far_card_target`, `scan_far_target_at` |
+| FB-57 | clique num agente fora do alcance (`scan_at`): não revela camada; espera a mensagem da vez (`show_feedback`) e não entra duas vezes na fila | `longe demais: chegue perto para ler` | 35 | design review de 03/12; mesmo texto da SC-21 |
