@@ -50,6 +50,7 @@ typedef struct
 extern ALLEGRO_FONT* font;
 extern ALLEGRO_BITMAP* nanobo;
 extern bool game_over_patient;
+extern bool wheel_on_screen;    // main.c: a roda de armas esta na tela neste quadro
 extern ALLEGRO_BITMAP* scanner_icon;
 extern ALLEGRO_BITMAP* rupture_icon;
 extern ALLEGRO_BITMAP* dissolution_icon;

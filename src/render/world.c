@@ -250,8 +250,9 @@ static void draw_objective_notice(int card_target, float card_y)
     float box_x;
     float box_y = 16.0f;
 
-    // com a caixa do diario aberta o aviso espera ela fechar
-    if (left <= 0.0f || pending_card() != CARD_NONE)
+    // com a caixa do diario aberta o aviso espera ela fechar; com a roda
+    // aberta tambem, para nao cobrir a fatia de cima (03/12)
+    if (left <= 0.0f || pending_card() != CARD_NONE || wheel_on_screen)
     {
         return;
     }

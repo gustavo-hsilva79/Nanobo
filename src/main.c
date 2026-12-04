@@ -1456,6 +1456,7 @@ void draw_perf_readout()
 #define WHEEL_HOLD_TIME 0.18
 
 static bool wheel_open = false;             // a roda esta escolhendo agora
+bool wheel_on_screen = false;               // lido pelo world.c (03/12)
 static bool wheel_down = false;             // Tab apertado (filtra a repeticao)
 static double wheel_down_at = 0.0;          // quando o Tab desceu
 static int wheel_highlight = 0;             // tecla 1 a 4 destacada; 0 sem nenhuma
@@ -1848,6 +1849,8 @@ void render()
     }
     else if (scene == GAME_SCENE_GAME)
     {
+        // o aviso de objetivo some enquanto a roda esta na tela (03/12)
+        wheel_on_screen = wheel_active();
         draw_game();
 
         // o aviso da tecla E fica sobre o mundo, abaixo do card e da caixa
