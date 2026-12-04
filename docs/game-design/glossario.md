@@ -65,7 +65,7 @@ _Evitar_: descoberta, conclusão
 ## Combate
 
 **Arma**:
-O recurso que o jogador escolhe conforme a pista do scanner. Cada fase tem as suas: na Fase 1, **Ruptura** (parede, Gram+), **Dissolução** (membrana externa, Gram−) e **Reserva** (bactéria resistente); na Fase 2, **Neutralização** (vírus livre) e **Ataque T** (célula infectada); na Fase 3, **Perfuração** (fungo) e **Ruptura**. A escolha é regra do jogo, inspirada em remédios e defesas reais, não recomendação de tratamento.
+O recurso que o jogador escolhe conforme a pista do scanner. Cada fase tem as suas: na Fase 1, **Ruptura** (parede, Gram+), **Dissolução** (membrana externa, Gram−) e, até 03/12, **Reserva** (bactéria resistente, removida do 3.0); na Fase 2, **Neutralização** (vírus livre) e **Ataque T** (célula infectada); na Fase 3, **Perfuração** (fungo) e **Ruptura**. A escolha é regra do jogo, inspirada em remédios e defesas reais, não recomendação de tratamento.
 _Evitar_: ferramenta, laser, raio, tiro, módulo A/B
 
 **Projétil**:

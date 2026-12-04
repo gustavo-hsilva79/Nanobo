@@ -29,7 +29,7 @@ Este documento define o fluxo geral da máquina de estados previsto em #7/#98. A
 - Cada caso tem Top 10 próprio, em `nanobo_ranking_leo.txt`, `nanobo_ranking_malaria.txt`, `nanobo_ranking_chagas.txt` e `nanobo_ranking_tb.txt`; o `nanobo_ranking.txt` antigo fica no disco e não é importado.
 - A pausa só pode ser solicitada durante `GAME`; retomar restaura `GAME` sem reiniciar o órgão. VOLTAR AO MENU abandona a partida.
 - A conclusão de um órgão leva a `RESULTS`, que mostra a nota em carimbo, o detalhamento dos pontos, "O que anotei", os selos e a conversa do hospital. Depois do 1º órgão do Léo, `RESULTS` passa antes pela `ROUTE`, onde o jogador escolhe a ordem dos órgãos 2 e 3; o intestino é sempre o 4º. Os outros casos têm um órgão só.
-- Quando a integridade do Nanobô ou os vitais do paciente zeram, `GAME` vai para `CONTINUE`, nunca direto para `GAME OVER`. A tela mostra CONTINUAR? 9…0, um número por segundo.
+- Quando a integridade do Nanobô ou os vitais do paciente zeram, `GAME` vai para `CONTINUE`, nunca direto para `GAME OVER`. A tela mostra TENTE NOVAMENTE? 9…0, um número por segundo (até 03/12, CONTINUAR?).
   - `ENTER` chama `use_continue()`: `restart_organ()` recomeça o órgão atual e a pontuação e os vitais voltam aos do começo do órgão, sem penalidade (TENTE NOVAMENTE, 03/12).
   - `ESC` ou o contador em zero levam a `GAME OVER`.
   - Desde 03/12 não há limite de tentativas: `continues_left()` e `CONTINUES_MAX` saíram do código.

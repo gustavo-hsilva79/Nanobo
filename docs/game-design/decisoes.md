@@ -12,11 +12,11 @@ Este arquivo registra decisões já tomadas pela dupla. Quando uma decisão impo
 - **Salas de texto** de 40×20 tiles substituem o mapa contínuo e a `dungeon.c` de geometria fixa. Só a sala atual é simulada; sai a divisão mais lenta em sala não visitada (`UNVISITED_DIVISION_FACTOR`).
 - **Trava por tipo de sala**: combate trava ao entrar com ameaça e abre quando contida; puzzle trava a saída; entrada, item, posto e recompensa nunca travam. Ameaça escondida com relógio conta para a trava; a dormente sem relógio não conta.
 - **Item do órgão** no pedestal da sala 2, e ele fica com o jogador até o fim do caso. Nenhuma sala que trava exige o que o jogador ainda não tem; toda arena de chefe tem o item garantido.
-- **Arcade**: até três continues por partida; continuar recomeça o órgão atual, corta a pontuação pela metade e devolve os vitais com piso de 60. Recusar ou zerar os continues leva ao Game Over do caso.
+- **Arcade**: até três continues por partida; continuar recomeça o órgão atual, corta a pontuação pela metade e devolve os vitais com piso de 60. Recusar ou zerar os continues leva ao Game Over do caso. *Trocado em 03/12 pelo tente novamente sem limite e sem penalidade: ver §"Ajustes da tarde de 03/12".*
 - **Pontuação**: +10 por ameaça inicial, −5 por resistência, bônus de vitais × 0,5, bônus de sala (tempo-alvo e sem dano), combo até ×4 e bônus de chefe. Cada órgão tem nota S/A/B/C.
 - **Top 10 por caso** em `nanobo_ranking_<caso>.txt`; o `nanobo_ranking.txt` antigo não é importado. Só a Vitória grava.
 - **Fichário** substitui o DIÁRIO: abas de agentes, armas e conversas, guardadas em `nanobo_diario.txt` v2. Opções em `nanobo_opcoes.txt` (música, efeitos, tela cheia, tremor e velocidade do texto).
-- **Sai**: Desafio do Dia, Protocolos opcionais, tempo de leitura do scanner (volta a ser instantâneo) e a divisão mais lenta em sala não visitada. **Fica**: scanner em duas camadas, duas barras, duas doses/6 s/resistência, trava de 2 s, orçamento de divisões, selos e o harness como portão de regras.
+- **Sai**: Desafio do Dia, Protocolos opcionais, tempo de leitura do scanner (volta a ser instantâneo) e a divisão mais lenta em sala não visitada. **Fica**: scanner em duas camadas, duas barras, duas doses/6 s/resistência, trava de 2 s, orçamento de divisões, selos e o harness como portão de regras. *Em 03/12 saíram a Reserva e a resistência por dose incompleta: a bactéria pede 2 acertos e só o MDR da TB resiste (§"Sem Reserva e sem resistência por tratamento incompleto").*
 - **Precisão biológica**: antibiótico não age em vírus, protozoário nem verme; a TB é BAAR e cora mal pelo Gram; o VSR não fica latente (o tempo dentro da célula é multiplicação antes da ruptura); Chagas se transmite pelas fezes do barbeiro; malária no Brasil é sobretudo *P. vivax*. Toda afirmação nova tem fonte em [`conteudo-biologico.md`](conteudo-biologico.md).
 
 ### Extras de 02/12: balanceamento e decisões da revisão (02–03/12/2026)
@@ -602,6 +602,8 @@ Decisão do dono, depois de uma sessão de perguntas sobre refatorar, otimizar e
 
 ## Pendências
 
+> Lista histórica, até 05/11. O estado na entrega está em §"Estado na entrega (03/12): vigente, pendente e futuro", no fim deste arquivo.
+
 - Configuração de camadas por agente/fase no MVP (o pulso com duração do scanner foi removido em 29/11).
 - Conteúdo biológico detalhado e validado de cada agente.
 - Relação final entre dados do scanner e escolha da arma — o pulso 2 nomeia o grupo; validar no playtest se isso deixa a decisão trivial.
@@ -755,3 +757,45 @@ Decisões do dono (03/12, noite), antes do congelamento da entrega.
   - `leo_pulmao_5`: 1 de 20 jogos do leitor sem ler um bolor a 3 tiles, com a sala aberta em volta. Limite do bot.
   - `malaria_5`: o encontro C põe um merozoíto na faixa de baixo à esquerda (coluna 1 das linhas 15 a 17, linha 18 e a fenda das colunas 8 e 9), onde o Nanobô não cabe. 1 de 20 jogos do leitor terminou com ele inalcançável. Fechar a faixa tira a trava, mas solta esse merozoíto no aberto: o leitor passou de 16 para 9 salas contidas em 20 (mortes de 3 para 11). **Decisão: o mapa fica como está** e a trava rara fica registrada como não bloqueadora; quem joga atira de cima pela fenda.
 - **Dívida técnica registrada, sem mexer antes da entrega:** a string "Coloração de Gram" repetida em 8 lugares, o tom do MDR definido em 3 arquivos e o ícone dos drops escolhido em 3 lugares.
+
+## Ajustes da tarde de 03/12: tente novamente, vitais, células, drops e antibiograma
+
+Decisões do dono no ajuste pós-teste de 03/12 que só estavam nos commits e no `textos-do-jogo.md`. A Reserva e a resistência por tratamento incompleto estão em §"Sem Reserva e sem resistência por tratamento incompleto (03/12)".
+
+- **Tente novamente no lugar do CONTINUAR** (4df0a79, 81b4b58): quando o Nanobô cai, a tela `TENTE NOVAMENTE` recomeça o órgão atual do começo, com os pontos e os vitais do início do órgão (sem cortar a pontuação pela metade) e sem limite de tentativas. Recusar leva ao Game Over do caso. Substitui os três continues da visão de 30/11.
+- **Vitais do paciente** (a9fb3d6, a7301b7): máximo 160 (`PATIENT_VITALS_MAX`; era 100, passou por 130). Junto, a multiplicação dos inimigos ficou mais lenta: divisão da bactéria a cada 15 s (`DIVISION_TIME`, era 12) e broto da levedura a cada 25 s (`YEAST_BUD_TIME`, era 20). Os limites de cor e de estado em fração do máximo estão em §"Vitais em fração do máximo".
+- **Células do paciente** (7df7ea8): fogem do perigo em todo órgão, o endotélio do sangue incluso, e o Nanobô as atravessa. Com ele por cima, a célula fica a 40% de opacidade. Só a colônia de bolor continua corpo fixo. O dono aprovou no jogo na noite de 03/12.
+- **Drops variados** (9173bf6, a968b2c): a sala de combate contida tem chance de soltar um item (15% mais 15% por sala sem drop, teto de 80%). O tipo é sorteado: Reparo 35%, Soro 25%, Pulso 20%, Sonda 10% e Barreira de muco 10%.
+  - Sonda: lê a 1ª camada de tudo na sala.
+  - Barreira de muco: 3 s sem dano.
+  - Os itens ficam no chão e vão para o inventário (F usa, Q troca).
+  - A sala de recompensa tem uma estrela no mapa.
+- **Antibiograma no lugar do puzzle de Gram** (06b23f4): na sala de puzzle do sangue, o jogador colhe 2 amostras (lê duas bactérias da sala até o fim), cora na estação e escolhe na placa o disco de halo grande. Halo pequeno quer dizer que o remédio não age naquela bactéria. Os textos são PZ-42 a PZ-48 e FB-48b.
+- **Design review de 03/12, achados altos:**
+  - feito (9f95231): o scanner avisa quando o alvo está longe, com ficha curta e aviso no clique;
+  - feito (722fa75): os protozoários lidos têm halo e são desenhados 1,5× maiores;
+  - decidido: o HUD continua mostrando o alvo da arma;
+  - para depois da entrega: medir o chute por órgão com os bots e a rede de segurança da sala travada (90 s sem abate e 1 ameaça só: a equipe a isola sem pontos).
+
+## Estado na entrega (03/12): vigente, pendente e futuro (#151)
+
+Esta seção separa o que vale no build entregue do que ainda depende da dupla ou de teste. **Vale o que está aqui e nas seções datadas de 29/11 em diante.** As seções do 2.0 e do MVP valem só onde não conflitarem.
+
+**Vigente no build entregue:**
+- a visão do 3.0 em §"Nanobô 3.0 (29–30/11/2026)", com as trocas de 03/12: sem Reserva nem resistência por dose incompleta (fica o MDR da TB), tente novamente sem limite e sem penalidade, vitais 160, células que fogem e são atravessadas, drops variados e o antibiograma;
+- os extras de 02/12: roda de armas, inventário, tecla E, G6PD no fígado da malária e balanceamento do primeiro órgão;
+- as decisões de 03/12: alcance do E, aviso do E de longe, âncoras fora dos bolsões, plasmídeo com 15 s, vitais em fração do máximo, scanner fora de alcance e halo dos protozoários.
+
+**Pendente, depende da dupla ou de teste:**
+- `INVULNERABILITY_FIRST_ORGAN` 1,5 e `DIVISION_FIRST_ORGAN` 1,25 estão no build, mas ainda esperam a confirmação do dono (§"Extras de 02/12").
+- **Custo do chute no 3.0:** a última calibração com bots (leitor 59%, chute 4%) é do 2.x. No 3.0 ainda não houve medição por órgão (`testar.py bots N`), e a punição só é decidida com os números.
+- **OA4 (resistência) depois da saída da Reserva:** a resistência agora aparece só no MDR da TB e no plasmídeo do intestino. A tabela do OA4 em `ensino-e-aprendizagem.md` ainda descreve a regra antiga, e a dupla precisa decidir se isso basta como ensino.
+- **Teste com pessoa externa** (#38, #136 a #138): não feito no 3.0.
+- **Instalação em máquina limpa** (#162 a #164): a dependência da `d3dx9_43.dll` e do runtime do VC não foi comprovada fora desta máquina.
+- **Áudio de ouvido** na regressão do 3.0: depende de uma pessoa.
+
+**Futuro ou condicional (fora da entrega):**
+- a rede de segurança da sala travada (regra aprovada, para depois da entrega);
+- os achados médios e baixos da design review de 03/12: roda com um setor só, anotação por cima das barras, ficha do chefe nos resultados, Game Over com o que foi anotado, paredes com tecido, ritmo dos órgãos;
+- a dívida técnica de §"Pontas soltas de 03/12, noite": a string "Coloração de Gram" em 8 lugares, o tom do MDR em 3 arquivos e o ícone dos drops em 3 lugares;
+- a trava rara de `malaria_5`, aceita como não bloqueadora.

@@ -6,6 +6,8 @@ Sincronização com a auditoria e com o escopo real do M4: 3 nov 2026
 
 > **Histórico:** o texto de 31/10 é a proposta inicial; a revisão de 02/11 acrescentou os objetivos, o fluxo, os requisitos e a verificação; **esta cópia de 03/11 é a fonte pedagógica do M4** e aplica as correções da auditoria de escopo (#150). O que a auditoria não decidiu está marcado como proposta ou pendência, nunca como regra.
 
+> **03/12/2026, build entregue (3.0).** A Reserva e a resistência por dose incompleta saíram do jogo (ver [`decisoes.md`](decisoes.md) §"Sem Reserva e sem resistência por tratamento incompleto (03/12)"). A linha do **OA4** abaixo e as menções à Reserva descrevem a regra anterior. No 3.0, a resistência aparece no bacilo MDR da TB (série de 6 doses do Tratamento combinado) e no plasmídeo do intestino (conversa `sala_plasmideo` e ficha `Plasmídeo`). Se isso basta para o OA4 é **pendência da dupla** (§"Estado na entrega (03/12)" em `decisoes.md`).
+
 ## Nanobô 2.0 — objetivos e como cada um é explicado (13/11/2026)
 
 > **Vigente.** Esta seção substitui os objetivos OA1–OA4 e o fluxo de ensino do M4 descritos mais abaixo, que ficam como histórico. A visão do jogo está no [`gdd.md`](gdd.md) (§"Nanobô 2.0"). O público continua sendo o ensino médio (Plano de Ensino, Aula 1: "tema de aprendizado do ensino médio"; mecânicas, não quiz).

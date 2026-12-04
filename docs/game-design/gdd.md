@@ -17,9 +17,9 @@ Os casos 1 a 3 abrem desde o início; o caso 4 abre quando os três primeiros fo
 
 **Dungeon de salas.** Cada órgão tem cinco salas mais o chefe no Léo e seis mais o chefe nos demais casos, mais um desvio opcional de recompensa. Cada sala ocupa uma tela de 640×320 unidades do mundo (40×20 tiles de 16 px) e é um arquivo de texto em `assets/salas/<caso>/`; a grade define a geometria, a colisão e as âncoras de encontro. Só a sala atual é simulada. Sala de combate trava ao entrar com ameaça e abre quando ela é contida; sala de puzzle trava a saída de avanço; entrada, item, posto e recompensa nunca travam.
 
-**Armas, itens e consequência.** Cada órgão tem as suas armas e o seu item, que fica com o jogador até o fim do caso (Ruptura/Dissolução/Reserva + Bisturi no sangue; Neutralização + Ataque T nas vias; Ruptura + Perfuração no pulmão; Ruptura + Espectro estreito no intestino; Esquizonticida + Cura radical na malária; Tripanocida + Ataque T no Chagas; Ruptura/Dissolução + Ziehl-Neelsen e Tratamento combinado na tuberculose). Duas doses em até 6 s, resistência na dose incompleta, trava de 2 s na arma errada e Pulsos magnéticos limitados continuam valendo.
+**Armas, itens e consequência.** Cada órgão tem as suas armas e o seu item, que fica com o jogador até o fim do caso (Ruptura/Dissolução + Bisturi no sangue; Neutralização + Ataque T nas vias; Ruptura + Perfuração no pulmão; Ruptura + Espectro estreito no intestino; Esquizonticida + Cura radical na malária; Tripanocida + Ataque T no Chagas; Ruptura/Dissolução + Ziehl-Neelsen e Tratamento combinado na tuberculose). A bactéria pede duas doses e a arma errada trava o disparo por 2 s. A Reserva e a resistência por dose incompleta saíram em 03/12; só o MDR da TB resiste. O Pulso magnético e os outros itens (Reparo, Soro, Sonda e Barreira de muco) caem das salas de combate contidas e ficam no inventário.
 
-**Arcade.** Continues: até três por partida, recomeçando o órgão atual com a pontuação pela metade e os vitais com piso de 60. A pontuação mantém +10 por ameaça inicial, −5 por resistência e bônus de vitais (× 0,5), e ganha bônus de sala (tempo-alvo e sem dano), combo até ×4 e bônus de chefe. Cada órgão recebe uma nota S/A/B/C. O Top 10 é por caso, em `nanobo_ranking_<caso>.txt`, e só a Vitória grava.
+**Arcade.** Tente novamente (03/12): sem limite, recomeça o órgão atual com os pontos e os vitais do início dele. Os vitais vão até 160 e têm piso de 60 entre órgãos. A pontuação mantém +10 por ameaça inicial, −5 por resistência e bônus de vitais (× 0,5), e ganha bônus de sala (tempo-alvo e sem dano), combo até ×4 e bônus de chefe. Cada órgão recebe uma nota S/A/B/C. O Top 10 é por caso, em `nanobo_ranking_<caso>.txt`, e só a Vitória grava.
 
 **Interface e narrativa.** O menu tem JOGAR (CASOS), FICHÁRIO, COMO JOGAR, RECORDES, OPÇÕES e SAIR. O FICHÁRIO substitui o DIÁRIO e guarda agentes, armas e conversas lidas em `nanobo_diario.txt` v2; as opções ficam em `nanobo_opcoes.txt`. Saíram o Desafio do Dia, os Protocolos opcionais, o tempo de leitura do scanner e a divisão mais lenta em sala não visitada; ficaram os selos, o scanner instantâneo em duas camadas, as duas barras e o orçamento de divisões.
 
@@ -368,6 +368,8 @@ Os assets são organizados em `assets/`, separados por tipo.
 O MVP foi centrado na Fase 1 para garantir uma partida completa e jogável antes da expansão do conteúdo. A Fase 2 mínima entrou em 04/11 para fechar o fluxo entre fases; a completa entrou em 14/11. A Fase 3 de fungos entrou em 25/11 e fecha a partida em três fases.
 
 ## Pendências de design
+
+> Lista do MVP, mantida como histórico. As pendências da entrega estão em [`decisoes.md`](decisoes.md) §"Estado na entrega (03/12)".
 
 - Conteúdo biológico detalhado e validado de cada agente.
 - Intervalo entre leituras.

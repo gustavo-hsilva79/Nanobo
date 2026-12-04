@@ -6,7 +6,7 @@
 > - caso 3, Chagas: uma dungeon;
 > - caso 4, tuberculose: uma dungeon, o caso final, liberado depois de vencer os três primeiros.
 >
-> Cada órgão é uma dungeon de salas de texto de 40×20 tiles, com puzzle, item do órgão e chefe. Entram narrativa por conversas e fichário, Top 10 por caso, continues, nota S/A/B/C, opções persistentes, build Release e instalador. O desenho completo está em [`2026-11-29-nanobo3-design.md`](../superpowers/specs/2026-11-29-nanobo3-design.md) e a visão resumida no [`gdd.md`](gdd.md) (§"Nanobô 3.0").
+> Cada órgão é uma dungeon de salas de texto de 40×20 tiles, com puzzle, item do órgão e chefe. Entram narrativa por conversas e fichário, Top 10 por caso, tente novamente, nota S/A/B/C, opções persistentes, build Release e instalador. O desenho completo está em [`2026-11-29-nanobo3-design.md`](../superpowers/specs/2026-11-29-nanobo3-design.md) e a visão resumida no [`gdd.md`](gdd.md) (§"Nanobô 3.0").
 >
 > O bloco abaixo é o escopo do **Nanobô 2.0** e continua valendo só onde não conflitar com o 3.0.
 
@@ -17,7 +17,7 @@
 - **Salas que travam** até a ameaça ser contida; puzzle por órgão; portas, válvulas e correntes.
 - **Item do órgão** no pedestal, ferramentas infinitas e a tabela arma × espécie.
 - **Chefes** próprios por órgão, com fases e regras que reutilizam o que o órgão ensinou.
-- **Arcade**: três continues por caso, pontuação com combo, bônus de sala e de chefe, nota do órgão.
+- **Arcade**: tente novamente sem limite (desde 03/12; recomeça o órgão com os pontos e os vitais do início dele), pontuação com combo, bônus de sala e de chefe, nota do órgão.
 - **Top 10 por caso**, Fichário (`nanobo_diario.txt` v2) e opções (`nanobo_opcoes.txt`).
 - **Fonte de bitmap própria**, arte dos quatro casos e trilhas por caso.
 
