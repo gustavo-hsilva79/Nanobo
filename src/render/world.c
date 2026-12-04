@@ -1346,6 +1346,8 @@ void draw_game()
 void draw_interact_prompt(void)
 {
     const char* verb = interact_prompt_verb();
+    char far_text[64];
+    bool far = false;
     float wx;
     float wy;
     float sx;
@@ -1356,7 +1358,17 @@ void draw_interact_prompt(void)
 
     if (verb == NULL || verb[0] == '\0' || !interact_prompt_position(&wx, &wy))
     {
-        return;
+        // de longe (03/12): a ate 3 tiles mostra o que e e pede para chegar
+        verb = interact_hint_verb(&wx, &wy);
+
+        if (verb == NULL || verb[0] == '\0')
+        {
+            return;
+        }
+
+        snprintf(far_text, sizeof(far_text), "%s · chegue perto", verb);
+        verb = far_text;
+        far = true;
     }
 
     // a bancada aberta e modal: o aviso do E nao fica por cima dela
@@ -1393,7 +1405,7 @@ void draw_interact_prompt(void)
         UI_VEIL(0.92f), UI_KEY);
 
     sx = ui_key_cap(x, sy, "E", 1.0f);
-    ui_text(UI_TEXT, sx + 8.0f, sy, 0, verb);
+    ui_text(far ? UI_DIM : UI_TEXT, sx + 8.0f, sy, 0, verb);
 
     // barra de segurar: enche de 0 a 1 s, o meio segundo ja conclui
     fill = interact_hold_progress();

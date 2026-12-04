@@ -1533,6 +1533,7 @@ A roda complementa as teclas 1–4 e mostra, por fatia, o ícone, o nome e a tec
 | INV-11 | E longe da estação, numa sala de puzzle | `chegue perto da estação e aperte E` | 34 | 02/12; fix 1 da revisão do mapa 1 (`interact_press`) |
 | INV-12 | verbo do aviso do E na estação | `estação` | 7 | 02/12; o aviso desenha `[E] estação` (`draw_interact_prompt`) |
 | INV-13 | verbo do aviso do E num item de sala | `pegar` | 5 | 02/12; o aviso desenha `[E] pegar` |
+| INV-14 | aviso do E de longe, a até 3 tiles (`UI_DIM`) | `%s · chegue perto` | 17 | 03/12; `interact_hint_verb`, `INTERACT_HINT_REACH` 48 px; o verbo é o do INV-12/13 ou do GPD-06 |
 
 ## Itens do F de 03/12: Sonda e Barreira de muco
 

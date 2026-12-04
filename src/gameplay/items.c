@@ -1505,6 +1505,62 @@ const char* interact_prompt_verb(void)
     return target == -1 ? NULL : verb;
 }
 
+const char* interact_hint_verb(float* x, float* y)
+{
+    const char* verb = NULL;
+    float best_dist = INTERACT_HINT_REACH * INTERACT_HINT_REACH;
+    float sx;
+    float sy;
+    int i;
+
+    // com algo ao alcance o aviso normal ja aparece
+    if (nearest_target(&sx, &sy, &verb) != -1)
+    {
+        return NULL;
+    }
+
+    verb = NULL;
+
+    if (station_available() && station_tile_center(&sx, &sy))
+    {
+        float dist = (sx - player.x) * (sx - player.x) + (sy - player.y) * (sy - player.y);
+
+        if (dist <= best_dist)
+        {
+            best_dist = dist;
+            verb = "estação";
+            *x = sx;
+            *y = sy;
+        }
+    }
+
+    for (i = 0; i < MAX_INTERACTABLES; i++)
+    {
+        float dx;
+        float dy;
+        float dist;
+
+        if (!interactables[i].active)
+        {
+            continue;
+        }
+
+        dx = interactables[i].x - player.x;
+        dy = interactables[i].y - player.y;
+        dist = dx * dx + dy * dy;
+
+        if (dist < best_dist || (verb == NULL && dist <= best_dist))
+        {
+            best_dist = dist;
+            verb = interactables[i].verb;
+            *x = interactables[i].x;
+            *y = interactables[i].y;
+        }
+    }
+
+    return verb;
+}
+
 bool interact_prompt_position(float* x, float* y)
 {
     const char* verb;

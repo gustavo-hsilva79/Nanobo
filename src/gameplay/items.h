@@ -108,6 +108,10 @@ void interact_clear(void);
 void interact_remove(int handle);
 bool interact_near(void);
 const char* interact_prompt_verb(void);        // NULL sem interagivel perto
+// aviso de longe (03/12): sem nada ao alcance do E, o interagivel mais proximo
+// a ate INTERACT_HINT_REACH (3 tiles) do centro; NULL sem nenhum ali
+#define INTERACT_HINT_REACH 48.0f
+const char* interact_hint_verb(float* x, float* y);
 bool interact_prompt_position(float* x, float* y); // mundo: centro do escolhido
 bool interact_press(void);                     // E: age ou comeca a segurar
 void interact_hold_release(void);              // soltou o E
