@@ -16,7 +16,7 @@ O ciclo central do jogo é:
 
 **Explorar → Escanear → Identificar → Decidir → Agir → Consequência**
 
-> **Status:** em desenvolvimento — a versão 3.0 está no branch `feat/nanobo3`.
+> **Status:** versão **1.0.0 entregue em 04/12/2026**: o Nanobô 3.0 na `master`, com o instalador na [release v1.0.0](https://github.com/gustavo-hsilva79/Nanobo/releases/tag/v1.0.0). O relatório da entrega está em [`docs/entrega/relatorio-pi.md`](docs/entrega/relatorio-pi.md).
 >
 > **Nanobô 3.0 (30/11/2026):** a partida virou um **caso** (um paciente) do começo ao fim. São **quatro casos**: Léo (16 anos, quatro órgãos), malária, Chagas e tuberculose. Cada órgão é uma dungeon de **salas de texto** de 40×20 tiles — cinco salas mais o chefe no Léo, seis mais o chefe nos demais casos —, com portas que travam até a ameaça ser contida, um puzzle por órgão e um desvio opcional de recompensa. O menu leva a **CASOS**, e o progresso fica em `nanobo_progresso.txt`; o caso 4 só abre depois de vencer os três primeiros uma vez. Cada caso tem **Top 10 próprio** (`nanobo_ranking_<caso>.txt`) e o **tente novamente** sem limite. A pontuação ganhou **combo** (até ×4), bônus de sala e de chefe, e cada órgão recebe uma **nota S/A/B/C**. O antigo DIÁRIO virou **FICHÁRIO**, com abas de agentes, armas e conversas. A fonte de bitmap própria traz acentos e maiúsculas acentuadas.
 >
@@ -137,7 +137,8 @@ Animação por spritesheet, música e efeitos sonoros entraram em 11/11/2026 (#3
 O instalador é o `Nanobo-1.0.0.msi`, anexado à [release 1.0.0](https://github.com/gustavo-hsilva79/Nanobo/releases/tag/v1.0.0) e gerado em `dist\` por `instalador/gerar_instalador.ps1`.
 
 - A instalação é **por usuário** e não pede administrador. A pasta padrão é `%LOCALAPPDATA%\Programs\Nanobo`.
-- O instalador cria atalhos "Nanobô" no menu Iniciar e na Área de Trabalho.
+- O instalador cria atalhos "Nanobô" no menu Iniciar e na Área de Trabalho, com o ícone do jogo. O mesmo ícone vai embutido no `Nanobo.exe` (`src/recursos.rc`) e aparece na janela e na barra de tarefas.
+- O `.msi` segue o guia de instalador da disciplina (`tutorial_instalador_jogo_allegro.pdf`). A conferência item a item está em [Release e distribuição](docs/planejamento/release.md), §"Atualização de 04/12".
 - Para desinstalar, use a entrada "Nanobô 1.0.0" em *Aplicativos instalados*. Os arquivos que o jogo grava (recordes, fichário, opções e progresso) ficam na pasta e preservam os dados numa reinstalação.
 - Para gerar o instalador, é preciso a extensão **Microsoft Visual Studio Installer Projects 2022**. O passo a passo e a verificação estão em [Release e distribuição](docs/planejamento/release.md).
 

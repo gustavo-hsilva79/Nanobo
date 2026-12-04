@@ -790,8 +790,8 @@ Esta seção separa o que vale no build entregue do que ainda depende da dupla o
 - `INVULNERABILITY_FIRST_ORGAN` 1,5 e `DIVISION_FIRST_ORGAN` 1,25 estão no build, mas ainda esperam a confirmação do dono (§"Extras de 02/12").
 - **Custo do chute no 3.0:** a última calibração com bots (leitor 59%, chute 4%) é do 2.x. No 3.0 ainda não houve medição por órgão (`testar.py bots N`), e a punição só é decidida com os números.
 - **OA4 (resistência) depois da saída da Reserva:** a resistência agora aparece só no MDR da TB e no plasmídeo do intestino. A tabela do OA4 em `ensino-e-aprendizagem.md` ainda descreve a regra antiga, e a dupla precisa decidir se isso basta como ensino.
-- **Teste com pessoa externa** (#38, #136 a #138): não feito no 3.0.
-- **Instalação em máquina limpa** (#162 a #164): a dependência da `d3dx9_43.dll` e do runtime do VC não foi comprovada fora desta máquina.
+- **Teste com pessoa externa:** não haverá. O dono decidiu em 04/12, e as #38 e #136 a #138 foram excluídas.
+- **Instalação em máquina limpa:** não haverá. O dono decidiu em 04/12, e as #162 a #164 foram excluídas. A dependência da `d3dx9_43.dll` e do runtime do VC não foi comprovada fora desta máquina e fica como risco conhecido (`release.md`, §"Pendências").
 - **Áudio de ouvido** na regressão do 3.0: depende de uma pessoa.
 
 **Futuro ou condicional (fora da entrega):**

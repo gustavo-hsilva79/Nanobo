@@ -53,7 +53,7 @@ O Nanobô é o único defensor. O scanner informa, mas não recomenda automatica
 
 ## Pontuação e progressão
 
-A pontuação combina pontos por ameaça neutralizada, penalidade por resistência, bônus de vitais, bônus de sala, bônus de chefe e combo de decisões corretas (até ×4). Cada órgão recebe uma nota de S a C. O jogador pode usar até três continues por caso; cada continue reinicia o órgão atual, reduz a pontuação pela metade e mantém os vitais com piso de 60.
+A pontuação combina pontos por ameaça neutralizada, bônus de vitais, bônus de sala, bônus de chefe e combo de decisões corretas (até ×4). Cada órgão recebe uma nota de S a C. Ao zerar a integridade ou os vitais, o jogo oferece o **tente novamente**, sem limite: ele recomeça o órgão atual com os pontos e os vitais do início dele. Os vitais têm piso de 60 entre órgãos.
 
 Cada caso possui seu próprio Top 10. O progresso de desbloqueio, as opções e o conteúdo descoberto no Fichário são persistidos em arquivos locais.
 
@@ -68,7 +68,7 @@ Cada caso possui seu próprio Top 10. O progresso de desbloqueio, as opções e 
 
 ## Estado do projeto
 
-O Nanobô 3.0 está integrado na branch `master` em 02/12/2026, mas ainda está em desenvolvimento e precisa de validação funcional da versão atual, incluindo regressão dos quatro casos, chefes, puzzles, progressão, pontuação, áudio, instalação e execução em ambiente limpo. A validação anterior do Nanobô 2.0 não deve ser tratada como aprovação automática do 3.0.
+A versão 1.0.0 (Nanobô 3.0) foi entregue em 04/12/2026, com o instalador na release `v1.0.0` do GitHub. A regressão do 3.0 percorreu os quatro casos até a Vitória sem falha bloqueadora (`docs/planejamento/qa-regressao-final.md`). O instalador foi conferido nesta máquina contra o guia da disciplina. Por decisão da dupla em 04/12, não houve teste em outro PC nem com pessoa externa.
 
 ## Equipe
 

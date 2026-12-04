@@ -180,6 +180,20 @@ A tabela de marcos — data, tipo e objetivo de cada um — fica em **[milestone
 ### Fora dos marcos
 - #186 Resolução 640x360, escala inteira e câmera de mundo maior `[G]` *(fechada em 22/10; está no M5)*
 
+## Situação na entrega (04/12/2026)
+
+**Excluídas do GitHub por decisão do dono:**
+- teste com pessoa externa: #38 e #136 a #138;
+- teste do instalador em outro PC: #162 a #164;
+- apresentação (já feita em 03/12): #165 a #170.
+
+**Fechadas na entrega:**
+- #153: a documentação final foi validada por Claude, a pedido do dono, contra o build entregue;
+- #247: tag `v1.0.0` e GitHub Release com o `.msi`;
+- #250: o `.zip` da entrega foi montado (relatório em PDF, instalador, capa e screenshots); o envio ao professor fica com o dono.
+
+Com isso, nenhuma issue dos milestones M5 e M6 continua aberta. As listas de 03/12 abaixo ficam como retrato.
+
 ## Consistência entre documentação e backlog (03/12/2026, #152)
 
 O status vem do GitHub. Em 03/12, à noite, estavam abertas:
@@ -220,7 +234,7 @@ As listas de milestone abaixo são retratos antigos (05/11 e 28/11) e não valem
 - #35 Liberação de recursos `[G]` *(fechada em 05/11)*
 - #36 Validação de memória < 100 MB `[G]`
 - #37 Testes de regressão `[E]`
-- #38 Teste com pessoa externa `[G]`
+- #38 Teste com pessoa externa `[G]` *(excluída em 04/12)*
 - #39 Correção de bugs críticos `[E]`
 - #40 Documentação técnica final `[E]`
 - #41 Revisão do One Sheet/GDD `[E]`
@@ -242,12 +256,12 @@ As listas de milestone abaixo são retratos antigos (05/11 e 28/11) e não valem
 
 > **Atualização de 28/11/2026:** as #43, #44, #46 e #47 foram fechadas em 16/11 como duplicatas das tarefas do M5. As filhas delas (#162–#164, máquina limpa, e #165–#170, apresentação) acontecem entre 29/11 e 01/12 e foram movidas para o M6. Entraram quatro issues de entrega, que faltavam.
 
-- #162–#164 Instalador em máquina limpa `[G]` (o instalador passou ao Gustavo no Nanobô 2.0)
-- #165–#170 Roteiro, demonstração, ensaios e contingência da apresentação `[G]`
-- #247 Congelar o build final e publicar a release 1.0.0 `[G]`
+- #162–#164 Instalador em máquina limpa `[G]` (o instalador passou ao Gustavo no Nanobô 2.0) *(excluídas em 04/12)*
+- #165–#170 Roteiro, demonstração, ensaios e contingência da apresentação `[G]` *(excluídas em 04/12)*
+- #247 Congelar o build final e publicar a release 1.0.0 `[G]` *(fechada em 04/12)*
 - #248 Comprovar os requisitos obrigatórios no build final `[G]`
 - #249 Atualizar o README para a versão entregue `[G]`
-- #250 Enviar o pacote da entrega final `[G]`
+- #250 Enviar o pacote da entrega final `[G]` *(fechada em 04/12)*
 
 ## Regras de escopo
 

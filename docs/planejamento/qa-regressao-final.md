@@ -80,7 +80,7 @@ Nenhuma falha bloqueante. Registros:
 - **Áudio de ouvido:** a lacuna da rodada de 28/11 foi coberta pelo teste manual de 30/11 (§10): música de fundo e os seis SFX foram ouvidos e aprovados.
 - **Combate jogado:** o teste manual de 30/11 (§10) cobriu arma correta/errada, munição, recarga, dano sem defesa e bloqueio pela defesa. O contato persistente e a defesa sob pressão não foram isolados como casos próprios; permanecem parcialmente cobertos pelo harness (#130).
 - **Selos e contenção:** o teste manual de 30/11 (§10) concluiu objetivos, selos e contenção naturalmente, sem atalho de QA. A rodada automatizada de 28/11, que usava `F`, não cobria esse fluxo jogado.
-- **Máquina limpa** (#162 a #164) e **teste com pessoa externa** (#38, #134 a #138): continuam pendentes.
+- **Máquina limpa** e **teste com pessoa externa:** não serão feitos. O dono decidiu em 04/12, e as #38, #136 a #138 e #162 a #164 foram excluídas.
 
 ## 9. Evidências
 
@@ -235,5 +235,5 @@ O que exige ouvir, julgar a dificuldade ou jogar até o chefe sem tecla de QA fi
 ### O que esta rodada não cobre
 
 - **Áudio de ouvido** e a **dificuldade sentida**: ficam com a dupla.
-- **Hi-score depois de fechar e reabrir o jogo instalado** e a **máquina limpa** (#162 a #164): estão no roteiro do dono para outro PC, em `release.md`.
+- **Hi-score depois de fechar e reabrir o jogo instalado** e a **máquina limpa:** o teste em outro PC não será feito (decisão do dono em 04/12, #162 a #164 excluídas). O instalador de 04/12, com o ícone, foi conferido nesta máquina (`release.md`, §"Atualização de 04/12").
 - **Jogar um órgão até o chefe sem tecla de QA:** o F9 conclui pela condição real, mas não exercita a luta.

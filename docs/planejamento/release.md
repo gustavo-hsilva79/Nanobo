@@ -141,7 +141,7 @@ Build: `master` em `6787f3f` (interface redesenhada, contenção das resistentes
 
 ## Pendências
 
-- Teste em máquina limpa (#162 a #164), adiado pelo dono. Instalar o `dist\Nanobo-1.0.0.msi` e conferir: se o Allegro abre o display sem `d3dx9_43.dll` (nesta máquina ela veio do `System32`, do DirectX End-User Runtime, que pode faltar num Windows limpo; se não abrir, avaliar forçar OpenGL com um `allegro5.cfg` ao lado do exe, `[graphics] driver=opengl`, ou distribuir a DLL); se o `VCRUNTIME140.dll` app-local basta; se o ranking é gravado na pasta de instalação; se o assistente abre sem pedir administrador.
+- **Encerrado em 04/12:** não haverá teste em máquina limpa; as #162 a #164 foram excluídas por decisão do dono. O texto abaixo fica como registro do risco conhecido. Instalar o `dist\Nanobo-1.0.0.msi` e conferir: se o Allegro abre o display sem `d3dx9_43.dll` (nesta máquina ela veio do `System32`, do DirectX End-User Runtime, que pode faltar num Windows limpo; se não abrir, avaliar forçar OpenGL com um `allegro5.cfg` ao lado do exe, `[graphics] driver=opengl`, ou distribuir a DLL); se o `VCRUNTIME140.dll` app-local basta; se o ranking é gravado na pasta de instalação; se o assistente abre sem pedir administrador.
 - O script usa o Visual Studio 18 Community no caminho padrão (como o `AGENTS.md`); em outra máquina o `vswhere` acha o MSBuild, mas o `dumpbin` e o redistribuível usam o mesmo caminho base.
 - O runtime copiado vem do redistribuível instalado com o Visual Studio (`14.52.37025`, `Microsoft.VC145.CRT`), mais novo que o toolset `v143` do projeto, o que é compatível.
 
@@ -155,12 +155,49 @@ Build: `master` em `6787f3f` (interface redesenhada, contenção das resistentes
   - o jogo instalado abre e fica rodando (77,4 MB no menu);
   - `msiexec /x /qn` desinstalou (código 0) e a pasta sumiu.
 
-### Teste em outro PC (#162 a #164), pelo dono
+### Teste em outro PC (#162 a #164)
 
-Num Windows sem Visual Studio:
+Não haverá, por decisão do dono em 04/12/2026. As três issues foram excluídas. A instalação foi conferida só nesta máquina (seção abaixo).
 
-1. Copie o `dist\Nanobo-1.0.0.msi` e confira o SHA-256 com `Get-FileHash Nanobo-1.0.0.msi`.
-2. Dê dois cliques e instale na pasta padrão. Anote se o Windows pediu administrador ou mostrou o SmartScreen.
-3. Abra pelo atalho da Área de Trabalho. Se não abrir, anote a mensagem; a suspeita principal é a falta da `d3dx9_43.dll` ou do runtime do VC.
-4. Jogue um caso curto (malária) até a Vitória, grave um nome no Top 10, feche o jogo, abra de novo e confira o nome em RECORDES. Ouça a música e os efeitos.
-5. Desinstale por *Aplicativos instalados* e anote o resultado de cada passo aqui.
+## Atualização de 04/12/2026 — build entregue e guia da disciplina
+
+Build: `fix/pontas-soltas` em `c8d9f1f`, levado à `master` e marcado como `v1.0.0`. Depois desse commit só entra documentação.
+
+**Conferência com o `tutorial_instalador_jogo_allegro.pdf` (guia de instalador da disciplina):**
+
+| Item do guia | Como está no Nanobô |
+|---|---|
+| 1.1 Ícone `.ico` (16/32/48/256) num `recursos.rc` no executável | `src/icone.ico` (o `icone_nanobo.png` ampliado sem filtro) embutido por `src/recursos.rc`, no `<ResourceCompile>` do `Nanobo.vcxproj` |
+| 1.1 Mesmo ícone na janela e na barra de tarefas | `al_set_display_icon` com `assets/icone.png` (32×32) logo depois da carga da fonte, em `load_resources()` |
+| 1.2 Caminhos relativos, Release sem erros, mesma arquitetura | Todos os assets usam caminho relativo (`assets/...`). Release x64 com 0 avisos. |
+| 2 Extensão Microsoft Visual Studio Installer Projects 2022 | Instalada; o `gerar_instalador.ps1` compila o `.vdproj` com o `devenv` |
+| 3.2 `TargetPlatform` x64 e ProductName / Author / Manufacturer | `TargetPlatform` x64; ProductName e Manufacturer "Nanobô"; Author (gravado como `ARPCONTACT`) "Gustavo Herick Silva, Eric Brito Sampaio de Melo" |
+| 3.3 Executável, DLLs do Allegro e `assets` na Application Folder | Cada arquivo de `dist\Nanobo` entra pela lista do `gerar_lista_vdproj.py`, e as DLLs saem do fecho do `dumpbin /dependents`, no lugar da "Primary output" (veja a nota abaixo) |
+| 3.3 `icone.ico` na raiz da Application Folder | Copiado pelo `montar_distribuicao.ps1` e listado no `.vdproj` |
+| 3.4 Atalhos na Área de Trabalho e no menu Iniciar com o ícone | Os dois atalhos e a entrada em Aplicativos (`ARPPRODUCTICON`) apontam para o `icone.ico` |
+| 3.5 Um único arquivo, sem `setup.exe` | O `instalador\Release` gera só o `.msi` (o bootstrapper de pré-requisitos está desligado) |
+| Checklist: instalar, abrir pelo atalho, imagens e sons, desinstalar | Feito com o `.msi` desta data (abaixo) |
+
+Nota sobre a "Primary output": o guia usa a saída do projeto e espera que o Visual Studio detecte as DLLs do NuGet. O próprio guia avisa que essa detecção pode falhar. O Nanobô lista os arquivos um a um, a partir do `dist\Nanobo` que o `montar_distribuicao.ps1` monta. O resultado instalado é o mesmo, e o `gerar_instalador.ps1` recusa o build se a lista e a pasta divergirem.
+
+**Instalador:**
+- `dist\Nanobo-1.0.0.msi` com **16.240.128 bytes** (15,49 MB);
+- SHA-256 `1fe091434d465f41b771379ba4b94a27cd2f18e17c8a0a533dc2b3a40f631a4b`;
+- **215 arquivos**: os 213 de 03/12 mais `icone.ico` e `assets/icone.png`;
+- `PackageCode` novo, porque o conteúdo do pacote mudou; a versão continua 1.0.0.
+
+**Verificação nesta máquina (04/12):**
+- `msiexec /i /qn` instalou sem administrador, com código 0;
+- os 215 arquivos instalados conferem com o `manifesto.txt` (0 falhas);
+- os atalhos da Área de Trabalho e do menu Iniciar foram criados com o ícone;
+- a entrada em Aplicativos mostra Nanobô 1.0.0, os autores e o link do repositório;
+- o jogo, aberto pelo atalho da Área de Trabalho, mostrou o menu com o ícone na barra de título e na barra de tarefas e seguia rodando depois de 12 s (74,7 MB);
+- `msiexec /x /qn` desinstalou com código 0 e removeu a pasta, o atalho e a entrada em Aplicativos.
+
+A instalação usou o `msiexec` em modo silencioso, e não o assistente aberto com dois cliques. O assistente está descrito na seção "Instalador `.msi` (#159 a #161)".
+
+**Pacote da entrega (#250):** um `.zip` com estes arquivos, montado fora do repositório:
+- o relatório em PDF, gerado de `docs/entrega/relatorio-pi.md`;
+- o `.msi`;
+- a capa 16:9;
+- quatro screenshots em 2560×1440.

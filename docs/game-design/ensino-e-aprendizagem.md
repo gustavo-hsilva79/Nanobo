@@ -99,7 +99,7 @@ Atualizado em 25/11/2026 (decisões 2, 4, 5, 6 e 8; fontes em `conteudo-biologic
 - **Meta:** quem joga a Fase 1 pela 1ª vez e lê o scanner perde cerca de 1 em 3 partidas.
 - **Bot "leitor"** (completa o scan, escolhe a arma pela 2ª camada, termina o tratamento, atraso de cerca de 0,4 s): precisa vencer 55–75%.
 - **Bot "chute"** (sem scan, arma ao acaso): no máximo 10%.
-- Não há teste com aluno antes de 02/12 (decisão do dono): a #38 e as #134–#138 ficam sem cumprir.
+- Não há teste com aluno (decisão do dono): a #134 (protocolo) e a #135 (build do teste) fecharam, e a #38 e as #136–#138 ficaram sem cumprir. Em 04/12 o dono decidiu que o teste não será feito, e as #38 e #136–#138 foram excluídas.
 
 > **Revisão de 14/11:** a drenagem por tempo saiu por decisão do dono. A dificuldade passa a vir da IA dos invasores (`gdd.md` §"Dificuldade"), e a calibração abaixo é refeita com os bots desviando de projéteis e nuvens e usando a defesa. As metas não mudam: leitor 55–75% e chute até 10%.
 
